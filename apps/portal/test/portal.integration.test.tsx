@@ -18,10 +18,11 @@ class BrowserRequest extends NativeRequest {
 }
 
 describe("portal against the real API and PGlite", () => {
+  // PGlite startup and auth migrations can exceed Vitest's default hook timeout on CI.
   beforeAll(async () => {
     api = await startPGliteApi();
     await api.createAdministrator();
-  });
+  }, 30_000);
 
   beforeEach(() => {
     requests = [];
