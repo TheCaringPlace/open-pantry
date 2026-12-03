@@ -12,7 +12,7 @@ RUN pnpm --filter @thecaringplace/open-pantry-contracts build \
   && pnpm --filter @thecaringplace/open-pantry-ui build \
   && pnpm --filter "${APP_PACKAGE}" build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 COPY apps/nginx/nginx.conf /etc/nginx/nginx.conf
 ARG NGINX_CONF
 COPY ${NGINX_CONF} /etc/nginx/conf.d/default.conf
