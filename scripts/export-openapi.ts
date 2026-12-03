@@ -15,8 +15,7 @@ const trackerOutput = resolve(currentDirectory, "../apps/time-tracker/openapi/op
 async function exportOpenApi(): Promise<void> {
   const settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-openapi-"));
   const settings = new SettingsStore(settingsDirectory);
-  let portalApp: ReturnType<typeof buildPortalServerForTests> | undefined;
-  let trackerApp: ReturnType<typeof buildTrackerServerForTests> | undefined;
+  const closeApps: Array<() => Promise<void>> = [];
 
   try {
     await settings.initialize();
@@ -38,8 +37,10 @@ async function exportOpenApi(): Promise<void> {
     // The API is not invoked during OpenAPI generation; only route registration needs these stubs.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    portalApp = buildPortalServerForTests(persistence, auth, settings);
-    trackerApp = buildTrackerServerForTests(persistence, settingsDirectory);
+    const portalApp = buildPortalServerForTests(persistence, auth, settings);
+    closeApps.push(() => portalApp.close());
+    const trackerApp = buildTrackerServerForTests(persistence, settingsDirectory);
+    closeApps.push(() => trackerApp.close());
 
     await Promise.all([portalApp.ready(), trackerApp.ready()]);
     const portalDocument = getOpenApiDocument(portalApp);
@@ -55,7 +56,7 @@ async function exportOpenApi(): Promise<void> {
     console.log(`Portal OpenAPI written to ${portalOutput}`);
     console.log(`Tracker OpenAPI written to ${trackerOutput}`);
   } finally {
-    await Promise.all([portalApp?.close(), trackerApp?.close()]);
+    await Promise.all(closeApps.map((close) => close()));
     settings.close();
     await rm(settingsDirectory, { recursive: true, force: true });
   }
