@@ -17,7 +17,7 @@
     "lint:fix": "oxlint --fix apps packages scripts",
     "knip": "knip",
     "format": "oxfmt --write '**/*.{ts,tsx,json,yaml,yml,md,css,html,mjs}' '!docs/solution-design.md' '!docs/implementation-roadmap.md' '!packages/contracts/openapi/openapi.json' '!packages/contracts/src/generated/api.ts' '!pnpm-lock.yaml'",
-    "format:check": "turbo run format:check",
+    "format:check": "turbo run format:check:root",
     "format:check:root": "oxfmt --check '**/*.{ts,tsx,json,yaml,yml,md,css,html,mjs}' '!docs/solution-design.md' '!docs/implementation-roadmap.md' '!packages/contracts/openapi/openapi.json' '!packages/contracts/src/generated/api.ts' '!pnpm-lock.yaml'",
     "contracts:generate": "pnpm --filter @thecaringplace/open-pantry-contracts build && pnpm --filter @thecaringplace/open-pantry-persistence build && pnpm --filter @thecaringplace/open-pantry-api openapi:export && pnpm --filter @thecaringplace/open-pantry-contracts client:generate",
     "db:reset": "node --import tsx scripts/reset-dev-db.ts",
