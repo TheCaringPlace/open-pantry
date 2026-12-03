@@ -4,7 +4,7 @@
 
 Open Pantry is an application for staff to manage pantry client and household records, record visits and services, administer staff accounts and application settings, and produce operational reports. It also provides a focused time-tracking application for volunteers.
 
-The system has two browser interfaces backed by one API and one PostgreSQL database:
+The system has two browser interfaces, two independently composed Fastify services, and one shared PostgreSQL database:
 
 - **Portal** — authenticated staff workflows and administration.
 - **Time Tracker** — facility-scoped volunteer lookup and clock-in/clock-out.
@@ -20,25 +20,26 @@ Inventory, purchasing, donations, stock management, barcode fulfillment, online 
 ## 2. Application architecture
 
 ```text
-Staff browser ─────── Portal (Preact + Vite) ──────┐
-                                                   │
-Volunteer device ─ Time Tracker (Preact + Vite) ──┼── Fastify API
-                                                   │       │
-                                                   │       ├── Better Auth
-                                                   │       ├── application settings
-                                                   │       └── Kysely persistence adapter
-                                                   │                  │
-                                                   └──────────────────┴── PostgreSQL
+Staff browser ─ Portal (Preact + Vite) ─ Portal Fastify service ─┐
+                                                                  ├── PostgreSQL
+Volunteer device ─ Time Tracker (Preact + Vite) ─ Tracker Fastify ┘
+                                                        │
+                          Init job ─ schema/auth/settings/bootstrap
+                          Auto-clockout worker ─ time-entry processing
 ```
 
 - **Portal:** `apps/portal` is the authenticated staff application. It uses shared UI components, the generated API client, and shared contracts.
-- **Time Tracker:** `apps/time-tracker` is a separate, focused browser application. It shares the API and data model but does not expose client or household search.
-- **API:** `apps/api` is a Fastify HTTP API. It registers authentication, user, client, facility, service, visit, report, time-entry, and time-tracking routes. Route input and output contracts use Zod; the API publishes an OpenAPI 3.1 description through its Swagger integration and uses RFC 9457-style problem responses for errors.
+- **Time Tracker:** `apps/time-tracker` is a separate, focused browser application served by the Tracker Fastify service. It does not expose client or household search.
+- **Portal service:** `apps/api` runs the authenticated Portal composition, serves the Portal bundle, and registers staff, administrative, and reporting routes. It also generates facility-scoped Time Tracker setup codes.
+- **Tracker service:** the same API codebase runs a separate composition and serves the Time Tracker bundle, registering only branding and kiosk facilities/setup/volunteer-lookup/clock-in/clock-out routes. It does not receive the Better Auth secret and mounts the settings volume read-only so it can serve public branding.
+- **Shared HTTP behavior:** both services share health and error handling, Zod route contracts, OpenAPI 3.1 publication, and RFC 9457-style problem responses. The Portal API uses `/api/*`; Tracker kiosk endpoints use `/api/time-tracking/*`. A same-host ingress must route that more-specific kiosk API prefix to Tracker before sending other `/api/*` traffic to Portal.
 - **Shared packages:** `packages/contracts` defines domain and API schemas; `packages/api-client` provides the typed client; `packages/ui` contains shared Preact UI controls; `packages/persistence` provides the typed Kysely/PostgreSQL adapter.
-- **Persistence:** PostgreSQL stores application records and Better Auth data. Application table definitions and validation are maintained in the persistence and contract packages.
-- **Application configuration:** branding, forms, income bands, role access, and related settings are validated and stored as JSON configuration files by the API settings layer. Configuration import/export is supported.
+- **Persistence:** PostgreSQL stores application records and Better Auth data. Both services connect to the same database using a restricted application role. Application table definitions and validation are maintained in the persistence and contract packages.
+- **Application configuration:** branding, forms, income bands, role access, and related settings are validated and stored as JSON configuration files by the Portal settings layer. The initializer and Portal share the settings directory/volume read-write; the Tracker mounts it read-only and exposes only the public branding endpoint. Configuration import/export is supported.
+- **Initialization:** a one-shot process ensures the application schema, runs Better Auth migrations, initializes settings, and creates the bootstrap administrator when the authentication database is empty. Long-running web services do not perform schema migrations or administrator bootstrap at startup.
+- **Automatic clock-out worker:** a separate process handles automatic clock-outs. A PostgreSQL advisory lock enforces singleton ownership across replicas; readiness reports degraded if no successful processing has occurred recently.
 
-The API is the authority for authentication, authorization, validation, and persistence. The two browser apps are presentation layers, not separate services or independent sources of business rules.
+The server-side services are the authority for authentication, authorization, validation, and persistence. The two browser apps are presentation layers, not independent sources of business rules. Portal and Tracker have separate HTTP route surfaces while sharing domain persistence and selected packages.
 
 ## 3. User-facing applications
 
@@ -60,7 +61,7 @@ Pages are loaded through the Portal's route structure. Access decisions are enfo
 
 The Time Tracker is a kiosk-style workflow, not a second authenticated staff portal. Setup selects an active facility and uses a setup code; the browser retains the resulting signed setup configuration in local storage. A volunteer is looked up using last name and birthday month/day, then clocks in or out through short-lived signed credentials. The app does not provide client or household lookup.
 
-The API validates the facility and volunteer context, prevents duplicate open shifts, uses transactional row locking for clock operations, and calculates automatic clock-out from facility timezone and hours. A background worker processes automatic clock-outs.
+The API validates the facility and volunteer context, prevents duplicate open shifts, uses transactional row locking for clock operations, and calculates automatic clock-out from facility timezone and hours. A separately deployed background worker processes automatic clock-outs; the Portal and Tracker request-serving processes do not start a copy of that worker.
 
 ## 4. Domain model and stored data
 
@@ -116,6 +117,6 @@ Visits identify their performer through an optional volunteer association. Time 
 
 ## 7. Reports and API behavior
 
-Reports are versioned JSON. See the [bundled defaults](../apps/api/src/reports/default-reports.json) for examples. Structure: `format`, `version`, and `reports[]`; each report has `id`, `title`, `description`, `queries[]` (`id`, `sql`), and `sections[]` (`heading`, `metric`, `chart`, or `table`). Metric, chart, and table sections reference a named query and its result fields.
+Reports are versioned JSON. See the [bundled defaults](../apps/portal-api/src/reports/default-reports.json) for examples. Structure: `format`, `version`, and `reports[]`; each report has `id`, `title`, `description`, `queries[]` (`id`, `sql`), and `sections[]` (`heading`, `metric`, `chart`, or `table`). Metric, chart, and table sections reference a named query and its result fields.
 
 `viewReports` allows running reports; import/export also requires `manageSettings`. SQL is trusted configuration, executed read-only with a timeout. Reports accept up to 10 years and an optional facility; the Portal supports CSV and print/PDF export.

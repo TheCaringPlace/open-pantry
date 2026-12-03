@@ -1,0 +1,410 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll as after, beforeAll as before, describe, it } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from "@fastify/type-provider-zod";
+import Fastify from "fastify";
+import { Kysely } from "kysely";
+import { PGliteDialect } from "kysely-pglite-dialect";
+import { allAccessPermissions } from "@thecaringplace/open-pantry-contracts";
+import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import { permissionsForRole } from "@thecaringplace/open-pantry-portal-api/auth/routes.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
+import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
+import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
+import { registerTimeEntryAdminRoutes } from "@thecaringplace/open-pantry-portal-api/time-tracking/admin-routes.js";
+
+describe("time-entry read access", () => {
+  let pglite: PGlite;
+  let db: Kysely<PersistenceDatabase>;
+  let app: PantryFastifyInstance;
+  let settings: SettingsStore;
+  let settingsDirectory: string;
+  let currentRole = "viewer";
+
+  before(async () => {
+    pglite = new PGlite();
+    db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
+    await db.schema
+      .createTable("user")
+      .addColumn("id", "text", (column) => column.primaryKey())
+      .addColumn("firstName", "text")
+      .addColumn("middleName", "text")
+      .addColumn("lastName", "text")
+      .execute();
+    await db.schema
+      .createTable("facilities")
+      .addColumn("id", "text", (column) => column.primaryKey())
+      .addColumn("name", "text", (column) => column.notNull())
+      .execute();
+    await db.schema
+      .createTable("volunteers")
+      .addColumn("id", "text", (column) => column.primaryKey())
+      .addColumn("userId", "text")
+      .addColumn("firstName", "text")
+      .addColumn("middleName", "text")
+      .addColumn("lastName", "text")
+      .execute();
+    await db.schema
+      .createTable("timeEntries")
+      .addColumn("id", "text", (column) => column.primaryKey())
+      .addColumn("volunteerId", "text", (column) => column.notNull())
+      .addColumn("clockedInAt", "text", (column) => column.notNull())
+      .addColumn("clockedOutAt", "text")
+      .addColumn("autoClockOutAt", "text")
+      .addColumn("facilityId", "text", (column) => column.notNull())
+      .addColumn("loggedTime", "double precision", (column) => column.notNull())
+      .addColumn("createdBy", "text")
+      .addColumn("createdAt", "text")
+      .addColumn("updatedBy", "text")
+      .addColumn("updatedAt", "text")
+      .execute();
+    await db
+      .insertInto("volunteers")
+      .values([
+        {
+          id: "volunteer-1",
+          userId: "user-1",
+          firstName: "Pat",
+          middleName: "A.",
+          lastName: "Volunteer",
+        },
+        {
+          id: "volunteer-2",
+          userId: "user-2",
+          firstName: "Sam",
+          middleName: "",
+          lastName: "Helper",
+        },
+      ])
+      .execute();
+    await db
+      .insertInto("user")
+      .values([
+        { id: "user-1", firstName: "Pat", middleName: "A.", lastName: "Volunteer" },
+        { id: "user-2", firstName: "Sam", middleName: "", lastName: "Helper" },
+      ])
+      .execute();
+    await db
+      .insertInto("facilities")
+      .values([
+        { id: "facility-1", name: "North Pantry" },
+        { id: "facility-2", name: "South Pantry" },
+      ])
+      .execute();
+    await db
+      .insertInto("timeEntries")
+      .values([
+        {
+          id: "entry-own",
+          volunteerId: "volunteer-1",
+          clockedInAt: "2026-12-01T10:00:00.000Z",
+          clockedOutAt: null,
+          autoClockOutAt: null,
+          facilityId: "facility-1",
+          loggedTime: 0,
+          createdBy: "user-1",
+          createdAt: "2026-12-01T10:00:00.000Z",
+          updatedBy: "user-1",
+          updatedAt: "2026-12-01T10:00:00.000Z",
+        },
+        {
+          id: "entry-own-closed",
+          volunteerId: "volunteer-1",
+          clockedInAt: "2026-12-01T07:00:00.000Z",
+          clockedOutAt: "2026-12-01T09:30:00.000Z",
+          autoClockOutAt: null,
+          facilityId: "facility-1",
+          loggedTime: 2.5,
+          createdBy: "user-1",
+          createdAt: "2026-12-01T07:00:00.000Z",
+          updatedBy: "user-1",
+          updatedAt: "2026-12-01T09:30:00.000Z",
+        },
+        {
+          id: "entry-other",
+          volunteerId: "volunteer-2",
+          clockedInAt: "2026-12-01T11:00:00.000Z",
+          clockedOutAt: null,
+          autoClockOutAt: null,
+          facilityId: "facility-2",
+          loggedTime: 0,
+          createdBy: "user-2",
+          createdAt: "2026-12-01T11:00:00.000Z",
+          updatedBy: "user-2",
+          updatedAt: "2026-12-01T11:00:00.000Z",
+        },
+        {
+          id: "entry-other-closed",
+          volunteerId: "volunteer-2",
+          clockedInAt: "2026-12-01T08:00:00.000Z",
+          clockedOutAt: "2026-12-01T13:00:00.000Z",
+          autoClockOutAt: null,
+          facilityId: "facility-2",
+          loggedTime: 5,
+          createdBy: "user-2",
+          createdAt: "2026-12-01T08:00:00.000Z",
+          updatedBy: "user-2",
+          updatedAt: "2026-12-01T13:00:00.000Z",
+        },
+      ])
+      .execute();
+
+    const fakeAuth = {
+      api: {
+        getSession: async () => ({
+          user: { id: "user-1", name: "Test User", email: "test@example.com" },
+        }),
+      },
+    };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const auth = fakeAuth as unknown as PantryAuth;
+    const fakePool = {
+      query: async () => ({ rows: [{ role: currentRole }] }),
+    };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const pool = fakePool as unknown as Persistence["pool"];
+    const persistence: Persistence = {
+      db,
+      pool,
+      checkConnection: async () => undefined,
+      ensureSchema: async () => undefined,
+      close: async () => undefined,
+    };
+    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-time-entry-access-test-"));
+    settings = new SettingsStore(settingsDirectory);
+    await settings.initialize();
+    await settings.writeRoleAccess({
+      roles: [
+        { id: "volunteer", label: "Volunteer", permissions: [] },
+        { id: "viewer", label: "Viewer", permissions: ["readContent"] },
+        { id: "manager", label: "Manager", permissions: ["readContent", "writeContent"] },
+        {
+          id: "user_manager",
+          label: "User manager",
+          permissions: ["readContent", "writeContent", "manageUsers"],
+        },
+        {
+          id: "reporter",
+          label: "Reporter",
+          permissions: ["viewReports"],
+        },
+      ],
+    });
+
+    app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
+    app.setValidatorCompiler(validatorCompiler);
+    app.setSerializerCompiler(serializerCompiler);
+    registerTimeEntryAdminRoutes(app, auth, persistence, settings);
+    await app.ready();
+  });
+
+  after(async () => {
+    await app.close();
+    await db.destroy();
+    await rm(settingsDirectory, { recursive: true, force: true });
+  });
+
+  it("limits read-only users to their own entries, including targeted reads", async () => {
+    currentRole = "viewer";
+    const list = await app.inject("/time-entries");
+    assert.equal(list.statusCode, 200);
+    assert.deepEqual(
+      list.json().items.map((entry: { id: string }) => entry.id),
+      ["entry-own", "entry-own-closed"],
+    );
+    assert.equal(list.json().items[0].volunteerName, "Pat A. Volunteer");
+    assert.equal(list.json().items[0].facilityName, "North Pantry");
+    assert.equal((await app.inject("/time-entries?volunteerId=volunteer-2")).statusCode, 403);
+
+    assert.equal((await app.inject("/time-entries/entry-own")).statusCode, 200);
+    assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 404);
+  });
+
+  it("lets authenticated users view only their own entries without content access", async () => {
+    currentRole = "volunteer";
+    const list = await app.inject("/my-time-entries?volunteerId=volunteer-2");
+    assert.equal(list.statusCode, 200);
+    assert.deepEqual(
+      list.json().items.map((entry: { id: string }) => entry.id),
+      ["entry-own", "entry-own-closed"],
+    );
+    const total = await app.inject("/my-time-total");
+    assert.equal(total.statusCode, 200);
+    assert.deepEqual(total.json(), { totalHours: 2.5 });
+  });
+
+  it("lets authenticated users create, update, and delete entries for their linked volunteer", async () => {
+    currentRole = "volunteer";
+    const body = {
+      volunteerId: "volunteer-1",
+      facilityId: "facility-1",
+      clockedInAt: "2026-12-02T08:00:00.000Z",
+      clockedOutAt: null,
+      autoClockOutAt: null,
+    };
+    const created = await app.inject({
+      method: "POST",
+      url: "/my-time-entries",
+      payload: body,
+    });
+    assert.equal(created.statusCode, 201, created.body);
+    const createdEntry = created.json<{ id: string; volunteerId: string }>();
+    const entryId = createdEntry.id;
+    assert.equal(createdEntry.volunteerId, "volunteer-1");
+
+    const updated = await app.inject({
+      method: "PATCH",
+      url: `/my-time-entries/${entryId}`,
+      payload: { clockedOutAt: "2026-12-02T09:00:00.000Z" },
+    });
+    assert.equal(updated.statusCode, 200, updated.body);
+    assert.equal(updated.json().loggedTime, 1);
+    assert.equal(
+      (await app.inject({ method: "GET", url: "/my-time-entries/entry-other" })).statusCode,
+      404,
+    );
+
+    assert.equal(
+      (await app.inject({ method: "DELETE", url: `/my-time-entries/${entryId}` })).statusCode,
+      204,
+    );
+    assert.equal(
+      (await app.inject({ method: "DELETE", url: "/my-time-entries/entry-other" })).statusCode,
+      404,
+    );
+  });
+
+  it("gives the built-in Admin every permission without a role mapping", async () => {
+    currentRole = "admin";
+    const roleAccess = await settings.readRoleAccess();
+    assert.equal(
+      roleAccess.roles.some((role) => role.id === "admin"),
+      false,
+    );
+    assert.deepEqual(permissionsForRole(roleAccess, "admin"), allAccessPermissions);
+    assert.deepEqual(permissionsForRole(roleAccess, "reporter"), ["viewReports"]);
+
+    const list = await app.inject("/time-entries");
+    assert.equal(list.statusCode, 200);
+    assert.equal(list.json().items.length, 4);
+  });
+
+  it("does not allow write access alone to access other users' entries", async () => {
+    currentRole = "manager";
+    const list = await app.inject("/time-entries");
+    assert.equal(list.statusCode, 200);
+    assert.deepEqual(
+      list.json().items.map((entry: { id: string }) => entry.id),
+      ["entry-own", "entry-own-closed"],
+    );
+    assert.equal((await app.inject("/time-entries?volunteerId=volunteer-2")).statusCode, 403);
+    assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 404);
+
+    const body = {
+      volunteerId: "volunteer-2",
+      facilityId: "facility-2",
+      clockedInAt: "2026-12-02T08:00:00.000Z",
+      clockedOutAt: "2026-12-02T09:00:00.000Z",
+      autoClockOutAt: null,
+    };
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/time-entries",
+          payload: body,
+        })
+      ).statusCode,
+      403,
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "PATCH",
+          url: "/time-entries/entry-own",
+          payload: body,
+        })
+      ).statusCode,
+      403,
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "PATCH",
+          url: "/time-entries/entry-other",
+          payload: { ...body, volunteerId: "volunteer-1", facilityId: "facility-1" },
+        })
+      ).statusCode,
+      404,
+    );
+    assert.equal(
+      (await app.inject({ method: "DELETE", url: "/time-entries/entry-other" })).statusCode,
+      404,
+    );
+  });
+
+  it("allows user managers to access other users' entries", async () => {
+    currentRole = "user_manager";
+    const list = await app.inject("/time-entries");
+    assert.equal(list.statusCode, 200);
+    assert.deepEqual(
+      list.json().items.map((entry: { id: string }) => entry.id),
+      ["entry-own", "entry-other", "entry-other-closed", "entry-own-closed"],
+    );
+    assert.equal(list.json().items[1].volunteerName, "Sam Helper");
+    assert.equal(list.json().items[1].facilityName, "South Pantry");
+    assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 200);
+  });
+
+  it("orders open entries first, then by most recent clock-out across pages", async () => {
+    currentRole = "manager";
+    const additionalEntries = Array.from({ length: 51 }, (_, index) => {
+      const clockedOutAt = new Date(Date.UTC(2027, 0, index + 1, 12)).toISOString();
+      return {
+        id: `pagination-${String(index).padStart(2, "0")}`,
+        volunteerId: "volunteer-1",
+        clockedInAt: new Date(Date.parse(clockedOutAt) - 3_600_000).toISOString(),
+        clockedOutAt,
+        autoClockOutAt: null,
+        facilityId: "facility-1",
+        loggedTime: 1,
+        createdBy: "user-1",
+        createdAt: clockedOutAt,
+        updatedBy: "user-1",
+        updatedAt: clockedOutAt,
+      };
+    });
+    await db.insertInto("timeEntries").values(additionalEntries).execute();
+
+    const firstPage = await app.inject("/time-entries?volunteerId=volunteer-1");
+    assert.equal(firstPage.statusCode, 200);
+    const firstPageResult = firstPage.json();
+    assert.equal(firstPageResult.items.length, 50);
+    assert.equal(firstPageResult.items[0].id, "entry-own");
+    assert.equal(firstPageResult.items[1].id, "pagination-50");
+
+    const secondPage = await app.inject(
+      `/time-entries?volunteerId=volunteer-1&cursor=${encodeURIComponent(firstPageResult.cursor)}`,
+    );
+    assert.equal(secondPage.statusCode, 200);
+    const allItems = [...firstPageResult.items, ...secondPage.json().items];
+    assert.deepEqual(
+      allItems.map((entry: { id: string }) => entry.id),
+      [
+        "entry-own",
+        ...Array.from(
+          { length: 51 },
+          (_, index) => `pagination-${String(50 - index).padStart(2, "0")}`,
+        ),
+        "entry-own-closed",
+      ],
+    );
+  });
+});

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
-import { startPGliteApi, type PGliteApi } from "../../api/test/support/pglite-api.js";
+import { startPGliteApi, type PGliteApi } from "./support/pglite-api.js";
 
 const trustedOrigin = "http://localhost:5173";
 const originalScrollTo = window.scrollTo;

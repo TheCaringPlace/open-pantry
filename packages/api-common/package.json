@@ -1,0 +1,34 @@
+{
+  "name": "@thecaringplace/open-pantry-api-common",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./*": "./dist/*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fastify/swagger": "9.9.5",
+    "@fastify/type-provider-zod": "1.0.3",
+    "@thecaringplace/open-pantry-contracts": "workspace:*",
+    "@thecaringplace/open-pantry-persistence": "workspace:*",
+    "fastify": "5.12.8",
+    "kysely": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "kysely-pglite-dialect": "catalog:",
+    "vitest": "catalog:"
+  }
+}

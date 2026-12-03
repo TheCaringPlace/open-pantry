@@ -1,7 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
-import { config } from "./apps/api/src/config.js";
 
-const reuseExistingServer = !config.ci;
+const reuseExistingServer = !process.env.CI;
 
 export default defineConfig({
   testDir: "./tests/playwright",

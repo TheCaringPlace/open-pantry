@@ -3,10 +3,26 @@ services:
     volumes: !override
       - postgres_local_data:/var/lib/postgresql/data
 
-  api:
+  init:
     environment:
       NODE_ENV: development
+      DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
       DEV_PUBLIC_APP_URL: http://localhost:8080
+
+  portal:
+    environment:
+      NODE_ENV: development
+      DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
+      DEV_PUBLIC_APP_URL: http://localhost:8080
+
+  time-tracker:
+    environment:
+      NODE_ENV: development
+      DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
+
+  auto-clockout-worker:
+    environment:
+      NODE_ENV: development
       DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
 
 volumes:

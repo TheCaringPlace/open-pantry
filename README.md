@@ -25,6 +25,7 @@ Open the Portal at <http://localhost:5173/portal/> and Time Tracker at <http://l
 
 - [Quick user guide](docs/user-guide.md)
 - [Development setup](docs/development.md)
+- [Deployment options](docs/deployment.md)
 - [Environment variables](docs/environment-variables.md)
 - [Solution design](docs/solution-design.md)
 
