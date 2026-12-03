@@ -22,16 +22,15 @@ jobs:
           node-version: 22.23.5
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm build:packages
-      - run: pnpm lint
       - run: pnpm contracts:generate
+      - run: git diff --exit-code -- packages/contracts/openapi/openapi.json packages/contracts/src/generated/api.ts apps/time-tracker/openapi/openapi.json apps/time-tracker/src/generated/api.ts
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm build
       - run: pnpm typecheck
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test
-      - run: pnpm build
-      - run: git diff --exit-code -- packages/contracts/openapi/openapi.json packages/contracts/src/generated/api.ts apps/time-tracker/openapi/openapi.json apps/time-tracker/src/generated/api.ts
 
   release:
     name: Create semantic release
