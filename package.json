@@ -6,7 +6,7 @@
     "build": "turbo run build",
     "build:packages": "turbo run build --filter='./packages/**'",
     "build:apps": "turbo run build --filter='./apps/**'",
-    "check": "turbo run build lint:root typecheck typecheck:root format:check:root test test:a11y:run",
+    "check": "pnpm contracts:generate && git diff --exit-code -- packages/contracts/openapi/openapi.json packages/contracts/src/generated/api.ts && pnpm format:check && pnpm lint && pnpm build && pnpm typecheck && pnpm test",
     "typecheck": "turbo run typecheck typecheck:root",
     "typecheck:root": "tsc -p tsconfig.typecheck.json",
     "test": "turbo run test test:a11y:run",
