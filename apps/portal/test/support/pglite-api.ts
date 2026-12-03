@@ -15,13 +15,18 @@ export interface PGliteApi {
   close(): Promise<void>;
 }
 
+interface TestFastifyServer {
+  close(): Promise<void>;
+  listen(options: { host: string; port: number }): Promise<string>;
+}
+
 export async function startPGliteApi(): Promise<PGliteApi> {
   const database = await PGlite.create();
   const socketServer = new PGLiteSocketServer({ db: database, port: 0, maxConnections: 10 });
   const settingsPath = await mkdtemp(join(tmpdir(), "pantry-portal-test-"));
   const settings = new SettingsStore(settingsPath);
   let persistence: ReturnType<typeof createPersistence> | undefined;
-  let app: ReturnType<typeof buildPortalServerForTests> | undefined;
+  let app: TestFastifyServer | undefined;
   let socketStarted = false;
 
   try {
