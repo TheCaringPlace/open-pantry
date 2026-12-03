@@ -1,0 +1,126 @@
+name: caring-place-pantry
+
+x-default-logging: &default-logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:17.4-alpine3.21
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run pnpm secrets:init and set POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run pnpm secrets:init and set APP_DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    security_opt: [no-new-privileges:true]
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      LOG_LEVEL: info
+      DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?run pnpm secrets:init}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?required}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?run pnpm secrets:init}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://pantry.example.org}
+      SETTINGS_DIRECTORY: /var/lib/pantry/settings
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+    volumes:
+      - app_settings:/var/lib/pantry/settings:rw
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: ["/tmp:size=32m,noexec,nosuid"]
+
+  portal:
+    build:
+      context: .
+      dockerfile: apps/web.Dockerfile
+      args:
+        APP_PACKAGE: "@thecaringplace/open-pantry-portal"
+        APP_PATH: apps/portal
+        NGINX_CONF: apps/nginx/portal.conf
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "${PORTAL_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/portal/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: ["/tmp:size=8m,noexec,nosuid"]
+
+  time-tracker:
+    build:
+      context: .
+      dockerfile: apps/web.Dockerfile
+      args:
+        APP_PACKAGE: "@thecaringplace/open-pantry-time-tracker"
+        APP_PATH: apps/time-tracker
+        NGINX_CONF: apps/nginx/time-tracker.conf
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "${TIME_TRACKER_PORT:-8081}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/time-tracker/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: ["/tmp:size=8m,noexec,nosuid"]
+
+volumes:
+  postgres_data:
+  app_settings:

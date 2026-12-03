@@ -1,0 +1,261 @@
+import axe from "axe-core";
+import { expect, test, type Page } from "@playwright/test";
+
+declare global {
+  interface Window {
+    axe: typeof axe;
+  }
+}
+
+const portalPages = [
+  "/portal/",
+  "/portal/admin",
+  "/portal/reports",
+  "/portal/reports/service-summary",
+  "/portal/reports/services",
+  "/portal/reports/visit-household",
+  "/portal/reports/volunteer-operations",
+  "/portal/financials",
+  "/portal/financials/settings",
+  "/portal/financials/budget",
+  "/portal/financials/summaries",
+  "/portal/settings/reports",
+  "/portal/branding",
+  "/portal/configuration",
+  "/portal/income-bands",
+  "/portal/role-access",
+  "/portal/fields",
+  "/portal/users",
+  "/portal/users/new",
+  "/portal/users/a11y-user",
+  "/portal/profile",
+  "/portal/access-tokens",
+  "/portal/my-time-entries",
+  "/portal/my-time-entries/new",
+  "/portal/my-time-entries/a11y-entry",
+  "/portal/my-volunteer",
+  "/portal/facilities",
+  "/portal/facilities/new",
+  "/portal/facilities/a11y-facility",
+  "/portal/services",
+  "/portal/services/new",
+  "/portal/services/a11y-service",
+  "/portal/service-categories",
+  "/portal/service-categories/new",
+  "/portal/service-categories/a11y-category",
+  "/portal/clients",
+  "/portal/clients/new",
+  "/portal/clients/a11y-client",
+  "/portal/households",
+  "/portal/households/new",
+  "/portal/households/a11y-household",
+  "/portal/visits",
+  "/portal/visits/new",
+  "/portal/visits/a11y-visit",
+  "/portal/time-entries",
+  "/portal/time-entries/new",
+  "/portal/time-entries/a11y-entry",
+  "/portal/set-password?token=a11y-test-token",
+  "/portal/__a11y-not-found",
+];
+
+const permissions = [
+  "readContent",
+  "writeContent",
+  "manageUsers",
+  "manageSettings",
+  "viewReports",
+  "manageFinancials",
+];
+
+test.describe("Portal accessibility", () => {
+  for (const path of portalPages) {
+    for (const colorMode of ["light", "dark"] as const) {
+      test(`${path} (${colorMode} mode)`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: colorMode });
+        await mockApi(page, true, colorMode);
+        await page.goto(path);
+
+        const standalonePath =
+          path === "/portal/profile" ||
+          path === "/portal/my-volunteer" ||
+          path.startsWith("/portal/my-time-entries");
+        if (path.startsWith("/portal/") && !path.startsWith("/portal/set-password")) {
+          await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+        } else {
+          await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+        }
+        if (standalonePath) {
+          await expect(page.getByRole("navigation", { name: /section navigation/ })).toHaveCount(0);
+        }
+
+        const main = page.getByRole("main");
+        await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(main.getByRole("heading", { level: 1 })).not.toHaveText("Open Pantry");
+        await expectNoAxeViolations(page);
+      });
+    }
+  }
+
+  for (const colorMode of ["light", "dark"] as const) {
+    test(`sign-in page (${colorMode} system mode)`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: colorMode });
+      await mockApi(page, false);
+      await page.goto("/portal/");
+      await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+  }
+});
+
+test("Time Tracker setup page", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("http://127.0.0.1:5175/time-tracker/");
+  await expect(page.getByRole("heading", { name: "Time Tracker", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /set up this time tracker/i })).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+async function mockApi(
+  page: Page,
+  authenticated = true,
+  colorMode: "system" | "light" | "dark" = "system",
+) {
+  await page.route("**/api/**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+
+    if (pathname === "/api/me") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          authenticated
+            ? {
+                authenticated: true,
+                user: {
+                  id: "a11y-user",
+                  name: "Accessibility Tester",
+                  email: "a11y@example.test",
+                  emailVerified: true,
+                  role: "admin",
+                  colorMode,
+                  access: permissions,
+                },
+              }
+            : { authenticated: false },
+        ),
+      });
+      return;
+    }
+
+    if (pathname === "/api/time-tracking/facilities") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ facilities: [{ id: "a11y-facility", name: "Test location" }] }),
+      });
+      return;
+    }
+
+    if (pathname === "/api/financials/budgets") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          currentYear: 2026,
+          fiscalYearStartMonth: 1,
+          budgets: [{ year: 2026, items: [] }],
+        }),
+      });
+      return;
+    }
+
+    if (pathname === "/api/financials/overview") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          currentYear: 2026,
+          fiscalYearStartMonth: 1,
+          periodStart: "2026-01",
+          periodEnd: "2026-12",
+          asOf: "2026-12",
+          items: [],
+        }),
+      });
+      return;
+    }
+
+    if (pathname === "/api/financials/categories") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ categories: [] }),
+      });
+      return;
+    }
+
+    if (pathname === "/api/financials/summaries") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ summaries: [] }),
+      });
+      return;
+    }
+
+    if (pathname.startsWith("/api/users/")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: {
+            id: pathname.split("/").at(-1),
+            name: "Accessibility Tester",
+            email: "a11y@example.test",
+            emailVerified: true,
+            status: "active",
+            role: "admin",
+            banned: false,
+            banReason: null,
+            banExpires: null,
+            colorMode,
+            customFields: {},
+            createdBy: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedBy: null,
+            updatedAt: "2026-01-01T00:00:00.000Z",
+          },
+        }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        title: "Unavailable",
+        detail: "The API is unavailable in this accessibility test.",
+      }),
+    });
+  });
+}
+
+async function expectNoAxeViolations(page: Page) {
+  await page.addScriptTag({ content: axe.source });
+  const violations = await page.evaluate(async () => {
+    const results = await window.axe.run(document);
+    return results.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      help: violation.help,
+      nodes: violation.nodes.map((node) => ({
+        target: node.target,
+        summary: node.failureSummary,
+      })),
+    }));
+  });
+
+  expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
+}

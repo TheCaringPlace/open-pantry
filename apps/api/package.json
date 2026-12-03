@@ -1,0 +1,39 @@
+{
+  "name": "@thecaringplace/open-pantry-api",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "start": "node dist/start.js",
+    "dev": "node --env-file=\"$INIT_CWD/.env\" --import tsx --watch src/start.ts",
+    "openapi:export": "tsx scripts/export-openapi.ts"
+  },
+  "dependencies": {
+    "@fastify/swagger": "9.9.5",
+    "@fastify/type-provider-zod": "1.0.3",
+    "@thecaringplace/open-pantry-contracts": "workspace:*",
+    "@thecaringplace/open-pantry-persistence": "workspace:*",
+    "better-auth": "1.7.28",
+    "fastify": "5.12.8",
+    "kysely": "0.28.2",
+    "nodemailer": "^10.6.2",
+    "pg": "8.14.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-socket": "0.3.1",
+    "@faker-js/faker": "^10.6.0",
+    "@types/node": "22.13.14",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "8.11.13",
+    "@vitest/coverage-v8": "5.1.2",
+    "kysely-pglite-dialect": "1.4.0",
+    "openapi-types": "12.1.3",
+    "vitest": "5.1.2"
+  }
+}

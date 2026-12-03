@@ -1,0 +1,13 @@
+services:
+  postgres:
+    volumes: !override
+      - postgres_local_data:/var/lib/postgresql/data
+
+  api:
+    environment:
+      NODE_ENV: development
+      DEV_PUBLIC_APP_URL: http://localhost:8080
+      DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
+
+volumes:
+  postgres_local_data:

@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from "@fastify/type-provider-zod";
+import { clientSchema, householdSchema, visitSchema } from "@thecaringplace/open-pantry-contracts";
+import {
+  applicationSchemaSql,
+  type Persistence,
+  type PersistenceDatabase,
+} from "@thecaringplace/open-pantry-persistence";
+import Fastify from "fastify";
+import { Kysely } from "kysely";
+import { PGliteDialect } from "kysely-pglite-dialect";
+import { afterAll as after, beforeAll as before, describe, it } from "vitest";
+import type { PantryAuth } from "../src/auth/auth.js";
+import type { PantryFastifyInstance } from "../src/http/fastify.js";
+import { SettingsStore } from "../src/settings/settings-store.js";
+import { registerVisitRoutes } from "../src/visits/routes.js";
+
+describe("visit list API", () => {
+  let database: PGlite;
+  let db: Kysely<PersistenceDatabase>;
+  let app: PantryFastifyInstance;
+  let settingsDirectory: string;
+
+  before(async () => {
+    database = new PGlite();
+    db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(database) });
+    await database.exec(applicationSchemaSql);
+
+    const now = new Date().toISOString();
+    const household = householdSchema.parse({
+      id: "household-1",
+      displayName: "First household",
+      totalIndividuals: 1,
+      incomeBand: null,
+      createdBy: null,
+      createdAt: now,
+      updatedBy: null,
+      updatedAt: now,
+    });
+    await db.insertInto("households").values(household).execute();
+
+    const client = clientSchema.parse({
+      id: "client-1",
+      firstName: "First",
+      middleName: "",
+      lastName: "Client",
+      birthday: null,
+      gender: null,
+      nationalityRace: null,
+      maritalStatus: null,
+      veteran: false,
+      disabled: false,
+      householdId: household.id,
+      facilityId: null,
+      legacyId: null,
+      email: null,
+      phone: null,
+      okToText: false,
+      primaryLanguage: "en",
+      createdBy: null,
+      createdAt: now,
+      updatedBy: null,
+      updatedAt: now,
+      customFields: {},
+    });
+    await db.insertInto("clients").values(client).execute();
+
+    const visits = Array.from({ length: 51 }, (_, index) =>
+      visitSchema.parse({
+        id: `visit-${String(index).padStart(3, "0")}`,
+        occurredAt: "2026-12-01T19:17:06.582Z",
+        performedByVolunteerId: null,
+        status: "completed",
+        legacyId: "",
+        clientId: client.id,
+        administrations: [],
+        createdBy: null,
+        createdAt: now,
+        updatedBy: null,
+        updatedAt: now,
+        customFields: {},
+      }),
+    );
+    await db.insertInto("visits").values(visits).execute();
+
+    const fakeAuth = {
+      api: {
+        getSession: async () => ({
+          user: { id: "admin-1", name: "Admin User", email: "admin@example.test" },
+        }),
+      },
+    };
+    // This route test only needs an authenticated admin session.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const auth = fakeAuth as unknown as PantryAuth;
+    const fakePool = { query: async () => ({ rows: [{ role: "admin" }] }) };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const pool = fakePool as unknown as Persistence["pool"];
+    const persistence: Persistence = {
+      db,
+      pool,
+      checkConnection: async () => undefined,
+      ensureSchema: async () => undefined,
+      close: async () => undefined,
+    };
+
+    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-visits-list-test-"));
+    const settings = new SettingsStore(settingsDirectory);
+    await settings.initialize();
+
+    app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
+    app.setValidatorCompiler(validatorCompiler);
+    app.setSerializerCompiler(serializerCompiler);
+    registerVisitRoutes(app, auth, persistence, settings);
+    await app.ready();
+  });
+
+  after(async () => {
+    await app?.close();
+    await db?.destroy();
+    if (settingsDirectory) {
+      await rm(settingsDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("returns cursor-paginated items using the shared response shape", async () => {
+    const firstPage = await app.inject("/visits");
+
+    assert.equal(firstPage.statusCode, 200, firstPage.body);
+    const firstResult = firstPage.json();
+    assert.equal(firstResult.items.length, 50);
+    assert.equal(firstResult.items[0].id, "visit-000");
+    assert.equal(typeof firstResult.cursor, "string");
+    assert.equal("visits" in firstResult, false);
+    assert.equal("pagination" in firstResult, false);
+
+    const secondPage = await app.inject(`/visits?cursor=${encodeURIComponent(firstResult.cursor)}`);
+
+    assert.equal(secondPage.statusCode, 200, secondPage.body);
+    assert.deepEqual(
+      secondPage.json().items.map((visit: { id: string }) => visit.id),
+      ["visit-050"],
+    );
+    assert.equal("cursor" in secondPage.json(), false);
+  });
+
+  it("rejects malformed visit cursors", async () => {
+    const response = await app.inject("/visits?cursor=not-a-valid-cursor");
+
+    assert.equal(response.statusCode, 400, response.body);
+  });
+});

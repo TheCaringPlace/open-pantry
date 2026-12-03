@@ -1,0 +1,128 @@
+import { resolve } from "node:path";
+import { z } from "zod";
+
+const optionalTrimmedString = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().optional(),
+);
+
+const optionalSecret = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().optional(),
+);
+
+const booleanString = z.enum(["true", "false"]).transform((value) => value === "true");
+
+const environmentSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
+    CI: z.stringbool().default(false),
+
+    BETTER_AUTH_SECRET: optionalSecret,
+    BOOTSTRAP_ADMIN_EMAIL: optionalTrimmedString,
+    BOOTSTRAP_ADMIN_PASSWORD: optionalSecret,
+    PUBLIC_APP_URL: optionalTrimmedString,
+    DEV_PUBLIC_APP_URL: optionalTrimmedString,
+    DATABASE_URL: optionalTrimmedString,
+    DEV_DATABASE_URL: optionalTrimmedString,
+    DEV_TRUSTED_ORIGINS: optionalTrimmedString,
+    SETTINGS_DIRECTORY: optionalTrimmedString,
+
+    SMTP_HOST: optionalTrimmedString,
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_SECURE: booleanString.default(false),
+    SMTP_REQUIRE_TLS: booleanString.default(true),
+    SMTP_USER: optionalTrimmedString,
+    SMTP_PASSWORD: optionalSecret,
+    SMTP_FROM_EMAIL: optionalTrimmedString,
+  })
+  .superRefine((environment, context) => {
+    if (
+      environment.NODE_ENV === "production" &&
+      (environment.BETTER_AUTH_SECRET?.length ?? 0) < 32
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["BETTER_AUTH_SECRET"],
+        message: "must contain at least 32 characters in production",
+      });
+    }
+
+    const smtpConfigured = Boolean(
+      environment.SMTP_HOST ||
+      environment.SMTP_FROM_EMAIL ||
+      environment.SMTP_USER ||
+      environment.SMTP_PASSWORD,
+    );
+    if (smtpConfigured && (!environment.SMTP_HOST || !environment.SMTP_FROM_EMAIL)) {
+      context.addIssue({
+        code: "custom",
+        path: [!environment.SMTP_HOST ? "SMTP_HOST" : "SMTP_FROM_EMAIL"],
+        message: "SMTP_HOST and SMTP_FROM_EMAIL must both be configured to enable email",
+      });
+    }
+    if (Boolean(environment.SMTP_USER) !== Boolean(environment.SMTP_PASSWORD)) {
+      context.addIssue({
+        code: "custom",
+        path: [environment.SMTP_USER ? "SMTP_PASSWORD" : "SMTP_USER"],
+        message: "SMTP_USER and SMTP_PASSWORD must be configured together",
+      });
+    }
+  });
+
+export function parseConfig(input: NodeJS.ProcessEnv) {
+  const environment = environmentSchema.parse(input);
+  const isProduction = environment.NODE_ENV === "production";
+  let databaseUrl = isProduction
+    ? environment.DATABASE_URL
+    : (environment.DEV_DATABASE_URL ?? environment.DATABASE_URL);
+
+  if (!isProduction && !environment.DEV_DATABASE_URL && databaseUrl) {
+    const url = new URL(databaseUrl);
+    if (url.hostname === "postgres" && url.port === "5432") {
+      url.hostname = "127.0.0.1";
+      url.port = "5433";
+      databaseUrl = url.toString();
+    }
+  }
+
+  return {
+    nodeEnv: environment.NODE_ENV,
+    isProduction,
+    ci: environment.CI,
+    port: environment.PORT,
+    logLevel: environment.LOG_LEVEL,
+    betterAuthSecret: environment.BETTER_AUTH_SECRET,
+    bootstrapAdminEmail: environment.BOOTSTRAP_ADMIN_EMAIL,
+    bootstrapAdminPassword: environment.BOOTSTRAP_ADMIN_PASSWORD,
+    publicAppUrl: isProduction
+      ? (environment.PUBLIC_APP_URL ?? "https://pantry.example.org")
+      : (environment.DEV_PUBLIC_APP_URL ?? "http://localhost:5173"),
+    databaseUrl,
+    devDatabaseUrl: environment.DEV_DATABASE_URL,
+    devTrustedOrigins: (
+      environment.DEV_TRUSTED_ORIGINS ?? "http://localhost:5173,http://localhost:5175"
+    )
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+    settingsDirectory: environment.SETTINGS_DIRECTORY ?? resolve(process.cwd(), ".local/settings"),
+    smtp: {
+      host: environment.SMTP_HOST,
+      port: environment.SMTP_PORT,
+      secure: environment.SMTP_SECURE,
+      requireTls: environment.SMTP_REQUIRE_TLS,
+      user: environment.SMTP_USER,
+      password: environment.SMTP_PASSWORD,
+      fromEmail: environment.SMTP_FROM_EMAIL,
+    },
+  };
+}
+
+export type RuntimeConfig = ReturnType<typeof parseConfig>;
+
+export const config = parseConfig(process.env);

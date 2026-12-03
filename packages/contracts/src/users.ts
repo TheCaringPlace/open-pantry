@@ -1,0 +1,120 @@
+import { z } from "zod";
+import { paginate } from "./api.js";
+import { persistedObjectFields, text } from "./common.js";
+import { customFieldsSchema } from "./fields.js";
+import { accessPermissionSchema } from "./role-access.js";
+
+const userDetailsSchema = z.object({
+  name: text().meta({
+    title: "Name",
+    fieldType: "text",
+    required: true,
+    isProtected: false,
+  }),
+  email: z.email().trim().meta({
+    title: "Email",
+    fieldType: "text",
+    inputType: "email",
+    required: true,
+    isProtected: false,
+  }),
+  status: text()
+    .nullable()
+    .meta({
+      title: "Status",
+      fieldType: "select",
+      required: true,
+      nullable: true,
+      isProtected: false,
+      options: [
+        { value: "awaiting_review", label: "Awaiting review" },
+        { value: "active", label: "Active" },
+        { value: "inactive", label: "Inactive" },
+        { value: "suspended", label: "Suspended" },
+      ],
+    }),
+  role: text().meta({
+    title: "Role",
+    fieldType: "select",
+    required: true,
+    isProtected: true,
+    options: [],
+  }),
+  colorMode: z
+    .enum(["system", "light", "dark"])
+    .default("system")
+    .meta({
+      title: "Color mode",
+      fieldType: "select",
+      required: true,
+      isProtected: false,
+      options: [
+        { value: "system", label: "Use system setting" },
+        { value: "light", label: "Light" },
+        { value: "dark", label: "Dark" },
+      ],
+    }),
+});
+
+const userProfileSchema = userDetailsSchema.extend({
+  customFields: customFieldsSchema,
+});
+
+export const userSchema = userProfileSchema.extend({
+  ...persistedObjectFields,
+  emailVerified: z.boolean().default(false),
+  banned: z.boolean().default(false),
+  banReason: z.string().nullable().default(null),
+  banExpires: z.iso.datetime().nullable().default(null),
+});
+
+export const userListResponseSchema = paginate(userSchema);
+export const userDetailResponseSchema = z.object({ user: userSchema });
+
+export const userNamesResponseSchema = z.object({
+  users: z.array(z.object({ id: text(), name: text() })),
+});
+
+export const userCreateSchema = userProfileSchema;
+
+export const userUpdateSchema = userCreateSchema.partial();
+
+export const userBanRequestSchema = z
+  .object({
+    banExpires: z.iso.datetime().nullable(),
+    banReason: z.string().trim().max(1000).nullable(),
+  })
+  .strict();
+
+export const userDeleteRequestSchema = z
+  .object({ userIds: z.array(text()).min(1).max(100) })
+  .strict();
+export const userDeleteResponseSchema = z.object({ deleted: z.array(text()) }).strict();
+
+export type UserCreateInput = z.infer<typeof userCreateSchema>;
+export type UserUpdateInput = z.infer<typeof userUpdateSchema>;
+export type UserBanRequest = z.infer<typeof userBanRequestSchema>;
+export const sessionSchema = z.discriminatedUnion("authenticated", [
+  z.object({
+    authenticated: z.literal(false),
+  }),
+  z.object({
+    authenticated: z.literal(true),
+    user: userSchema
+      .pick({
+        id: true,
+        name: true,
+        email: true,
+        emailVerified: true,
+        role: true,
+        colorMode: true,
+      })
+      .extend({
+        access: z.array(accessPermissionSchema),
+      }),
+  }),
+]);
+
+export type User = z.infer<typeof userSchema>;
+export type UserCreate = z.infer<typeof userProfileSchema>;
+export type Session = z.infer<typeof sessionSchema>;

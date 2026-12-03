@@ -1,0 +1,145 @@
+import { z } from "zod";
+import { paginate, paginationQuerySchema } from "./api.js";
+import { nameIdSchema, persistedObjectFields, text } from "./common.js";
+import { facilitySchema } from "./facilities.js";
+
+const timestampSchema = z.iso.datetime({ offset: true });
+
+export const birthdaySchema = z
+  .string()
+  .regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+  .refine((value) => {
+    const [month, day] = value.split("-").map(Number);
+    const date = new Date(2000, month! - 1, day);
+    return date.getMonth() === month! - 1 && date.getDate() === day;
+  }, "Enter a valid month and day.");
+
+// Setup
+export const timeTrackerFacilitiesResponseSchema = z.object({ facilities: z.array(nameIdSchema) });
+export const timeTrackerSetupRequestSchema = z.object({
+  facilityId: text(),
+  setupCode: text(),
+});
+export const timeTrackerFacilitySchema = facilitySchema.pick({
+  id: true,
+  name: true,
+  timezone: true,
+  hours: true,
+});
+export const timeTrackerSetupResponseSchema = z.object({
+  facility: timeTrackerFacilitySchema,
+  token: text(),
+});
+export const timeTrackerSetupCodeResponseSchema = z.object({ setupCode: text() });
+
+// Time Entry
+const timeEntryDetailFields = z.object({
+  volunteerId: text().meta({
+    title: "Volunteer",
+    fieldType: "relationship",
+    required: true,
+    isProtected: true,
+    referenceTarget: "volunteers",
+  }),
+  clockedInAt: timestampSchema.meta({
+    title: "Clocked in",
+    fieldType: "datetime",
+    required: true,
+    isProtected: true,
+  }),
+  clockedOutAt: timestampSchema.nullable().default(null).meta({
+    title: "Clocked out",
+    fieldType: "datetime",
+    required: false,
+    nullable: true,
+    isProtected: true,
+  }),
+  autoClockOutAt: timestampSchema.nullable().default(null).meta({
+    title: "Auto clock out",
+    fieldType: "datetime",
+    required: false,
+    nullable: true,
+    isProtected: true,
+  }),
+  facilityId: text().meta({
+    title: "Facility",
+    fieldType: "relationship",
+    required: true,
+    referenceTarget: "facilities",
+    isProtected: true,
+  }),
+});
+
+export const timeEntryDetailSchema = timeEntryDetailFields.superRefine((entry, context) => {
+  const clockedInAt = Date.parse(entry.clockedInAt);
+  if (entry.clockedOutAt && Date.parse(entry.clockedOutAt) < clockedInAt) {
+    context.addIssue({
+      code: "custom",
+      path: ["clockedOutAt"],
+      message: "Clock-out time must be on or after clock-in time.",
+    });
+  }
+  if (entry.autoClockOutAt && Date.parse(entry.autoClockOutAt) <= clockedInAt) {
+    context.addIssue({
+      code: "custom",
+      path: ["autoClockOutAt"],
+      message: "Auto clock-out time must be after clock-in time.",
+    });
+  }
+});
+export const timeEntryDetailPatchSchema = timeEntryDetailFields.partial();
+
+export const timeEntrySchema = timeEntryDetailSchema.extend({
+  ...persistedObjectFields,
+  loggedTime: z.number().min(0),
+});
+
+export const timeEntryListItemSchema = timeEntrySchema.extend({
+  volunteerName: text(),
+  facilityName: text(),
+});
+export const timeEntryListResponseSchema = paginate(timeEntryListItemSchema);
+export const timeEntryTotalResponseSchema = z.object({ totalHours: z.number().min(0) });
+export const timeEntryListQuerySchema = paginationQuerySchema.extend({
+  volunteerId: text().optional(),
+});
+
+// Volunteer Lookup
+export const volunteerLookupRequestSchema = z.object({
+  facilityId: text(),
+  lastName: text(),
+  birthday: birthdaySchema,
+  trackerToken: text(),
+});
+export const volunteerLookupResponseSchema = z.object({
+  facilityId: text(),
+  sessionToken: text(),
+  displayName: text(),
+  volunteerId: text(),
+  currentEntry: timeEntrySchema.nullable(),
+});
+
+export const clockInRequestSchema = z.object({ sessionToken: text() });
+
+export const clockInResponseSchema = z.object({
+  timeEntry: timeEntrySchema,
+  sessionToken: text(),
+});
+
+export const clockOutRequestSchema = z.object({ sessionToken: text() });
+
+export const clockOutResponseSchema = z.object({
+  id: timeEntrySchema.shape.id,
+  clockedOutAt: timestampSchema,
+});
+
+export type TimeTrackerFacility = z.infer<typeof timeTrackerFacilitySchema>;
+export type TimeTrackerFacilityOption = z.infer<typeof nameIdSchema>;
+export type TimeTrackerSetupRequest = z.infer<typeof timeTrackerSetupRequestSchema>;
+export type TimeTrackerSetupResponse = z.infer<typeof timeTrackerSetupResponseSchema>;
+export type VolunteerLookupRequest = z.infer<typeof volunteerLookupRequestSchema>;
+export type VolunteerLookupResponse = z.infer<typeof volunteerLookupResponseSchema>;
+export type TimeEntry = z.infer<typeof timeEntrySchema>;
+export type TimeEntryListItem = z.infer<typeof timeEntryListItemSchema>;
+export type ClockInResponse = z.infer<typeof clockInResponseSchema>;
+export type ClockOutResponse = z.infer<typeof clockOutResponseSchema>;

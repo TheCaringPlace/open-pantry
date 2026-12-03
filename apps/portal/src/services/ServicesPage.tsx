@@ -1,0 +1,178 @@
+import { useCallback, useEffect, useState } from "preact/hooks";
+import { Plus, Tags } from "lucide-preact";
+import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { AdvancedFilters } from "../components/AdvancedFilters.js";
+import type { ServiceCategory, ServiceDefinition } from "@thecaringplace/open-pantry-contracts";
+import { PaginationControls } from "../components/PaginationControls.js";
+import { Table } from "../components/Table.js";
+import { PageHeading } from "../components/PageHeading.js";
+import { SearchField } from "../components/SearchField.js";
+import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
+import { usePagedData } from "../components/usePagedData.js";
+import { listServiceCategories, listServiceDefinitionsPage } from "./api.js";
+
+export default function ServicesPage({ canManageOperations }: { canManageOperations: boolean }) {
+  const { fields: filterFields } = useAdvancedFilterFields("service");
+  const [categories, setCategories] = useState<ServiceCategory[] | null>(null);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const loadPage = useCallback(
+    (query: Parameters<typeof listServiceDefinitionsPage>[0]) => listServiceDefinitionsPage(query),
+    [],
+  );
+  const {
+    items: services,
+    hasPrevious,
+    hasNext,
+    previous,
+    next,
+    search,
+    setSearch,
+    filters,
+    setFilters,
+    page,
+    loading,
+    error,
+  } = usePagedData<ServiceDefinition>(loadPage);
+
+  useEffect(() => {
+    let active = true;
+    void listServiceCategories()
+      .then((result) => {
+        if (active) {
+          setCategories(result);
+        }
+        return undefined;
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          setCategoryError(
+            reason instanceof Error ? reason.message : "Unable to load service categories.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const categoryNames = new Map(categories?.map((category) => [category.id, category.name]));
+
+  return (
+    <>
+      <PageHeading
+        title="Service types"
+        action={
+          canManageOperations && (
+            <div class="flex flex-wrap gap-3">
+              <ActionLink href="/portal/service-categories">
+                <Tags aria-hidden="true" class="mr-2" size={18} />
+                Manage categories
+              </ActionLink>
+              <PrimaryActionLink href="/portal/services/new">
+                <Plus aria-hidden="true" class="mr-2" size={18} />
+                Service type
+              </PrimaryActionLink>
+            </div>
+          )
+        }
+      />
+      <section aria-label="Service types list" class="space-y-5">
+        {(error || categoryError) && (
+          <Notice role="alert" tone="warning">
+            {error ?? categoryError}
+          </Notice>
+        )}
+        <AdvancedFilters
+          searchControl={
+            <SearchField label="service types" onSearchChange={setSearch} search={search} />
+          }
+          fields={filterFields}
+          filters={filters}
+          onApply={setFilters}
+        />
+        <Table>
+          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+            <tr>
+              <th class="px-4 py-3 font-semibold">Service type</th>
+              <th class="px-4 py-3 font-semibold">Category</th>
+              <th class="px-4 py-3 font-semibold">Status</th>
+              <th class="px-4 py-3 text-right font-semibold">Manage</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            {loading && services.length === 0 ? (
+              <tr>
+                <td class="px-4 py-8 text-slate-500" colSpan={4}>
+                  Loading service types…
+                </td>
+              </tr>
+            ) : services.length === 0 ? (
+              <tr>
+                <td class="px-4 py-8 text-slate-500" colSpan={4}>
+                  No service types have been added yet.
+                </td>
+              </tr>
+            ) : (
+              services.map((service) => (
+                <tr class="hover:bg-slate-50" key={service.id}>
+                  <td class="px-4 py-4">
+                    {canManageOperations ? (
+                      <a
+                        class="font-semibold text-brand-primary underline-offset-2 hover:underline"
+                        href={`/portal/services/${encodeURIComponent(service.id)}`}
+                      >
+                        {service.name}
+                      </a>
+                    ) : (
+                      <div class="font-semibold text-slate-900">{service.name}</div>
+                    )}
+                  </td>
+                  <td class="px-4 py-4 text-slate-700">
+                    {categories === null ? (
+                      "Loading categories…"
+                    ) : canManageOperations && categoryNames.has(service.categoryId) ? (
+                      <a
+                        class="text-brand-primary underline-offset-2 hover:underline"
+                        href={`/portal/service-categories/${encodeURIComponent(service.categoryId)}`}
+                      >
+                        {categoryNames.get(service.categoryId)}
+                      </a>
+                    ) : (
+                      (categoryNames.get(service.categoryId) ?? "Unavailable category")
+                    )}
+                  </td>
+                  <td class="px-4 py-4">
+                    <span
+                      class={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        service.active
+                          ? "bg-green-50 text-green-800"
+                          : "bg-slate-100 text-slate-700"
+                      }`}
+                    >
+                      {service.active ? "Show" : "Hide"}
+                    </span>
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    {canManageOperations && (
+                      <ActionLink href={`/portal/services/${encodeURIComponent(service.id)}`}>
+                        Manage
+                      </ActionLink>
+                    )}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </Table>
+        <PaginationControls
+          loading={loading}
+          hasPrevious={hasPrevious}
+          hasNext={hasNext}
+          onPrevious={previous}
+          onNext={next}
+          page={page}
+        />
+      </section>
+    </>
+  );
+}

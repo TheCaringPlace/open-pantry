@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "promise", "node"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "eslint/curly": ["error", "all"],
+    "oxc/no-async-endpoint-handlers": "off",
+    "typescript/triple-slash-reference": "off",
+    "react/react-in-jsx-scope": "off"
+  },
+  "options": {
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error",
+    "typeAware": true
+  },
+  "ignorePatterns": ["**/dist/**", "packages/contracts/src/generated/**"],
+  "env": {
+    "builtin": true
+  }
+}

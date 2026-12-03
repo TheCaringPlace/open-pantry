@@ -1,0 +1,8 @@
+.env
+.env.*
+.git
+.pnpm-store
+node_modules
+**/node_modules
+**/dist
+*.log

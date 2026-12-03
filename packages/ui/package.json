@@ -1,0 +1,32 @@
+{
+  "name": "@thecaringplace/open-pantry-ui",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./style.css": "./src/style.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage --passWithNoTests"
+  },
+  "dependencies": {
+    "@thecaringplace/open-pantry-api-client": "workspace:*",
+    "@thecaringplace/open-pantry-contracts": "workspace:*",
+    "lucide-preact": "^1.84.0",
+    "preact": "10.26.4",
+    "tailwindcss": "4.3.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.10.6",
+    "@testing-library/preact": "^3.2.6",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "^31.0.1",
+    "vitest": "5.1.2"
+  }
+}

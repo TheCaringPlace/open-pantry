@@ -1,0 +1,230 @@
+import assert from "node:assert/strict";
+import { afterAll as after, beforeAll as before, describe, it } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from "@fastify/type-provider-zod";
+import Fastify from "fastify";
+import { facilitySchema, volunteerSchema } from "@thecaringplace/open-pantry-contracts";
+import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import { Kysely } from "kysely";
+import { PGliteDialect } from "kysely-pglite-dialect";
+import type { PantryFastifyInstance } from "../src/http/fastify.js";
+import { registerTimeTrackerRoutes } from "../src/time-tracking/routes.js";
+import {
+  setupTokenLifetimeSeconds,
+  signTimeTrackerToken,
+} from "../src/time-tracking/tracker-token.js";
+
+void describe("time tracker kiosk API", () => {
+  let pglite: PGlite;
+  let db: Kysely<PersistenceDatabase>;
+  let app: PantryFastifyInstance;
+
+  before(async () => {
+    pglite = new PGlite();
+    db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
+    await db.schema
+      .createTable("facilities")
+      .addColumn("id", "text", (column) => column.primaryKey())
+      .addColumn("name", "text", (column) => column.notNull())
+      .addColumn("active", "boolean", (column) => column.notNull())
+      .addColumn("timezone", "text", (column) => column.notNull())
+      .addColumn("hours", "jsonb", (column) => column.notNull())
+      .execute();
+    await db.schema
+      .createTable("volunteers")
+      .addColumn("id", "text", (column) => column.primaryKey())
+      .addColumn("userId", "text")
+      .addColumn("email", "text")
+      .addColumn("firstName", "text")
+      .addColumn("middleName", "text")
+      .addColumn("lastName", "text")
+      .addColumn("birthdayMonth", "integer", (column) => column.notNull())
+      .addColumn("birthdayDay", "integer", (column) => column.notNull())
+      .addColumn("status", "text", (column) => column.notNull())
+      .execute();
+    await db.schema
+      .createTable("timeEntries")
+      .addColumn("id", "text", (column) => column.primaryKey())
+      .addColumn("volunteerId", "text", (column) => column.notNull())
+      .addColumn("clockedInAt", "text", (column) => column.notNull())
+      .addColumn("clockedOutAt", "text")
+      .addColumn("autoClockOutAt", "text")
+      .addColumn("facilityId", "text", (column) => column.notNull())
+      .addColumn("loggedTime", "double precision", (column) => column.notNull())
+      .addColumn("createdBy", "text", (column) => column.notNull())
+      .addColumn("createdAt", "text", (column) => column.notNull())
+      .addColumn("updatedBy", "text", (column) => column.notNull())
+      .addColumn("updatedAt", "text", (column) => column.notNull())
+      .execute();
+
+    const now = new Date().toISOString();
+    const facility = facilitySchema.parse({
+      id: "facility-1",
+      name: "Community Pantry",
+      email: null,
+      services: [],
+      createdBy: "admin-1",
+      createdAt: now,
+      updatedBy: "admin-1",
+      updatedAt: now,
+    });
+    const volunteer = volunteerSchema.parse({
+      id: "volunteer-1",
+      firstName: "Casey",
+      middleName: "Morgan",
+      lastName: "Volunteer",
+      birthday: "1990-05-02",
+      email: "casey.volunteer@example.org",
+      phone: null,
+      address1: null,
+      address2: null,
+      city: null,
+      region: null,
+      postalCode: null,
+      emergencyContactName: null,
+      emergencyContactPhone: null,
+      status: "active",
+      languages: [],
+      userId: null,
+      birthdayMonth: 5,
+      birthdayDay: 2,
+      customFields: {},
+      createdBy: "admin-1",
+      createdAt: now,
+      updatedBy: "admin-1",
+      updatedAt: now,
+    });
+    await db
+      .insertInto("facilities")
+      .values({
+        id: facility.id,
+        name: facility.name,
+        active: facility.active,
+        timezone: facility.timezone,
+        hours: facility.hours,
+      })
+      .execute();
+    await db
+      .insertInto("volunteers")
+      .values({
+        id: volunteer.id,
+        userId: volunteer.userId,
+        email: volunteer.email,
+        firstName: volunteer.firstName,
+        middleName: volunteer.middleName,
+        lastName: volunteer.lastName,
+        birthdayMonth: volunteer.birthdayMonth,
+        birthdayDay: volunteer.birthdayDay,
+        status: volunteer.status,
+        role: volunteer.role,
+      })
+      .execute();
+
+    app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
+    app.setValidatorCompiler(validatorCompiler);
+    app.setSerializerCompiler(serializerCompiler);
+    registerTimeTrackerRoutes(app, db);
+    await app.ready();
+  });
+
+  after(async () => {
+    await app.close();
+    await db.destroy();
+  });
+
+  it("sets up a tracker, verifies a volunteer, and records a shift", async () => {
+    const setupCode = signTimeTrackerToken(
+      { purpose: "setup", facilityId: "facility-1" },
+      setupTokenLifetimeSeconds,
+    );
+    const facilities = await app.inject({ method: "GET", url: "/time-tracking/facilities" });
+    assert.equal(facilities.statusCode, 200);
+    assert.deepEqual(facilities.json(), {
+      facilities: [{ id: "facility-1", name: "Community Pantry" }],
+    });
+
+    const setup = await app.inject({
+      method: "POST",
+      url: "/time-tracking/setup",
+      payload: { facilityId: "facility-1", setupCode },
+    });
+    assert.equal(setup.statusCode, 200);
+    const { token } = setup.json();
+    assert.equal(typeof token, "string");
+    assert.deepEqual(setup.json().facility, {
+      id: "facility-1",
+      name: "Community Pantry",
+      timezone: "America/New_York",
+      hours: {
+        monday: { open: null, close: null },
+        tuesday: { open: null, close: null },
+        wednesday: { open: null, close: null },
+        thursday: { open: null, close: null },
+        friday: { open: null, close: null },
+        saturday: { open: null, close: null },
+        sunday: { open: null, close: null },
+      },
+    });
+
+    const lookup = await app.inject({
+      method: "POST",
+      url: "/time-tracking/volunteer-lookup",
+      payload: {
+        facilityId: "facility-1",
+        lastName: "volunteer",
+        birthday: "05-02",
+        trackerToken: token,
+      },
+    });
+    assert.equal(lookup.statusCode, 200);
+    const { sessionToken } = lookup.json();
+    assert.equal(lookup.json().displayName, "Casey Volunteer");
+    assert.equal(lookup.json().currentEntry, null);
+
+    const clockIn = await app.inject({
+      method: "POST",
+      url: "/time-tracking/clock-in",
+      payload: { sessionToken },
+    });
+    assert.equal(clockIn.statusCode, 200);
+    assert.equal(clockIn.json().timeEntry.volunteerId, "volunteer-1");
+    assert.equal(clockIn.json().timeEntry.clockedOutAt, null);
+    assert.notEqual(clockIn.json().sessionToken, sessionToken);
+
+    const duplicateClockIn = await app.inject({
+      method: "POST",
+      url: "/time-tracking/clock-in",
+      payload: { sessionToken },
+    });
+    assert.equal(duplicateClockIn.statusCode, 409);
+
+    const clockOut = await app.inject({
+      method: "POST",
+      url: "/time-tracking/clock-out",
+      payload: { sessionToken: clockIn.json().sessionToken },
+    });
+    assert.equal(clockOut.statusCode, 200);
+    assert.equal(clockOut.json().id, clockIn.json().timeEntry.id);
+    assert.equal(typeof clockOut.json().clockedOutAt, "string");
+
+    const reusedSetupCode = await app.inject({
+      method: "POST",
+      url: "/time-tracking/setup",
+      payload: { facilityId: "facility-1", setupCode },
+    });
+    assert.equal(reusedSetupCode.statusCode, 200);
+
+    const [header, payload, signature] = setupCode.split(".");
+    const changedSignature = `${signature?.startsWith("a") ? "b" : "a"}${signature?.slice(1)}`;
+    const tamperedSetupCode = await app.inject({
+      method: "POST",
+      url: "/time-tracking/setup",
+      payload: { facilityId: "facility-1", setupCode: `${header}.${payload}.${changedSignature}` },
+    });
+    assert.equal(tamperedSetupCode.statusCode, 401);
+  });
+});

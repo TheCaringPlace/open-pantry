@@ -1,0 +1,141 @@
+import type { ComponentChildren, JSX } from "preact";
+import { useState } from "preact/hooks";
+import { CircleAlert, Info, LogOut } from "lucide-preact";
+
+export interface NoticeProps {
+  children: ComponentChildren;
+  tone?: "info" | "warning";
+  role?: "status" | "alert";
+}
+
+export function RequiredIndicator() {
+  return <span aria-hidden="true" class="ml-1 text-red-600 after:content-['*']" />;
+}
+
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "danger"
+  | "danger-outline"
+  | "danger-text"
+  | "dark"
+  | "quiet"
+  | "text"
+  | "tab";
+export type ButtonSize = "standard" | "icon" | "full";
+
+export type ButtonProps = Omit<JSX.ButtonHTMLAttributes, "class"> & {
+  class?: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+};
+
+const buttonVariantClasses: Record<ButtonVariant, string> = {
+  primary: "rounded-lg bg-brand-primary text-white hover:bg-brand-primary/90",
+  secondary: "rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
+  danger: "rounded-lg bg-red-700 text-white hover:bg-red-800",
+  "danger-outline": "rounded-lg border border-red-300 text-red-800 hover:bg-red-50",
+  "danger-text": "text-slate-700 hover:text-red-800",
+  dark: "rounded-lg bg-slate-800 text-white hover:bg-slate-900",
+  quiet: "rounded-lg text-slate-700 hover:bg-slate-100",
+  text: "text-slate-700 underline underline-offset-2 hover:text-slate-900",
+  tab: "rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 aria-selected:border-brand-primary aria-selected:text-brand-primary",
+};
+
+const buttonSizeClasses: Record<ButtonSize, string> = {
+  standard: "min-h-11 px-4",
+  icon: "min-h-10 w-10 p-2",
+  full: "min-h-12 w-full px-5",
+};
+
+export function Button({
+  variant = "primary",
+  size = "standard",
+  class: className = "",
+  ...props
+}: ButtonProps) {
+  const classes = `inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${buttonVariantClasses[variant]} ${buttonSizeClasses[size]} ${className}`;
+  return <button class={classes} {...props} />;
+}
+
+export function Notice({ children, tone = "info", role = "status" }: NoticeProps) {
+  const colors =
+    tone === "warning"
+      ? "border-orange-200 bg-orange-50 text-orange-950"
+      : "border-slate-200 bg-slate-50 text-slate-700";
+
+  return (
+    <div class={`flex items-start gap-3 rounded-lg border p-4 leading-6 ${colors}`} role={role}>
+      {tone === "warning" ? (
+        <CircleAlert aria-hidden="true" class="mt-1 shrink-0" size={18} />
+      ) : (
+        <Info aria-hidden="true" class="mt-1 shrink-0" size={18} />
+      )}
+      {children}
+    </div>
+  );
+}
+
+export function PrimaryActionLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: ComponentChildren;
+}) {
+  return (
+    <a
+      class="inline-flex min-h-9 items-center rounded-lg bg-brand-primary px-4 font-semibold text-white no-underline hover:brightness-90"
+      href={href}
+    >
+      {children}
+    </a>
+  );
+}
+
+export function ActionLink({ href, children }: { href: string; children: ComponentChildren }) {
+  return (
+    <a
+      class="inline-flex min-h-9 items-center rounded-md border border-brand-primary px-3 font-semibold text-brand-primary no-underline hover:bg-slate-50"
+      href={href}
+    >
+      {children}
+    </a>
+  );
+}
+
+export function SignOutForm({
+  buttonClassName = "w-full justify-start",
+}: {
+  buttonClassName?: string;
+} = {}) {
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setError(null);
+        const response = await fetch("/api/auth/sign-out", {
+          method: "POST",
+          credentials: "same-origin",
+        });
+        if (response.ok) {
+          window.location.reload();
+        } else {
+          setError("Could not sign out. Please try again.");
+        }
+      }}
+    >
+      <Button variant="quiet" size="standard" class={buttonClassName} type="submit">
+        <LogOut aria-hidden="true" class="mr-2 inline-block align-[-3px]" size={16} />
+        Sign out
+      </Button>
+      {error && (
+        <p class="mt-2 text-sm text-red-700" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}

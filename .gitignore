@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+node_modules/
+**/node_modules/
+**/dist/
+coverage/
+test-results/
+.pnpm-store/
+.DS_Store
+*.log
+infra/caddy/data/
+infra/caddy/config/
+backups/
+restore-work/
+.local/

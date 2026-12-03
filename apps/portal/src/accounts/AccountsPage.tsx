@@ -1,0 +1,233 @@
+import { useCallback, useState } from "preact/hooks";
+import { Plus } from "lucide-preact";
+import { ActionLink, Notice, PrimaryActionLink, Button } from "@thecaringplace/open-pantry-ui";
+import { AdvancedFilters } from "../components/AdvancedFilters.js";
+import { deleteUsers, displayRole, listUsersPage, type User } from "./api.js";
+import { PaginationControls } from "../components/PaginationControls.js";
+import { SearchField } from "../components/SearchField.js";
+import { Table } from "../components/Table.js";
+import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
+import { usePagedData } from "../components/usePagedData.js";
+import { PageHeading } from "../components/PageHeading.js";
+
+interface UserRowProps {
+  user: User;
+  currentUserId: string;
+  selected: boolean;
+  onSelectionChange: (selected: boolean) => void;
+}
+
+function UserRow({ user, currentUserId, selected, onSelectionChange }: UserRowProps) {
+  const isCurrentUser = user.id === currentUserId;
+  const userPath = isCurrentUser
+    ? "/portal/profile"
+    : `/portal/users/${encodeURIComponent(user.id)}`;
+  const name = userName(user);
+
+  return (
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-4">
+        <input
+          aria-label={`Select ${name}`}
+          checked={selected}
+          disabled={isCurrentUser}
+          onChange={(event) => onSelectionChange(event.currentTarget.checked)}
+          type="checkbox"
+        />
+      </td>
+      <td class="px-4 py-4">
+        <a
+          class="font-semibold text-brand-primary underline-offset-2 hover:underline"
+          href={userPath}
+        >
+          {name}
+        </a>
+        {user.email && <p class="mt-1 text-slate-600">{user.email}</p>}
+        <p class="mt-1 text-xs text-slate-500">
+          {user.emailVerified ? "Email verified" : "Email not verified"}
+        </p>
+        {isCurrentUser && <span class="mt-1 block text-xs text-slate-500">Your account</span>}
+      </td>
+      <td class="px-4 py-4">
+        <span class="rounded-full bg-brand-primary/10 px-2.5 py-1 text-xs font-medium text-brand-secondary">
+          {displayRole(user.role)}
+        </span>
+      </td>
+      <td class="px-4 py-4">
+        <span
+          class={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${user.banned ? "bg-red-100 text-red-800" : user.status === "active" ? "bg-green-50 text-green-800" : "bg-slate-100 text-slate-700"}`}
+        >
+          {user.banned ? "Banned" : user.status === "active" ? "Active" : "Inactive"}
+        </span>
+      </td>
+      <td class="px-4 py-4 text-right">
+        <ActionLink href={userPath}>Manage</ActionLink>
+      </td>
+    </tr>
+  );
+}
+
+export function AccountsPage({ currentUserId }: { currentUserId: string }) {
+  const { fields: filterFields } = useAdvancedFilterFields("user");
+  const loadPage = useCallback(
+    (query: Parameters<typeof listUsersPage>[0]) => listUsersPage(query),
+    [],
+  );
+  const {
+    items: users,
+    search,
+    setSearch,
+    filters,
+    setFilters,
+    page,
+    hasPrevious,
+    hasNext,
+    previous,
+    next,
+    loading,
+    error: pageError,
+    reload,
+  } = usePagedData(loadPage);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const selectableUsers = users.filter((user) => user.id !== currentUserId);
+  const allSelected =
+    selectableUsers.length > 0 && selectableUsers.every((user) => selectedIds.includes(user.id));
+
+  async function handleBulkDelete() {
+    if (selectedIds.length === 0 || deleting) {
+      return;
+    }
+    if (
+      !window.confirm(
+        `Permanently delete ${selectedIds.length} selected user(s)? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+    setDeleting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const deleted = await deleteUsers(selectedIds);
+      setSelectedIds([]);
+      setNotice(`${deleted.length} user(s) deleted.`);
+      reload();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete selected users.");
+      reload();
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeading
+        title="Users"
+        action={
+          <PrimaryActionLink href="/portal/users/new">
+            <Plus aria-hidden="true" class="mr-2" size={18} />
+            Create user
+          </PrimaryActionLink>
+        }
+      />
+      <section aria-label="Users list" class="space-y-5">
+        {(pageError || error) && (
+          <Notice tone="warning" role="alert">
+            {error ?? pageError}
+          </Notice>
+        )}
+        {notice && <Notice>{notice}</Notice>}
+        {selectedIds.length > 0 && (
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3">
+            <p class="text-sm font-medium text-red-950">{selectedIds.length} user(s) selected</p>
+            <Button
+              variant="danger"
+              disabled={deleting}
+              onClick={() => void handleBulkDelete()}
+              type="button"
+            >
+              {deleting ? "Deleting…" : "Delete selected"}
+            </Button>
+          </div>
+        )}
+        <AdvancedFilters
+          searchControl={<SearchField label="users" onSearchChange={setSearch} search={search} />}
+          fields={filterFields}
+          filters={filters}
+          onApply={setFilters}
+        />
+        <Table>
+          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+            <tr>
+              <th class="w-12 px-4 py-3">
+                <input
+                  aria-label="Select all users except your own"
+                  checked={allSelected}
+                  onChange={(event) => {
+                    const checked = event.currentTarget.checked;
+                    setSelectedIds((ids) =>
+                      checked
+                        ? [...new Set([...ids, ...selectableUsers.map((user) => user.id)])]
+                        : ids.filter((id) => !selectableUsers.some((user) => user.id === id)),
+                    );
+                  }}
+                  type="checkbox"
+                />
+              </th>
+              <th class="px-4 py-3 font-semibold">User</th>
+              <th class="px-4 py-3 font-semibold">Role</th>
+              <th class="px-4 py-3 font-semibold">Status</th>
+              <th class="px-4 py-3 text-right font-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            {loading ? (
+              <tr>
+                <td class="px-4 py-8 text-slate-500" colSpan={5}>
+                  Loading users…
+                </td>
+              </tr>
+            ) : users.length === 0 ? (
+              <tr>
+                <td class="px-4 py-8 text-slate-500" colSpan={5}>
+                  No users have been created.
+                </td>
+              </tr>
+            ) : (
+              users.map((user) => (
+                <UserRow
+                  user={user}
+                  currentUserId={currentUserId}
+                  key={user.id}
+                  onSelectionChange={(selected) =>
+                    setSelectedIds((ids) =>
+                      selected ? [...ids, user.id] : ids.filter((id) => id !== user.id),
+                    )
+                  }
+                  selected={selectedIds.includes(user.id)}
+                />
+              ))
+            )}
+          </tbody>
+        </Table>
+        <PaginationControls
+          loading={loading}
+          hasPrevious={hasPrevious}
+          hasNext={hasNext}
+          onPrevious={previous}
+          onNext={next}
+          page={page}
+        />
+      </section>
+    </>
+  );
+}
+
+function userName(user: User): string {
+  return user.name || user.email || "Unnamed user";
+}

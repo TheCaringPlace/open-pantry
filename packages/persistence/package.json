@@ -1,0 +1,29 @@
+{
+  "name": "@thecaringplace/open-pantry-persistence",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@thecaringplace/open-pantry-contracts": "workspace:*",
+    "kysely": "0.28.2",
+    "pg": "8.14.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@types/pg": "8.11.13",
+    "@vitest/coverage-v8": "5.1.2",
+    "kysely-pglite-dialect": "1.4.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,81 @@
+import {
+  clientSchema,
+  facilitySchema,
+  householdSchema,
+  visitSchema,
+  serviceCategorySchema,
+  serviceDefinitionSchema,
+  timeEntrySchema,
+  userSchema,
+  volunteerSchema,
+} from "@thecaringplace/open-pantry-contracts";
+import { Kysely, PostgresDialect, sql, type ColumnType, type RawBuilder } from "kysely";
+import pg from "pg";
+import type { z } from "zod";
+import { applicationSchemaSql } from "./application-schema.js";
+
+export { applicationSchemaSql } from "./application-schema.js";
+
+type DatabaseRow<T extends object> = {
+  [K in keyof T]: ColumnType<T[K], T[K] | undefined, T[K]>;
+};
+
+export type PersistenceDatabase = {
+  clients: DatabaseRow<z.output<typeof clientSchema>>;
+  facilities: DatabaseRow<z.output<typeof facilitySchema>>;
+  financialSummaries: {
+    year: number;
+    month: number;
+    type: "income" | "expense";
+    category: string;
+    name: string;
+    value: number;
+  };
+  households: DatabaseRow<z.output<typeof householdSchema>>;
+  serviceCategories: DatabaseRow<z.output<typeof serviceCategorySchema>>;
+  serviceDefinitions: DatabaseRow<z.output<typeof serviceDefinitionSchema>>;
+  timeEntries: DatabaseRow<z.output<typeof timeEntrySchema>>;
+  user: DatabaseRow<z.output<typeof userSchema>>;
+  volunteers: DatabaseRow<z.output<typeof volunteerSchema>>;
+  visits: DatabaseRow<z.output<typeof visitSchema>>;
+};
+
+/** Encode a value as JSONB in SQL instead of letting node-postgres treat arrays as PG arrays. */
+export function jsonb<T>(value: T): RawBuilder<T> {
+  return sql`${JSON.stringify(value)}::jsonb`;
+}
+
+export interface Persistence {
+  db: Kysely<PersistenceDatabase>;
+  pool: pg.Pool;
+  checkConnection(): Promise<void>;
+  ensureSchema(): Promise<void>;
+  close(): Promise<void>;
+}
+
+export function createPersistence(databaseUrl: string): Persistence {
+  // PostgreSQL DATE values map directly to the API's ISO date strings, not JavaScript Dates.
+  pg.types.setTypeParser(1082, (value) => value);
+  pg.types.setTypeParser(1184, (value) => new Date(value).toISOString());
+  // The API contracts model PostgreSQL numeric columns as JavaScript numbers.
+  pg.types.setTypeParser(1700, Number);
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    max: 10,
+    idleTimeoutMillis: 30_000,
+  });
+  const db = new Kysely<PersistenceDatabase>({
+    dialect: new PostgresDialect({ pool }),
+  });
+  return {
+    db,
+    pool,
+    checkConnection: () => pool.query("select 1").then(() => undefined),
+    async ensureSchema() {
+      await pool.query(applicationSchemaSql);
+    },
+    async close() {
+      await db.destroy();
+    },
+  };
+}
