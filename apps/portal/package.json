@@ -23,11 +23,18 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "catalog:",
+    "@electric-sql/pglite-socket": "0.3.1",
     "@preact/preset-vite": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@testing-library/preact": "catalog:",
+    "@thecaringplace/open-pantry-api-common": "workspace:*",
+    "@thecaringplace/open-pantry-persistence": "workspace:*",
+    "@thecaringplace/open-pantry-portal-api": "workspace:*",
+    "@types/node": "catalog:",
     "@types/papaparse": "^5.5.2",
     "@vitest/coverage-v8": "catalog:",
+    "better-auth": "1.7.28",
     "jsdom": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

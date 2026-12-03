@@ -12,7 +12,6 @@ import {
   fieldOptionSchema,
   fieldTypeSchema,
   formFieldSchema,
-  formsConfigurationSchema,
   formsResponseSchema,
   type FieldEntity,
   type FormsConfiguration,
@@ -109,17 +108,6 @@ export function getBuiltinFieldDefinitions(entityType: FieldEntity) {
         ...(inputType ? { inputType } : {}),
       }),
     ];
-  });
-}
-
-export function normalizeFormsConfiguration(value: unknown): FormsConfiguration {
-  const parsed = formsConfigurationSchema.parse(value);
-  const formsByEntity = new Map(parsed.forms.map((form) => [form.entityType, form]));
-  return formsConfigurationSchema.parse({
-    forms: fieldEntitySchema.options.map(
-      (entityType) =>
-        formsByEntity.get(entityType) ?? { entityType, overrides: [], customFields: [] },
-    ),
   });
 }
 

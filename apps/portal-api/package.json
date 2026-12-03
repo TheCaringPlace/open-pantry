@@ -1,0 +1,43 @@
+{
+  "name": "@thecaringplace/open-pantry-portal-api",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./dist/portal-server.js",
+    "./*": "./dist/*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "node --env-file-if-exists=\"$INIT_CWD/.env\" --import tsx --watch src/start.ts",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "test": "vitest run --coverage",
+    "start": "node dist/start.js",
+    "init": "node dist/initialize.js"
+  },
+  "dependencies": {
+    "@thecaringplace/open-pantry-api-common": "workspace:*",
+    "@thecaringplace/open-pantry-contracts": "workspace:*",
+    "@thecaringplace/open-pantry-persistence": "workspace:*",
+    "better-auth": "1.7.28",
+    "fastify": "5.12.8",
+    "kysely": "catalog:",
+    "nodemailer": "^10.6.2",
+    "pg": "catalog:",
+    "pino": "10.4.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "catalog:",
+    "@faker-js/faker": "^10.6.0",
+    "@fastify/type-provider-zod": "1.0.3",
+    "@types/node": "catalog:",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "kysely-pglite-dialect": "1.4.0",
+    "openapi-types": "12.1.3",
+    "vitest": "catalog:"
+  }
+}

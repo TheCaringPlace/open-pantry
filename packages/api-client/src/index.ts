@@ -13,10 +13,10 @@ function serializeApiQuery(query: Record<string, unknown>): string {
   return defaultQuerySerializer({ ...query, filters: JSON.stringify(filters) });
 }
 
-export function createPantryApiClient(
+export function createApiClient<TPaths extends object>(
   baseUrl = typeof window === "undefined" ? "/" : window.location.origin,
 ) {
-  const client = createClient<ApiPaths>({
+  const client = createClient<TPaths>({
     baseUrl,
     fetch: (...args) => globalThis.fetch(...args),
     querySerializer: serializeApiQuery,
@@ -31,6 +31,7 @@ export function createPantryApiClient(
   return client;
 }
 
+export const createPantryApiClient = (baseUrl?: string) => createApiClient<ApiPaths>(baseUrl);
 export const pantryApiClient = createPantryApiClient();
 
 export function unwrapApiResponse<T>(
