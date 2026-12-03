@@ -1,11 +1,11 @@
 import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
 import { Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
-import type { Volunteer } from "@thecaringplace/open-pantry-contracts";
+import { formatName, type Volunteer } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead, TH } from "../components/Table.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listVolunteersPage } from "./api.js";
 
@@ -35,13 +35,13 @@ export default function VolunteersPage() {
         )}
         <SearchField label="volunteers" onSearchChange={setSearch} search={search} />
         <Table>
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <TableHead>
             <tr>
-              <th class="px-4 py-3 font-semibold">Volunteer</th>
-              <th class="px-4 py-3 font-semibold">Status</th>
-              <th class="px-4 py-3 font-semibold">Contact</th>
+              <TH>Volunteer</TH>
+              <TH>Status</TH>
+              <TH>Contact</TH>
             </tr>
-          </thead>
+          </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && items.length === 0 ? (
               <tr>
@@ -63,7 +63,7 @@ export default function VolunteersPage() {
                       class="text-brand-primary underline-offset-2 hover:underline"
                       href={`/portal/volunteers/${encodeURIComponent(volunteer.id)}`}
                     >
-                      {volunteerName(volunteer)}
+                      {formatName(volunteer)}
                     </a>
                   </td>
                   <td class="px-4 py-4">{volunteer.status}</td>
@@ -83,14 +83,5 @@ export default function VolunteersPage() {
         />
       </section>
     </>
-  );
-}
-
-export function volunteerName(
-  volunteer: Pick<Volunteer, "firstName" | "middleName" | "lastName" | "id">,
-) {
-  return (
-    [volunteer.firstName, volunteer.middleName, volunteer.lastName].filter(Boolean).join(" ") ||
-    volunteer.id
   );
 }

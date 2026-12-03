@@ -1,17 +1,14 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
-import {
-  volunteerCreateSchema,
-  type VolunteerCreateInput,
-} from "@thecaringplace/open-pantry-contracts";
+import type { Volunteer } from "@thecaringplace/open-pantry-contracts";
 import {
   getVolunteer,
   createVolunteer,
   updateVolunteer,
   getMyVolunteer,
   updateMyVolunteer,
-  type Volunteer,
+  type VolunteerCreateInput,
 } from "./api.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { AdminCard } from "../components/AdminCard.js";
@@ -129,12 +126,11 @@ export default function VolunteerFormPage({
     setBusy(true);
     setError(null);
     try {
-      const input = volunteerCreateSchema.parse(values);
       const saved = self
-        ? await updateMyVolunteer(input)
+        ? await updateMyVolunteer(values)
         : volunteerId
-          ? await updateVolunteer(volunteerId, input)
-          : await createVolunteer(input);
+          ? await updateVolunteer(volunteerId, values)
+          : await createVolunteer(values);
       if (!self && !volunteerId) {
         window.location.assign(`/portal/volunteers/${encodeURIComponent(saved.id)}`);
       } else {

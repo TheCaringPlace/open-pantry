@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import { Plus, Trash2 } from "lucide-preact";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
+  formatName,
   visitStatusSchema,
   type Client,
   type ServiceDefinition,
@@ -348,7 +349,7 @@ export default function VisitFormPage({
                   emptyMessage="No volunteers found."
                   getDescription={(volunteer) => volunteer.email ?? ""}
                   getId={(volunteer) => volunteer.id}
-                  getLabel={volunteerName}
+                  getLabel={formatName}
                   label={performerField.label}
                   loadById={getVolunteer}
                   loadPage={loadVolunteerPage}
@@ -374,7 +375,7 @@ export default function VisitFormPage({
                 emptyMessage="No clients found."
                 getDescription={clientDescription}
                 getId={(client) => client.id}
-                getLabel={clientName}
+                getLabel={formatName}
                 label={clientField.label}
                 loadById={getClient}
                 loadPage={loadClientPage}
@@ -562,24 +563,11 @@ export default function VisitFormPage({
 }
 
 function clientSelection(client: Client): EntitySelection {
-  return { id: client.id, label: clientName(client), description: clientDescription(client) };
-}
-
-function volunteerName(volunteer: Volunteer): string {
-  return (
-    [volunteer.firstName, volunteer.middleName, volunteer.lastName].filter(Boolean).join(" ") ||
-    volunteer.id
-  );
+  return { id: client.id, label: formatName(client), description: clientDescription(client) };
 }
 
 function volunteerSelection(volunteer: Volunteer): EntitySelection {
-  return { id: volunteer.id, label: volunteerName(volunteer) };
-}
-
-function clientName(client: Client): string {
-  return (
-    [client.firstName, client.middleName, client.lastName].filter(Boolean).join(" ") || client.id
-  );
+  return { id: volunteer.id, label: formatName(volunteer) };
 }
 
 function clientDescription(client: VisitClient): string {

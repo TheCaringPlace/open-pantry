@@ -10,7 +10,7 @@ if (config.isProduction) {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const composeArgs = ["compose", "-f", "compose.yaml", "-f", "compose.dev.yaml"];
 
-function run(command, args) {
+function run(command: string, args: string[]) {
   const result = spawnSync(command, args, { cwd: root, stdio: "inherit" });
   if (result.error) {
     throw result.error;

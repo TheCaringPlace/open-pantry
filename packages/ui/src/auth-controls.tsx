@@ -18,11 +18,14 @@ function formValue(values: FormData, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
-async function postAuth(path: string, payload: Record<string, unknown>) {
+export async function postAuth(path: string, payload: Record<string, unknown>) {
   const response = await fetch(`/api/auth/${path}`, {
     method: "POST",
     credentials: "same-origin",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      "x-request-id": globalThis.crypto.randomUUID(),
+    },
     body: JSON.stringify(payload),
   });
   const responseBody: unknown = await response.json().catch(() => ({}));

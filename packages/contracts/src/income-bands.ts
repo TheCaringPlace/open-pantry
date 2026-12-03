@@ -28,6 +28,11 @@ export const supportedCurrencies = currencies()
   .map(({ code, currency }) => ({ code, currency }));
 export const supportedCurrencyCodes = toNonEmptyTuple(supportedCurrencies.map(({ code }) => code));
 
+const supportedCurrencyCodeSchema = z
+  .string()
+  .regex(/^[A-Z]{3}$/)
+  .refine((code) => supportedCurrencyCodes.includes(code), "Choose a supported currency.");
+
 function toNonEmptyTuple<T>(values: T[]): [T, ...T[]] {
   const [first, ...rest] = values;
   if (first === undefined) {
@@ -54,7 +59,7 @@ export const incomeBandSchema = z
 
 export const incomeBandSettingsSchema = z
   .object({
-    currency: z.enum(supportedCurrencyCodes).default("USD"),
+    currency: supportedCurrencyCodeSchema.default("USD"),
     annualGuidelines: z
       .object({
         householdSizes1To8: z.array(annualAmountSchema).length(8),

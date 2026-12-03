@@ -1,10 +1,11 @@
+import { AdminCard } from "../components/AdminCard.js";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { Clock3, Plus } from "lucide-preact";
 import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import type { TimeEntryListItem } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead, TH } from "../components/Table.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
@@ -95,10 +96,7 @@ export default function TimeEntriesPage({
         }
       />
       {showMyTotal && (
-        <section
-          aria-label="Total time tracked"
-          class="flex items-start gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-        >
+        <AdminCard aria-label="Total time tracked" class="flex items-start gap-4" padding="compact">
           <Clock3 aria-hidden="true" class="mt-1 text-slate-600" size={22} />
           <div>
             <h2 class="text-sm font-semibold text-slate-700">Completed time tracked</h2>
@@ -113,7 +111,7 @@ export default function TimeEntriesPage({
             )}
             <p class="mt-1 text-xs text-slate-600">Open shifts are not included until clock-out.</p>
           </div>
-        </section>
+        </AdminCard>
       )}
       <section aria-label="Time entries list" class="space-y-5">
         <p class="text-sm text-slate-600">
@@ -139,16 +137,16 @@ export default function TimeEntriesPage({
           onApply={setFilters}
         />
         <Table>
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <TableHead>
             <tr>
-              <th class="px-4 py-3 font-semibold">Date</th>
-              <th class="px-4 py-3 font-semibold">Volunteer</th>
-              <th class="px-4 py-3 font-semibold">Location</th>
-              <th class="px-4 py-3 text-right font-semibold">Total time</th>
-              <th class="px-4 py-3 font-semibold">Status</th>
-              {canManageEntries && <th class="px-4 py-3 text-right font-semibold">Manage</th>}
+              <TH>Date</TH>
+              <TH>Volunteer</TH>
+              <TH>Location</TH>
+              <TH class="text-right">Total time</TH>
+              <TH>Status</TH>
+              {canManageEntries && <TH class="text-right">Manage</TH>}
             </tr>
-          </thead>
+          </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && timeEntries.length === 0 ? (
               <tr>

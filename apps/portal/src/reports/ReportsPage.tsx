@@ -15,7 +15,7 @@ import {
 import { Download, FileDown } from "lucide-preact";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead } from "../components/Table.js";
 import { ReportChart } from "./ReportChart.js";
 import { createReportCsv } from "./reportCsv.js";
 import { getReport, getReportsCatalog } from "./api.js";
@@ -462,7 +462,7 @@ function ReportSectionView({
       <caption class="px-4 py-3 text-left text-base font-semibold text-slate-900">
         {section.caption}
       </caption>
-      <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+      <TableHead>
         <tr>
           {section.columns.map((column) => (
             <th class="whitespace-nowrap px-4 py-3" scope="col" key={column.key}>
@@ -470,7 +470,7 @@ function ReportSectionView({
             </th>
           ))}
         </tr>
-      </thead>
+      </TableHead>
       <tbody class="divide-y divide-slate-100">
         {visibleRows.length ? (
           visibleRows.map((row, rowIndex) => (

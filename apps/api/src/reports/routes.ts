@@ -67,6 +67,7 @@ export function registerReportRoutes(
         tags: ["reports"],
         summary: "Read daily service activity for a date range of up to 30 days",
         querystring: dailyActivityQuerySchema,
+        response: { 200: dailyActivityResponseSchema },
       },
       preHandler: authorizeReports,
     },

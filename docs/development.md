@@ -16,6 +16,12 @@ This guide covers how to develop Open Pantry.
 4. Open the Portal at `http://localhost:5173/portal/` and the Time Tracker at `http://localhost:5175/time-tracker/`
 5. Sign in to the Portal with `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`.
 
+## API client usage
+
+- Use `createPantryApiClient()` from `@thecaringplace/open-pantry-api-client` by default for requests to endpoints represented in the generated OpenAPI types. This keeps paths, methods, query parameters, and request bodies type-checked.
+- Use `fetch()` directly only when the generated OpenAPI client does not support the endpoint or request shape. Handle non-success responses (including Problem Details responses) and include an `x-request-id` UUID. For a normal API endpoint, prefer adding or correcting its OpenAPI definition and regenerating the client types instead of adding a lasting fallback.
+- Generated TypeScript types do not validate responses at runtime. Keep runtime schema validation where it is needed, and handle the typed client's `data`/`error` result explicitly.
+
 ## Releases
 
 Releases are created automatically from pushes to `main` after CI passes. Use [Conventional Commits](https://www.conventionalcommits.org/) in commit messages (including squash-merge titles): `feat:` creates a minor release, `fix:` creates a patch release, and a breaking change marked with `!` or a `BREAKING CHANGE:` footer creates a major release. Other commit types do not trigger a release by themselves.

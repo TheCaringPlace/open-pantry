@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
-import {
-  clientCreateSchema,
-  clientUpdateSchema,
-  type Client,
-} from "@thecaringplace/open-pantry-contracts";
+import { type Client } from "@thecaringplace/open-pantry-contracts";
 import type { Facility, Household } from "@thecaringplace/open-pantry-contracts";
-import type { z } from "zod";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
@@ -15,13 +10,18 @@ import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/Confi
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getFacility, listFacilitiesPage } from "../facilities/api.js";
-import { getHousehold, listHouseholdsPage } from "./api.js";
-import { createClient, deleteClient, getClient, updateClient } from "./api.js";
+import {
+  createClient,
+  deleteClient,
+  getClient,
+  getHousehold,
+  listHouseholdsPage,
+  updateClient,
+  type ClientCreate,
+} from "./api.js";
 import VisitsPage from "../visits/VisitsPage.js";
 import { ClientServiceEligibility } from "./ClientServiceEligibility.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
-
-type ClientFormValues = Extract<z.input<typeof clientCreateSchema>, { householdId: string }>;
 
 const clientFieldGroups = [
   {
@@ -50,7 +50,7 @@ const clientFieldGroups = [
   },
 ] as const;
 
-const emptyClient: ClientFormValues = {
+const emptyClient: ClientCreate = {
   firstName: "",
   middleName: "",
   lastName: "",
@@ -255,11 +255,9 @@ export default function ClientFormPage({
     setError(null);
     try {
       if (clientId) {
-        const parsed = clientUpdateSchema.parse(values);
-        await updateClient(clientId, parsed);
+        await updateClient(clientId, values);
       } else {
-        const parsed = clientCreateSchema.parse(values);
-        await createClient(parsed);
+        await createClient(values);
       }
       window.location.assign("/portal/clients");
     } catch (cause) {

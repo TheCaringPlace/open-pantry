@@ -7,7 +7,11 @@ import {
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
-import { facilitySchema, volunteerSchema } from "@thecaringplace/open-pantry-contracts";
+import {
+  defaultFacilityHours,
+  facilitySchema,
+  volunteerSchema,
+} from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
@@ -67,6 +71,7 @@ void describe("time tracker kiosk API", () => {
       name: "Community Pantry",
       email: null,
       services: [],
+      hours: defaultFacilityHours,
       createdBy: "admin-1",
       createdAt: now,
       updatedBy: "admin-1",
@@ -120,7 +125,6 @@ void describe("time tracker kiosk API", () => {
         birthdayMonth: volunteer.birthdayMonth,
         birthdayDay: volunteer.birthdayDay,
         status: volunteer.status,
-        role: volunteer.role,
       })
       .execute();
 

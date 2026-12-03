@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import {
+  formatName,
   timeEntryDetailSchema,
   type Facility,
   type Volunteer,
@@ -168,7 +169,7 @@ export default function TimeEntryFormPage({
           emptyMessage="No volunteers found."
           getDescription={(volunteer) => volunteer.email ?? ""}
           getId={(volunteer) => volunteer.id}
-          getLabel={volunteerName}
+          getLabel={formatName}
           label={field.label}
           loadById={getVolunteer}
           loadPage={loadVolunteerPage}
@@ -302,17 +303,10 @@ export default function TimeEntryFormPage({
   );
 }
 
-function volunteerName(volunteer: Volunteer): string {
-  return (
-    [volunteer.firstName, volunteer.middleName, volunteer.lastName].filter(Boolean).join(" ") ||
-    volunteer.id
-  );
-}
-
 function volunteerSelection(volunteer: Volunteer): EntitySelection {
   return {
     id: volunteer.id,
-    label: volunteerName(volunteer),
+    label: formatName(volunteer),
     ...(volunteer.email ? { description: volunteer.email } : {}),
   };
 }

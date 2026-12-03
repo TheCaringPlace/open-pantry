@@ -1,3 +1,4 @@
+import { AdminCard } from "./AdminCard.js";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { User } from "@thecaringplace/open-pantry-contracts";
 import { resolveAuditActorNames } from "./audit-api.js";
@@ -38,10 +39,7 @@ export function AuditMetadata({
   }, [actorIds]);
 
   return (
-    <section
-      aria-label={`${label} history`}
-      class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-    >
+    <AdminCard aria-label={`${label} history`} padding="compact">
       <h2 class="mb-3 text-lg font-semibold text-slate-900">Record history</h2>
       <dl class="grid gap-3 text-sm sm:grid-cols-2">
         <div>
@@ -57,7 +55,7 @@ export function AuditMetadata({
           </dd>
         </div>
       </dl>
-    </section>
+    </AdminCard>
   );
 }
 

@@ -1,22 +1,17 @@
-import { requestJson } from "@thecaringplace/open-pantry-api-client";
-import {
-  incomeBandSettingsSchema,
-  type IncomeBandSettings,
-} from "@thecaringplace/open-pantry-contracts";
+import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
+import { type IncomeBandSettings } from "@thecaringplace/open-pantry-contracts";
+import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
+
+export type IncomeBandSettingsInput = NonNullable<
+  paths["/api/income-bands"]["put"]["requestBody"]
+>["content"]["application/json"];
 
 export async function getIncomeBandSettings(): Promise<IncomeBandSettings> {
-  return requestJson("/api/income-bands", {
-    parser: (data) => incomeBandSettingsSchema.parse(data),
-  });
+  return pantryApiClient.GET("/api/income-bands").then(unwrapApiResponse);
 }
 
 export async function saveIncomeBandSettings(
-  settings: IncomeBandSettings,
+  settings: IncomeBandSettingsInput,
 ): Promise<IncomeBandSettings> {
-  const body = incomeBandSettingsSchema.parse(settings);
-  return requestJson("/api/income-bands", {
-    method: "PUT",
-    body: JSON.stringify(body),
-    parser: (data) => incomeBandSettingsSchema.parse(data),
-  });
+  return pantryApiClient.PUT("/api/income-bands", { body: settings }).then(unwrapApiResponse);
 }

@@ -28,7 +28,7 @@ export function financialMonthValue(index: number): string {
   return String(index + 1).padStart(2, "0");
 }
 
-export function financialBudgetYear(year: number, month: string, startMonth: number): number {
+function financialBudgetYear(year: number, month: string, startMonth: number): number {
   if (month === "00") {
     return year;
   }

@@ -16,21 +16,20 @@
     "@thecaringplace/open-pantry-ui": "workspace:*",
     "chart.js": "^4.6.2",
     "fastest-levenshtein": "^1.0.16",
-    "lucide-preact": "^1.84.0",
+    "lucide-preact": "catalog:",
     "papaparse": "^5.7.1",
-    "preact": "10.26.4",
+    "preact": "catalog:",
     "preact-router": "^4.1.2",
-    "zod": "4.6.7"
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@preact/preset-vite": "2.10.6",
-    "@tailwindcss/vite": "4.3.5",
-    "@testing-library/preact": "^3.2.6",
+    "@preact/preset-vite": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@testing-library/preact": "catalog:",
     "@types/papaparse": "^5.5.2",
-    "@vitest/coverage-v8": "5.1.2",
-    "jsdom": "^31.0.1",
-    "undici": "^8.14.0",
-    "vite": "8.3.8",
-    "vitest": "5.1.2"
+    "@vitest/coverage-v8": "catalog:",
+    "jsdom": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

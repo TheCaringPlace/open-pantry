@@ -3,7 +3,7 @@ import { Plus } from "lucide-preact";
 import { ActionLink, PrimaryActionLink, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PaginationControls } from "../components/PaginationControls.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead, TH } from "../components/Table.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
@@ -60,13 +60,13 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
           onApply={setFilters}
         />
         <Table>
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <TableHead>
             <tr>
-              <th class="px-4 py-3 font-semibold">Facility</th>
-              <th class="px-4 py-3 font-semibold">Status</th>
-              <th class="px-4 py-3 text-right font-semibold">Manage</th>
+              <TH>Facility</TH>
+              <TH>Status</TH>
+              <TH class="text-right">Manage</TH>
             </tr>
-          </thead>
+          </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && facilities.length === 0 ? (
               <tr>

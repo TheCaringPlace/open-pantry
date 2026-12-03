@@ -6,6 +6,7 @@ import {
   visitListQuerySchema,
   visitListResponseSchema,
   visitSchema,
+  formatName,
   type VisitListItem,
 } from "@thecaringplace/open-pantry-contracts";
 import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
@@ -471,8 +472,12 @@ async function loadVisits(db: Database, visitIds: string[]): Promise<VisitListIt
     status: row.status,
     legacyId: row.legacyId,
     performedByVolunteerId: row.performedByVolunteerId,
-    performedByName:
-      [row.performedByFirstName, row.performedByLastName].filter(Boolean).join(" ") || null,
+    performedByName: formatName({
+      firstName: row.performedByFirstName,
+      middleName: null,
+      lastName: row.performedByLastName,
+      id: row.performedByVolunteerId ?? "",
+    }),
     administrations: row.administrations.map((administration) => ({
       ...administration,
       serviceName: serviceNameById.get(administration.serviceId) ?? administration.serviceId,

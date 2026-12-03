@@ -4,7 +4,7 @@ import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pant
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import type { Household } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead, TH } from "../components/Table.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
@@ -60,14 +60,14 @@ export default function HouseholdsPage({ canWriteContent = true }: { canWriteCon
           onApply={setFilters}
         />
         <Table>
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <TableHead>
             <tr>
-              <th class="px-4 py-3 font-semibold">Household</th>
-              <th class="px-4 py-3 font-semibold">Members</th>
-              <th class="px-4 py-3 font-semibold">Income band</th>
-              <th class="px-4 py-3 text-right font-semibold">Manage</th>
+              <TH>Household</TH>
+              <TH>Members</TH>
+              <TH>Income band</TH>
+              <TH class="text-right">Manage</TH>
             </tr>
-          </thead>
+          </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && households.length === 0 ? (
               <tr>

@@ -1,21 +1,21 @@
-import {
-  systemConfigurationSchema,
-  type SystemConfiguration,
-} from "@thecaringplace/open-pantry-contracts";
-import { requestJson } from "@thecaringplace/open-pantry-api-client";
+import type { SystemConfiguration } from "@thecaringplace/open-pantry-contracts";
+import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
+import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
+
+export type SystemConfigurationInput = NonNullable<
+  paths["/api/configuration"]["put"]["requestBody"]
+>["content"]["application/json"];
 
 export function getSystemConfiguration(): Promise<SystemConfiguration> {
-  return requestJson("/api/configuration", {
-    parser: (data) => systemConfigurationSchema.parse(data),
-  });
+  return pantryApiClient.GET("/api/configuration").then(unwrapApiResponse);
 }
 
 export function importSystemConfiguration(
-  configuration: SystemConfiguration,
+  configuration: SystemConfigurationInput,
 ): Promise<SystemConfiguration> {
-  return requestJson("/api/configuration", {
-    method: "PUT",
-    body: JSON.stringify(configuration),
-    parser: (data) => systemConfigurationSchema.parse(data),
-  });
+  return pantryApiClient
+    .PUT("/api/configuration", {
+      body: configuration,
+    })
+    .then(unwrapApiResponse);
 }

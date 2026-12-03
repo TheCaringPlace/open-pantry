@@ -1,11 +1,13 @@
 import { useRef, useState } from "preact/hooks";
-import {
-  reportsConfigurationSchema,
-  type ReportsConfiguration,
-} from "@thecaringplace/open-pantry-contracts";
+import type { ReportsConfiguration } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { PageHeading } from "../components/PageHeading.js";
-import { getReportsConfiguration, importReportsConfiguration } from "./api.js";
+import {
+  getReportsConfiguration,
+  importReportsConfiguration,
+  type ReportsConfigurationInput,
+} from "./api.js";
+import { AdminCard } from "../components/AdminCard.js";
 
 export default function ReportsSettingsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -40,16 +42,9 @@ export default function ReportsSettingsPage() {
 
     setError(null);
     setNotice(null);
-    let configuration: ReportsConfiguration;
+    let configuration: ReportsConfigurationInput;
     try {
-      const parsed = reportsConfigurationSchema.safeParse(JSON.parse(await file.text()) as unknown);
-      if (!parsed.success) {
-        setError(
-          `Invalid reports file: ${parsed.error.issues[0]?.message ?? "check the file contents"}`,
-        );
-        return;
-      }
-      configuration = parsed.data;
+      configuration = JSON.parse(await file.text());
     } catch {
       setError("Unable to read this file. Select a valid reports JSON file.");
       return;
@@ -74,7 +69,7 @@ export default function ReportsSettingsPage() {
   return (
     <div class="max-w-3xl space-y-6">
       <PageHeading title="Reports" />
-      <section class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <AdminCard class="space-y-5">
         <p class="text-sm leading-6 text-slate-600">
           Export or import the versioned JSON definitions used by Service Reports. Definitions
           include SQL queries and display sections. Sections can add headings, metrics, tables, and
@@ -107,7 +102,8 @@ export default function ReportsSettingsPage() {
           <div class="space-y-3">
             <h2 class="text-lg font-semibold text-slate-900">Import</h2>
             <p class="text-sm leading-6 text-slate-600">
-              Validate and replace the current report definitions with a JSON file.
+              Replace the current report definitions with a JSON file. The server validates the
+              definitions before applying them.
             </p>
             <input
               accept="application/json,.json"
@@ -128,7 +124,7 @@ export default function ReportsSettingsPage() {
             </Button>
           </div>
         </div>
-      </section>
+      </AdminCard>
     </div>
   );
 }

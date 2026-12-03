@@ -1,15 +1,23 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
+
+export type AdminCardProps = Omit<JSX.HTMLAttributes<HTMLElement>, "children" | "class"> & {
+  children: ComponentChildren;
+  class?: string;
+  padding?: "compact" | "responsive";
+};
 
 export function AdminCard({
   children,
   class: className = "",
-}: {
-  children: ComponentChildren;
-  class?: string;
-}) {
+  padding = "responsive",
+  ...sectionProps
+}: AdminCardProps) {
+  const paddingClass = padding === "compact" ? "p-5" : "p-5 sm:p-7";
+
   return (
     <section
-      class={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 ${className}`}
+      {...sectionProps}
+      class={`rounded-xl border border-slate-200 bg-white ${paddingClass} shadow-sm ${className}`}
     >
       {children}
     </section>

@@ -8,6 +8,7 @@ import {
   timeEntryListResponseSchema,
   timeEntrySchema,
   timeEntryTotalResponseSchema,
+  formatName,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import { z } from "zod";
@@ -528,13 +529,16 @@ function withDisplayNames<
     facilityName: string | null;
   },
 >(row: T) {
-  const { volunteerFirstName, volunteerMiddleName, volunteerLastName, facilityName, ...entry } =
-    row;
+  const {
+    volunteerFirstName: firstName,
+    volunteerMiddleName: middleName,
+    volunteerLastName: lastName,
+    facilityName,
+    ...entry
+  } = row;
   return {
     ...entry,
-    volunteerName:
-      [volunteerFirstName, volunteerMiddleName, volunteerLastName].filter(Boolean).join(" ") ||
-      row.volunteerId,
+    volunteerName: formatName({ firstName, middleName, lastName, id: entry.volunteerId }),
     facilityName: facilityName || row.facilityId,
   };
 }

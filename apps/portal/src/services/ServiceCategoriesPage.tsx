@@ -5,7 +5,7 @@ import type { AdvancedFilterField } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import type { ServiceCategory } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead, TH } from "../components/Table.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { usePagedData } from "../components/usePagedData.js";
@@ -101,14 +101,14 @@ export default function ServiceCategoriesPage({
           onApply={setFilters}
         />
         <Table>
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <TableHead>
             <tr>
-              <th class="px-4 py-3 font-semibold">Category</th>
-              <th class="px-4 py-3 font-semibold">Record by</th>
-              <th class="px-4 py-3 font-semibold">Frequency limit</th>
-              <th class="px-4 py-3 text-right font-semibold">Manage</th>
+              <TH>Category</TH>
+              <TH>Record by</TH>
+              <TH>Frequency limit</TH>
+              <TH class="text-right">Manage</TH>
             </tr>
-          </thead>
+          </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && categories.length === 0 ? (
               <tr>

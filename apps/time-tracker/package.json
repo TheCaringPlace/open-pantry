@@ -14,16 +14,16 @@
     "@thecaringplace/open-pantry-api-client": "workspace:*",
     "@thecaringplace/open-pantry-contracts": "workspace:*",
     "@thecaringplace/open-pantry-ui": "workspace:*",
-    "lucide-preact": "^1.84.0",
-    "preact": "10.26.4"
+    "lucide-preact": "catalog:",
+    "preact": "catalog:"
   },
   "devDependencies": {
-    "@preact/preset-vite": "2.10.6",
-    "@tailwindcss/vite": "4.3.5",
-    "@testing-library/preact": "^3.2.6",
-    "@vitest/coverage-v8": "5.1.2",
-    "jsdom": "^31.0.1",
-    "vite": "8.3.8",
-    "vitest": "5.1.2"
+    "@preact/preset-vite": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@testing-library/preact": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "jsdom": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

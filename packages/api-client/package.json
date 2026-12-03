@@ -10,7 +10,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
     "test": "vitest run --coverage --passWithNoTests"
   },
   "dependencies": {
@@ -18,7 +18,7 @@
     "openapi-fetch": "0.13.5"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "5.1.2",
-    "vitest": "5.1.2"
+    "@vitest/coverage-v8": "catalog:",
+    "vitest": "catalog:"
   }
 }

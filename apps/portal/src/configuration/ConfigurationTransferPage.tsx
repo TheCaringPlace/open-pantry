@@ -1,11 +1,13 @@
+import { AdminCard } from "../components/AdminCard.js";
 import { useRef, useState } from "preact/hooks";
-import {
-  systemConfigurationSchema,
-  type SystemConfiguration,
-} from "@thecaringplace/open-pantry-contracts";
+import type { SystemConfiguration } from "@thecaringplace/open-pantry-contracts";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import { PageHeading } from "../components/PageHeading.js";
-import { getSystemConfiguration, importSystemConfiguration } from "./api.js";
+import {
+  getSystemConfiguration,
+  importSystemConfiguration,
+  type SystemConfigurationInput,
+} from "./api.js";
 
 export default function ConfigurationTransferPage() {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -42,16 +44,9 @@ export default function ConfigurationTransferPage() {
 
     setError(null);
     setNotice(null);
-    let configuration: SystemConfiguration;
+    let configuration: SystemConfigurationInput;
     try {
-      const parsed = systemConfigurationSchema.safeParse(JSON.parse(await file.text()) as unknown);
-      if (!parsed.success) {
-        setError(
-          `This is not a valid configuration file: ${parsed.error.issues[0]?.message ?? "check the file contents"}`,
-        );
-        return;
-      }
-      configuration = parsed.data;
+      configuration = JSON.parse(await file.text());
     } catch {
       setError("Unable to read this file. Select a valid configuration JSON file.");
       return;
@@ -81,7 +76,7 @@ export default function ConfigurationTransferPage() {
   return (
     <div class="max-w-3xl space-y-6">
       <PageHeading title="Import/Export" />
-      <section class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <AdminCard class="space-y-5">
         <p class="text-sm leading-6 text-slate-600">
           Export or import the version 3 settings that define how this pantry is configured. A
           backup includes branding, form definitions, income bands, role permissions, financial
@@ -117,8 +112,8 @@ export default function ConfigurationTransferPage() {
           <div class="space-y-3">
             <h2 class="text-lg font-semibold text-slate-900">Import</h2>
             <p class="text-sm leading-6 text-slate-600">
-              Import a configuration JSON file. The file is validated before any settings are
-              replaced.
+              Import a configuration JSON file. The server validates it before applying any
+              settings.
             </p>
             <input
               accept="application/json,.json"
@@ -145,7 +140,7 @@ export default function ConfigurationTransferPage() {
             Reload app
           </Button>
         )}
-      </section>
+      </AdminCard>
     </div>
   );
 }

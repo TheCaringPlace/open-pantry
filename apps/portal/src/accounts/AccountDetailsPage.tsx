@@ -1,16 +1,31 @@
+import { AdminCard } from "../components/AdminCard.js";
 import type { JSX } from "preact";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { Notice, PasswordChangeForm, Button } from "@thecaringplace/open-pantry-ui";
-import { userUpdateSchema, type UserUpdateInput } from "@thecaringplace/open-pantry-contracts";
+import type { User } from "@thecaringplace/open-pantry-contracts";
 import { AccountProfileFields } from "./AccountProfileFields.js";
-import { banUser, deleteUsers, getUser, unbanUser, updateUser, type User } from "./api.js";
+import {
+  banUser,
+  deleteUsers,
+  getUser,
+  unbanUser,
+  updateUser,
+  type UserCreateInput,
+} from "./api.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { associateUserVolunteer, getUserVolunteer, listVolunteerNames } from "../volunteers/api.js";
 
-function profileFromUser(user: User): UserUpdateInput {
-  return userUpdateSchema.parse(user);
+function profileFromUser(user: User): UserCreateInput {
+  return {
+    name: user.name,
+    email: user.email,
+    status: user.status,
+    role: user.role,
+    colorMode: user.colorMode,
+    customFields: user.customFields,
+  };
 }
 
 function userName(user: User): string {
@@ -39,7 +54,7 @@ export function AccountDetailsPage({
   onUpdated?: () => void;
 }) {
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<UserUpdateInput | null>(null);
+  const [profile, setProfile] = useState<UserCreateInput | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +109,7 @@ export function AccountDetailsPage({
     };
   }, [accountId, canManageUsers]);
 
-  function setField<K extends keyof UserUpdateInput>(key: K, value: UserUpdateInput[K]) {
+  function setField<K extends keyof UserCreateInput>(key: K, value: UserCreateInput[K]) {
     setProfile((current) => (current ? { ...current, [key]: value } : current));
   }
 
@@ -361,15 +376,12 @@ export function AccountDetailsPage({
               />
             )}
             {user.id === currentUserId && (
-              <section
-                aria-labelledby="security-heading"
-                class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
-              >
+              <AdminCard aria-labelledby="security-heading">
                 <h2 class="mb-4 text-lg font-semibold text-slate-900" id="security-heading">
                   Security
                 </h2>
                 <PasswordChangeForm />
-              </section>
+              </AdminCard>
             )}
           </div>
         </>

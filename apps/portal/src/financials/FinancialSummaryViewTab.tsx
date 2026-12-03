@@ -3,7 +3,7 @@ import {
   financialSummaryQuerySchema,
   type FinancialSummaryRow,
 } from "@thecaringplace/open-pantry-contracts";
-import { Table } from "../components/Table.js";
+import { Table, TableHead } from "../components/Table.js";
 import { getFinancialSummaries } from "../reports/api.js";
 import {
   financialMonthLabel,
@@ -132,7 +132,7 @@ export function FinancialSummaryViewTab({ active, refreshVersion, onError }: Pro
         <p class="text-sm text-amber-800">Enter a year from 1900 to 9999 to load records.</p>
       ) : (
         <Table wrapperClass="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <TableHead>
             <tr>
               <th class="whitespace-nowrap px-4 py-3" scope="col">
                 Month
@@ -150,7 +150,7 @@ export function FinancialSummaryViewTab({ active, refreshVersion, onError }: Pro
                 Amount
               </th>
             </tr>
-          </thead>
+          </TableHead>
           <tbody class="divide-y divide-slate-100">
             {visibleSummaries.length ? (
               visibleSummaries.map((row) => (

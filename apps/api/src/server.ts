@@ -6,10 +6,11 @@ import {
   validatorCompiler,
   ZodTypeProvider,
 } from "@fastify/type-provider-zod";
-import { healthSchema } from "@thecaringplace/open-pantry-contracts";
+import { healthSchema, problemDetailsSchema } from "@thecaringplace/open-pantry-contracts";
 import { createPersistence, type Persistence } from "@thecaringplace/open-pantry-persistence";
 import { getMigrations } from "better-auth/db/migration";
 import { config } from "./config.js";
+import { resolveRequestId } from "./http/request-id.js";
 import { createPantryAuth, type PantryAuth } from "./auth/auth.js";
 import { ensureBootstrapAdministrator } from "./auth/bootstrap-admin.js";
 import { registerAuthManagementRoutes, registerAuthRoutes } from "./auth/routes.js";
@@ -50,6 +51,8 @@ function createServer(
   const settings = options.settings ?? new SettingsStore(config.settingsDirectory);
   let stopAutoClockOutWorker: (() => void) | undefined;
   const app = Fastify({
+    requestIdHeader: false,
+    genReqId: (request) => resolveRequestId(request.headers["x-request-id"]),
     logger: {
       level: config.logLevel,
       redact: ["req.headers.authorization", "req.headers.cookie", "res.headers.set-cookie"],
@@ -64,13 +67,32 @@ function createServer(
   const sessionCookieSecurity = [{ pantrySessionCookie: [] }, { securePantrySessionCookie: [] }];
   const authenticatedSecurity = [...sessionCookieSecurity, { personalAccessToken: [] }];
   app.addHook("onRoute", (routeOptions) => {
-    if (!routeOptions.preHandler || routeOptions.schema?.security) {
+    const schema = routeOptions.schema ?? {};
+    // Better Auth owns its response format and this catch-all route is hidden from OpenAPI.
+    if (schema.hide) {
       return;
     }
+
+    const response: Record<string, unknown> = Object.assign({}, schema.response);
+    response.default ??= problemDetailsSchema;
+    response[500] ??= problemDetailsSchema;
+    if (schema.body || schema.params || schema.querystring || schema.headers) {
+      response[400] ??= problemDetailsSchema;
+    }
+    if (routeOptions.preHandler) {
+      response[401] ??= problemDetailsSchema;
+      response[403] ??= problemDetailsSchema;
+    }
+
     const isPersonalAccessTokenRoute = routeOptions.url.includes("/personal-access-tokens");
     routeOptions.schema = {
-      ...routeOptions.schema,
-      security: isPersonalAccessTokenRoute ? sessionCookieSecurity : authenticatedSecurity,
+      ...schema,
+      response,
+      ...(!routeOptions.preHandler || schema.security
+        ? {}
+        : {
+            security: isPersonalAccessTokenRoute ? sessionCookieSecurity : authenticatedSecurity,
+          }),
     };
   });
   app.register(swagger, {
@@ -117,7 +139,7 @@ function createServer(
         { name: "volunteers" },
       ],
     },
-    transform: jsonSchemaTransform,
+    transform: transformProblemResponses,
   });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
@@ -128,10 +150,20 @@ function createServer(
     if (status >= 500) {
       request.log.error({ err: error }, "Request failed");
     }
+    const validationErrors = error.validation?.map((issue) => ({
+      field: validationField(error.validationContext, issue.instancePath),
+      message: issue.message ?? "Invalid value.",
+    }));
     return sendProblem(
       reply,
       status,
-      status < 500 ? "The request could not be processed." : "An unexpected error occurred.",
+      validationErrors?.length
+        ? "One or more request fields are invalid."
+        : status < 500
+          ? "The request could not be processed."
+          : "An unexpected error occurred.",
+      undefined,
+      validationErrors,
     );
   });
   app.setNotFoundHandler((_request, reply) =>
@@ -267,6 +299,78 @@ function createServer(
     await persistence?.close();
   });
   return app;
+}
+
+function transformProblemResponses(document: Parameters<typeof jsonSchemaTransform>[0]) {
+  const transformed = jsonSchemaTransform(document);
+  const sourceResponses = document.schema?.response;
+  const transformedResponses = transformed.schema.response;
+  if (!isRecord(sourceResponses) || !isRecord(transformedResponses)) {
+    return transformed;
+  }
+
+  const response = { ...transformedResponses };
+  for (const [status, responseSchema] of Object.entries(sourceResponses)) {
+    if (responseSchema !== problemDetailsSchema || !response[status]) {
+      continue;
+    }
+    response[status] = {
+      description: problemResponseDescription(status),
+      content: {
+        "application/problem+json": {
+          schema: response[status],
+        },
+      },
+    };
+  }
+
+  return {
+    ...transformed,
+    schema: {
+      ...transformed.schema,
+      response,
+    },
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function problemResponseDescription(status: string): string {
+  switch (status) {
+    case "400":
+      return "The request is invalid, including field-level validation details when available.";
+    case "401":
+      return "Authentication is required.";
+    case "403":
+      return "The caller is not authorized to perform this operation.";
+    case "500":
+      return "An unexpected server error occurred.";
+    case "default":
+      return "An error response in Problem Details format.";
+    default:
+      return `The request failed with status ${status}.`;
+  }
+}
+
+function validationField(context: string | undefined, instancePath: string): string {
+  const prefix =
+    context === "querystring"
+      ? "query"
+      : context === "params"
+        ? "path"
+        : context === "headers"
+          ? "headers"
+          : context === "body"
+            ? "body"
+            : "request";
+  const fieldPath = instancePath
+    .split("/")
+    .slice(1)
+    .map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"))
+    .join(".");
+  return fieldPath ? `${prefix}.${fieldPath}` : prefix;
 }
 
 export function getOpenApiDocument(app: ReturnType<typeof buildServer>) {

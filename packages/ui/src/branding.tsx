@@ -1,11 +1,8 @@
 import type { ComponentChildren } from "preact";
 import { createContext } from "preact";
 import { useCallback, useContext, useEffect, useState } from "preact/hooks";
-import {
-  brandingSchema,
-  defaultBranding,
-  type Branding,
-} from "@thecaringplace/open-pantry-contracts";
+import { defaultBranding, type Branding } from "@thecaringplace/open-pantry-contracts";
+import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 
 interface BrandingContextValue {
   branding: Branding;
@@ -27,14 +24,8 @@ export function BrandingProvider({
   const [branding, setBranding] = useState<Branding>(defaultBranding);
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch("/api/branding", { credentials: "same-origin" });
-      if (!response.ok) {
-        return;
-      }
-      const parsed = brandingSchema.safeParse(await response.json());
-      if (parsed.success) {
-        setBranding(parsed.data);
-      }
+      const result = await pantryApiClient.GET("/api/branding").then(unwrapApiResponse);
+      setBranding(result);
     } catch {
       // The defaults remain available if branding cannot be loaded.
     }

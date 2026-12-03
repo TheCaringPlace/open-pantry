@@ -4,7 +4,7 @@ import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pant
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import type { Visit, VisitListItem } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead, TH } from "../components/Table.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
@@ -93,28 +93,24 @@ export default function VisitsPage({
           onApply={setFilters}
         />
         <Table>
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <TableHead>
             <tr>
-              <th class="px-4 py-3 font-semibold">
+              <TH>
                 {filterFields.find(({ key }) => key === "occurredAt")?.label ?? "Occurred At"}
-              </th>
-              <th class="px-4 py-3 font-semibold">
-                {filterFields.find(({ key }) => key === "clientId")?.label ?? "Client"}
-              </th>
-              <th class="px-4 py-3 font-semibold">
+              </TH>
+              <TH>{filterFields.find(({ key }) => key === "clientId")?.label ?? "Client"}</TH>
+              <TH>
                 {filterFields.find(({ key }) => key === "performedByVolunteerId")?.label ??
                   "Performed By"}
-              </th>
-              <th class="px-4 py-3 font-semibold">
+              </TH>
+              <TH>
                 {filterFields.find(({ key }) => key === "administrations")?.label ??
                   "Administrations"}
-              </th>
-              <th class="px-4 py-3 font-semibold">
-                {filterFields.find(({ key }) => key === "status")?.label ?? "Status"}
-              </th>
-              <th class="px-4 py-3 text-right font-semibold">Manage</th>
+              </TH>
+              <TH>{filterFields.find(({ key }) => key === "status")?.label ?? "Status"}</TH>
+              <TH class="text-right">Manage</TH>
             </tr>
-          </thead>
+          </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && visits.length === 0 ? (
               <tr>

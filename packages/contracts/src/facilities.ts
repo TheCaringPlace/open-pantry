@@ -11,6 +11,15 @@ const openSchema = z
     message: "Closing time must be after opening time.",
   });
 const hoursSchema = z.union([openSchema, z.object({ open: z.null(), close: z.null() })]);
+const facilityHoursSchema = z.object({
+  monday: hoursSchema,
+  tuesday: hoursSchema,
+  wednesday: hoursSchema,
+  thursday: hoursSchema,
+  friday: hoursSchema,
+  saturday: hoursSchema,
+  sunday: hoursSchema,
+});
 export const weekdays = [
   "tuesday",
   "wednesday",
@@ -66,27 +75,17 @@ export const facilityDetailsSchema = z.object({
     fieldType: "array",
     isProtected: true,
   }),
-  hours: z
-    .object({
-      monday: hoursSchema,
-      tuesday: hoursSchema,
-      wednesday: hoursSchema,
-      thursday: hoursSchema,
-      friday: hoursSchema,
-      saturday: hoursSchema,
-      sunday: hoursSchema,
-    })
-    .default(defaultFacilityHours)
-    .meta({
-      title: "Facility hours",
-      fieldType: "hours",
-      required: false,
-      isProtected: true,
-    }),
+  hours: facilityHoursSchema.default(defaultFacilityHours).meta({
+    title: "Facility hours",
+    fieldType: "hours",
+    required: false,
+    isProtected: true,
+  }),
   customFields: customFieldsSchema.default({}),
 });
 
 export const facilitySchema = facilityDetailsSchema.extend({
+  hours: facilityHoursSchema,
   ...persistedObjectFields,
 });
 
