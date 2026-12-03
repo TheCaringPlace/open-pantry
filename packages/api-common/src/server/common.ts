@@ -1,4 +1,5 @@
 import Fastify, { type FastifyError } from "fastify";
+import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
 import {
   jsonSchemaTransform,
@@ -30,6 +31,7 @@ export function createCommonServer(options: {
     trustProxy: true,
   }).withTypeProvider<ZodTypeProvider>();
 
+  app.register(rateLimit, { global: true, max: 1_000, timeWindow: "1 minute" });
   app.decorateRequest("pantryAuthContext", null);
 
   app.setValidatorCompiler(validatorCompiler);
