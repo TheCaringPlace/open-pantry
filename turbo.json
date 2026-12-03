@@ -1,0 +1,34 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalEnv": ["CI"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
+    },
+    "//#lint:root": {
+      "outputs": []
+    },
+    "//#typecheck:root": {
+      "dependsOn": ["@thecaringplace/open-pantry-api#build"],
+      "outputs": []
+    },
+    "//#format:check:root": {
+      "outputs": []
+    },
+    "//#test:a11y:run": {
+      "dependsOn": [
+        "@thecaringplace/open-pantry-portal#build",
+        "@thecaringplace/open-pantry-time-tracker#build"
+      ],
+      "outputs": ["test-results/**"]
+    }
+  }
+}

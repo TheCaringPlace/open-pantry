@@ -16,6 +16,13 @@ This guide covers how to develop Open Pantry.
 4. Open the Portal at `http://localhost:5173/portal/` and the Time Tracker at `http://localhost:5175/time-tracker/`
 5. Sign in to the Portal with `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`.
 
+## Local builds
+
+- Run `pnpm build` to build all packages and apps in dependency order, with independent builds running in parallel.
+- Run `pnpm check` to run builds, lint, typechecks, formatting checks, unit tests, and accessibility tests through Turbo. Independent tasks run in parallel, and successful unchanged tasks can be restored from cache.
+- Run `pnpm build:packages` or `pnpm build:apps` to build only that group. App builds also build any required workspace packages.
+- Turbo caches build outputs, test coverage, and accessibility test results locally in `.turbo`.
+
 ## API client usage
 
 - Use `createPantryApiClient()` from `@thecaringplace/open-pantry-api-client` by default for requests to endpoints represented in the generated OpenAPI types. This keeps paths, methods, query parameters, and request bodies type-checked.
