@@ -31,7 +31,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test
       - run: pnpm build
-      - run: git diff --exit-code -- packages/contracts/openapi/openapi.json packages/contracts/src/generated/api.ts
+      - run: git diff --exit-code -- packages/contracts/openapi/openapi.json packages/contracts/src/generated/api.ts apps/time-tracker/openapi/openapi.json apps/time-tracker/src/generated/api.ts
 
   release:
     name: Create semantic release

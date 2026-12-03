@@ -13,7 +13,6 @@
     "dev": "node --env-file-if-exists=\"$INIT_CWD/.env\" --import tsx --watch src/start.ts",
     "typecheck": "tsc -p tsconfig.typecheck.json",
     "test": "vitest run --coverage",
-    "openapi:export": "tsx scripts/export-openapi.ts",
     "start": "node dist/start.js",
     "init": "node dist/initialize.js"
   },
