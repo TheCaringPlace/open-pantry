@@ -132,8 +132,20 @@ export const formFieldSchema = fieldDefinitionSchema.extend({
   isCustom: z.boolean(),
 });
 
+const formFieldsSchema = z.object({ fields: z.array(formFieldSchema) });
+
 export const formsResponseSchema = z.object({
-  forms: z.record(fieldEntitySchema, z.object({ fields: z.array(formFieldSchema) })),
+  forms: z.object({
+    household: formFieldsSchema,
+    client: formFieldsSchema,
+    visit: formFieldsSchema,
+    service: formFieldsSchema,
+    service_administration: formFieldsSchema,
+    user: formFieldsSchema,
+    volunteer: formFieldsSchema,
+    time_entry: formFieldsSchema,
+    facility: formFieldsSchema,
+  }),
 });
 
 export type FieldForm = z.infer<typeof formsResponseSchema>["forms"][FieldEntity];

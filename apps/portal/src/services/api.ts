@@ -1,26 +1,24 @@
 import {
-  serviceDefinitionFieldsSchema,
-  serviceDefinitionListResponseSchema,
-  serviceDefinitionSchema,
-  serviceCategoryListResponseSchema,
-  serviceCategorySchema,
   type PaginationQuery,
   type ServiceDefinition,
   type ServiceCategory,
 } from "@thecaringplace/open-pantry-contracts";
-import { requestJson } from "@thecaringplace/open-pantry-api-client";
-import { z } from "zod";
-import { fetchAllPages, paginationSearchParams, type PagedResult } from "../shared/pagination.js";
+import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
+import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
+import { fetchAllPages, paginationApiParams, type PagedResult } from "../shared/pagination.js";
 
-const serviceCategoryFieldsSchema = serviceCategorySchema.omit({
-  id: true,
-  createdAt: true,
-  createdBy: true,
-  updatedAt: true,
-  updatedBy: true,
-});
-
-export type ServiceCategoryInput = z.input<typeof serviceCategoryFieldsSchema>;
+export type ServiceCategoryInput = NonNullable<
+  paths["/api/service-categories"]["post"]["requestBody"]
+>["content"]["application/json"];
+export type ServiceCategoryUpdateInput = NonNullable<
+  paths["/api/service-categories/{id}"]["patch"]["requestBody"]
+>["content"]["application/json"];
+export type ServiceDefinitionInput = NonNullable<
+  paths["/api/services"]["post"]["requestBody"]
+>["content"]["application/json"];
+export type ServiceDefinitionUpdateInput = NonNullable<
+  paths["/api/services/{id}"]["patch"]["requestBody"]
+>["content"]["application/json"];
 
 export function listServiceDefinitions(): Promise<ServiceDefinition[]> {
   return fetchAllPages(listServiceDefinitionsPage);
@@ -29,9 +27,9 @@ export function listServiceDefinitions(): Promise<ServiceDefinition[]> {
 export function listServiceDefinitionsPage(
   query: PaginationQuery,
 ): Promise<PagedResult<ServiceDefinition>> {
-  return requestJson(`/api/services?${paginationSearchParams(query)}`, {
-    parser: (data) => serviceDefinitionListResponseSchema.parse(data),
-  });
+  return pantryApiClient
+    .GET("/api/services", { params: { query: paginationApiParams(query) } })
+    .then(unwrapApiResponse);
 }
 
 export function listServiceCategories(): Promise<ServiceCategory[]> {
@@ -41,9 +39,9 @@ export function listServiceCategories(): Promise<ServiceCategory[]> {
 export function listServiceCategoriesPage(
   query: PaginationQuery,
 ): Promise<PagedResult<ServiceCategory>> {
-  return requestJson(`/api/service-categories?${paginationSearchParams(query)}`, {
-    parser: (data) => serviceCategoryListResponseSchema.parse(data),
-  });
+  return pantryApiClient
+    .GET("/api/service-categories", { params: { query: paginationApiParams(query) } })
+    .then(unwrapApiResponse);
 }
 
 export async function getServiceCategory(id: string): Promise<ServiceCategory> {
@@ -55,65 +53,51 @@ export async function getServiceCategory(id: string): Promise<ServiceCategory> {
 }
 
 export function createServiceCategory(input: ServiceCategoryInput): Promise<ServiceCategory> {
-  const body = serviceCategoryFieldsSchema.parse(input);
-  return requestJson("/api/service-categories", {
-    method: "POST",
-    body: JSON.stringify(body),
-    parser: (data) => serviceCategorySchema.parse(data),
-  });
+  return pantryApiClient.POST("/api/service-categories", { body: input }).then(unwrapApiResponse);
 }
 
 export function updateServiceCategory(
   id: string,
-  input: Partial<ServiceCategoryInput>,
+  input: ServiceCategoryUpdateInput,
 ): Promise<ServiceCategory> {
-  const body = serviceCategoryFieldsSchema.partial().parse(input);
-  return requestJson(`/api/service-categories/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    body: JSON.stringify(body),
-    parser: (data) => serviceCategorySchema.parse(data),
-  });
+  return pantryApiClient
+    .PATCH("/api/service-categories/{id}", {
+      params: { path: { id } },
+      body: input,
+    })
+    .then(unwrapApiResponse);
 }
 
 export function deleteServiceCategory(id: string): Promise<void> {
-  return requestJson(`/api/service-categories/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    parser: () => undefined,
-  });
+  return pantryApiClient
+    .DELETE("/api/service-categories/{id}", { params: { path: { id } } })
+    .then(unwrapApiResponse);
 }
 
 export function getServiceDefinition(id: string): Promise<ServiceDefinition> {
-  return requestJson(`/api/services/${encodeURIComponent(id)}`, {
-    parser: (data) => serviceDefinitionSchema.parse(data),
-  });
+  return pantryApiClient
+    .GET("/api/services/{id}", { params: { path: { id } } })
+    .then(unwrapApiResponse);
 }
 
-export function createServiceDefinition(
-  input: z.input<typeof serviceDefinitionFieldsSchema>,
-): Promise<ServiceDefinition> {
-  const body = serviceDefinitionFieldsSchema.parse(input);
-  return requestJson("/api/services", {
-    method: "POST",
-    body: JSON.stringify(body),
-    parser: (data) => serviceDefinitionSchema.parse(data),
-  });
+export function createServiceDefinition(input: ServiceDefinitionInput): Promise<ServiceDefinition> {
+  return pantryApiClient.POST("/api/services", { body: input }).then(unwrapApiResponse);
 }
 
 export function updateServiceDefinition(
   id: string,
-  input: Partial<z.input<typeof serviceDefinitionFieldsSchema>>,
+  input: ServiceDefinitionUpdateInput,
 ): Promise<ServiceDefinition> {
-  const body = serviceDefinitionFieldsSchema.partial().parse(input);
-  return requestJson(`/api/services/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    body: JSON.stringify(body),
-    parser: (data) => serviceDefinitionSchema.parse(data),
-  });
+  return pantryApiClient
+    .PATCH("/api/services/{id}", {
+      params: { path: { id } },
+      body: input,
+    })
+    .then(unwrapApiResponse);
 }
 
 export function deleteServiceDefinition(id: string): Promise<void> {
-  return requestJson(`/api/services/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    parser: () => undefined,
-  });
+  return pantryApiClient
+    .DELETE("/api/services/{id}", { params: { path: { id } } })
+    .then(unwrapApiResponse);
 }

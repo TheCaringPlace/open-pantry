@@ -6,12 +6,14 @@ export function sendProblem(
   status: number,
   detail: string,
   title = defaultProblemTitle(status),
+  errors?: Array<{ field: string; message: string }>,
 ): FastifyReply {
   const body = problemDetailsSchema.parse({
     status,
     title,
     detail,
     instance: reply.request.url,
+    ...(errors?.length ? { errors } : {}),
   });
   return reply.code(status).type("application/problem+json").send(body);
 }

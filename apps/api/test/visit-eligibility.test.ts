@@ -79,7 +79,9 @@ describe("visit service eligibility API", () => {
         id: "visit-1",
         clientId: "client-1",
         occurredAt: new Date(occurredAt.getTime() - 24 * 60 * 60 * 1000).toISOString(),
-        administrations: [{ serviceId: "service-1" }],
+        administrations: [
+          { serviceId: "service-1", serviceName: "Food box", quantity: 1, customFields: {} },
+        ],
         status: "completed",
       })
       .execute();

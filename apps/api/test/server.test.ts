@@ -305,6 +305,11 @@ void describe("API server", () => {
     assert.equal(client.statusCode, 400);
     assert.equal(facility.statusCode, 400);
     assert.equal(setup.statusCode, 400);
+    assert.equal(facility.headers["content-type"], "application/problem+json; charset=utf-8");
+    assert.equal(facility.json().status, 400);
+    assert.ok(
+      facility.json().errors.some((error: { field: string }) => error.field.startsWith("body.")),
+    );
   });
 
   it("requires sign-in for private form and client routes", async () => {
@@ -336,7 +341,9 @@ void describe("API server", () => {
     const paths = Object.keys(document.paths ?? {});
 
     assert.equal(document.info.title, "Open Pantry API");
-    assert.deepEqual(document.components?.securitySchemes, {
+    const securitySchemes =
+      "components" in document ? document.components?.securitySchemes : undefined;
+    assert.deepEqual(securitySchemes, {
       pantrySessionCookie: {
         type: "apiKey",
         in: "cookie",
@@ -365,6 +372,23 @@ void describe("API server", () => {
       { pantrySessionCookie: [] },
       { securePantrySessionCookie: [] },
     ]);
+    const clientListResponses = document.paths?.["/api/clients"]?.get?.responses;
+    assert.ok(clientListResponses?.["401"]);
+    assert.ok(clientListResponses?.["403"]);
+    assert.ok(clientListResponses?.["500"]);
+    assert.ok(clientListResponses?.default);
+    assert.deepEqual(responseContentTypes(clientListResponses?.["401"]), [
+      "application/problem+json",
+    ]);
+    assert.deepEqual(responseContentTypes(clientListResponses?.["500"]), [
+      "application/problem+json",
+    ]);
+    const clientCreateResponses = document.paths?.["/api/clients"]?.post?.responses;
+    assert.ok(clientCreateResponses?.["400"]);
+    assert.ok(clientCreateResponses?.["500"]);
+    assert.deepEqual(responseContentTypes(clientCreateResponses?.["400"]), [
+      "application/problem+json",
+    ]);
     assert.equal(document.paths?.["/api/health/live"]?.get?.security, undefined);
     assert.equal(document.paths?.["/api/me"]?.get?.security, undefined);
     assert.ok(paths.includes("/api/health/live"));
@@ -391,6 +415,19 @@ void describe("API server", () => {
     assert.ok(hasRequiredFieldMetadata(document));
   });
 });
+
+function responseContentTypes(response: unknown): string[] {
+  if (
+    !response ||
+    typeof response !== "object" ||
+    !("content" in response) ||
+    !response.content ||
+    typeof response.content !== "object"
+  ) {
+    return [];
+  }
+  return Object.keys(response.content);
+}
 
 function hasRequiredFieldMetadata(value: unknown): boolean {
   if (Array.isArray(value)) {

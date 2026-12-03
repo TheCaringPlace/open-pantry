@@ -1,20 +1,17 @@
-import {
-  roleAccessSettingsSchema,
-  type RoleAccessSettings,
-} from "@thecaringplace/open-pantry-contracts";
-import { requestJson } from "@thecaringplace/open-pantry-api-client";
+import { type RoleAccessSettings } from "@thecaringplace/open-pantry-contracts";
+import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
+import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
+
+export type RoleAccessSettingsInput = NonNullable<
+  paths["/api/role-access"]["put"]["requestBody"]
+>["content"]["application/json"];
 
 export async function getRoleAccess(): Promise<RoleAccessSettings> {
-  return requestJson("/api/role-access", {
-    parser: (data) => roleAccessSettingsSchema.parse(data),
-  });
+  return pantryApiClient.GET("/api/role-access").then(unwrapApiResponse);
 }
 
-export async function updateRoleAccess(value: RoleAccessSettings): Promise<RoleAccessSettings> {
-  const body = roleAccessSettingsSchema.parse(value);
-  return requestJson("/api/role-access", {
-    method: "PUT",
-    body: JSON.stringify(body),
-    parser: (data) => roleAccessSettingsSchema.parse(data),
-  });
+export async function updateRoleAccess(
+  value: RoleAccessSettingsInput,
+): Promise<RoleAccessSettings> {
+  return pantryApiClient.PUT("/api/role-access", { body: value }).then(unwrapApiResponse);
 }

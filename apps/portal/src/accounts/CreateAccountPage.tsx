@@ -1,25 +1,26 @@
+import { AdminCard } from "../components/AdminCard.js";
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
-import { userCreateSchema, type UserUpdateInput } from "@thecaringplace/open-pantry-contracts";
+import { createUser, type UserCreateInput } from "./api.js";
 import { AccountProfileFields } from "./AccountProfileFields.js";
-import { createUser } from "./api.js";
 
-const emptyUser: UserUpdateInput = {
+const emptyUser: UserCreateInput = {
   name: "",
   email: "",
   status: "active",
   role: "",
+  colorMode: "system",
   customFields: {},
 };
 
 export function CreateAccountPage() {
-  const [user, setUser] = useState<UserUpdateInput>(emptyUser);
+  const [user, setUser] = useState<UserCreateInput>(emptyUser);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState(false);
 
-  function setField<K extends keyof UserUpdateInput>(key: K, value: UserUpdateInput[K]) {
+  function setField<K extends keyof UserCreateInput>(key: K, value: UserCreateInput[K]) {
     setUser((current) => ({ ...current, [key]: value }));
   }
 
@@ -28,7 +29,7 @@ export function CreateAccountPage() {
     setBusy(true);
     setError(null);
     try {
-      await createUser(userCreateSchema.parse(user));
+      await createUser(user);
       setCreated(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to create this user.");
@@ -43,7 +44,7 @@ export function CreateAccountPage() {
         ← All users
       </a>
       {created ? (
-        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <AdminCard>
           <Notice>User created. A password setup email has been sent.</Notice>
           <a
             class="mt-4 inline-block font-semibold text-brand-primary hover:underline"
@@ -51,7 +52,7 @@ export function CreateAccountPage() {
           >
             Return to users
           </a>
-        </div>
+        </AdminCard>
       ) : (
         <form
           class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"

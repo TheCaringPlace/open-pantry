@@ -1,3 +1,6 @@
+import { Client } from "./clients.js";
+import { Volunteer } from "./volunteers.js";
+
 export * from "./api.js";
 export * from "./branding.js";
 export * from "./clients.js";
@@ -18,3 +21,15 @@ export * from "./time-entry.js";
 export * from "./users.js";
 export * from "./volunteers.js";
 export * from "./visits.js";
+
+export function formatName(
+  person:
+    | Partial<Pick<Volunteer, "firstName" | "middleName" | "lastName" | "id">>
+    | Partial<Pick<Client, "firstName" | "middleName" | "lastName" | "id">>,
+) {
+  return (
+    [person.firstName, person.middleName, person.lastName].filter(Boolean).join(" ") ||
+    person.id ||
+    ""
+  );
+}

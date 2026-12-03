@@ -76,13 +76,13 @@ describe("configured reports", () => {
           return { rows: [{ role }] };
         }
         if (text.includes('from "financialSummaries"')) {
-          statements.push({ text, values });
+          statements.push({ text, ...(values === undefined ? {} : { values }) });
         }
         return { rows: [] };
       },
       connect: async () => ({
         query: async (text: string, values?: unknown[]) => {
-          statements.push({ text, values });
+          statements.push({ text, ...(values === undefined ? {} : { values }) });
           if (text.startsWith("SELECT $1::text AS from_date")) {
             return {
               rows: [
@@ -248,13 +248,15 @@ describe("configured reports", () => {
               type: "table",
               query: "main",
               caption: "Selected dates",
-              columns: [{ key: "from_date", label: "From" }],
+              columns: [{ key: "from_date", label: "From", format: "text" }],
+              limit: 500,
             },
             {
               type: "metric",
               query: "stats",
               label: "Selected start",
               valueField: "selected_from",
+              format: "number",
             },
           ],
         },
@@ -263,7 +265,15 @@ describe("configured reports", () => {
           title: "Not selected",
           description: "This should not execute.",
           queries: [{ id: "main", sql: "SELECT 2" }],
-          sections: [{ type: "metric", query: "main", label: "Value", valueField: "value" }],
+          sections: [
+            {
+              type: "metric",
+              query: "main",
+              label: "Value",
+              valueField: "value",
+              format: "number",
+            },
+          ],
         },
       ],
     });

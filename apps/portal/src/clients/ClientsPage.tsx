@@ -5,7 +5,7 @@ import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import type { ClientListItem } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead, TH } from "../components/Table.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listClientsPage } from "./api.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -89,14 +89,14 @@ export default function ClientsPage({
           onApply={setFilters}
         />
         <Table>
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <TableHead>
             <tr>
-              <th class="px-4 py-3 font-semibold">Client name</th>
-              {!householdId && <th class="px-4 py-3 font-semibold">Household name</th>}
-              <th class="px-4 py-3 font-semibold">Email / phone</th>
-              <th class="px-4 py-3 text-right font-semibold">Manage</th>
+              <TH>Client name</TH>
+              {!householdId && <TH>Household name</TH>}
+              <TH>Email / phone</TH>
+              <TH class="text-right">Manage</TH>
             </tr>
-          </thead>
+          </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && clients.length === 0 ? (
               <tr>

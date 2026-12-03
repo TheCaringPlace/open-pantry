@@ -55,8 +55,8 @@ const categoryBody = {
   name: "New category",
   times: 1,
   per: 2,
-  periodUnit: "week",
-  recordBy: "household",
+  periodUnit: "week" as const,
+  recordBy: "household" as const,
   requirements: {},
   customFields: {},
 };

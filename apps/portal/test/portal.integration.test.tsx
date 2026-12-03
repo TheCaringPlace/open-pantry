@@ -1,18 +1,20 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
-import { fetch as nativeFetch, Headers, Request as NativeRequest } from "undici";
 import { startPGliteApi, type PGliteApi } from "../../api/test/support/pglite-api.js";
 
 const trustedOrigin = "http://localhost:5173";
 const originalScrollTo = window.scrollTo;
 const originalWindowFetch = window.fetch;
+const nativeFetch = globalThis.fetch.bind(globalThis);
+const NativeRequest = globalThis.Request;
+const NativeHeaders = globalThis.Headers;
 let api: PGliteApi;
 let requests: string[];
 
 class BrowserRequest extends NativeRequest {
   constructor(input: RequestInfo | URL, init?: RequestInit) {
     const requestUrl =
-      input instanceof NativeRequest ? input.url : typeof input === "string" ? input : input.href;
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     super(new URL(requestUrl, trustedOrigin), init);
   }
 }
@@ -37,8 +39,8 @@ describe("portal against the real API and PGlite", () => {
       const method = input instanceof NativeRequest ? input.method : (init?.method ?? "GET");
       requests.push(`${method} ${url.pathname}`);
 
-      const headers = new Headers(input instanceof NativeRequest ? input.headers : undefined);
-      new Headers(init?.headers).forEach((value, name) => headers.set(name, value));
+      const headers = new NativeHeaders(input instanceof NativeRequest ? input.headers : undefined);
+      new NativeHeaders(init?.headers).forEach((value, name) => headers.set(name, value));
       headers.set("origin", trustedOrigin);
       if (cookies.size) {
         headers.set(
@@ -48,11 +50,17 @@ describe("portal against the real API and PGlite", () => {
       }
 
       const body =
-        init?.body ??
-        (input instanceof NativeRequest && method !== "GET" && method !== "HEAD"
-          ? await input.clone().arrayBuffer()
-          : undefined);
-      const response = await nativeFetch(url.href, { ...init, method, headers, body });
+        init?.body !== undefined
+          ? init.body
+          : input instanceof NativeRequest && method !== "GET" && method !== "HEAD"
+            ? await input.clone().arrayBuffer()
+            : undefined;
+      const nativeInit: RequestInit = {
+        method,
+        headers,
+        ...(body === undefined ? {} : { body }),
+      };
+      const response = await nativeFetch(url.href, nativeInit);
       for (const header of response.headers.getSetCookie()) {
         const pair = header.split(";", 1)[0];
         const separator = pair?.indexOf("=") ?? -1;
@@ -67,7 +75,6 @@ describe("portal against the real API and PGlite", () => {
       return response;
     };
     vi.stubGlobal("fetch", apiFetch);
-    vi.stubGlobal("Headers", Headers);
     vi.stubGlobal("Request", BrowserRequest);
     window.fetch = apiFetch;
   });
@@ -81,7 +88,7 @@ describe("portal against the real API and PGlite", () => {
 
   afterAll(async () => {
     await api?.close();
-  });
+  }, 30_000);
 
   it("signs in through the portal and loads dashboard data from the API", async () => {
     const { default: App } = await import("../src/App.js");
@@ -153,5 +160,5 @@ describe("portal against the real API and PGlite", () => {
     expect(
       screen.queryByText("Household size among households served", { selector: "caption" }),
     ).toBeNull();
-  });
+  }, 30_000);
 });

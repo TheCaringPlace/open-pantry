@@ -1,25 +1,33 @@
 import {
-  visitEligibilityResponseSchema,
-  visitListResponseSchema,
-  visitSchema,
   type PaginationQuery,
   type Visit,
   type VisitEligibilityResponse,
   type VisitListItem,
 } from "@thecaringplace/open-pantry-contracts";
-import { requestJson } from "@thecaringplace/open-pantry-api-client";
-import { paginationSearchParams, type PagedResult } from "../shared/pagination.js";
+import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
+import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
+import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
+
+export type VisitCreateInput = NonNullable<
+  paths["/api/visits"]["post"]["requestBody"]
+>["content"]["application/json"];
+export type VisitUpdateInput = NonNullable<
+  paths["/api/visits/{visitId}"]["patch"]["requestBody"]
+>["content"]["application/json"];
 
 export async function listVisits(
   query: PaginationQuery & { clientId?: string },
 ): Promise<PagedResult<VisitListItem>> {
-  const params = new URLSearchParams(paginationSearchParams(query));
-  if (query.clientId) {
-    params.set("clientId", query.clientId);
-  }
-  return requestJson(`/api/visits?${params}`, {
-    parser: (data) => visitListResponseSchema.parse(data),
-  });
+  return pantryApiClient
+    .GET("/api/visits", {
+      params: {
+        query: {
+          ...paginationApiParams(query),
+          ...(query.clientId ? { clientId: query.clientId } : {}),
+        },
+      },
+    })
+    .then(unwrapApiResponse);
 }
 
 export function getVisitEligibility({
@@ -31,65 +39,32 @@ export function getVisitEligibility({
   occurredAt: string;
   serviceIds: string[];
 }): Promise<VisitEligibilityResponse> {
-  const params = new URLSearchParams({ clientId, occurredAt });
-  for (const serviceId of serviceIds) {
-    params.append("serviceIds", serviceId);
-  }
-  return requestJson(`/api/visits/eligibility?${params}`, {
-    parser: (data) => visitEligibilityResponseSchema.parse(data),
-  });
+  return pantryApiClient
+    .GET("/api/visits/eligibility", { params: { query: { clientId, occurredAt, serviceIds } } })
+    .then(unwrapApiResponse);
 }
 
 export async function getVisit(id: string): Promise<Visit> {
-  const result = await requestJson(`/api/visits/${encodeURIComponent(id)}`, {
-    parser: (data) => visitSchema.parse(data),
-  });
-  return result;
+  return pantryApiClient
+    .GET("/api/visits/{visitId}", { params: { path: { visitId: id } } })
+    .then(unwrapApiResponse);
 }
 
-export async function createVisit(input: Visit): Promise<Visit> {
-  return requestJson("/api/visits", {
-    method: "POST",
-    body: JSON.stringify(
-      visitSchema
-        .pick({
-          occurredAt: true,
-          performedByVolunteerId: true,
-          status: true,
-          legacyId: true,
-          clientId: true,
-          administrations: true,
-          customFields: true,
-        })
-        .parse(input),
-    ),
-    parser: (data) => visitSchema.parse(data),
-  });
+export async function createVisit(input: VisitCreateInput): Promise<Visit> {
+  return pantryApiClient.POST("/api/visits", { body: input }).then(unwrapApiResponse);
 }
 
-export async function updateVisit(id: string, input: Visit): Promise<Visit> {
-  return requestJson(`/api/visits/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    body: JSON.stringify(
-      visitSchema
-        .pick({
-          occurredAt: true,
-          performedByVolunteerId: true,
-          status: true,
-          legacyId: true,
-          clientId: true,
-          administrations: true,
-          customFields: true,
-        })
-        .parse(input),
-    ),
-    parser: (data) => visitSchema.parse(data),
-  });
+export async function updateVisit(id: string, input: VisitUpdateInput): Promise<Visit> {
+  return pantryApiClient
+    .PATCH("/api/visits/{visitId}", {
+      params: { path: { visitId: id } },
+      body: input,
+    })
+    .then(unwrapApiResponse);
 }
 
 export async function deleteVisit(id: string): Promise<void> {
-  return requestJson(`/api/visits/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    parser: () => undefined,
-  });
+  return pantryApiClient
+    .DELETE("/api/visits/{visitId}", { params: { path: { visitId: id } } })
+    .then(unwrapApiResponse);
 }

@@ -1,11 +1,12 @@
 import { useCallback, useState } from "preact/hooks";
 import { Plus } from "lucide-preact";
 import { ActionLink, Notice, PrimaryActionLink, Button } from "@thecaringplace/open-pantry-ui";
+import type { User } from "@thecaringplace/open-pantry-contracts";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
-import { deleteUsers, displayRole, listUsersPage, type User } from "./api.js";
+import { deleteUsers, displayRole, listUsersPage } from "./api.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead, TH } from "../components/Table.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -162,7 +163,7 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
           onApply={setFilters}
         />
         <Table>
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+          <TableHead>
             <tr>
               <th class="w-12 px-4 py-3">
                 <input
@@ -179,12 +180,12 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
                   type="checkbox"
                 />
               </th>
-              <th class="px-4 py-3 font-semibold">User</th>
-              <th class="px-4 py-3 font-semibold">Role</th>
-              <th class="px-4 py-3 font-semibold">Status</th>
-              <th class="px-4 py-3 text-right font-semibold">Actions</th>
+              <TH>User</TH>
+              <TH>Role</TH>
+              <TH>Status</TH>
+              <TH class="text-right">Actions</TH>
             </tr>
-          </thead>
+          </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading ? (
               <tr>

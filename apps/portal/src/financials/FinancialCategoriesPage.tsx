@@ -1,3 +1,4 @@
+import { AdminCard } from "../components/AdminCard.js";
 import { useEffect, useState } from "preact/hooks";
 import {
   financialCategoriesSchema,
@@ -139,7 +140,7 @@ export default function FinancialCategoriesPage() {
       )}
       {notice && <Notice>{notice}</Notice>}
 
-      <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <AdminCard class="space-y-4">
         <div>
           <h2 class="text-lg font-semibold text-slate-900">Fiscal year</h2>
           <p class="mt-1 text-sm leading-6 text-slate-600">
@@ -186,7 +187,7 @@ export default function FinancialCategoriesPage() {
             {working ? "Saving…" : "Save fiscal year setting"}
           </Button>
         </form>
-      </section>
+      </AdminCard>
 
       <form class="space-y-5" onSubmit={(event) => void save(event)}>
         {configuration.categories.map((category, categoryIndex) => (

@@ -1,4 +1,4 @@
-import type { UserUpdateInput } from "./api.js";
+import type { UserCreateInput } from "./api.js";
 import { useEffect, useState } from "preact/hooks";
 import { Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
@@ -11,8 +11,8 @@ export function AccountProfileFields({
   setProfile,
   emailDisabled = false,
 }: {
-  profile: UserUpdateInput;
-  setProfile: <K extends keyof UserUpdateInput>(key: K, value: UserUpdateInput[K]) => void;
+  profile: UserCreateInput;
+  setProfile: <K extends keyof UserCreateInput>(key: K, value: UserCreateInput[K]) => void;
   emailDisabled?: boolean;
 }) {
   const { fields, fieldsByKey, loading, error } = useFormFields("user");

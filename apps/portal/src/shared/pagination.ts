@@ -1,7 +1,5 @@
 import type { PaginationQuery } from "@thecaringplace/open-pantry-contracts";
 
-export const defaultPageSize = 25;
-
 export interface PagedResult<T> {
   items: T[];
   cursor?: string | undefined;
@@ -21,6 +19,14 @@ export function paginationSearchParams(query: PaginationQuery): string {
     params.set("filters", JSON.stringify(query.filters));
   }
   return params.toString();
+}
+
+export function paginationApiParams(query: PaginationQuery) {
+  return {
+    ...(query.cursor ? { cursor: query.cursor } : {}),
+    ...(query.search ? { search: query.search } : {}),
+    ...(query.filters?.length ? { filters: query.filters } : {}),
+  };
 }
 
 export async function fetchAllPages<T>(loadPage: PageLoader<T>): Promise<T[]> {

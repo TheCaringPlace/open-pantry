@@ -1,7 +1,6 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
-import { requestJson } from "@thecaringplace/open-pantry-api-client";
-import { Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { Button, Notice, postAuth, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 
 export default function SetPasswordPage() {
   const searchParams = new URLSearchParams(window.location.search);
@@ -32,11 +31,13 @@ export default function SetPasswordPage() {
 
     setBusy(true);
     try {
-      await requestJson("/api/auth/reset-password", {
-        method: "POST",
-        body: JSON.stringify({ token, newPassword: password }),
-        parser: () => undefined,
+      const { response, result } = await postAuth("reset-password", {
+        token,
+        newPassword: password,
       });
+      if (!response.ok) {
+        throw new Error(result.message ?? "The request could not be completed.");
+      }
       setComplete(true);
       setPassword("");
       setConfirmation("");

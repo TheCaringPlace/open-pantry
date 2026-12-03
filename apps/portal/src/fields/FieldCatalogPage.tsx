@@ -9,15 +9,13 @@ import {
   supportsCustomFields,
   type CustomFieldDefinition,
   type FieldOption,
-  type FieldOverride,
   type FieldType,
-  type FormsConfiguration,
   type FormsResponse,
 } from "@thecaringplace/open-pantry-contracts";
 import { Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-preact";
 import { PageHeading } from "../components/PageHeading.js";
-import { getFormsConfiguration, saveFormsConfiguration } from "./api.js";
+import { getFormsConfiguration, saveFormsConfiguration, type FormsConfiguration } from "./api.js";
 import type { FieldEntity } from "./api.js";
 
 const entityLabels: Record<FieldEntity, string> = {
@@ -33,6 +31,7 @@ const entityLabels: Record<FieldEntity, string> = {
 };
 
 type ResolvedField = FormsResponse["forms"][FieldEntity]["fields"][number];
+type FieldOverride = FormsConfiguration["forms"][number]["overrides"][number];
 
 export default function FieldCatalogPage() {
   const [entityType, setEntityType] = useState<FieldEntity>("client");

@@ -1,16 +1,7 @@
-import { requestJson } from "@thecaringplace/open-pantry-api-client";
+import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 import {
-  clockInRequestSchema,
-  clockInResponseSchema,
-  clockOutRequestSchema,
-  clockOutResponseSchema,
-  timeTrackerFacilitiesResponseSchema,
-  timeTrackerSetupRequestSchema,
-  timeTrackerSetupResponseSchema,
-  volunteerLookupRequestSchema,
-  volunteerLookupResponseSchema,
-  type ClockOutResponse,
   type ClockInResponse,
+  type ClockOutResponse,
   type TimeTrackerFacilityOption,
   type TimeTrackerSetupRequest,
   type TimeTrackerSetupResponse,
@@ -18,49 +9,25 @@ import {
   type VolunteerLookupResponse,
 } from "@thecaringplace/open-pantry-contracts";
 
-export async function lookupVolunteer(
-  input: VolunteerLookupRequest,
-): Promise<VolunteerLookupResponse> {
-  const body = volunteerLookupRequestSchema.parse(input);
-  return requestJson("/api/time-tracking/volunteer-lookup", {
-    parser: (value: unknown) => volunteerLookupResponseSchema.parse(value),
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
+export const lookupVolunteer = (body: VolunteerLookupRequest): Promise<VolunteerLookupResponse> =>
+  pantryApiClient.POST("/api/time-tracking/volunteer-lookup", { body }).then(unwrapApiResponse);
 
 export async function listTimeTrackerFacilities(): Promise<TimeTrackerFacilityOption[]> {
-  const result = await requestJson("/api/time-tracking/facilities", {
-    parser: (value: unknown) => timeTrackerFacilitiesResponseSchema.parse(value),
-  });
+  const result = await pantryApiClient.GET("/api/time-tracking/facilities").then(unwrapApiResponse);
   return result.facilities;
 }
 
-export async function initializeTimeTracker(
-  input: TimeTrackerSetupRequest,
-): Promise<TimeTrackerSetupResponse> {
-  const body = timeTrackerSetupRequestSchema.parse(input);
-  return requestJson("/api/time-tracking/setup", {
-    parser: (value: unknown) => timeTrackerSetupResponseSchema.parse(value),
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
+export const initializeTimeTracker = (
+  body: TimeTrackerSetupRequest,
+): Promise<TimeTrackerSetupResponse> =>
+  pantryApiClient.POST("/api/time-tracking/setup", { body }).then(unwrapApiResponse);
 
-export async function clockIn(sessionToken: string): Promise<ClockInResponse> {
-  const body = clockInRequestSchema.parse({ sessionToken });
-  return requestJson("/api/time-tracking/clock-in", {
-    parser: (value: unknown) => clockInResponseSchema.parse(value),
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
+export const clockIn = (sessionToken: string): Promise<ClockInResponse> =>
+  pantryApiClient
+    .POST("/api/time-tracking/clock-in", { body: { sessionToken } })
+    .then(unwrapApiResponse);
 
-export async function clockOut(sessionToken: string): Promise<ClockOutResponse> {
-  const body = clockOutRequestSchema.parse({ sessionToken });
-  return requestJson("/api/time-tracking/clock-out", {
-    parser: (value: unknown) => clockOutResponseSchema.parse(value),
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
+export const clockOut = (sessionToken: string): Promise<ClockOutResponse> =>
+  pantryApiClient
+    .POST("/api/time-tracking/clock-out", { body: { sessionToken } })
+    .then(unwrapApiResponse);

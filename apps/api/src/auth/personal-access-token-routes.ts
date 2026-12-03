@@ -11,6 +11,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { hashPersonalAccessToken } from "./personal-access-token-crypto.js";
 import type { PantryFastifyInstance } from "../http/fastify.js";
+import { sendProblem } from "../http/problem.js";
 
 const MAX_ACTIVE_TOKENS = 10;
 const tokenIdParamsSchema = z.object({ id: z.uuid() });
@@ -79,12 +80,11 @@ export function registerPersonalAccessTokenRoutes(
         [userId],
       );
       if ((count.rows[0]?.count ?? 0) >= MAX_ACTIVE_TOKENS) {
-        return reply.code(409).send({
-          type: "about:blank",
-          title: "Conflict",
-          status: 409,
-          detail: `You can have at most ${MAX_ACTIVE_TOKENS} active personal access tokens.`,
-        });
+        return sendProblem(
+          reply,
+          409,
+          `You can have at most ${MAX_ACTIVE_TOKENS} active personal access tokens.`,
+        );
       }
 
       const token = `pat_${randomBytes(32).toString("base64url")}`;
@@ -137,12 +137,7 @@ export function registerPersonalAccessTokenRoutes(
         [request.params.id, request.pantryAuthContext!.user.id],
       );
       if (result.rowCount !== 1) {
-        return reply.code(404).send({
-          type: "about:blank",
-          title: "Not Found",
-          status: 404,
-          detail: "The personal access token was not found.",
-        });
+        return sendProblem(reply, 404, "The personal access token was not found.");
       }
       return { deleted: true as const };
     },

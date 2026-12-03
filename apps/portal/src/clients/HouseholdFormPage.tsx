@@ -1,3 +1,4 @@
+import { AdminCard } from "../components/AdminCard.js";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { route } from "preact-router";
@@ -247,7 +248,7 @@ export default function HouseholdFormPage({ householdId }: { householdId?: strin
               id={isEditing && loadedHousehold ? "household-edit-panel" : undefined}
               role={isEditing && loadedHousehold ? "tabpanel" : undefined}
             >
-              <section class="max-w-5xl rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+              <AdminCard class="max-w-5xl">
                 <form class="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
                   <ConfiguredFieldRenderer
                     field={fieldsByKey.get("displayName")}
@@ -390,7 +391,7 @@ export default function HouseholdFormPage({ householdId }: { householdId?: strin
                     {busy ? "Saving…" : isEditing ? "Save changes" : "Add household"}
                   </Button>
                 </form>
-              </section>
+              </AdminCard>
               {loadedHousehold && (
                 <div class="mt-6 max-w-5xl">
                   <AuditMetadata audit={loadedHousehold} />

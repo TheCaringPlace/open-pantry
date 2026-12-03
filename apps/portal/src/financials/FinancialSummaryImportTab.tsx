@@ -9,7 +9,7 @@ import { Button } from "@thecaringplace/open-pantry-ui";
 import { distance } from "fastest-levenshtein";
 import { Upload } from "lucide-preact";
 import { AdminCard } from "../components/AdminCard.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead } from "../components/Table.js";
 import { importFinancialSummaries } from "../reports/api.js";
 import { previewFinancialCsv, type FinancialCsvPreviewRow } from "./financialCsv.js";
 import {
@@ -273,7 +273,7 @@ export function FinancialSummaryImportTab({
           {validRows.length > 0 && (
             <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
               <Table wrapperClass="max-h-72 overflow-auto">
-                <thead class="sticky top-0 bg-white text-left text-xs uppercase tracking-wide text-slate-600">
+                <TableHead variant="sticky">
                   <tr>
                     <th class="whitespace-nowrap px-3 py-2" scope="col">
                       Row
@@ -294,7 +294,7 @@ export function FinancialSummaryImportTab({
                       Amount
                     </th>
                   </tr>
-                </thead>
+                </TableHead>
                 <tbody class="divide-y divide-slate-100">
                   {validRows.slice(0, 100).map((previewRow) => {
                     const row = previewRow.data;

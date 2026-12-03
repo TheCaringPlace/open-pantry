@@ -87,7 +87,10 @@ describe("user ban routes", () => {
         },
       ])
       .execute();
-    await db.insertInto("session").values({ id: "target-session", userId: "target-1" }).execute();
+    await pglite.query('INSERT INTO "session" (id, "userId") VALUES ($1, $2)', [
+      "target-session",
+      "target-1",
+    ]);
 
     const fakeAuth = {
       api: {
@@ -218,7 +221,7 @@ describe("user ban routes", () => {
     assert.equal(bannedUser.banned, true);
     assert.equal(bannedUser.banReason, "Policy review");
     assert.equal(new Date(bannedUser.banExpires ?? "").toISOString(), expiry);
-    assert.deepEqual(await db.selectFrom("session").selectAll().execute(), []);
+    assert.deepEqual((await pglite.query('SELECT id FROM "session"')).rows, []);
 
     const unbanned = await app.inject({ method: "DELETE", url: "/users/target-1/ban" });
     assert.equal(unbanned.statusCode, 200, unbanned.body);

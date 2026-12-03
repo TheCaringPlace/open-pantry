@@ -11,22 +11,22 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
     "test": "vitest run --coverage --passWithNoTests"
   },
   "dependencies": {
     "@thecaringplace/open-pantry-api-client": "workspace:*",
     "@thecaringplace/open-pantry-contracts": "workspace:*",
-    "lucide-preact": "^1.84.0",
-    "preact": "10.26.4",
+    "lucide-preact": "catalog:",
+    "preact": "catalog:",
     "tailwindcss": "4.3.5",
-    "zod": "4.6.7"
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@preact/preset-vite": "2.10.6",
-    "@testing-library/preact": "^3.2.6",
-    "@vitest/coverage-v8": "5.1.2",
-    "jsdom": "^31.0.1",
-    "vitest": "5.1.2"
+    "@preact/preset-vite": "catalog:",
+    "@testing-library/preact": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "jsdom": "catalog:",
+    "vitest": "catalog:"
   }
 }

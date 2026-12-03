@@ -1,3 +1,4 @@
+import { AdminCard } from "../components/AdminCard.js";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Plus, Trash2 } from "lucide-preact";
@@ -88,7 +89,7 @@ export default function IncomeBandsPage() {
   return (
     <div class="max-w-4xl space-y-6">
       <PageHeading title="Income bands" />
-      <section class="space-y-2 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <AdminCard class="space-y-2">
         <h2 class="text-lg font-semibold text-slate-900">Federal poverty guidelines</h2>
         <p class="text-sm text-slate-600">
           Enter annual amounts in {settings.currency}. The default amounts are based on the 2026 HHS
@@ -109,12 +110,12 @@ export default function IncomeBandsPage() {
             (state-set eligibility standards based on HHS guidelines)
           </span>
         </p>
-      </section>
+      </AdminCard>
       {loading ? (
         <p class="text-slate-500">Loading income bands…</p>
       ) : (
         <form class="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
-          <section class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <AdminCard class="space-y-5">
             <label class="block w-full space-y-1.5 text-sm font-medium">
               <span>
                 Currency
@@ -171,8 +172,8 @@ export default function IncomeBandsPage() {
                 value={settings.annualGuidelines.additionalMember}
               />
             </div>
-          </section>
-          <section class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          </AdminCard>
+          <AdminCard class="space-y-5">
             <div>
               <h2 class="text-lg font-semibold text-slate-900">Named percentage bands</h2>
               <p class="mt-1 text-sm text-slate-600">
@@ -263,7 +264,7 @@ export default function IncomeBandsPage() {
             >
               <Plus aria-hidden="true" size={18} />
             </Button>
-          </section>
+          </AdminCard>
           {error && (
             <Notice role="alert" tone="warning">
               {error}

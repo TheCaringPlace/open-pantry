@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { createPantryApiClient } from "@thecaringplace/open-pantry-api-client";
-import { sessionSchema, type Session } from "@thecaringplace/open-pantry-contracts";
+import type { Session } from "@thecaringplace/open-pantry-contracts";
 
 export interface IdentityState {
   session: Session | null;
@@ -26,7 +26,7 @@ export function useIdentity(): IdentityState {
         if (responseError) {
           setError("Sign-in status is temporarily unavailable.");
         } else if (data) {
-          setSession(sessionSchema.parse(data));
+          setSession(data);
           setError(null);
         }
       } catch {

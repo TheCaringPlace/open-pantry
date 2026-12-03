@@ -4,6 +4,7 @@ import { brandingSchema, type Branding } from "@thecaringplace/open-pantry-contr
 import { Notice, useBranding, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { PageHeading } from "../components/PageHeading.js";
 import { saveBranding } from "./api.js";
+import { AdminCard } from "../components/AdminCard.js";
 
 export default function BrandingPage() {
   const { branding, refresh } = useBranding();
@@ -43,7 +44,7 @@ export default function BrandingPage() {
   return (
     <div class="max-w-3xl space-y-6">
       <PageHeading title="Branding" />
-      <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <AdminCard>
         <p class="mb-6 text-sm leading-6 text-slate-600">
           Set the name, colors, and logo shown throughout the app.
         </p>
@@ -135,7 +136,7 @@ export default function BrandingPage() {
             {saving ? "Saving…" : "Save branding"}
           </Button>
         </form>
-      </section>
+      </AdminCard>
     </div>
   );
 }

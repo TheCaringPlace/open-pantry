@@ -1,40 +1,45 @@
-import createClient from "openapi-fetch";
+import createClient, { createQuerySerializer } from "openapi-fetch";
 import { problemDetailsSchema } from "@thecaringplace/open-pantry-contracts";
 import type { paths as ApiPaths } from "@thecaringplace/open-pantry-contracts/generated/api";
 
-export function createPantryApiClient() {
-  return createClient<ApiPaths>({ baseUrl: "/" });
+const defaultQuerySerializer = createQuerySerializer<Record<string, unknown>>();
+
+function serializeApiQuery(query: Record<string, unknown>): string {
+  const filters = query.filters;
+  if (!Array.isArray(filters)) {
+    return defaultQuerySerializer(query);
+  }
+
+  return defaultQuerySerializer({ ...query, filters: JSON.stringify(filters) });
 }
 
-export function requestJson<T>(
-  path: string,
-  init: RequestInit & { parser: (data: unknown) => T },
-): Promise<T>;
-export function requestJson(path: string, init?: RequestInit): Promise<unknown>;
-export async function requestJson<T>(
-  path: string,
-  init: RequestInit & { parser?: (data: unknown) => T } = {},
-): Promise<unknown> {
-  const headers = new Headers(init?.headers);
-  if (init?.body && !headers.has("content-type")) {
-    headers.set("content-type", "application/json");
-  }
-  const response = await fetch(path, {
-    ...init,
-    credentials: "same-origin",
-    headers,
+export function createPantryApiClient(
+  baseUrl = typeof window === "undefined" ? "/" : window.location.origin,
+) {
+  const client = createClient<ApiPaths>({
+    baseUrl,
+    fetch: (...args) => globalThis.fetch(...args),
+    querySerializer: serializeApiQuery,
   });
-  const result: unknown = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const problem = problemDetailsSchema.safeParse(result);
-    if (problem.success) {
-      throw new Error(problem.data.detail ?? problem.data.title);
-    }
-    const message =
-      typeof result === "object" && result !== null && "message" in result
-        ? result.message
-        : undefined;
-    throw new Error(typeof message === "string" ? message : "The request could not be completed.");
+  client.use({
+    onRequest({ request }) {
+      const headers = new Headers(request.headers);
+      headers.set("x-request-id", globalThis.crypto.randomUUID());
+      return new Request(request, { headers });
+    },
+  });
+  return client;
+}
+
+export const pantryApiClient = createPantryApiClient();
+
+export function unwrapApiResponse<T>(
+  result: { data: T; error?: never } | { data?: never; error: unknown },
+): T {
+  if ("error" in result) {
+    const problem = problemDetailsSchema.safeParse(result.error);
+    const message = problem.success ? (problem.data.detail ?? problem.data.title) : undefined;
+    throw new Error(message ?? "The request could not be completed.");
   }
-  return init.parser ? init.parser(result) : result;
+  return result.data;
 }

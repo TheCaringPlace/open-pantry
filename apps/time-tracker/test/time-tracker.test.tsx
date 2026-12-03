@@ -41,8 +41,16 @@ function jsonResponse(data: unknown): Response {
   });
 }
 
-function requestBody(init?: RequestInit): unknown {
-  return typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+async function requestBody(input: RequestInfo | URL, init?: RequestInit): Promise<unknown> {
+  if (typeof init?.body === "string") {
+    return JSON.parse(init.body);
+  }
+  return input instanceof Request ? input.clone().json() : undefined;
+}
+
+function requestPath(input: RequestInfo | URL): string {
+  const url = input instanceof Request ? input.url : input.toString();
+  return new URL(url, window.location.origin).pathname;
 }
 
 afterEach(() => {
@@ -57,13 +65,15 @@ beforeEach(() => {
 describe("TimeTrackingApp", () => {
   it("sets up a tracker from the selected location and saves its configuration", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path =
-        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const path = requestPath(input);
       if (path === "/api/time-tracking/facilities") {
         return jsonResponse({ facilities: [{ id: "facility-1", name: "North Pantry" }] });
       }
       if (path === "/api/time-tracking/setup") {
-        expect(requestBody(init)).toEqual({ facilityId: "facility-1", setupCode: "SETUP-42" });
+        expect(await requestBody(input, init)).toEqual({
+          facilityId: "facility-1",
+          setupCode: "SETUP-42",
+        });
         return jsonResponse(tracker);
       }
       throw new Error(`Unexpected request: ${path}`);
@@ -89,10 +99,9 @@ describe("TimeTrackingApp", () => {
   it("looks up a volunteer and completes clock-in and clock-out", async () => {
     localStorage.setItem("pantry-time-tracker", JSON.stringify(tracker));
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path =
-        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const path = requestPath(input);
       if (path === "/api/time-tracking/volunteer-lookup") {
-        expect(requestBody(init)).toEqual({
+        expect(await requestBody(input, init)).toEqual({
           facilityId: "facility-1",
           lastName: "Nguyen",
           birthday: "02-14",
@@ -107,11 +116,11 @@ describe("TimeTrackingApp", () => {
         });
       }
       if (path === "/api/time-tracking/clock-in") {
-        expect(requestBody(init)).toEqual({ sessionToken: "volunteer-session-1" });
+        expect(await requestBody(input, init)).toEqual({ sessionToken: "volunteer-session-1" });
         return jsonResponse({ timeEntry, sessionToken: "volunteer-session-2" });
       }
       if (path === "/api/time-tracking/clock-out") {
-        expect(requestBody(init)).toEqual({ sessionToken: "volunteer-session-2" });
+        expect(await requestBody(input, init)).toEqual({ sessionToken: "volunteer-session-2" });
         return jsonResponse({ id: "entry-1", clockedOutAt: "2026-01-02T17:00:00.000Z" });
       }
       throw new Error(`Unexpected request: ${path}`);

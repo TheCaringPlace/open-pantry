@@ -416,8 +416,8 @@ describe("Financial screens", () => {
     api.getFinancialCategories.mockResolvedValue({
       categories: [
         {
-          ...categories.categories[0],
-          names: [...categories.categories[0].names, { name: "Communities", active: true }],
+          ...categories.categories[0]!,
+          names: [...categories.categories[0]!.names, { name: "Communities", active: true }],
         },
       ],
     });

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
+import { formatName } from "@thecaringplace/open-pantry-contracts";
 import {
   AdvancedFilters as BaseAdvancedFilters,
   type AdvancedFilterField,
@@ -55,12 +56,7 @@ const referenceDefinitions: Record<string, ReferenceDefinition> = {
     getFacility,
     (facility) => facility.name || facility.id,
   ),
-  clients: referenceDefinition(
-    listClientsPage,
-    getClient,
-    (client) =>
-      [client.firstName, client.middleName, client.lastName].filter(Boolean).join(" ") || client.id,
-  ),
+  clients: referenceDefinition(listClientsPage, getClient, (client) => formatName(client)),
   serviceCategories: referenceDefinition(
     listServiceCategoriesPage,
     getServiceCategory,
@@ -71,12 +67,8 @@ const referenceDefinitions: Record<string, ReferenceDefinition> = {
     getServiceDefinition,
     (service) => service.name || service.id,
   ),
-  volunteers: referenceDefinition(
-    listVolunteersPage,
-    getVolunteer,
-    (volunteer) =>
-      [volunteer.firstName, volunteer.middleName, volunteer.lastName].filter(Boolean).join(" ") ||
-      volunteer.id,
+  volunteers: referenceDefinition(listVolunteersPage, getVolunteer, (volunteer) =>
+    formatName(volunteer),
   ),
   user: referenceDefinition(listUsersPage, getUser, (user) => user.name || user.email || user.id),
 };

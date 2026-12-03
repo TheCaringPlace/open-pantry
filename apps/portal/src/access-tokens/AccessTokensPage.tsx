@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { Button, Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import type { PersonalAccessToken } from "@thecaringplace/open-pantry-contracts";
 import { PageHeading } from "../components/PageHeading.js";
 import {
   createPersonalAccessToken,
   listPersonalAccessTokens,
   revokePersonalAccessToken,
-  type PersonalAccessToken,
 } from "./api.js";
+import { AdminCard } from "../components/AdminCard.js";
 
 export default function AccessTokensPage() {
   const [tokens, setTokens] = useState<PersonalAccessToken[]>([]);
@@ -86,7 +87,7 @@ export default function AccessTokensPage() {
   return (
     <div class="max-w-3xl space-y-6">
       <PageHeading title="API tokens" />
-      <section class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <AdminCard class="space-y-5">
         <p class="text-sm leading-6 text-slate-600">
           Create tokens for applications that need to call the Pantry Manager API as you. They
           inherit your current account permissions. Treat each token like a password and do not
@@ -201,7 +202,7 @@ export default function AccessTokensPage() {
             <code>{`curl -H "Authorization: Bearer YOUR_TOKEN" https://your-pantry.example/api/clients`}</code>
           </pre>
         </div>
-      </section>
+      </AdminCard>
     </div>
   );
 }

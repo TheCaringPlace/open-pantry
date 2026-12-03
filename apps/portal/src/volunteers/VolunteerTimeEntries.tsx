@@ -5,7 +5,7 @@ import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import type { TimeEntryListItem } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
-import { Table } from "../components/Table.js";
+import { Table, TableHead, TH } from "../components/Table.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listTimeEntries } from "../time-entries/api.js";
@@ -70,16 +70,16 @@ export function VolunteerTimeEntries({
         onApply={setFilters}
       />
       <Table>
-        <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+        <TableHead>
           <tr>
-            <th class="px-4 py-3 font-semibold">Date</th>
-            <th class="px-4 py-3 font-semibold">Volunteer</th>
-            <th class="px-4 py-3 font-semibold">Location</th>
-            <th class="px-4 py-3 text-right font-semibold">Total time</th>
-            <th class="px-4 py-3 font-semibold">Status</th>
-            {canWriteContent && <th class="px-4 py-3 text-right font-semibold">Manage</th>}
+            <TH>Date</TH>
+            <TH>Volunteer</TH>
+            <TH>Location</TH>
+            <TH class="text-right">Total time</TH>
+            <TH>Status</TH>
+            {canWriteContent && <TH class="text-right">Manage</TH>}
           </tr>
-        </thead>
+        </TableHead>
         <tbody class="divide-y divide-slate-200">
           {loading && entries.length === 0 ? (
             <tr>

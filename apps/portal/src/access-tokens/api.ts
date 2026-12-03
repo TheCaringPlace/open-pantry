@@ -1,34 +1,24 @@
-import {
-  personalAccessTokenCreateSchema,
-  personalAccessTokenCreatedSchema,
-  personalAccessTokenDeleteSchema,
-  personalAccessTokenListSchema,
-  type PersonalAccessTokenCreateInput,
-  type PersonalAccessToken,
-} from "@thecaringplace/open-pantry-contracts";
-import { requestJson } from "@thecaringplace/open-pantry-api-client";
+import type { PersonalAccessToken } from "@thecaringplace/open-pantry-contracts";
+import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
+import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
 
-export type { PersonalAccessToken };
+export type PersonalAccessTokenCreateInput = NonNullable<
+  paths["/api/personal-access-tokens"]["post"]["requestBody"]
+>["content"]["application/json"];
 
 export async function listPersonalAccessTokens(): Promise<PersonalAccessToken[]> {
-  const result = await requestJson("/api/personal-access-tokens", {
-    parser: (data) => personalAccessTokenListSchema.parse(data),
-  });
+  const result = await pantryApiClient.GET("/api/personal-access-tokens").then(unwrapApiResponse);
   return result.tokens;
 }
 
 export function createPersonalAccessToken(input: PersonalAccessTokenCreateInput) {
-  const body = personalAccessTokenCreateSchema.parse(input);
-  return requestJson("/api/personal-access-tokens", {
-    method: "POST",
-    body: JSON.stringify(body),
-    parser: (data) => personalAccessTokenCreatedSchema.parse(data),
-  });
+  return pantryApiClient
+    .POST("/api/personal-access-tokens", { body: input })
+    .then(unwrapApiResponse);
 }
 
 export function revokePersonalAccessToken(id: string): Promise<{ deleted: true }> {
-  return requestJson(`/api/personal-access-tokens/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    parser: (data) => personalAccessTokenDeleteSchema.parse(data),
-  });
+  return pantryApiClient
+    .DELETE("/api/personal-access-tokens/{id}", { params: { path: { id } } })
+    .then(unwrapApiResponse);
 }

@@ -1,34 +1,28 @@
-import {
-  fieldEntitySchema,
-  formsConfigurationSchema,
-  formsResponseSchema,
-  type FormsConfiguration,
-  type FormsResponse,
-} from "@thecaringplace/open-pantry-contracts";
-import { requestJson } from "@thecaringplace/open-pantry-api-client";
+import { fieldEntitySchema, type FormsResponse } from "@thecaringplace/open-pantry-contracts";
+import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
+import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
+
+export type FormsConfiguration =
+  paths["/api/forms/configuration"]["get"]["responses"][200]["content"]["application/json"];
+export type FormsConfigurationInput = NonNullable<
+  paths["/api/forms/configuration"]["put"]["requestBody"]
+>["content"]["application/json"];
 
 export type FieldEntity = (typeof fieldEntitySchema)["_output"];
 export type FormField = FormsResponse["forms"][FieldEntity]["fields"][number];
 
 function getForms(): Promise<FormsResponse> {
-  return requestJson("/api/forms", {
-    parser: (data) => formsResponseSchema.parse(data),
-  });
+  return pantryApiClient.GET("/api/forms").then(unwrapApiResponse);
 }
 
 export function getFormsConfiguration(): Promise<FormsConfiguration> {
-  return requestJson("/api/forms/configuration", {
-    parser: (data) => formsConfigurationSchema.parse(data),
-  });
+  return pantryApiClient.GET("/api/forms/configuration").then(unwrapApiResponse);
 }
 
-export function saveFormsConfiguration(input: unknown): Promise<FormsConfiguration> {
-  const body = formsConfigurationSchema.parse(input);
-  return requestJson("/api/forms/configuration", {
-    method: "PUT",
-    body: JSON.stringify(body),
-    parser: (data) => formsConfigurationSchema.parse(data),
-  });
+export function saveFormsConfiguration(
+  input: FormsConfigurationInput,
+): Promise<FormsConfiguration> {
+  return pantryApiClient.PUT("/api/forms/configuration", { body: input }).then(unwrapApiResponse);
 }
 
 export async function listFieldDefinitions(entityType: FieldEntity): Promise<FormField[]> {
