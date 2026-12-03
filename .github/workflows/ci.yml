@@ -23,7 +23,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm contracts:generate
-      - run: git diff --exit-code -- packages/contracts/openapi/openapi.json packages/contracts/src/generated/api.ts
+      - run: git diff --exit-code -- packages/contracts/openapi/openapi.json packages/contracts/src/generated/api.ts apps/time-tracker/openapi/openapi.json apps/time-tracker/src/generated/api.ts
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm build
@@ -71,9 +71,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: api
-            dockerfile: apps/api/Dockerfile
-            build-args: ""
+          - image: portal-api
+            dockerfile: apps/service-api.Dockerfile
+            build-args: SERVICE=portal
+          - image: tracker-api
+            dockerfile: apps/service-api.Dockerfile
+            build-args: SERVICE=tracker
           - image: portal
             dockerfile: apps/web.Dockerfile
             build-args: |

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { config } from "../apps/api/src/config.js";
+import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 
 if (config.isProduction) {
   throw new Error("Refusing to reset a database while NODE_ENV=production.");
@@ -55,4 +55,9 @@ run("docker", [
   "-c",
   "CREATE DATABASE pantry OWNER pantry_app",
 ]);
-run(process.execPath, ["--env-file=.env", "--import", "tsx", "apps/api/src/rebuild-database.ts"]);
+run(process.execPath, [
+  "--env-file=.env",
+  "--import",
+  "tsx",
+  "apps/portal-api/src/rebuild-database.ts",
+]);

@@ -10,14 +10,17 @@
       "dependsOn": ["^build"]
     },
     "test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "build"],
       "outputs": ["coverage/**"]
     },
     "//#lint:root": {
       "outputs": []
     },
     "//#typecheck:root": {
-      "dependsOn": ["@thecaringplace/open-pantry-api#build"],
+      "dependsOn": [
+        "@thecaringplace/open-pantry-portal-api#build",
+        "@thecaringplace/open-pantry-tracker-api#build"
+      ],
       "outputs": []
     },
     "//#format:check:root": {

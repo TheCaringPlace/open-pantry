@@ -1,0 +1,437 @@
+import { randomUUID } from "node:crypto";
+import { performance } from "node:perf_hooks";
+import { faker } from "@faker-js/faker";
+import {
+  createPersistence,
+  jsonb,
+  type PersistenceDatabase,
+} from "@thecaringplace/open-pantry-persistence";
+import { config } from "@thecaringplace/open-pantry-api-common/config.js";
+import { Kysely, type InsertObject } from "kysely";
+
+const DEFAULTS = {
+  clients: 20_000,
+  volunteers: 1_000,
+  visits: 100_000,
+  timeEntries: 50_000,
+  batchSize: 500,
+  seed: 42,
+};
+
+const LIMITS = {
+  clients: 500_000,
+  volunteers: 500_000,
+  visits: 5_000_000,
+  timeEntries: 5_000_000,
+  batchSize: 2_000,
+  seed: 2_147_483_647,
+};
+
+const enumValues = {
+  genders: ["female", "male", "non_binary", "other", "prefer_not_to_answer"],
+  races: [
+    "american_indian_or_alaska_native",
+    "asian",
+    "black_or_african_american",
+    "hispanic_or_latino",
+    "native_hawaiian_or_other_pacific_islander",
+    "white",
+    "more_than_one_race",
+    "other",
+    "prefer_not_to_answer",
+  ],
+  maritalStatuses: ["single", "married", "separated", "divorced", "widowed"],
+  languages: ["en", "es", "fr", "ar", "zh"],
+  visitStatuses: ["completed", "completed", "completed", "completed", "in_progress", "cancelled"],
+  periodUnits: ["day", "week", "month", "year"],
+} as const;
+
+type Counts = typeof DEFAULTS;
+type SeedTable = keyof PersistenceDatabase;
+type SeedRow<Table extends SeedTable> = InsertObject<PersistenceDatabase, Table>;
+
+const dayMs = 24 * 60 * 60 * 1000;
+const now = new Date();
+const nowIso = now.toISOString();
+const seedFrom = new Date(now.getTime() - 10 * 366 * dayMs);
+const runTag = randomUUID().replaceAll("-", "").slice(0, 8);
+
+function parseArgs(args: string[]): Counts | "help" {
+  const counts = { ...DEFAULTS };
+  const optionKeys: Record<string, keyof Counts> = {
+    clients: "clients",
+    volunteers: "volunteers",
+    visits: "visits",
+    "time-entries": "timeEntries",
+    "batch-size": "batchSize",
+    seed: "seed",
+  };
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === undefined) {
+      continue;
+    }
+    if (arg === "--help" || arg === "-h") {
+      return "help";
+    }
+    const match = /^--(clients|volunteers|visits|time-entries|batch-size|seed)(?:=(.*))?$/.exec(
+      arg,
+    );
+    if (!match) {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+    const option = match[1];
+    if (!option) {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+    const countKey = optionKeys[option];
+    if (!countKey) {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+    const valueText = match[2] ?? args[++index];
+    if (!valueText || !/^\d+$/.test(valueText)) {
+      throw new Error(`Expected a non-negative integer for --${option}.`);
+    }
+    const value = Number(valueText);
+    if (!Number.isSafeInteger(value) || value < 0 || value > LIMITS[countKey]) {
+      throw new Error(`--${option} must be between 0 and ${LIMITS[countKey]}.`);
+    }
+    if ((countKey === "batchSize" || countKey === "seed") && value === 0) {
+      throw new Error(`--${option} must be greater than 0.`);
+    }
+    counts[countKey] = value;
+  }
+  if (counts.visits > 0 && counts.clients === 0) {
+    throw new Error("At least one client is required when generating visits.");
+  }
+  if ((counts.visits > 0 || counts.timeEntries > 0) && counts.volunteers === 0) {
+    throw new Error("At least one volunteer is required when generating visits or time entries.");
+  }
+  return counts;
+}
+
+function resolveLocalDatabaseUrl(): string {
+  if (config.isProduction) {
+    throw new Error("Refusing to seed a database while NODE_ENV=production.");
+  }
+
+  const configuredUrl = config.devDatabaseUrl ?? config.databaseUrl;
+  if (!configuredUrl) {
+    throw new Error(
+      "Set DEV_DATABASE_URL or DATABASE_URL in .env to the local development database.",
+    );
+  }
+
+  const target = new URL(configuredUrl);
+  // Match packages/api-common/src/config.ts when DATABASE_URL uses the Compose service address.
+  if (!config.devDatabaseUrl && target.hostname === "postgres" && target.port === "5432") {
+    target.hostname = "127.0.0.1";
+    target.port = "5433";
+  }
+  if (
+    !["postgres:", "postgresql:"].includes(target.protocol) ||
+    !["localhost", "127.0.0.1", "::1", "[::1]"].includes(target.hostname) ||
+    target.port !== "5433" ||
+    target.pathname !== "/pantry"
+  ) {
+    throw new Error(
+      "Refusing to seed a database outside local Pantry development at port 5433 (database /pantry).",
+    );
+  }
+  return target.toString();
+}
+
+function helpText(): string {
+  return [
+    "Generate synthetic performance-test data in the isolated local Pantry database.",
+    "",
+    "Usage: pnpm db:seed:large [options]",
+    "",
+    "Options:",
+    `  --clients N        Clients to add (default ${DEFAULTS.clients}; max ${LIMITS.clients})`,
+    `  --volunteers N     Volunteers to add (default ${DEFAULTS.volunteers}; max ${LIMITS.volunteers})`,
+    `  --visits N         Visits to add (default ${DEFAULTS.visits}; max ${LIMITS.visits})`,
+    `  --time-entries N   Time entries to add (default ${DEFAULTS.timeEntries}; max ${LIMITS.timeEntries})`,
+    `  --batch-size N     Rows per insert batch (default ${DEFAULTS.batchSize}; max ${LIMITS.batchSize})`,
+    `  --seed N           Faker seed (default ${DEFAULTS.seed})`,
+    "  -h, --help         Show this help",
+    "",
+    "The command appends records; it does not clear or modify existing data.",
+  ].join("\n");
+}
+
+function elapsed(start: number): string {
+  return `${((performance.now() - start) / 1000).toFixed(1)}s`;
+}
+
+async function insertBatches<Table extends SeedTable>(
+  db: Kysely<PersistenceDatabase>,
+  table: Table,
+  rows: SeedRow<Table>[],
+  batchSize: number,
+): Promise<void> {
+  for (let start = 0; start < rows.length; start += batchSize) {
+    const batch = rows.slice(start, start + batchSize);
+    await db.insertInto(table).values(batch).execute();
+  }
+}
+
+async function insertGeneratedBatches<Table extends SeedTable>(
+  db: Kysely<PersistenceDatabase>,
+  table: Table,
+  count: number,
+  batchSize: number,
+  makeRow: (index: number) => SeedRow<Table>,
+): Promise<void> {
+  for (let start = 0; start < count; start += batchSize) {
+    const end = Math.min(start + batchSize, count);
+    const rows = Array.from({ length: end - start }, (_, offset) => makeRow(start + offset));
+    await insertBatches(db, table, rows, batchSize);
+  }
+}
+
+function persistedFields(id: string, actorId: string | null) {
+  return {
+    id,
+    createdBy: actorId,
+    createdAt: nowIso,
+    updatedBy: actorId,
+    updatedAt: nowIso,
+  };
+}
+
+function createAddress() {
+  return {
+    address1: faker.location.streetAddress(),
+    address2:
+      faker.helpers.maybe(() => `Apt ${faker.number.int({ min: 1, max: 300 })}`, {
+        probability: 0.15,
+      }) ?? null,
+    city: faker.location.city(),
+    region: faker.location.state({ abbreviated: true }),
+    postalCode: faker.location.zipCode("#####"),
+  };
+}
+
+async function seed(counts: Counts): Promise<void> {
+  const databaseUrl = resolveLocalDatabaseUrl();
+  const persistence = createPersistence(databaseUrl);
+  try {
+    await seedUsingPersistence(persistence, counts);
+  } finally {
+    await persistence.close();
+  }
+}
+
+async function seedUsingPersistence(
+  persistence: ReturnType<typeof createPersistence>,
+  counts: Counts,
+): Promise<void> {
+  faker.seed(counts.seed);
+  const db = persistence.db;
+  const actor = await db.selectFrom("user").select("id").orderBy("id").executeTakeFirst();
+  const actorId = actor?.id ?? null;
+  let nextId = 0;
+  const id = (kind: string) => `seed-${counts.seed}-${runTag}-${kind}-${nextId++}`;
+  const facilityIds = Array.from({ length: 5 }, () => id("facility"));
+  const categoryIds = Array.from({ length: 8 }, () => id("category"));
+  const serviceIds = Array.from({ length: 24 }, () => id("service"));
+  const volunteerIds = Array.from({ length: counts.volunteers }, () => id("volunteer"));
+  const facilityNames = facilityIds.map(
+    (_, index) => `${faker.location.city()} Pantry ${index + 1}`,
+  );
+  const serviceNames = serviceIds.map(() => faker.commerce.productName());
+  const closedHours = {
+    monday: { open: null, close: null },
+    tuesday: { open: null, close: null },
+    wednesday: { open: null, close: null },
+    thursday: { open: null, close: null },
+    friday: { open: null, close: null },
+    saturday: { open: null, close: null },
+    sunday: { open: null, close: null },
+  };
+
+  const facilities: SeedRow<"facilities">[] = facilityIds.map((facilityId, index) => ({
+    ...persistedFields(facilityId, actorId),
+    name: facilityNames[index],
+    ...createAddress(),
+    active: true,
+    email: faker.internet.email().toLowerCase(),
+    phone: faker.phone.number(),
+    timezone: "America/New_York",
+    services: jsonb(serviceIds),
+    hours: jsonb(closedHours),
+    customFields: jsonb({}),
+  }));
+  const categories: SeedRow<"serviceCategories">[] = categoryIds.map((categoryId, index) => ({
+    ...persistedFields(categoryId, actorId),
+    name: `${faker.commerce.department()} ${index + 1}`,
+    times: faker.number.int({ min: 1, max: 4 }),
+    per: faker.number.int({ min: 1, max: 12 }),
+    periodUnit: faker.helpers.arrayElement(enumValues.periodUnits),
+    recordBy: faker.helpers.arrayElement(["client", "household"]),
+    requirements: jsonb({ photoId: false, proofOfAddress: false, signature: false }),
+    customFields: jsonb({}),
+  }));
+  const services: SeedRow<"serviceDefinitions">[] = serviceIds.map((serviceId, index) => ({
+    ...persistedFields(serviceId, actorId),
+    name: serviceNames[index],
+    description: faker.commerce.productDescription(),
+    categoryId: categoryIds[index % categoryIds.length],
+    active: true,
+    customFields: jsonb({}),
+  }));
+
+  let started = performance.now();
+  await insertBatches(db, "facilities", facilities, counts.batchSize);
+  await insertBatches(db, "serviceCategories", categories, counts.batchSize);
+  await insertBatches(db, "serviceDefinitions", services, counts.batchSize);
+  console.log(
+    `Created ${facilities.length} facilities, ${categories.length} categories, and ${services.length} services (${elapsed(started)}).`,
+  );
+
+  started = performance.now();
+  await insertGeneratedBatches(db, "volunteers", counts.volunteers, counts.batchSize, (index) => {
+    const birthday = faker.date
+      .birthdate({ min: 16, max: 85, mode: "age" })
+      .toISOString()
+      .slice(0, 10);
+    return {
+      ...persistedFields(volunteerIds[index]!, actorId),
+      firstName: faker.person.firstName(),
+      middleName: faker.helpers.maybe(() => faker.person.middleName(), { probability: 0.2 }) ?? "",
+      lastName: faker.person.lastName(),
+      birthday,
+      ...createAddress(),
+      email: faker.internet.email().toLowerCase(),
+      phone: faker.phone.number(),
+      emergencyContactName:
+        faker.helpers.maybe(() => faker.person.fullName(), { probability: 0.6 }) ?? null,
+      emergencyContactPhone:
+        faker.helpers.maybe(() => faker.phone.number(), { probability: 0.6 }) ?? null,
+      status: "active",
+      languages: jsonb([faker.helpers.arrayElement(enumValues.languages)]),
+      userId: null,
+      birthdayMonth: birthday ? Number(birthday.slice(5, 7)) : null,
+      birthdayDay: birthday ? Number(birthday.slice(8, 10)) : null,
+      customFields: jsonb({}),
+    };
+  });
+  console.log(`Created ${counts.volunteers} volunteers (${elapsed(started)}).`);
+
+  const householdCount = Math.ceil(counts.clients / 2);
+  const householdIds = Array.from({ length: householdCount }, () => id("household"));
+  started = performance.now();
+  await insertGeneratedBatches(db, "households", householdCount, counts.batchSize, (index) => {
+    const members = Math.min(2, counts.clients - index * 2);
+    const income = [{ label: "Salary", amount: faker.number.int({ min: 0, max: 4_000 }) }];
+    const expense = [{ label: "Housing", amount: faker.number.int({ min: 0, max: 2_500 }) }];
+    return {
+      ...persistedFields(householdIds[index]!, actorId),
+      displayName: `${faker.person.lastName()} Household ${index + 1}`,
+      homeless: faker.datatype.boolean({ probability: 0.03 }),
+      ...createAddress(),
+      totalIndividuals: members,
+      county: `${faker.location.city()} County`,
+      phone: faker.phone.number(),
+      income: jsonb(income),
+      expense: jsonb(expense),
+      incomeTotal: income.reduce((total, item) => total + item.amount, 0),
+      incomeBand: null,
+      expenseTotal: expense.reduce((total, item) => total + item.amount, 0),
+      customFields: jsonb({}),
+    };
+  });
+  console.log(`Created ${householdCount} households (${elapsed(started)}).`);
+
+  const clientIds = Array.from({ length: counts.clients }, () => id("client"));
+  started = performance.now();
+  await insertGeneratedBatches(db, "clients", counts.clients, counts.batchSize, (index) => {
+    const firstName = faker.person.firstName();
+    const lastName = faker.person.lastName();
+    return {
+      ...persistedFields(clientIds[index]!, actorId),
+      firstName,
+      middleName: faker.helpers.maybe(() => faker.person.middleName(), { probability: 0.25 }) ?? "",
+      lastName,
+      birthday: faker.date.birthdate({ min: 1, max: 95, mode: "age" }).toISOString().slice(0, 10),
+      gender: faker.helpers.arrayElement(enumValues.genders),
+      nationalityRace: faker.helpers.arrayElement(enumValues.races),
+      maritalStatus: faker.helpers.arrayElement(enumValues.maritalStatuses),
+      veteran: faker.datatype.boolean({ probability: 0.08 }),
+      disabled: faker.datatype.boolean({ probability: 0.12 }),
+      householdId: householdIds[Math.floor(index / 2)]!,
+      facilityId: faker.helpers.arrayElement(facilityIds),
+      legacyId: `SYN-${runTag}-${index}`,
+      email: faker.internet.email({ firstName, lastName }).toLowerCase(),
+      phone: faker.phone.number(),
+      okToText: faker.datatype.boolean({ probability: 0.6 }),
+      primaryLanguage: faker.helpers.arrayElement(enumValues.languages),
+      customFields: jsonb({}),
+    };
+  });
+  console.log(`Created ${counts.clients} clients (${elapsed(started)}).`);
+
+  const visitsPerBatch = counts.batchSize;
+  const visitStarted = performance.now();
+  await insertGeneratedBatches(db, "visits", counts.visits, visitsPerBatch, (index) => {
+    const occurredAt = faker.date.between({ from: seedFrom, to: now });
+    const administrationCount = faker.number.int({ min: 1, max: 3 });
+    const administrationIndexes = new Set<number>();
+    while (administrationIndexes.size < administrationCount) {
+      administrationIndexes.add(faker.number.int({ min: 0, max: serviceIds.length - 1 }));
+    }
+    const administrations = [...administrationIndexes].map((serviceIndex) => ({
+      serviceId: serviceIds[serviceIndex]!,
+      serviceName: serviceNames[serviceIndex]!,
+      quantity: faker.number.int({ min: 1, max: 5 }),
+      customFields: {},
+    }));
+    return {
+      ...persistedFields(id("visit"), actorId),
+      occurredAt: occurredAt.toISOString(),
+      performedByVolunteerId: faker.helpers.arrayElement(volunteerIds),
+      status: faker.helpers.arrayElement(enumValues.visitStatuses),
+      legacyId: `SYN-${runTag}-${index}`,
+      clientId: faker.helpers.arrayElement(clientIds),
+      administrations: jsonb(administrations),
+      customFields: jsonb({}),
+    };
+  });
+  console.log(`Created ${counts.visits} visits (${elapsed(visitStarted)}).`);
+
+  const timeEntryStarted = performance.now();
+  const latestClockIn = new Date(now.getTime() - 8 * 60 * 60 * 1000);
+  await insertGeneratedBatches(db, "timeEntries", counts.timeEntries, counts.batchSize, () => {
+    const clockedInAt = faker.date.between({ from: seedFrom, to: latestClockIn });
+    const hours = faker.number.float({ min: 1, max: 8, fractionDigits: 2 });
+    const clockedOutAt = new Date(clockedInAt.getTime() + hours * 60 * 60 * 1000);
+    return {
+      ...persistedFields(id("entry"), actorId),
+      volunteerId: faker.helpers.arrayElement(volunteerIds),
+      clockedInAt: clockedInAt.toISOString(),
+      clockedOutAt: clockedOutAt.toISOString(),
+      autoClockOutAt: null,
+      facilityId: faker.helpers.arrayElement(facilityIds),
+      loggedTime: hours,
+    };
+  });
+  console.log(`Created ${counts.timeEntries} time entries (${elapsed(timeEntryStarted)}).`);
+}
+
+async function main(): Promise<void> {
+  try {
+    const counts = parseArgs(process.argv.slice(2));
+    if (counts === "help") {
+      console.log(helpText());
+      return;
+    }
+    await seed(counts);
+    console.log(`Synthetic data added for seed ${counts.seed} (run ${runTag}).`);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
+}
+
+void main();
