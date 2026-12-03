@@ -12,7 +12,7 @@
     "test": "turbo run test test:a11y:run",
     "test:a11y": "turbo run test:a11y:run",
     "test:a11y:run": "playwright test --config=playwright.config.ts",
-    "lint": "turbo run lint",
+    "lint": "turbo run lint:root",
     "lint:root": "oxlint apps packages scripts",
     "lint:fix": "oxlint --fix apps packages scripts",
     "knip": "knip",
