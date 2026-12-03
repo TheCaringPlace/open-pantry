@@ -1,4 +1,4 @@
-FROM node:22.23.5-alpine3.23 AS build
+FROM node:26.13.1-alpine3.23 AS build
 WORKDIR /workspace
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -12,7 +12,7 @@ COPY apps/api ./apps/api
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @thecaringplace/open-pantry-contracts build && pnpm --filter @thecaringplace/open-pantry-persistence build && pnpm --filter @thecaringplace/open-pantry-api build
 
-FROM node:22.23.5-alpine3.23
+FROM node:26.13.1-alpine3.23
 ENV NODE_ENV=production
 WORKDIR /workspace
 COPY --from=build /workspace/node_modules ./node_modules
