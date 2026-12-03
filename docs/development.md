@@ -16,6 +16,12 @@ This guide covers how to develop Open Pantry.
 4. Open the Portal at `http://localhost:5173/portal/` and the Time Tracker at `http://localhost:5175/time-tracker/`
 5. Sign in to the Portal with `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`.
 
+## Releases
+
+Releases are created automatically from pushes to `main` after CI passes. Use [Conventional Commits](https://www.conventionalcommits.org/) in commit messages (including squash-merge titles): `feat:` creates a minor release, `fix:` creates a patch release, and a breaking change marked with `!` or a `BREAKING CHANGE:` footer creates a major release. Other commit types do not trigger a release by themselves.
+
+Each release is published as a GitHub Release with generated notes. The API, Portal, and Time Tracker container images are also published to GHCR with the release version, `latest`, and the commit SHA tags.
+
 ## Other Important Commands
 
 - `pnpm dev:compose` - Runs a containerized build without hot reload; it uses an isolated `postgres_local_data` volume and publishes the apps on ports 8080 and 8081
