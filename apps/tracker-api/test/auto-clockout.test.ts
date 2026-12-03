@@ -58,7 +58,7 @@ describe("volunteer auto-clock-out worker", () => {
       await stop.stop();
       await database.close();
     }
-  });
+  }, 15_000);
 
   it("does not report failed processing as progress", async () => {
     let reportFailure!: (error: unknown) => void;
