@@ -33,13 +33,13 @@
     "@semantic-release/release-notes-generator": "^14.1.0",
     "@types/node": "catalog:",
     "axe-core": "^4.11.0",
-    "knip": "^6.48.0",
+    "knip": "^6.49.0",
     "openapi-typescript": "7.6.1",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "oxlint-tsgolint": "7.0.2008",
     "semantic-release": "^24.2.9",
-    "tsx": "4.19.3",
+    "tsx": "4.23.15",
     "typescript": "5.8.2"
   },
   "engines": {
