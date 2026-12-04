@@ -54,6 +54,55 @@ describe("createPantryApiClient", () => {
     expect(url.searchParams.get("filters")).toBe(JSON.stringify(filters));
     expect(url.searchParams.get("search")).toBe("north pantry");
   });
+
+  it("waits for the advertised reset before sending another request", async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(JSON.stringify({ authenticated: false }), {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": "0.05",
+          },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = createPantryApiClient("http://rate-limit-wait.test");
+
+    await client.GET("/api/me");
+    const startedAt = Date.now();
+    await client.GET("/api/me");
+
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(30);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits for Retry-After and retries a rate-limited GET once", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ title: "Too many requests", status: 429 }), {
+          status: 429,
+          headers: {
+            "content-type": "application/problem+json",
+            "retry-after": "0.01",
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ authenticated: false }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await createPantryApiClient("http://rate-limit-retry.test").GET("/api/me");
+
+    expect(result.data).toEqual({ authenticated: false });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("unwrapApiResponse", () => {

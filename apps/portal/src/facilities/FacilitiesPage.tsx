@@ -4,12 +4,14 @@ import { ActionLink, PrimaryActionLink, Notice } from "@thecaringplace/open-pant
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
+import { DataExportButton } from "../components/DataExportButton.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listFacilitiesPage } from "./api.js";
-import type { Facility } from "@thecaringplace/open-pantry-contracts";
+import { facilitySchema, type Facility } from "@thecaringplace/open-pantry-contracts";
+import { getSchemaExportColumns } from "../shared/table-csv.js";
 
 export default function FacilitiesPage({ canManageOperations }: { canManageOperations: boolean }) {
   const { fields: filterFields } = useAdvancedFilterFields("facility");
@@ -30,6 +32,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
     page,
     loading,
     error,
+    loadAll,
   } = usePagedData<Facility>(loadPage);
 
   return (
@@ -37,12 +40,20 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
       <PageHeading
         title="Facilities"
         action={
-          canManageOperations && (
-            <PrimaryActionLink href="/portal/facilities/new">
-              <Plus aria-hidden="true" class="mr-2" size={18} />
-              Facility
-            </PrimaryActionLink>
-          )
+          <div class="flex items-center gap-2">
+            {canManageOperations && (
+              <PrimaryActionLink href="/portal/facilities/new">
+                <Plus aria-hidden="true" class="mr-2" size={18} />
+                Facility
+              </PrimaryActionLink>
+            )}
+            <DataExportButton
+              columns={getSchemaExportColumns<Facility>(facilitySchema, filterFields)}
+              disabled={loading || facilities.length === 0}
+              filename="facilities"
+              loadRows={loadAll}
+            />
+          </div>
         }
       />
       <section aria-label="Facilities list" class="space-y-5">

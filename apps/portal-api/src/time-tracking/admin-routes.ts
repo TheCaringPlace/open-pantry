@@ -10,6 +10,7 @@ import {
   timeEntrySchema,
   timeEntryTotalResponseSchema,
   formatName,
+  DEFAULT_PAGE_SIZE,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import { z } from "zod";
@@ -31,7 +32,6 @@ const idParams = z.object({ id: z.string().min(1) }).strict();
 const timeEntryCursorSchema = z
   .object({ id: z.string().min(1), clockedOutAt: z.string().nullable() })
   .strict();
-const PAGE_SIZE = 50;
 const TIME_ENTRY_FILTER_FIELDS = new Set(Object.keys(timeEntrySchema.shape));
 
 export function registerTimeEntryAdminRoutes(
@@ -79,6 +79,7 @@ export function registerTimeEntryAdminRoutes(
     },
     async (request) => {
       const { cursor, search } = request.query;
+      const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       const after = cursor ? decodeTimeEntryCursor(cursor) : undefined;
       let query = db
         .selectFrom("timeEntries")
@@ -98,7 +99,7 @@ export function registerTimeEntryAdminRoutes(
         )
         .orderBy("timeEntries.clockedOutAt", "desc")
         .orderBy("timeEntries.id", "desc")
-        .limit(PAGE_SIZE + 1);
+        .limit(pageSize + 1);
       if (after) {
         query = query.where((eb) =>
           after.clockedOutAt === null
@@ -134,10 +135,10 @@ export function registerTimeEntryAdminRoutes(
         );
       }
       const rows = await query.execute();
-      const items = rows.slice(0, PAGE_SIZE).map(withDisplayNames);
+      const items = rows.slice(0, pageSize).map(withDisplayNames);
       return {
         items,
-        ...(rows.length > PAGE_SIZE && items.length
+        ...(rows.length > pageSize && items.length
           ? { cursor: encodeTimeEntryCursor(items.at(-1)!) }
           : {}),
       };
@@ -295,6 +296,7 @@ export function registerTimeEntryAdminRoutes(
     },
     async (request, reply) => {
       const { cursor, search, personId } = request.query;
+      const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       const after = cursor ? decodeTimeEntryCursor(cursor) : undefined;
       const context = request.pantryAuthContext!;
       const canReadAllEntries = context.access.includes("manageUsers");
@@ -319,7 +321,7 @@ export function registerTimeEntryAdminRoutes(
         ])
         .orderBy("timeEntries.clockedOutAt", "desc")
         .orderBy("timeEntries.id", "desc")
-        .limit(PAGE_SIZE + 1);
+        .limit(pageSize + 1);
       if (after) {
         query = query.where((eb) =>
           after.clockedOutAt === null
@@ -360,10 +362,10 @@ export function registerTimeEntryAdminRoutes(
         );
       }
       const rows = await query.execute();
-      const items = rows.slice(0, PAGE_SIZE).map(withDisplayNames);
+      const items = rows.slice(0, pageSize).map(withDisplayNames);
       return {
         items,
-        ...(rows.length > PAGE_SIZE && items.length
+        ...(rows.length > pageSize && items.length
           ? { cursor: encodeTimeEntryCursor(items.at(-1)!) }
           : {}),
       };

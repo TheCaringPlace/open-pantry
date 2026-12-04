@@ -2,9 +2,15 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import { Plus, Tags } from "lucide-preact";
 import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
-import type { ServiceCategory, ServiceDefinition } from "@thecaringplace/open-pantry-contracts";
+import {
+  serviceDefinitionSchema,
+  type ServiceCategory,
+  type ServiceDefinition,
+} from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
+import { DataExportButton } from "../components/DataExportButton.js";
+import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
@@ -32,6 +38,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
     page,
     loading,
     error,
+    loadAll,
   } = usePagedData<ServiceDefinition>(loadPage);
 
   useEffect(() => {
@@ -62,18 +69,29 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
       <PageHeading
         title="Service types"
         action={
-          canManageOperations && (
-            <div class="flex flex-wrap gap-3">
-              <ActionLink href="/portal/service-categories">
-                <Tags aria-hidden="true" class="mr-2" size={18} />
-                Manage categories
-              </ActionLink>
-              <PrimaryActionLink href="/portal/services/new">
-                <Plus aria-hidden="true" class="mr-2" size={18} />
-                Service type
-              </PrimaryActionLink>
-            </div>
-          )
+          <div class="flex flex-wrap items-center gap-3">
+            {canManageOperations && (
+              <>
+                <ActionLink href="/portal/service-categories">
+                  <Tags aria-hidden="true" class="mr-2" size={18} />
+                  Manage categories
+                </ActionLink>
+                <PrimaryActionLink href="/portal/services/new">
+                  <Plus aria-hidden="true" class="mr-2" size={18} />
+                  Service type
+                </PrimaryActionLink>
+              </>
+            )}
+            <DataExportButton
+              columns={getSchemaExportColumns<ServiceDefinition>(
+                serviceDefinitionSchema,
+                filterFields,
+              )}
+              disabled={loading || services.length === 0}
+              filename="service-types"
+              loadRows={loadAll}
+            />
+          </div>
         }
       />
       <section aria-label="Service types list" class="space-y-5">

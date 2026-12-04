@@ -25,6 +25,10 @@ import { ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
+import {
+  toIsoDateTime as toIsoTimestamp,
+  toLocalDateTimeInput as toLocalDateTime,
+} from "../shared/date-time.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 
 type TimeEntryFields = {
@@ -366,14 +370,4 @@ function isTimeEntryFieldKey(key: string): key is keyof TimeEntryFields {
     key === "clockedOutAt" ||
     key === "autoClockOutAt"
   );
-}
-
-function toLocalDateTime(value: string): string {
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
-function toIsoTimestamp(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toISOString();
 }

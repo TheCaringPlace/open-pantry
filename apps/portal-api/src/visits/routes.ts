@@ -8,6 +8,7 @@ import {
   visitListQuerySchema,
   visitListResponseSchema,
   visitSchema,
+  DEFAULT_PAGE_SIZE,
   formatName,
   findIncomeBand,
   type ClientVisitSnapshot,
@@ -37,7 +38,6 @@ const visitIdParamsSchema = z.object({ visitId: z.string().min(1) }).strict();
 const visitCursorSchema = z
   .object({ occurredAt: z.iso.datetime({ offset: true }), id: z.string().min(1) })
   .strict();
-const PAGE_SIZE = 50;
 const visitInputSchema = visitSchema.omit({
   id: true,
   createdBy: true,
@@ -112,6 +112,7 @@ export function registerVisitRoutes(
     },
     async (request, reply) => {
       const query = request.query;
+      const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
       const cursor = query.cursor ? decodeVisitCursor(query.cursor) : null;
       if (query.cursor && !cursor) {
         return sendProblem(reply, 400, "The visit cursor is invalid.");
@@ -159,9 +160,9 @@ export function registerVisitRoutes(
         .select(["v.id", "v.occurredAt"])
         .orderBy("v.occurredAt", "desc")
         .orderBy("v.id")
-        .limit(PAGE_SIZE + 1)
+        .limit(pageSize + 1)
         .execute();
-      const page = rows.slice(0, PAGE_SIZE);
+      const page = rows.slice(0, pageSize);
       const visits = await loadVisits(
         db,
         page.map(({ id }) => id),
@@ -169,7 +170,7 @@ export function registerVisitRoutes(
       const lastVisit = page.at(-1);
       const response = {
         items: visits,
-        ...(rows.length > PAGE_SIZE && lastVisit
+        ...(rows.length > pageSize && lastVisit
           ? {
               cursor: encodeVisitCursor({
                 id: lastVisit.id,

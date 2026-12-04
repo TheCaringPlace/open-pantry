@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  DEFAULT_PAGE_SIZE,
   paginationQuerySchema,
   problemDetailsSchema,
   serviceCategoryListResponseSchema,
@@ -20,7 +21,6 @@ import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem
 import type { SettingsStore } from "../settings/settings-store.js";
 
 const idParams = z.object({ id: z.string().min(1) }).strict();
-const PAGE_SIZE = 50;
 const SERVICE_FILTER_FIELDS = new Set(Object.keys(serviceDefinitionSchema.shape));
 const SERVICE_CATEGORY_FILTER_FIELDS = new Set(Object.keys(serviceCategorySchema.shape));
 
@@ -51,11 +51,12 @@ export function registerServiceDefinitionRoutes(
     },
     async (request) => {
       const { cursor, search } = request.query;
+      const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       let query = db
         .selectFrom("serviceDefinitions")
         .selectAll()
         .orderBy("id")
-        .limit(PAGE_SIZE + 1);
+        .limit(pageSize + 1);
       if (cursor) {
         query = query.where("id", ">", cursor);
       }
@@ -69,8 +70,8 @@ export function registerServiceDefinitionRoutes(
       }
       const rows = await query.execute();
       return {
-        items: rows.slice(0, PAGE_SIZE),
-        ...(rows.length > PAGE_SIZE ? { cursor: rows[PAGE_SIZE - 1]!.id } : {}),
+        items: rows.slice(0, pageSize),
+        ...(rows.length > pageSize ? { cursor: rows[pageSize - 1]!.id } : {}),
       };
     },
   );
@@ -193,11 +194,12 @@ export function registerServiceDefinitionRoutes(
     },
     async (request) => {
       const { cursor, search } = request.query;
+      const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       let query = db
         .selectFrom("serviceCategories")
         .selectAll()
         .orderBy("id")
-        .limit(PAGE_SIZE + 1);
+        .limit(pageSize + 1);
       if (cursor) {
         query = query.where("id", ">", cursor);
       }
@@ -211,8 +213,8 @@ export function registerServiceDefinitionRoutes(
       }
       const rows = await query.execute();
       return {
-        items: rows.slice(0, PAGE_SIZE).map((row) => serviceCategorySchema.parse(row)),
-        ...(rows.length > PAGE_SIZE ? { cursor: rows[PAGE_SIZE - 1]!.id } : {}),
+        items: rows.slice(0, pageSize).map((row) => serviceCategorySchema.parse(row)),
+        ...(rows.length > pageSize ? { cursor: rows[pageSize - 1]!.id } : {}),
       };
     },
   );

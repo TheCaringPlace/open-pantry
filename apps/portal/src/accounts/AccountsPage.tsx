@@ -1,12 +1,14 @@
 import { useCallback, useState } from "preact/hooks";
 import { Plus } from "lucide-preact";
 import { ActionLink, Notice, PrimaryActionLink, Button } from "@thecaringplace/open-pantry-ui";
-import type { User } from "@thecaringplace/open-pantry-contracts";
+import { userSchema, type User } from "@thecaringplace/open-pantry-contracts";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { deleteUsers, displayRole, listUsersPage } from "./api.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
 import { Table, TableHead, TH } from "../components/Table.js";
+import { DataExportButton } from "../components/DataExportButton.js";
+import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -88,6 +90,7 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
     loading,
     error: pageError,
     reload,
+    loadAll,
   } = usePagedData(loadPage);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
@@ -130,10 +133,18 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
       <PageHeading
         title="Users"
         action={
-          <PrimaryActionLink href="/portal/users/new">
-            <Plus aria-hidden="true" class="mr-2" size={18} />
-            Create user
-          </PrimaryActionLink>
+          <div class="flex items-center gap-2">
+            <PrimaryActionLink href="/portal/users/new">
+              <Plus aria-hidden="true" class="mr-2" size={18} />
+              Create user
+            </PrimaryActionLink>
+            <DataExportButton
+              columns={getSchemaExportColumns<User>(userSchema, filterFields)}
+              disabled={loading || users.length === 0}
+              filename="users"
+              loadRows={loadAll}
+            />
+          </div>
         }
       />
       <section aria-label="Users list" class="space-y-5">
