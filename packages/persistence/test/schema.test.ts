@@ -60,6 +60,7 @@ describe("PostgreSQL persistence schema", () => {
         "createdBy",
         "customFields",
         "id",
+        "recentItems",
         "status",
         "updatedBy",
       ]);
