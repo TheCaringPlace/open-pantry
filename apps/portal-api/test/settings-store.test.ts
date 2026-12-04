@@ -331,12 +331,12 @@ void describe("SettingsStore", () => {
 
     assert.deepEqual(forms, { forms: [] });
 
-    const clientFields = resolveForms(forms).forms.client.fields;
+    const clientFields = resolveForms(forms).forms.person.fields;
     assert.equal(clientFields?.find(({ key }) => key === "householdId")?.isProtected, true);
     assert.equal(clientFields?.find(({ key }) => key === "gender")?.options.length, 5);
     assert.equal(clientFields?.find(({ key }) => key === "firstName")?.isRequired, false);
     assert.equal(clientFields?.find(({ key }) => key === "middleName")?.isRequired, false);
-    assert.equal(clientFields?.find(({ key }) => key === "householdId")?.isRequired, true);
+    assert.equal(clientFields?.find(({ key }) => key === "householdId")?.isRequired, false);
     assert.equal(clientFields?.find(({ key }) => key === "birthday")?.isNullable, true);
     assert.equal(clientFields?.find(({ key }) => key === "email")?.inputType, "email");
     assert.equal(clientFields?.find(({ key }) => key === "phone")?.inputType, "tel");
@@ -347,7 +347,7 @@ void describe("SettingsStore", () => {
 
     assert.deepEqual(
       timeEntryFields?.map(({ key }) => key),
-      ["volunteerId", "clockedInAt", "clockedOutAt", "autoClockOutAt", "facilityId"],
+      ["personId", "clockedInAt", "clockedOutAt", "autoClockOutAt", "facilityId"],
     );
     assert.ok(timeEntryFields?.every((field) => field.isProtected && field.isVisible));
 
@@ -382,7 +382,7 @@ void describe("SettingsStore", () => {
     const forms = {
       forms: [
         {
-          entityType: "client" as const,
+          entityType: "person" as const,
           overrides: [
             { key: "birthday", label: "Birth date", isVisible: false },
             {
@@ -405,16 +405,16 @@ void describe("SettingsStore", () => {
     await settings.writeForms(forms);
     const stored = await settings.readForms();
     assert.deepEqual(
-      stored.forms.find(({ entityType }) => entityType === "client")?.overrides,
+      stored.forms.find(({ entityType }) => entityType === "person")?.overrides,
       forms.forms[0]?.overrides,
     );
     assert.deepEqual(
-      stored.forms.find(({ entityType }) => entityType === "client")?.customFields,
+      stored.forms.find(({ entityType }) => entityType === "person")?.customFields,
       forms.forms[0]?.customFields,
     );
     assert.equal(stored.forms.length, forms.forms.length);
 
-    const resolved = resolveForms(stored).forms.client;
+    const resolved = resolveForms(stored).forms.person;
     assert.equal(resolved?.fields.find(({ key }) => key === "birthday")?.isVisible, false);
     assert.equal(resolved?.fields.find(({ key }) => key === "birthday")?.label, "Birth date");
     assert.deepEqual(resolved?.fields.find(({ key }) => key === "gender")?.options, [

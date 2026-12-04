@@ -6,14 +6,14 @@ import {
   type TimeTrackerFacilityOption,
   type TimeTrackerSetupRequest,
   type TimeTrackerSetupResponse,
-  type VolunteerLookupRequest,
-  type VolunteerLookupResponse,
+  type PersonLookupRequest,
+  type PersonLookupResponse,
 } from "@thecaringplace/open-pantry-contracts";
 
 const trackerApiClient = createApiClient<paths>();
 
-export const lookupVolunteer = (body: VolunteerLookupRequest): Promise<VolunteerLookupResponse> =>
-  trackerApiClient.POST("/api/time-tracking/volunteer-lookup", { body }).then(unwrapApiResponse);
+export const lookupVolunteer = (body: PersonLookupRequest): Promise<PersonLookupResponse> =>
+  trackerApiClient.POST("/api/time-tracking/person-lookup", { body }).then(unwrapApiResponse);
 
 export async function listTimeTrackerFacilities(): Promise<TimeTrackerFacilityOption[]> {
   const result = await trackerApiClient

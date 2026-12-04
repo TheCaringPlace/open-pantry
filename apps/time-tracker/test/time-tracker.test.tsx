@@ -26,7 +26,7 @@ const timeEntry = {
   createdAt: "2026-01-02T09:00:00.000Z",
   updatedBy: null,
   updatedAt: "2026-01-02T09:00:00.000Z",
-  volunteerId: "volunteer-1",
+  personId: "volunteer-1",
   clockedInAt: "2026-01-02T09:00:00.000Z",
   clockedOutAt: null,
   autoClockOutAt: null,
@@ -100,7 +100,7 @@ describe("TimeTrackingApp", () => {
     localStorage.setItem("pantry-time-tracker", JSON.stringify(tracker));
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = requestPath(input);
-      if (path === "/api/time-tracking/volunteer-lookup") {
+      if (path === "/api/time-tracking/person-lookup") {
         expect(await requestBody(input, init)).toEqual({
           facilityId: "facility-1",
           lastName: "Nguyen",
@@ -109,18 +109,18 @@ describe("TimeTrackingApp", () => {
         });
         return jsonResponse({
           facilityId: "facility-1",
-          sessionToken: "volunteer-session-1",
+          sessionToken: "person-session-1",
           displayName: "Avery Nguyen",
-          volunteerId: "volunteer-1",
+          personId: "volunteer-1",
           currentEntry: null,
         });
       }
       if (path === "/api/time-tracking/clock-in") {
-        expect(await requestBody(input, init)).toEqual({ sessionToken: "volunteer-session-1" });
-        return jsonResponse({ timeEntry, sessionToken: "volunteer-session-2" });
+        expect(await requestBody(input, init)).toEqual({ sessionToken: "person-session-1" });
+        return jsonResponse({ timeEntry, sessionToken: "person-session-2" });
       }
       if (path === "/api/time-tracking/clock-out") {
-        expect(await requestBody(input, init)).toEqual({ sessionToken: "volunteer-session-2" });
+        expect(await requestBody(input, init)).toEqual({ sessionToken: "person-session-2" });
         return jsonResponse({ id: "entry-1", clockedOutAt: "2026-01-02T17:00:00.000Z" });
       }
       throw new Error(`Unexpected request: ${path}`);

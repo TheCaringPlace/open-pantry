@@ -10,24 +10,32 @@ import { advancedFilterCondition } from "@thecaringplace/open-pantry-api-common/
 describe("advanced filters", () => {
   let pglite: PGlite;
   let db: Kysely<PersistenceDatabase>;
-  const allowedFields = new Set(["id", "firstName", "languages", "customFields", "requirements"]);
+  const allowedFields = new Set([
+    "id",
+    "firstName",
+    "roles",
+    "languages",
+    "customFields",
+    "requirements",
+  ]);
 
   beforeAll(async () => {
     pglite = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
     await db.schema
-      .createTable("clients")
+      .createTable("people")
       .addColumn("id", "text", (column) => column.primaryKey())
       .addColumn("firstName", "text", (column) => column.notNull())
+      .addColumn("roles", "jsonb", (column) => column.notNull())
       .addColumn("languages", "jsonb", (column) => column.notNull())
       .addColumn("customFields", "jsonb", (column) => column.notNull())
       .addColumn("requirements", "jsonb", (column) => column.notNull())
       .execute();
     await sql`
-      insert into clients (id, "firstName", languages, "customFields", requirements)
+      insert into people (id, "firstName", roles, languages, "customFields", requirements)
       values
-        ('client-a', 'Alice', '["en", "es"]'::jsonb, '{"preferred_name":"Allie"}'::jsonb, '{"photoId":true}'::jsonb),
-        ('client-b', 'Bob', '["fr"]'::jsonb, '{"preferred_name":"Robert"}'::jsonb, '{"photoId":false}'::jsonb)
+        ('client-a', 'Alice', '["client", "volunteer"]'::jsonb, '["en", "es"]'::jsonb, '{"preferred_name":"Allie"}'::jsonb, '{"photoId":true}'::jsonb),
+        ('client-b', 'Bob', '["client"]'::jsonb, '["fr"]'::jsonb, '{"preferred_name":"Robert"}'::jsonb, '{"photoId":false}'::jsonb)
     `.execute(db);
   });
 
@@ -38,6 +46,7 @@ describe("advanced filters", () => {
   it("filters scalar, array, custom, and nested fields safely", async () => {
     const scalar = await findIds({ field: "firstName", operator: "contains", value: "lic" });
     const array = await findIds({ field: "languages", operator: "equals", value: "es" });
+    const role = await findIds({ field: "roles", operator: "equals", value: "volunteer" });
     const custom = await findIds({
       field: "customFields.preferred_name",
       operator: "equals",
@@ -52,6 +61,7 @@ describe("advanced filters", () => {
 
     assert.deepEqual(scalar, ["client-a"]);
     assert.deepEqual(array, ["client-a"]);
+    assert.deepEqual(role, ["client-a"]);
     assert.deepEqual(custom, ["client-a"]);
     assert.deepEqual(nested, ["client-a"]);
     assert.deepEqual(unknown, []);
@@ -59,9 +69,9 @@ describe("advanced filters", () => {
 
   async function findIds(filter: AdvancedFilter): Promise<string[]> {
     const rows = await db
-      .selectFrom("clients")
+      .selectFrom("people")
       .select("id")
-      .where(advancedFilterCondition("clients", filter, allowedFields))
+      .where(advancedFilterCondition("people", filter, allowedFields))
       .orderBy("id")
       .execute();
     return rows.map(({ id }) => id);

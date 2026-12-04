@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Open Pantry API",
-    "version": "0.1.0"
+    "version": "0.1.0-alpha.0"
   },
   "components": {
     "securitySchemes": {
@@ -386,7 +386,7 @@
     "/api/time-tracking/facilities": {
       "get": {
         "tags": [
-          "volunteers"
+          "people"
         ],
         "responses": {
           "200": {
@@ -544,7 +544,7 @@
     "/api/time-tracking/setup": {
       "post": {
         "tags": [
-          "volunteers"
+          "people"
         ],
         "requestBody": {
           "required": true,
@@ -2807,10 +2807,10 @@
         }
       }
     },
-    "/api/time-tracking/volunteer-lookup": {
+    "/api/time-tracking/person-lookup": {
       "post": {
         "tags": [
-          "volunteers"
+          "people"
         ],
         "requestBody": {
           "required": true,
@@ -2866,7 +2866,7 @@
                       "type": "string",
                       "minLength": 1
                     },
-                    "volunteerId": {
+                    "personId": {
                       "type": "string",
                       "minLength": 1
                     },
@@ -2875,13 +2875,13 @@
                         {
                           "type": "object",
                           "properties": {
-                            "volunteerId": {
+                            "personId": {
                               "type": "string",
                               "minLength": 1,
                               "title": "Volunteer",
                               "fieldType": "relationship",
                               "isProtected": true,
-                              "referenceTarget": "volunteers",
+                              "referenceTarget": "people",
                               "x-field-required": true
                             },
                             "clockedInAt": {
@@ -2980,7 +2980,7 @@
                             }
                           },
                           "required": [
-                            "volunteerId",
+                            "personId",
                             "clockedInAt",
                             "clockedOutAt",
                             "autoClockOutAt",
@@ -3004,7 +3004,7 @@
                     "facilityId",
                     "sessionToken",
                     "displayName",
-                    "volunteerId",
+                    "personId",
                     "currentEntry"
                   ],
                   "additionalProperties": false
@@ -3242,7 +3242,7 @@
     "/api/time-tracking/clock-in": {
       "post": {
         "tags": [
-          "volunteers"
+          "people"
         ],
         "requestBody": {
           "required": true,
@@ -3274,13 +3274,13 @@
                     "timeEntry": {
                       "type": "object",
                       "properties": {
-                        "volunteerId": {
+                        "personId": {
                           "type": "string",
                           "minLength": 1,
                           "title": "Volunteer",
                           "fieldType": "relationship",
                           "isProtected": true,
-                          "referenceTarget": "volunteers",
+                          "referenceTarget": "people",
                           "x-field-required": true
                         },
                         "clockedInAt": {
@@ -3379,7 +3379,7 @@
                         }
                       },
                       "required": [
-                        "volunteerId",
+                        "personId",
                         "clockedInAt",
                         "clockedOutAt",
                         "autoClockOutAt",
@@ -3693,7 +3693,7 @@
     "/api/time-tracking/clock-out": {
       "post": {
         "tags": [
-          "volunteers"
+          "people"
         ],
         "requestBody": {
           "required": true,
@@ -4030,7 +4030,7 @@
       "name": "branding"
     },
     {
-      "name": "clients"
+      "name": "people"
     },
     {
       "name": "configuration"
@@ -4067,9 +4067,6 @@
     },
     {
       "name": "visits"
-    },
-    {
-      "name": "volunteers"
     }
   ]
 }

@@ -1,13 +1,12 @@
 import {
-  clientSchema,
   facilitySchema,
   householdSchema,
+  personSchema,
   visitSchema,
   serviceCategorySchema,
   serviceDefinitionSchema,
   timeEntrySchema,
   userSchema,
-  volunteerSchema,
 } from "@thecaringplace/open-pantry-contracts";
 import { Kysely, PostgresDialect, sql, type ColumnType, type RawBuilder } from "kysely";
 import pg from "pg";
@@ -21,7 +20,6 @@ type DatabaseRow<T extends object> = {
 };
 
 export type PersistenceDatabase = {
-  clients: DatabaseRow<z.output<typeof clientSchema>>;
   facilities: DatabaseRow<z.output<typeof facilitySchema>>;
   financialSummaries: {
     year: number;
@@ -32,11 +30,11 @@ export type PersistenceDatabase = {
     value: number;
   };
   households: DatabaseRow<z.output<typeof householdSchema>>;
+  people: DatabaseRow<z.output<typeof personSchema>>;
   serviceCategories: DatabaseRow<z.output<typeof serviceCategorySchema>>;
   serviceDefinitions: DatabaseRow<z.output<typeof serviceDefinitionSchema>>;
   timeEntries: DatabaseRow<z.output<typeof timeEntrySchema>>;
   user: DatabaseRow<z.output<typeof userSchema>>;
-  volunteers: DatabaseRow<z.output<typeof volunteerSchema>>;
   visits: DatabaseRow<z.output<typeof visitSchema>>;
 };
 

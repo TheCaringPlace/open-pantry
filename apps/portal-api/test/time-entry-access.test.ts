@@ -10,7 +10,7 @@ import {
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
-import { Kysely } from "kysely";
+import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { allAccessPermissions } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
@@ -44,17 +44,18 @@ describe("time-entry read access", () => {
       .addColumn("name", "text", (column) => column.notNull())
       .execute();
     await db.schema
-      .createTable("volunteers")
+      .createTable("people")
       .addColumn("id", "text", (column) => column.primaryKey())
       .addColumn("userId", "text")
       .addColumn("firstName", "text")
       .addColumn("middleName", "text")
       .addColumn("lastName", "text")
+      .addColumn("roles", sql`text[]`, (column) => column.notNull())
       .execute();
     await db.schema
       .createTable("timeEntries")
       .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("volunteerId", "text", (column) => column.notNull())
+      .addColumn("personId", "text", (column) => column.notNull())
       .addColumn("clockedInAt", "text", (column) => column.notNull())
       .addColumn("clockedOutAt", "text")
       .addColumn("autoClockOutAt", "text")
@@ -66,11 +67,12 @@ describe("time-entry read access", () => {
       .addColumn("updatedAt", "text")
       .execute();
     await db
-      .insertInto("volunteers")
+      .insertInto("people")
       .values([
         {
           id: "volunteer-1",
           userId: "user-1",
+          roles: ["volunteer"],
           firstName: "Pat",
           middleName: "A.",
           lastName: "Volunteer",
@@ -78,6 +80,7 @@ describe("time-entry read access", () => {
         {
           id: "volunteer-2",
           userId: "user-2",
+          roles: ["volunteer"],
           firstName: "Sam",
           middleName: "",
           lastName: "Helper",
@@ -103,7 +106,7 @@ describe("time-entry read access", () => {
       .values([
         {
           id: "entry-own",
-          volunteerId: "volunteer-1",
+          personId: "volunteer-1",
           clockedInAt: "2026-12-01T10:00:00.000Z",
           clockedOutAt: null,
           autoClockOutAt: null,
@@ -116,7 +119,7 @@ describe("time-entry read access", () => {
         },
         {
           id: "entry-own-closed",
-          volunteerId: "volunteer-1",
+          personId: "volunteer-1",
           clockedInAt: "2026-12-01T07:00:00.000Z",
           clockedOutAt: "2026-12-01T09:30:00.000Z",
           autoClockOutAt: null,
@@ -129,7 +132,7 @@ describe("time-entry read access", () => {
         },
         {
           id: "entry-other",
-          volunteerId: "volunteer-2",
+          personId: "volunteer-2",
           clockedInAt: "2026-12-01T11:00:00.000Z",
           clockedOutAt: null,
           autoClockOutAt: null,
@@ -142,7 +145,7 @@ describe("time-entry read access", () => {
         },
         {
           id: "entry-other-closed",
-          volunteerId: "volunteer-2",
+          personId: "volunteer-2",
           clockedInAt: "2026-12-01T08:00:00.000Z",
           clockedOutAt: "2026-12-01T13:00:00.000Z",
           autoClockOutAt: null,
@@ -219,9 +222,9 @@ describe("time-entry read access", () => {
       list.json().items.map((entry: { id: string }) => entry.id),
       ["entry-own", "entry-own-closed"],
     );
-    assert.equal(list.json().items[0].volunteerName, "Pat A. Volunteer");
+    assert.equal(list.json().items[0].personName, "Pat A. Volunteer");
     assert.equal(list.json().items[0].facilityName, "North Pantry");
-    assert.equal((await app.inject("/time-entries?volunteerId=volunteer-2")).statusCode, 403);
+    assert.equal((await app.inject("/time-entries?personId=volunteer-2")).statusCode, 403);
 
     assert.equal((await app.inject("/time-entries/entry-own")).statusCode, 200);
     assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 404);
@@ -229,7 +232,7 @@ describe("time-entry read access", () => {
 
   it("lets authenticated users view only their own entries without content access", async () => {
     currentRole = "volunteer";
-    const list = await app.inject("/my-time-entries?volunteerId=volunteer-2");
+    const list = await app.inject("/my-time-entries?personId=volunteer-2");
     assert.equal(list.statusCode, 200);
     assert.deepEqual(
       list.json().items.map((entry: { id: string }) => entry.id),
@@ -243,7 +246,7 @@ describe("time-entry read access", () => {
   it("lets authenticated users create, update, and delete entries for their linked volunteer", async () => {
     currentRole = "volunteer";
     const body = {
-      volunteerId: "volunteer-1",
+      personId: "volunteer-1",
       facilityId: "facility-1",
       clockedInAt: "2026-12-02T08:00:00.000Z",
       clockedOutAt: null,
@@ -255,9 +258,9 @@ describe("time-entry read access", () => {
       payload: body,
     });
     assert.equal(created.statusCode, 201, created.body);
-    const createdEntry = created.json<{ id: string; volunteerId: string }>();
+    const createdEntry = created.json<{ id: string; personId: string }>();
     const entryId = createdEntry.id;
-    assert.equal(createdEntry.volunteerId, "volunteer-1");
+    assert.equal(createdEntry.personId, "volunteer-1");
 
     const updated = await app.inject({
       method: "PATCH",
@@ -304,11 +307,11 @@ describe("time-entry read access", () => {
       list.json().items.map((entry: { id: string }) => entry.id),
       ["entry-own", "entry-own-closed"],
     );
-    assert.equal((await app.inject("/time-entries?volunteerId=volunteer-2")).statusCode, 403);
+    assert.equal((await app.inject("/time-entries?personId=volunteer-2")).statusCode, 403);
     assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 404);
 
     const body = {
-      volunteerId: "volunteer-2",
+      personId: "volunteer-2",
       facilityId: "facility-2",
       clockedInAt: "2026-12-02T08:00:00.000Z",
       clockedOutAt: "2026-12-02T09:00:00.000Z",
@@ -339,7 +342,7 @@ describe("time-entry read access", () => {
         await app.inject({
           method: "PATCH",
           url: "/time-entries/entry-other",
-          payload: { ...body, volunteerId: "volunteer-1", facilityId: "facility-1" },
+          payload: { ...body, personId: "volunteer-1", facilityId: "facility-1" },
         })
       ).statusCode,
       404,
@@ -358,7 +361,7 @@ describe("time-entry read access", () => {
       list.json().items.map((entry: { id: string }) => entry.id),
       ["entry-own", "entry-other", "entry-other-closed", "entry-own-closed"],
     );
-    assert.equal(list.json().items[1].volunteerName, "Sam Helper");
+    assert.equal(list.json().items[1].personName, "Sam Helper");
     assert.equal(list.json().items[1].facilityName, "South Pantry");
     assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 200);
   });
@@ -369,7 +372,7 @@ describe("time-entry read access", () => {
       const clockedOutAt = new Date(Date.UTC(2027, 0, index + 1, 12)).toISOString();
       return {
         id: `pagination-${String(index).padStart(2, "0")}`,
-        volunteerId: "volunteer-1",
+        personId: "volunteer-1",
         clockedInAt: new Date(Date.parse(clockedOutAt) - 3_600_000).toISOString(),
         clockedOutAt,
         autoClockOutAt: null,
@@ -383,7 +386,7 @@ describe("time-entry read access", () => {
     });
     await db.insertInto("timeEntries").values(additionalEntries).execute();
 
-    const firstPage = await app.inject("/time-entries?volunteerId=volunteer-1");
+    const firstPage = await app.inject("/time-entries?personId=volunteer-1");
     assert.equal(firstPage.statusCode, 200);
     const firstPageResult = firstPage.json();
     assert.equal(firstPageResult.items.length, 50);
@@ -391,7 +394,7 @@ describe("time-entry read access", () => {
     assert.equal(firstPageResult.items[1].id, "pagination-50");
 
     const secondPage = await app.inject(
-      `/time-entries?volunteerId=volunteer-1&cursor=${encodeURIComponent(firstPageResult.cursor)}`,
+      `/time-entries?personId=volunteer-1&cursor=${encodeURIComponent(firstPageResult.cursor)}`,
     );
     assert.equal(secondPage.statusCode, 200);
     const allItems = [...firstPageResult.items, ...secondPage.json().items];

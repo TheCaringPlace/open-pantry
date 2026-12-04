@@ -82,7 +82,7 @@ create table if not exists "serviceDefinitions" (
   "updatedAt" timestamptz not null default now()
 );
 
-create table if not exists volunteers (
+create table if not exists people (
   id text primary key,
   "firstName" text,
   "middleName" text default '',
@@ -95,9 +95,20 @@ create table if not exists volunteers (
   "postalCode" text,
   email text,
   phone text,
+  roles text[] not null default '{}',
+  gender text,
+  "nationalityRace" text,
+  "maritalStatus" text,
+  veteran boolean not null default false,
+  disabled boolean not null default false,
+  "householdId" text references households (id) on delete restrict,
+  "facilityId" text references facilities (id) on delete set null,
+  "legacyId" text,
+  "okToText" boolean not null default false,
+  "primaryLanguage" text,
   "emergencyContactName" text,
   "emergencyContactPhone" text,
-  status text not null,
+  status text,
   languages jsonb not null default '[]'::jsonb,
   "userId" text references "user" (id) on delete set null,
   "customFields" jsonb not null default '{}'::jsonb,
@@ -106,40 +117,16 @@ create table if not exists volunteers (
   "updatedBy" text,
   "updatedAt" timestamptz not null default now(),
   "birthdayMonth" integer,
-  "birthdayDay" integer
+  "birthdayDay" integer,
+  check (roles <@ array['client', 'volunteer']::text[])
 );
 
-create unique index if not exists volunteers_userId_unique
-  on volunteers ("userId") where "userId" is not null;
-
-create table if not exists clients (
-  id text primary key,
-  "firstName" text,
-  "middleName" text default '',
-  "lastName" text,
-  birthday date,
-  gender text,
-  "nationalityRace" text,
-  "maritalStatus" text,
-  veteran boolean not null default false,
-  disabled boolean not null default false,
-  "householdId" text not null references households (id) on delete restrict,
-  "facilityId" text references facilities (id) on delete set null,
-  "legacyId" text,
-  email text,
-  phone text,
-  "okToText" boolean not null default false,
-  "primaryLanguage" text not null,
-  "customFields" jsonb not null default '{}'::jsonb,
-  "createdBy" text,
-  "createdAt" timestamptz not null default now(),
-  "updatedBy" text,
-  "updatedAt" timestamptz not null default now()
-);
+create unique index if not exists people_userId_unique
+  on people ("userId") where "userId" is not null;
 
 create table if not exists "timeEntries" (
   id text primary key,
-  "volunteerId" text not null references volunteers (id) on delete restrict,
+  "personId" text not null references people (id) on delete restrict,
   "clockedInAt" timestamptz not null,
   "clockedOutAt" timestamptz,
   "autoClockOutAt" timestamptz,
@@ -154,10 +141,10 @@ create table if not exists "timeEntries" (
 create table if not exists visits (
   id text primary key,
   "occurredAt" timestamptz not null,
-  "performedByVolunteerId" text references volunteers (id) on delete set null,
+  "performedByVolunteerId" text references people (id) on delete set null,
   status text not null,
   "legacyId" text not null,
-  "clientId" text not null references clients (id) on delete restrict,
+  "clientId" text not null references people (id) on delete restrict,
   administrations jsonb not null,
   "createdBy" text,
   "createdAt" timestamptz not null default now(),
@@ -180,6 +167,9 @@ create table if not exists "personalAccessTokens" (
 create index if not exists "personalAccessTokens_userId_idx"
   on "personalAccessTokens" ("userId");
 
+drop view if exists clients;
+drop view if exists volunteers;
+
 create table if not exists "financialSummaries" (
   year integer not null check (year between 1900 and 9999),
   month integer not null check (month between 0 and 12),
@@ -189,4 +179,5 @@ create table if not exists "financialSummaries" (
   value numeric not null check (value >= 0),
   primary key (year, month, type, category, name)
 );
+
 `;

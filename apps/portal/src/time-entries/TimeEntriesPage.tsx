@@ -181,10 +181,10 @@ export default function TimeEntriesPage({
                         class="text-brand-primary underline-offset-2 hover:underline"
                         href="/portal/my-volunteer"
                       >
-                        {entry.volunteerName}
+                        {entry.personName}
                       </a>
                     ) : (
-                      entry.volunteerName
+                      entry.personName
                     )}
                   </td>
                   <td class="px-4 py-4 text-slate-700">

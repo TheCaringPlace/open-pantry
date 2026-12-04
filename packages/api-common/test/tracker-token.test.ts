@@ -30,13 +30,13 @@ describe("time tracker tokens", () => {
     ).toBeNull();
   });
 
-  it("preserves volunteer-session action claims", () => {
+  it("preserves person-session action claims", () => {
     const now = new Date("2026-01-01T00:00:00.000Z");
     const token = signTimeTrackerToken(
       {
-        purpose: "volunteer-session",
+        purpose: "person-session",
         facilityId: "facility-1",
-        volunteerId: "volunteer-1",
+        personId: "volunteer-1",
         action: "clock-out",
         entryId: "entry-1",
       },
@@ -44,10 +44,10 @@ describe("time tracker tokens", () => {
       now,
     );
 
-    expect(verifyTimeTrackerToken(token, "volunteer-session", now)).toMatchObject({
-      purpose: "volunteer-session",
+    expect(verifyTimeTrackerToken(token, "person-session", now)).toMatchObject({
+      purpose: "person-session",
       facilityId: "facility-1",
-      volunteerId: "volunteer-1",
+      personId: "volunteer-1",
       action: "clock-out",
       entryId: "entry-1",
     });

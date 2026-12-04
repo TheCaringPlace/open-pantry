@@ -13,16 +13,16 @@ import { listTimeEntries } from "../time-entries/api.js";
 export function VolunteerTimeEntries({
   canManageOperations = false,
   canWriteContent,
-  volunteerId,
+  personId,
 }: {
   canManageOperations?: boolean;
   canWriteContent: boolean;
-  volunteerId: string;
+  personId: string;
 }) {
   const { fields: filterFields } = useAdvancedFilterFields("time_entry");
   const loadPage = useCallback(
-    (query: Parameters<typeof listTimeEntries>[0]) => listTimeEntries({ ...query, volunteerId }),
-    [volunteerId],
+    (query: Parameters<typeof listTimeEntries>[0]) => listTimeEntries({ ...query, personId }),
+    [personId],
   );
   const {
     items: entries,
@@ -49,7 +49,7 @@ export function VolunteerTimeEntries({
         </p>
         {canWriteContent && (
           <PrimaryActionLink
-            href={`/portal/time-entries/new?volunteerId=${encodeURIComponent(volunteerId)}`}
+            href={`/portal/time-entries/new?personId=${encodeURIComponent(personId)}`}
           >
             <Plus aria-hidden="true" class="mr-2" size={18} />
             Time entry
@@ -108,7 +108,7 @@ export function VolunteerTimeEntries({
                     formatDate(entry.clockedInAt)
                   )}
                 </td>
-                <td class="px-4 py-4 font-semibold">{entry.volunteerName}</td>
+                <td class="px-4 py-4 font-semibold">{entry.personName}</td>
                 <td class="px-4 py-4 text-slate-700">
                   {canManageOperations ? (
                     <a

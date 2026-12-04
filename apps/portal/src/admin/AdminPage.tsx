@@ -6,8 +6,7 @@ import {
   Clock3,
   LockKeyhole,
   Settings,
-  ContactRound,
-  UserRound,
+  UsersRound,
 } from "lucide-preact";
 import { PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
@@ -20,13 +19,6 @@ const adminAreas: {
   permission: AccessPermission | AccessPermission[];
   icon: ComponentChildren;
 }[] = [
-  {
-    title: "Volunteers",
-    description: "Manage volunteer profiles and their operational details.",
-    href: "/portal/volunteers",
-    permission: "manageOperations",
-    icon: <ContactRound aria-hidden="true" size={22} />,
-  },
   {
     title: "Facilities",
     description: "Manage service locations and facility details.",
@@ -53,7 +45,7 @@ const adminAreas: {
     description: "Manage user profiles, roles, and access.",
     href: "/portal/users",
     permission: "manageUsers",
-    icon: <UserRound aria-hidden="true" size={22} />,
+    icon: <UsersRound aria-hidden="true" size={22} />,
   },
   {
     title: "Roles & permissions",

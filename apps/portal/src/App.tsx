@@ -30,14 +30,20 @@ const ServicesPage = lazyPage(() => import("./services/ServicesPage.js"));
 const ServiceDefinitionFormPage = lazyPage(() => import("./services/ServiceDefinitionFormPage.js"));
 const ServiceCategoriesPage = lazyPage(() => import("./services/ServiceCategoriesPage.js"));
 const ServiceCategoryFormPage = lazyPage(() => import("./services/ServiceCategoryFormPage.js"));
-const ClientsPage = lazyPage(() => import("./clients/ClientsPage.js"));
-const ClientFormPage = lazyPage(() => import("./clients/ClientFormPage.js"));
 const HouseholdsPage = lazyPage(() => import("./clients/HouseholdsPage.js"));
 const HouseholdFormPage = lazyPage(() => import("./clients/HouseholdFormPage.js"));
+const PeoplePage = lazyPage(() => import("./people/PeoplePage.js"));
+const PersonCreateRoute = lazyPage(() =>
+  import("./people/PersonRoutes.js").then(({ PersonCreateRoute: Page }) => ({ default: Page })),
+);
+const PersonDetailsRoute = lazyPage<{ personId: string } & PersonRoutePermissions>(() =>
+  import("./people/PersonRoutes.js").then(({ PersonDetailsRoute: Page }) => ({ default: Page })),
+);
 const VisitsPage = lazyPage(() => import("./visits/VisitsPage.js"));
 const VisitFormPage = lazyPage(() => import("./visits/VisitFormPage.js"));
-const VolunteersPage = lazyPage(() => import("./volunteers/VolunteersPage.js"));
-const VolunteerFormPage = lazyPage(() => import("./volunteers/VolunteerFormPage.js"));
+const VolunteerSelfPage = lazyPage<{ self?: boolean }>(
+  () => import("./volunteers/VolunteerFormPage.js"),
+);
 const ReportsPage = lazyPage<{ reportId?: string; access: AccessPermission[] }>(
   () => import("./reports/ReportsPage.js"),
 );
@@ -72,6 +78,13 @@ const LazyAccountDetailsPage = lazyPage<{
   })),
 );
 const SetPasswordPage = lazyPage(() => import("./pages/SetPasswordPage.js"));
+
+type PersonRoutePermissions = {
+  canManageOperations: boolean;
+  canManageUsers: boolean;
+  canReadContent: boolean;
+  canWriteContent: boolean;
+};
 
 function UserListRoute({ currentUserId }: { currentUserId: string }) {
   return <LazyAccountsPage currentUserId={currentUserId} />;
@@ -181,7 +194,7 @@ function AuthenticatedPortalApp() {
             onUpdated={refresh}
             path="/portal/profile"
           />
-          <Route component={VolunteerFormPage} self path="/portal/my-volunteer" />
+          <Route component={VolunteerSelfPage} self path="/portal/my-volunteer" />
           <Route
             component={TimeEntriesPage}
             canManageOperations={canManageOperations}
@@ -261,20 +274,6 @@ function AuthenticatedPortalApp() {
             path="/portal/users/:userId"
           />
         )}
-        {canManageOperations && <Route component={VolunteersPage} path="/portal/volunteers" />}
-        {canManageOperations && (
-          <Route component={VolunteerFormPage} path="/portal/volunteers/new" />
-        )}
-        {canManageOperations && (
-          <Route
-            component={VolunteerFormPage}
-            canManageOperations={canManageOperations}
-            canManageUsers={canManageUsers}
-            canReadContent={canReadContent}
-            canWriteContent={canWriteContent}
-            path="/portal/volunteers/:volunteerId"
-          />
-        )}
         {canManageOperations && (
           <Route
             component={FacilitiesPage}
@@ -320,23 +319,32 @@ function AuthenticatedPortalApp() {
             path="/portal/service-categories/:categoryId"
           />
         )}
-        {canReadContent && (
-          <Route component={ClientsPage} canWriteContent={canWriteContent} path="/portal/clients" />
-        )}
-        {canWriteContent && (
+        {(canReadContent || canManageOperations) && (
           <Route
-            component={ClientFormPage}
-            canManageUsers={canManageUsers}
+            component={PeoplePage}
             canManageOperations={canManageOperations}
-            path="/portal/clients/new"
+            canWriteContent={canWriteContent}
+            path="/portal/people"
           />
         )}
-        {canWriteContent && (
+        {(canWriteContent || canManageOperations) && (
           <Route
-            component={ClientFormPage}
-            canManageUsers={canManageUsers}
+            component={PersonCreateRoute}
             canManageOperations={canManageOperations}
-            path="/portal/clients/:clientId"
+            canManageUsers={canManageUsers}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            path="/portal/people/new"
+          />
+        )}
+        {(canWriteContent || canManageOperations) && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            path="/portal/people/:personId"
           />
         )}
         {canReadContent && (

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { sql } from "kysely";
 import { Buffer } from "node:buffer";
 import {
   problemDetailsSchema,
@@ -53,7 +54,7 @@ export function registerTimeEntryAdminRoutes(
         .selectFrom("timeEntries")
         .select((expression) => expression.fn.sum("loggedTime").as("totalHours"))
         .where(
-          "volunteerId",
+          "personId",
           "=",
           (await linkedVolunteerId(db, request.pantryAuthContext!.user.id)) ?? "",
         )
@@ -77,7 +78,7 @@ export function registerTimeEntryAdminRoutes(
       const after = cursor ? decodeTimeEntryCursor(cursor) : undefined;
       let query = db
         .selectFrom("timeEntries")
-        .leftJoin("volunteers as entryVolunteer", "entryVolunteer.id", "timeEntries.volunteerId")
+        .leftJoin("people as entryVolunteer", "entryVolunteer.id", "timeEntries.personId")
         .leftJoin("facilities as entryFacility", "entryFacility.id", "timeEntries.facilityId")
         .selectAll("timeEntries")
         .select([
@@ -87,7 +88,7 @@ export function registerTimeEntryAdminRoutes(
           "entryFacility.name as facilityName",
         ])
         .where(
-          "timeEntries.volunteerId",
+          "timeEntries.personId",
           "=",
           (await linkedVolunteerId(db, request.pantryAuthContext!.user.id)) ?? "",
         )
@@ -118,7 +119,7 @@ export function registerTimeEntryAdminRoutes(
         query = query.where((eb) =>
           eb.or([
             eb("timeEntries.id", "ilike", pattern),
-            eb("timeEntries.volunteerId", "ilike", pattern),
+            eb("timeEntries.personId", "ilike", pattern),
             eb("timeEntries.facilityId", "ilike", pattern),
           ]),
         );
@@ -151,11 +152,11 @@ export function registerTimeEntryAdminRoutes(
     },
     async (request, reply) => {
       const actorId = request.pantryAuthContext!.user.id;
-      const volunteerId = await linkedVolunteerId(db, actorId);
-      if (!volunteerId) {
+      const personId = await linkedVolunteerId(db, actorId);
+      if (!personId) {
         return sendProblem(reply, 404, "Your account is not associated with a volunteer record.");
       }
-      if (request.body.volunteerId !== volunteerId) {
+      if (request.body.personId !== personId) {
         return sendProblem(
           reply,
           403,
@@ -194,12 +195,12 @@ export function registerTimeEntryAdminRoutes(
       preHandler: authenticate,
     },
     async (request, reply) => {
-      const volunteerId = await linkedVolunteerId(db, request.pantryAuthContext!.user.id);
+      const personId = await linkedVolunteerId(db, request.pantryAuthContext!.user.id);
       const entry = await db
         .selectFrom("timeEntries")
         .selectAll()
         .where("id", "=", request.params.id)
-        .where("volunteerId", "=", volunteerId ?? "")
+        .where("personId", "=", personId ?? "")
         .executeTakeFirst();
       return entry ?? sendProblem(reply, 404, "The requested time entry was not found.");
     },
@@ -218,23 +219,23 @@ export function registerTimeEntryAdminRoutes(
     },
     async (request, reply) => {
       const actorId = request.pantryAuthContext!.user.id;
-      const volunteerId = await linkedVolunteerId(db, actorId);
-      if (!volunteerId) {
+      const personId = await linkedVolunteerId(db, actorId);
+      if (!personId) {
         return sendProblem(reply, 404, "Your account is not associated with a volunteer record.");
       }
-      if (request.body.volunteerId && request.body.volunteerId !== volunteerId) {
+      if (request.body.personId && request.body.personId !== personId) {
         return sendProblem(reply, 403, "You can only assign entries to your own volunteer record.");
       }
       const existing = await db
         .selectFrom("timeEntries")
         .selectAll()
         .where("id", "=", request.params.id)
-        .where("volunteerId", "=", volunteerId)
+        .where("personId", "=", personId)
         .executeTakeFirst();
       if (!existing) {
         return sendProblem(reply, 404, "The requested time entry was not found.");
       }
-      const input = timeEntryDetailSchema.parse({ ...existing, ...request.body, volunteerId });
+      const input = timeEntryDetailSchema.parse({ ...existing, ...request.body, personId });
       const updated = await db
         .updateTable("timeEntries")
         .set({
@@ -266,11 +267,11 @@ export function registerTimeEntryAdminRoutes(
       preHandler: authenticate,
     },
     async (request, reply) => {
-      const volunteerId = await linkedVolunteerId(db, request.pantryAuthContext!.user.id);
+      const personId = await linkedVolunteerId(db, request.pantryAuthContext!.user.id);
       const result = await db
         .deleteFrom("timeEntries")
         .where("id", "=", request.params.id)
-        .where("volunteerId", "=", volunteerId ?? "")
+        .where("personId", "=", personId ?? "")
         .executeTakeFirst();
       return Number(result.numDeletedRows)
         ? reply.code(204).send(null)
@@ -289,12 +290,12 @@ export function registerTimeEntryAdminRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const { cursor, search, volunteerId } = request.query;
+      const { cursor, search, personId } = request.query;
       const after = cursor ? decodeTimeEntryCursor(cursor) : undefined;
       const context = request.pantryAuthContext!;
       const canReadAllEntries = context.access.includes("manageUsers");
       const ownVolunteerId = await linkedVolunteerId(db, context.user.id);
-      if (volunteerId && !canReadAllEntries && volunteerId !== ownVolunteerId) {
+      if (personId && !canReadAllEntries && personId !== ownVolunteerId) {
         return sendProblem(
           reply,
           403,
@@ -303,7 +304,7 @@ export function registerTimeEntryAdminRoutes(
       }
       let query = db
         .selectFrom("timeEntries")
-        .leftJoin("volunteers as entryVolunteer", "entryVolunteer.id", "timeEntries.volunteerId")
+        .leftJoin("people as entryVolunteer", "entryVolunteer.id", "timeEntries.personId")
         .leftJoin("facilities as entryFacility", "entryFacility.id", "timeEntries.facilityId")
         .selectAll("timeEntries")
         .select([
@@ -334,17 +335,17 @@ export function registerTimeEntryAdminRoutes(
               ]),
         );
       }
-      if (canReadAllEntries && volunteerId) {
-        query = query.where("timeEntries.volunteerId", "=", volunteerId);
+      if (canReadAllEntries && personId) {
+        query = query.where("timeEntries.personId", "=", personId);
       } else if (!canReadAllEntries) {
-        query = query.where("timeEntries.volunteerId", "=", ownVolunteerId ?? "");
+        query = query.where("timeEntries.personId", "=", ownVolunteerId ?? "");
       }
       if (search) {
         const pattern = searchPattern(search);
         query = query.where((eb) =>
           eb.or([
             eb("timeEntries.id", "ilike", pattern),
-            eb("timeEntries.volunteerId", "ilike", pattern),
+            eb("timeEntries.personId", "ilike", pattern),
             eb("timeEntries.facilityId", "ilike", pattern),
           ]),
         );
@@ -381,7 +382,7 @@ export function registerTimeEntryAdminRoutes(
       const input = request.body;
       const ownVolunteerId = await linkedVolunteerId(db, actor);
       if (
-        input.volunteerId !== ownVolunteerId &&
+        input.personId !== ownVolunteerId &&
         !request.pantryAuthContext!.access.includes("manageUsers")
       ) {
         return sendProblem(
@@ -423,11 +424,7 @@ export function registerTimeEntryAdminRoutes(
       const context = request.pantryAuthContext!;
       let query = db.selectFrom("timeEntries").selectAll().where("id", "=", request.params.id);
       if (!context.access.includes("manageUsers")) {
-        query = query.where(
-          "volunteerId",
-          "=",
-          (await linkedVolunteerId(db, context.user.id)) ?? "",
-        );
+        query = query.where("personId", "=", (await linkedVolunteerId(db, context.user.id)) ?? "");
       }
       const row = await query.executeTakeFirst();
       return row ?? sendProblem(reply, 404, "The requested time entry was not found.");
@@ -449,7 +446,7 @@ export function registerTimeEntryAdminRoutes(
       const input = request.body;
       const context = request.pantryAuthContext!;
       const ownVolunteerId = await linkedVolunteerId(db, context.user.id);
-      if (input.volunteerId !== ownVolunteerId && !context.access.includes("manageUsers")) {
+      if (input.personId !== ownVolunteerId && !context.access.includes("manageUsers")) {
         return sendProblem(
           reply,
           403,
@@ -471,7 +468,7 @@ export function registerTimeEntryAdminRoutes(
         })
         .where("id", "=", request.params.id);
       if (!context.access.includes("manageUsers")) {
-        query = query.where("volunteerId", "=", ownVolunteerId ?? "");
+        query = query.where("personId", "=", ownVolunteerId ?? "");
       }
       const row = await query.returningAll().executeTakeFirst();
       return row ?? sendProblem(reply, 404, "The requested time entry was not found.");
@@ -494,7 +491,7 @@ export function registerTimeEntryAdminRoutes(
         .deleteFrom("timeEntries")
         .where("id", "=", request.params.id)
         .$if(!request.pantryAuthContext!.access.includes("manageUsers"), (query) =>
-          query.where("volunteerId", "=", ownVolunteerId ?? ""),
+          query.where("personId", "=", ownVolunteerId ?? ""),
         )
         .executeTakeFirst();
       return Number(result.numDeletedRows)
@@ -524,7 +521,7 @@ function decodeTimeEntryCursor(cursor: string): TimeEntryCursor | undefined {
 
 function withDisplayNames<
   T extends {
-    volunteerId: string;
+    personId: string;
     facilityId: string;
     volunteerFirstName: string | null;
     volunteerMiddleName: string | null;
@@ -541,7 +538,7 @@ function withDisplayNames<
   } = row;
   return {
     ...entry,
-    volunteerName: formatName({ firstName, middleName, lastName, id: entry.volunteerId }),
+    personName: formatName({ firstName, middleName, lastName, id: entry.personId }),
     facilityName: facilityName || row.facilityId,
   };
 }
@@ -551,9 +548,10 @@ async function linkedVolunteerId(
   userId: string,
 ): Promise<string | undefined> {
   const volunteer = await db
-    .selectFrom("volunteers")
+    .selectFrom("people")
     .select("id")
     .where("userId", "=", userId)
+    .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
     .executeTakeFirst();
   return volunteer?.id;
 }

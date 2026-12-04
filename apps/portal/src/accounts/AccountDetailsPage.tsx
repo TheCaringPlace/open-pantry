@@ -15,7 +15,7 @@ import {
 } from "./api.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
-import { associateUserVolunteer, getUserVolunteer, listVolunteerNames } from "../volunteers/api.js";
+import { associateUserWithPerson, getPersonForUser, listPeopleNames } from "../people/api.js";
 
 function profileFromUser(user: User): UserCreateInput {
   return {
@@ -59,7 +59,7 @@ export function AccountDetailsPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [volunteerNames, setVolunteerNames] = useState<Array<{ id: string; name: string }>>([]);
+  const [personNames, setVolunteerNames] = useState<Array<{ id: string; name: string }>>([]);
   const [linkedVolunteerId, setLinkedVolunteerId] = useState("");
   const [banReason, setBanReason] = useState("");
   const [banExpires, setBanExpires] = useState("");
@@ -87,7 +87,7 @@ export function AccountDetailsPage({
   useEffect(() => {
     let active = true;
     if (canManageUsers) {
-      void Promise.all([getUserVolunteer(accountId), listVolunteerNames()])
+      void Promise.all([getPersonForUser(accountId), listPeopleNames("volunteer")])
         .then(([volunteer, names]) => {
           if (active) {
             setLinkedVolunteerId(volunteer?.id ?? "");
@@ -156,7 +156,7 @@ export function AccountDetailsPage({
     setError(null);
     setNotice(null);
     try {
-      await associateUserVolunteer(accountId, linkedVolunteerId || null);
+      await associateUserWithPerson(accountId, linkedVolunteerId || null);
       setNotice("Volunteer association updated.");
     } catch (reason) {
       setError(
@@ -348,7 +348,7 @@ export function AccountDetailsPage({
                     onChange={(event) => setLinkedVolunteerId(event.currentTarget.value)}
                   >
                     <option value="">No volunteer linked</option>
-                    {volunteerNames.map((volunteer) => (
+                    {personNames.map((volunteer) => (
                       <option key={volunteer.id} value={volunteer.id}>
                         {volunteer.name}
                       </option>

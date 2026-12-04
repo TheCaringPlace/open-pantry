@@ -2,27 +2,23 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type {
   AccessPermission,
-  ClientHouseholdSearchResponse,
   DailyActivityResponse,
+  PeopleSearchResponse,
 } from "@thecaringplace/open-pantry-contracts";
 import { ActionLink, Notice, Button } from "@thecaringplace/open-pantry-ui";
-import {
-  BarChart3,
-  House,
-  Landmark,
-  Search,
-  ShieldCheck,
-  UserRound,
-  UsersRound,
-} from "lucide-preact";
+import { BarChart3, Landmark, Search, ShieldCheck, UserRound, UserStar } from "lucide-preact";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
-import { searchClientsAndHouseholdsByName } from "../clients/api.js";
+import { searchPeople } from "../people/api.js";
 import { getDailyActivity } from "../reports/api.js";
 
 export default function PortalHomePage({ access }: { access: AccessPermission[] }) {
-  const canReadClients = access.includes("readContent") || access.includes("writeContent");
-  const canWriteClients = access.includes("writeContent");
+  const canReadPeople =
+    access.includes("readContent") ||
+    access.includes("writeContent") ||
+    access.includes("manageOperations");
+  const canWritePeople = access.includes("writeContent");
+  const canSearchPeople = canReadPeople;
   const canAccessAdmin =
     access.includes("manageOperations") ||
     access.includes("manageUsers") ||
@@ -34,7 +30,7 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
   const [activityError, setActivityError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [resultQuery, setResultQuery] = useState<string | null>(null);
-  const [results, setResults] = useState<ClientHouseholdSearchResponse | null>(null);
+  const [results, setResults] = useState<PeopleSearchResponse | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
@@ -75,7 +71,7 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
     event.preventDefault();
     const search = query.trim();
     if (!search) {
-      setSearchError("Enter a client or household name to search.");
+      setSearchError("Enter a person's name to search.");
       setResultQuery(null);
       setResults(null);
       return;
@@ -86,11 +82,9 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
     setResultQuery(search);
     setResults(null);
     try {
-      setResults(await searchClientsAndHouseholdsByName(search));
+      setResults(await searchPeople(search));
     } catch (reason) {
-      setSearchError(
-        reason instanceof Error ? reason.message : "Unable to search clients and households.",
-      );
+      setSearchError(reason instanceof Error ? reason.message : "Unable to search people.");
       setResultQuery(null);
     } finally {
       setSearching(false);
@@ -140,17 +134,17 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
         </div>
 
         <div class="grid gap-4 sm:grid-cols-3">
-          {canReadClients && (
+          {canReadPeople && (
             <AdminCard class="flex flex-col">
               <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                <UsersRound aria-hidden="true" size={20} />
-                Clients
+                <UserRound aria-hidden="true" size={20} />
+                People
               </h3>
               <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
-                Find and manage clients, households, and visits.
+                Find and manage people, households, and visits.
               </p>
               <div class="mt-5 self-start">
-                <ActionLink href="/portal/clients">Open Clients</ActionLink>
+                <ActionLink href="/portal/people">Open People</ActionLink>
               </div>
             </AdminCard>
           )}
@@ -196,27 +190,27 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
               </div>
             </AdminCard>
           )}
-          {!canReadClients && !canAccessAdmin && !canAccessReports && !canAccessFinancials && (
+          {!canReadPeople && !canAccessAdmin && !canAccessReports && !canAccessFinancials && (
             <p class="text-sm text-slate-600">
-              Your account does not currently have access to the Clients, Reports, Financials, or
-              Admin sections.
+              Your account does not currently have access to People, Reports, Financials, or Admin
+              sections.
             </p>
           )}
         </div>
       </section>
 
-      {canReadClients && (
-        <section aria-labelledby="client-search-heading" class="space-y-4">
+      {canSearchPeople && (
+        <section aria-labelledby="people-search-heading" class="space-y-4">
           <div>
-            <h2 class="text-xl font-semibold text-slate-900" id="client-search-heading">
-              Find clients and households
+            <h2 class="text-xl font-semibold text-slate-900" id="people-search-heading">
+              Find people
             </h2>
-            <p class="mt-1 text-sm text-slate-600">Search for clients and households by name.</p>
+            <p class="mt-1 text-sm text-slate-600">Search people by name, email, or phone.</p>
           </div>
           <AdminCard>
             <form class="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={searchDirectory}>
               <label class="block flex-1 space-y-1 text-sm font-medium text-slate-700">
-                <span>Client or household name</span>
+                <span>Person</span>
                 <input
                   autoComplete="off"
                   class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
@@ -240,27 +234,23 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
             )}
             {searching && (
               <output aria-live="polite" class="mt-4 block text-sm text-slate-600">
-                Searching clients and households…
+                Searching people…
               </output>
             )}
             {resultQuery !== null && results && !searching && !searchError && (
               <div aria-live="polite" class="mt-5 space-y-3">
                 <h3 class="font-semibold text-slate-900">Results for “{resultQuery}”</h3>
                 <SearchResults
-                  canWrite={canWriteClients}
-                  clients={results.clients.map((client) => ({
-                    id: client.id,
+                  canManagePeople={canWritePeople || access.includes("manageOperations")}
+                  people={results.people.map((person) => ({
+                    id: person.id,
                     name:
-                      [client.firstName, client.middleName, client.lastName]
+                      [person.firstName, person.middleName, person.lastName]
                         .filter(Boolean)
-                        .join(" ") || "Unnamed client",
+                        .join(" ") || "Unnamed person",
+                    roles: person.roles,
                   }))}
-                  hasMoreClients={results.hasMoreClients}
-                  hasMoreHouseholds={results.hasMoreHouseholds}
-                  households={results.households.map((household) => ({
-                    id: household.id,
-                    name: household.displayName,
-                  }))}
+                  hasMore={results.hasMore}
                   query={resultQuery}
                 />
               </div>
@@ -297,71 +287,55 @@ function localDate(date: Date) {
 }
 
 function SearchResults({
-  canWrite,
-  clients,
-  hasMoreClients,
-  hasMoreHouseholds,
-  households,
+  canManagePeople,
+  people,
+  hasMore,
   query,
 }: {
-  canWrite: boolean;
-  clients: { id: string; name: string }[];
-  hasMoreClients: boolean;
-  hasMoreHouseholds: boolean;
-  households: { id: string; name: string }[];
+  canManagePeople: boolean;
+  people: { id: string; name: string; roles: Array<"client" | "volunteer"> }[];
+  hasMore: boolean;
   query: string;
 }) {
-  const items = [
-    ...clients.map((client) => ({ ...client, type: "Client" as const })),
-    ...households.map((household) => ({ ...household, type: "Household" as const })),
-  ].toSorted((a, b) => a.name.localeCompare(b.name));
-
   return (
-    <section aria-label="Matching clients and households" class="space-y-3">
-      {items.length === 0 ? (
-        <p class="text-sm text-slate-600">No matching clients or households found.</p>
+    <section aria-label="Matching people" class="space-y-3">
+      {people.length === 0 ? (
+        <p class="text-sm text-slate-600">No matching people found.</p>
       ) : (
         <ul class="divide-y divide-slate-200 rounded-lg border border-slate-200">
-          {items.map((item) => (
+          {people.map((person) => (
             <li
               class="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 first:rounded-t-lg last:rounded-b-lg"
-              key={`${item.type}-${item.id}`}
+              key={person.id}
             >
               <div class="flex min-w-0 items-center gap-3">
                 <span
                   aria-hidden="true"
                   class="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700"
                 >
-                  {item.type === "Client" ? <UserRound size={18} /> : <House size={18} />}
+                  {person.roles.includes("client") && <UserRound size={18} />}
+                  {person.roles.includes("volunteer") && <UserStar size={18} />}
+                  {person.roles.length === 0 && <UserRound size={18} />}
                 </span>
                 <div class="min-w-0">
-                  <p class="truncate font-semibold text-slate-900">{item.name}</p>
-                  <p class="text-xs text-slate-600">{item.type}</p>
+                  <p class="truncate font-semibold text-slate-900">{person.name}</p>
+                  <p class="text-xs text-slate-600">
+                    {person.roles.length ? person.roles.join(" · ") : "Person"}
+                  </p>
                 </div>
               </div>
-              {canWrite && (
-                <ActionLink
-                  href={`/portal/${item.type.toLowerCase()}s/${encodeURIComponent(item.id)}`}
-                >
-                  Manage
-                </ActionLink>
-              )}
+              <div class="flex gap-4">
+                {canManagePeople && (
+                  <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>
+                    Manage person
+                  </ActionLink>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <div class="flex flex-wrap gap-x-5 gap-y-2">
-        {hasMoreClients && (
-          <ActionLink href={`/portal/clients?search=${encodeURIComponent(query)}`}>
-            View all matching clients
-          </ActionLink>
-        )}
-        {hasMoreHouseholds && (
-          <ActionLink href={`/portal/households?search=${encodeURIComponent(query)}`}>
-            View all matching households
-          </ActionLink>
-        )}
-      </div>
+      {hasMore && <p class="text-sm text-slate-600">Showing the first 20 matches for “{query}”.</p>}
     </section>
   );
 }
