@@ -19,7 +19,7 @@ This guide covers how to develop Open Pantry.
 ## Local builds
 
 - Run `pnpm build` to build all packages and apps in dependency order, with independent builds running in parallel.
-- Run `pnpm check` to generate contracts and check generated files, then run formatting, lint, the full build, typechecks, and tests as separate ordered stages. Turbo parallelizes work within each command and caches successful unchanged tasks. CI uses the same validation flow.
+- Run `pnpm check` to generate contracts and check generated files, then run formatting, lint, the full build, typechecks, tests, and all three Docker image builds as separate ordered stages. It requires a running Docker engine. Turbo parallelizes work within each command and caches successful unchanged tasks. CI uses the same validation flow.
 - Run `pnpm build:packages` or `pnpm build:apps` to build only that group. App builds also build any required workspace packages.
 - Turbo caches build outputs, test coverage, and accessibility test results locally in `.turbo`.
 
