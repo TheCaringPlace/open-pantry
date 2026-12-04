@@ -1,4 +1,4 @@
-FROM node:22.23.5-alpine3.23 AS build
+FROM node:26.13.1-alpine3.23 AS build
 WORKDIR /workspace
 RUN corepack enable
 COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
