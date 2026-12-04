@@ -10,7 +10,7 @@ import {
 import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "../auth/auth.js";
 import { z } from "zod";
-import { operationsAccessPreHandler } from "../auth/routes.js";
+import { operationsAccessPreHandler, resourceAccessPreHandler } from "../auth/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import {
   advancedFilterCondition,
@@ -26,6 +26,10 @@ import type { SettingsStore } from "../settings/settings-store.js";
 const facilityParams = z.object({ facilityId: z.string().min(1) }).strict();
 const PAGE_SIZE = 50;
 const FACILITY_FILTER_FIELDS = new Set(Object.keys(facilitySchema.shape));
+
+export function getFacilityById(db: Persistence["db"], id: string) {
+  return db.selectFrom("facilities").selectAll().where("id", "=", id).executeTakeFirst();
+}
 
 export function registerFacilityRoutes(
   app: PantryFastifyInstance,
@@ -144,14 +148,10 @@ export function registerFacilityRoutes(
         params: facilityParams,
         response: { 200: facilitySchema, 404: problemDetailsSchema },
       },
-      preHandler: authorize,
+      preHandler: resourceAccessPreHandler(auth, pool, settings, "facility"),
     },
     async (request, reply) => {
-      const row = await db
-        .selectFrom("facilities")
-        .selectAll()
-        .where("id", "=", request.params.facilityId)
-        .executeTakeFirst();
+      const row = await getFacilityById(db, request.params.facilityId);
       return row ?? sendProblem(reply, 404, "The facility was not found.");
     },
   );

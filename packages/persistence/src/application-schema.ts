@@ -4,10 +4,13 @@ create table if not exists "user" (
   id text primary key,
   status text,
   "colorMode" text not null default 'system',
+  "recentItems" jsonb not null default '[]'::jsonb,
   "customFields" jsonb not null default '{}'::jsonb,
   "createdBy" text,
   "updatedBy" text
 );
+
+alter table "user" add column if not exists "recentItems" jsonb not null default '[]'::jsonb;
 
 create table if not exists facilities (
   id text primary key,

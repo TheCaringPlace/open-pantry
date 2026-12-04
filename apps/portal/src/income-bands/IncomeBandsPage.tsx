@@ -10,11 +10,13 @@ import {
   type IncomeBandSettings,
 } from "@thecaringplace/open-pantry-contracts";
 import { Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { useRecentItem } from "../home/useRecentItem.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { currencySymbol, type CurrencyCode } from "../shared/currency.js";
 import { getIncomeBandSettings, saveIncomeBandSettings } from "./api.js";
 
 export default function IncomeBandsPage() {
+  useRecentItem({ type: "page", link: "/portal/income-bands" });
   const [settings, setSettings] = useState<IncomeBandSettings>(defaultIncomeBandSettings);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

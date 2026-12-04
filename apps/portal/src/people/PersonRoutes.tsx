@@ -6,6 +6,7 @@ import { PageHeading } from "../components/PageHeading.js";
 import ClientFormPage from "../clients/ClientFormPage.js";
 import VolunteerFormPage from "../volunteers/VolunteerFormPage.js";
 import { getPerson } from "./api.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 type PersonPermissions = {
   canManageOperations: boolean;
@@ -72,6 +73,12 @@ export function PersonDetailsRoute({
   visitId?: string;
   initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries";
 }) {
+  const personPath = `/portal/people/${encodeURIComponent(personId)}`;
+  useRecentItem({
+    type: "person",
+    id: personId,
+    link: personPath,
+  });
   const [person, setPerson] = useState<Person | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

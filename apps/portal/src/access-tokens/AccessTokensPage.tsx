@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import { Button, Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import type { PersonalAccessToken } from "@thecaringplace/open-pantry-contracts";
 import { PageHeading } from "../components/PageHeading.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 import {
   createPersonalAccessToken,
   listPersonalAccessTokens,
@@ -10,6 +11,7 @@ import {
 import { AdminCard } from "../components/AdminCard.js";
 
 export default function AccessTokensPage() {
+  useRecentItem({ type: "page", link: "/portal/access-tokens" });
   const [tokens, setTokens] = useState<PersonalAccessToken[]>([]);
   const [name, setName] = useState("");
   const [expiresInDays, setExpiresInDays] = useState<30 | 90 | 365>(90);

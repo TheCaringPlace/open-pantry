@@ -1,4 +1,4 @@
-import type { Persistence } from "@thecaringplace/open-pantry-persistence";
+import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
 import { userSchema } from "@thecaringplace/open-pantry-contracts";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import type { PantryAuth } from "./auth.js";
@@ -38,6 +38,10 @@ export async function ensureBootstrapAdministrator(
     updatedBy: null,
     updatedAt: now,
   });
-  await persistence.db.updateTable("user").set(profile).where("id", "=", user.id).execute();
+  await persistence.db
+    .updateTable("user")
+    .set({ ...profile, recentItems: jsonb(profile.recentItems) })
+    .where("id", "=", user.id)
+    .execute();
   process.stdout.write("Bootstrap administrator created; sign in to complete initial setup.\n");
 }

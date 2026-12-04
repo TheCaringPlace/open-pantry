@@ -10,7 +10,7 @@ import {
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "../auth/auth.js";
 import { z } from "zod";
-import { operationsAccessPreHandler } from "../auth/routes.js";
+import { operationsAccessPreHandler, resourceAccessPreHandler } from "../auth/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import {
   advancedFilterCondition,
@@ -23,6 +23,12 @@ const idParams = z.object({ id: z.string().min(1) }).strict();
 const PAGE_SIZE = 50;
 const SERVICE_FILTER_FIELDS = new Set(Object.keys(serviceDefinitionSchema.shape));
 const SERVICE_CATEGORY_FILTER_FIELDS = new Set(Object.keys(serviceCategorySchema.shape));
+
+export const getServiceDefinitionById = (db: Persistence["db"], id: string) =>
+  db.selectFrom("serviceDefinitions").selectAll().where("id", "=", id).executeTakeFirst();
+
+export const getServiceCategoryById = (db: Persistence["db"], id: string) =>
+  db.selectFrom("serviceCategories").selectAll().where("id", "=", id).executeTakeFirst();
 
 export function registerServiceDefinitionRoutes(
   app: PantryFastifyInstance,
@@ -115,14 +121,10 @@ export function registerServiceDefinitionRoutes(
           404: problemDetailsSchema,
         },
       },
-      preHandler: authorize,
+      preHandler: resourceAccessPreHandler(auth, pool, settings, "service"),
     },
     async (request, reply) => {
-      const row = await db
-        .selectFrom("serviceDefinitions")
-        .selectAll()
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
+      const row = await getServiceDefinitionById(db, request.params.id);
       return row ?? sendProblem(reply, 404, "The requested service was not found.");
     },
   );

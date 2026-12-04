@@ -15,6 +15,7 @@ export * from "./personal-access-tokens.js";
 export * from "./people.js";
 export * from "./role-access.js";
 export * from "./reports.js";
+export * from "./recent-items.js";
 export * from "./service-category.js";
 export * from "./service-definitions.js";
 export * from "./time-entry.js";

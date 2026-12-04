@@ -9,6 +9,7 @@ import { Info, Plus, Trash2 } from "lucide-preact";
 import { getRoleAccess, updateRoleAccess } from "./api.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 const permissions: { id: AccessPermission; label: string; description: string }[] = [
   {
@@ -54,6 +55,7 @@ const permissions: { id: AccessPermission; label: string; description: string }[
 ];
 
 export function RoleAccessPage() {
+  useRecentItem({ type: "page", link: "/portal/role-access" });
   const [settings, setSettings] = useState<RoleAccessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);

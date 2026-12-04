@@ -15,6 +15,7 @@ import { PageHeading } from "../components/PageHeading.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { listServiceDefinitions } from "../services/api.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 import {
   createFacility,
   deleteFacility,
@@ -66,6 +67,15 @@ const emptyFacility: FacilityFormValues = {
 };
 
 export default function FacilityFormPage({ facilityId }: { facilityId?: string }) {
+  useRecentItem(
+    facilityId
+      ? {
+          type: "facility",
+          id: facilityId,
+          link: `/portal/facilities/${encodeURIComponent(facilityId)}`,
+        }
+      : null,
+  );
   const {
     fields,
     fieldsByKey,

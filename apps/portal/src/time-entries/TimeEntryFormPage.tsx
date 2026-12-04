@@ -25,6 +25,7 @@ import { ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 type TimeEntryFields = {
   personId: string;
@@ -52,6 +53,17 @@ export default function TimeEntryFormPage({
   onSaved?: () => void;
   timeEntryId?: string;
 }) {
+  useRecentItem(
+    onClose || onSaved
+      ? null
+      : timeEntryId
+        ? {
+            type: myTimeEntriesOnly ? "myTimeEntry" : "timeEntry",
+            id: timeEntryId,
+            link: `/portal/${myTimeEntriesOnly ? "my-time-entries" : "time-entries"}/${encodeURIComponent(timeEntryId)}`,
+          }
+        : null,
+  );
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("time_entry");
   const loadVolunteerPage = useCallback(
     (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),

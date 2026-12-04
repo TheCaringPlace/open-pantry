@@ -8,8 +8,10 @@ import {
   importSystemConfiguration,
   type SystemConfigurationInput,
 } from "./api.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 export default function ConfigurationTransferPage() {
+  useRecentItem({ type: "page", link: "/portal/configuration" });
   const fileInput = useRef<HTMLInputElement>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);

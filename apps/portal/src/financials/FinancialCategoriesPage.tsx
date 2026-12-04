@@ -14,8 +14,10 @@ import {
   saveFinancialCategories,
   setFinancialFiscalYearStartMonth,
 } from "../reports/api.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 export default function FinancialCategoriesPage() {
+  useRecentItem({ type: "page", link: "/portal/financials/settings" });
   const [configuration, setConfiguration] = useState<FinancialCategories>({ categories: [] });
   const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);
   const [fiscalYearStartMonth, setFiscalYearStartMonth] = useState<number | null>(null);
