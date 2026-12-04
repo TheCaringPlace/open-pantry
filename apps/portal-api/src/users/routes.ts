@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import {
+  DEFAULT_PAGE_SIZE,
   paginationQuerySchema,
   problemDetailsSchema,
   userCreateSchema,
@@ -29,7 +30,6 @@ import { createUser } from "./service.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 
-const PAGE_SIZE = 50;
 const USER_FILTER_FIELDS = new Set(Object.keys(userSchema.shape));
 const idParams = z.object({ id: z.string().min(1) }).strict();
 const namesQuerySchema = z.object({
@@ -181,11 +181,12 @@ export function registerUserRoutes(
     },
     async (request) => {
       const { cursor, search } = request.query;
+      const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       let query = db
         .selectFrom("user")
         .selectAll()
         .orderBy("id")
-        .limit(PAGE_SIZE + 1);
+        .limit(pageSize + 1);
       if (cursor) {
         query = query.where("id", ">", cursor);
       }
@@ -199,10 +200,10 @@ export function registerUserRoutes(
         query = query.where(advancedFilterCondition("user", filter, USER_FILTER_FIELDS));
       }
       const rows = await query.execute();
-      const items = rows.slice(0, PAGE_SIZE).map((row) => userSchema.parse(row));
+      const items = rows.slice(0, pageSize).map((row) => userSchema.parse(row));
       return {
         items,
-        ...(rows.length > PAGE_SIZE && items.length ? { cursor: items.at(-1)!.id } : {}),
+        ...(rows.length > pageSize && items.length ? { cursor: items.at(-1)!.id } : {}),
       };
     },
   );

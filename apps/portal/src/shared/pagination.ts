@@ -15,6 +15,9 @@ export function paginationSearchParams(query: PaginationQuery): string {
   if (query.search) {
     params.set("search", query.search);
   }
+  if (query.pageSize !== undefined) {
+    params.set("pageSize", String(query.pageSize));
+  }
   if (query.filters?.length) {
     params.set("filters", JSON.stringify(query.filters));
   }
@@ -22,19 +25,28 @@ export function paginationSearchParams(query: PaginationQuery): string {
 }
 
 export function paginationApiParams(query: PaginationQuery) {
+  const filters = query.filters?.map(({ valueType, ...filter }) =>
+    valueType === undefined ? filter : { ...filter, valueType },
+  );
   return {
     ...(query.cursor ? { cursor: query.cursor } : {}),
     ...(query.search ? { search: query.search } : {}),
-    ...(query.filters?.length ? { filters: query.filters } : {}),
+    ...(query.pageSize !== undefined ? { pageSize: query.pageSize } : {}),
+    ...(filters?.length ? { filters } : {}),
   };
 }
 
-export async function fetchAllPages<T>(loadPage: PageLoader<T>): Promise<T[]> {
+export async function fetchAllPages<T>(
+  loadPage: PageLoader<T>,
+  query: Omit<PaginationQuery, "cursor"> = { search: null },
+  onProgress?: (loadedCount: number) => void,
+): Promise<T[]> {
   const items: T[] = [];
   let cursor: string | null = null;
   do {
-    const result = await loadPage({ cursor, search: null });
+    const result = await loadPage({ ...query, cursor });
     items.push(...result.items);
+    onProgress?.(items.length);
     cursor = result.cursor ?? null;
   } while (cursor);
   return items;

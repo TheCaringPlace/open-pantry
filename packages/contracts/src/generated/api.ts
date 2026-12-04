@@ -2613,11 +2613,14 @@ export interface paths {
                 query?: {
                     cursor?: string | null;
                     search?: string | null;
+                    pageSize?: number;
                     filters?: {
                         field: string;
                         /** @enum {string} */
-                        operator: "contains" | "equals";
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
                         value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
                     }[];
                 };
                 header?: never;
@@ -5034,11 +5037,14 @@ export interface paths {
                 query?: {
                     cursor?: string | null;
                     search?: string | null;
+                    pageSize?: number;
                     filters?: {
                         field: string;
                         /** @enum {string} */
-                        operator: "contains" | "equals";
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
                         value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
                     }[];
                     personId?: string;
                 };
@@ -6015,11 +6021,14 @@ export interface paths {
                 query?: {
                     cursor?: string | null;
                     search?: string | null;
+                    pageSize?: number;
                     filters?: {
                         field: string;
                         /** @enum {string} */
-                        operator: "contains" | "equals";
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
                         value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
                     }[];
                     personId?: string;
                 };
@@ -6973,11 +6982,14 @@ export interface paths {
                 query?: {
                     cursor?: string | null;
                     search?: string | null;
+                    pageSize?: number;
                     filters?: {
                         field: string;
                         /** @enum {string} */
-                        operator: "contains" | "equals";
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
                         value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
                     }[];
                     role?: "client" | "volunteer";
                 };
@@ -10908,11 +10920,14 @@ export interface paths {
                 query?: {
                     cursor?: string | null;
                     search?: string | null;
+                    pageSize?: number;
                     filters?: {
                         field: string;
                         /** @enum {string} */
-                        operator: "contains" | "equals";
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
                         value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
                     }[];
                 };
                 header?: never;
@@ -12617,11 +12632,14 @@ export interface paths {
                 query?: {
                     cursor?: string | null;
                     search?: string | null;
+                    pageSize?: number;
                     filters?: {
                         field: string;
                         /** @enum {string} */
-                        operator: "contains" | "equals";
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
                         value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
                     }[];
                 };
                 header?: never;
@@ -13544,11 +13562,14 @@ export interface paths {
                 query?: {
                     cursor?: string | null;
                     search?: string | null;
+                    pageSize?: number;
                     filters?: {
                         field: string;
                         /** @enum {string} */
-                        operator: "contains" | "equals";
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
                         value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
                     }[];
                 };
                 header?: never;
@@ -14530,11 +14551,14 @@ export interface paths {
                 query?: {
                     cursor?: string | null;
                     search?: string | null;
+                    pageSize?: number;
                     filters?: {
                         field: string;
                         /** @enum {string} */
-                        operator: "contains" | "equals";
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
                         value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
                     }[];
                     clientId?: string;
                 };

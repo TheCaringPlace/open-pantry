@@ -3,9 +3,14 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import { Clock3, Plus } from "lucide-preact";
 import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
-import type { TimeEntryListItem } from "@thecaringplace/open-pantry-contracts";
+import {
+  timeEntryListItemSchema,
+  type TimeEntryListItem,
+} from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
+import { DataExportButton } from "../components/DataExportButton.js";
+import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
@@ -78,6 +83,7 @@ export default function TimeEntriesPage({
     page,
     loading,
     error,
+    loadAll,
   } = usePagedData<TimeEntryListItem>(loadPage);
 
   return (
@@ -85,14 +91,27 @@ export default function TimeEntriesPage({
       <PageHeading
         title={canManageUsers ? "Time entries" : "My time entries"}
         action={
-          canManageEntries && (
-            <PrimaryActionLink
-              href={myTimeEntriesOnly ? "/portal/my-time-entries/new" : "/portal/time-entries/new"}
-            >
-              <Plus aria-hidden="true" class="mr-2" size={18} />
-              Time entry
-            </PrimaryActionLink>
-          )
+          <div class="flex items-center gap-2">
+            {canManageEntries && (
+              <PrimaryActionLink
+                href={
+                  myTimeEntriesOnly ? "/portal/my-time-entries/new" : "/portal/time-entries/new"
+                }
+              >
+                <Plus aria-hidden="true" class="mr-2" size={18} />
+                Time entry
+              </PrimaryActionLink>
+            )}
+            <DataExportButton
+              columns={getSchemaExportColumns<TimeEntryListItem>(
+                timeEntryListItemSchema,
+                filterFields,
+              )}
+              disabled={loading || timeEntries.length === 0}
+              filename={myTimeEntriesOnly ? "my-time-entries" : "time-entries"}
+              loadRows={loadAll}
+            />
+          </div>
         }
       />
       {showMyTotal && (

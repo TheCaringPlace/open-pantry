@@ -57,7 +57,7 @@ describe("visit list API", () => {
     });
     await db.insertInto("people").values(client).execute();
 
-    const visits = Array.from({ length: 51 }, (_, index) =>
+    const visits = Array.from({ length: 101 }, (_, index) =>
       visitSchema.parse({
         id: `visit-${String(index).padStart(3, "0")}`,
         occurredAt: new Date(Date.parse("2026-12-01T19:17:06.582Z") - index * 1_000).toISOString(),
@@ -129,11 +129,24 @@ describe("visit list API", () => {
     const secondPage = await app.inject(`/visits?cursor=${encodeURIComponent(firstResult.cursor)}`);
 
     assert.equal(secondPage.statusCode, 200, secondPage.body);
-    assert.deepEqual(
-      secondPage.json().items.map((visit: { id: string }) => visit.id),
-      ["visit-050"],
+    assert.equal(secondPage.json().items.length, 50);
+    assert.equal(secondPage.json().items[0].id, "visit-050");
+    assert.equal(typeof secondPage.json().cursor, "string");
+
+    const largePage = await app.inject("/visits?pageSize=100");
+    assert.equal(largePage.statusCode, 200, largePage.body);
+    assert.equal(largePage.json().items.length, 100);
+    assert.equal(typeof largePage.json().cursor, "string");
+
+    const lastPage = await app.inject(
+      `/visits?pageSize=100&cursor=${encodeURIComponent(largePage.json().cursor)}`,
     );
-    assert.equal("cursor" in secondPage.json(), false);
+    assert.equal(lastPage.statusCode, 200, lastPage.body);
+    assert.deepEqual(
+      lastPage.json().items.map((visit: { id: string }) => visit.id),
+      ["visit-100"],
+    );
+    assert.equal("cursor" in lastPage.json(), false);
   });
 
   it("rejects malformed visit cursors", async () => {

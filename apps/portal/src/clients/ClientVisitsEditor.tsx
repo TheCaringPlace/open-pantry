@@ -20,7 +20,7 @@ import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getFacility, listFacilitiesPage } from "../facilities/api.js";
 import { getPerson, listPeopleByRolePage } from "../people/api.js";
-import { toLocalDateTimeInput } from "../shared/date-time.js";
+import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
 import {
   getServiceDefinition,
   listServiceDefinitions,
@@ -672,8 +672,7 @@ export function ClientVisitsEditor({
                   value={toLocalDateTimeInput(visit.occurredAt)}
                   onChange={(value) =>
                     updateVisitValue({
-                      occurredAt:
-                        typeof value === "string" && value ? new Date(value).toISOString() : "",
+                      occurredAt: typeof value === "string" ? toIsoDateTime(value) : "",
                     })
                   }
                 />

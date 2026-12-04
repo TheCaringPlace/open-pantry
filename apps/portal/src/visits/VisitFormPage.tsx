@@ -21,7 +21,7 @@ import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
 import { PageHeading } from "../components/PageHeading.js";
-import { toLocalDateTimeInput } from "../shared/date-time.js";
+import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { createVisit, deleteVisit, getVisit, getVisitEligibility, updateVisit } from "./api.js";
@@ -335,8 +335,7 @@ export default function VisitFormPage({
                 onChange={(value) =>
                   setVisit((current) => ({
                     ...current,
-                    occurredAt:
-                      typeof value === "string" && value ? new Date(value).toISOString() : "",
+                    occurredAt: typeof value === "string" ? toIsoDateTime(value) : "",
                   }))
                 }
               />

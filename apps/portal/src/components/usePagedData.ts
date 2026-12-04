@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import type { AdvancedFilter, PaginationQuery } from "@thecaringplace/open-pantry-contracts";
-import type { PageLoader } from "../shared/pagination.js";
+import { fetchAllPages, type PageLoader } from "../shared/pagination.js";
 
 export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
   const [items, setItems] = useState<T[]>([]);
@@ -77,6 +77,19 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
     setPage((current) => current + 1);
   }, [nextCursor, page]);
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+  const loadAll = useCallback(
+    (onProgress?: (loadedCount: number) => void) =>
+      fetchAllPages(
+        loadPage,
+        {
+          search: debouncedSearch || null,
+          pageSize: 100,
+          ...(filters.length ? { filters } : {}),
+        },
+        onProgress,
+      ),
+    [debouncedSearch, filters, loadPage],
+  );
 
   return {
     items,
@@ -90,6 +103,7 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
     previous,
     next,
     reload,
+    loadAll,
     resetPage,
     loading: loading || search !== debouncedSearch,
     error,
