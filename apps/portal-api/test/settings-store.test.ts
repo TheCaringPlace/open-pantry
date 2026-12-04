@@ -332,11 +332,11 @@ void describe("SettingsStore", () => {
     assert.deepEqual(forms, { forms: [] });
 
     const clientFields = resolveForms(forms).forms.person.fields;
-    assert.equal(clientFields?.find(({ key }) => key === "householdId")?.isProtected, true);
     assert.equal(clientFields?.find(({ key }) => key === "gender")?.options.length, 5);
     assert.equal(clientFields?.find(({ key }) => key === "firstName")?.isRequired, false);
     assert.equal(clientFields?.find(({ key }) => key === "middleName")?.isRequired, false);
-    assert.equal(clientFields?.find(({ key }) => key === "householdId")?.isRequired, false);
+    assert.equal(clientFields?.find(({ key }) => key === "idType")?.isRequired, false);
+    assert.equal(clientFields?.find(({ key }) => key === "middleName")?.label, "Middle initial");
     assert.equal(clientFields?.find(({ key }) => key === "birthday")?.isNullable, true);
     assert.equal(clientFields?.find(({ key }) => key === "email")?.inputType, "email");
     assert.equal(clientFields?.find(({ key }) => key === "phone")?.inputType, "tel");
@@ -440,8 +440,8 @@ void describe("SettingsStore", () => {
         settings.writeForms({
           forms: [
             {
-              entityType: "household",
-              overrides: [{ key: "displayName", label: "Changed name" }],
+              entityType: "household_member",
+              overrides: [{ key: "name", label: "Changed name" }],
               customFields: [],
             },
           ],

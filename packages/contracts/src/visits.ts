@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { paginate, paginationQuerySchema } from "./api.js";
 import { persistedObjectFields, text } from "./common.js";
+import { clientVisitSnapshotSchema } from "./client-visit-data.js";
 import { customFieldsSchema } from "./fields.js";
+import { incomeBandResponseSchema } from "./income-bands.js";
 
 export const visitStatusSchema = z.enum(["in_progress", "completed", "cancelled"]);
 
@@ -24,11 +26,24 @@ export const visitEligibilityResponseSchema = z.object({
       times: z.number().int(),
       per: z.number().int(),
       periodUnit: z.enum(["day", "week", "month", "year"]),
-      recordBy: z.enum(["client", "household"]),
       previousUses: z.number().int(),
     }),
   ),
 });
+
+export const visitIncomeBandPreviewRequestSchema = z
+  .object({
+    monthlyIncomeTotal: z.number().finite().nonnegative(),
+    householdSize: z.number().int().positive(),
+  })
+  .strict();
+
+export const visitIncomeBandPreviewResponseSchema = z
+  .object({
+    incomeBand: incomeBandResponseSchema,
+    currency: z.string().regex(/^[A-Z]{3}$/),
+  })
+  .strict();
 
 export const visitAdministrationSchema = z.object({
   serviceId: z.string().meta({
@@ -45,12 +60,13 @@ export const visitAdministrationSchema = z.object({
     required: true,
     isProtected: true,
   }),
+  comments: z.string().max(2000).optional(),
   customFields: customFieldsSchema,
 });
 
 export const visitFieldsSchema = z.object({
   occurredAt: z.iso.datetime({ offset: true }).meta({
-    title: "Occurred At",
+    title: "Visit date",
     fieldType: "datetime",
     required: true,
     isProtected: true,
@@ -91,6 +107,11 @@ export const visitFieldsSchema = z.object({
     isProtected: true,
     referenceTarget: "serviceDefinitions",
   }),
+  clientSnapshot: clientVisitSnapshotSchema.nullable().default(null).meta({
+    title: "Client data at visit",
+    fieldType: "object",
+    isProtected: true,
+  }),
 });
 
 export const visitSchema = visitFieldsSchema.extend({
@@ -108,3 +129,5 @@ export type VisitListItem = z.infer<typeof visitListItemSchema>;
 export type VisitAdministration = z.infer<typeof visitAdministrationSchema>;
 export type VisitListQuery = z.infer<typeof visitListQuerySchema>;
 export type VisitEligibilityResponse = z.infer<typeof visitEligibilityResponseSchema>;
+export type VisitIncomeBandPreviewRequest = z.infer<typeof visitIncomeBandPreviewRequestSchema>;
+export type VisitIncomeBandPreviewResponse = z.infer<typeof visitIncomeBandPreviewResponseSchema>;

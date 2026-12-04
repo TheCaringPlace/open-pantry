@@ -19,8 +19,8 @@ import { getFormsConfiguration, saveFormsConfiguration, type FormsConfiguration 
 import type { FieldEntity } from "./api.js";
 
 const entityLabels: Record<FieldEntity, string> = {
-  household: "Household",
   person: "Person",
+  household_member: "Household member",
   visit: "Visit",
   service: "Service",
   service_administration: "Service administration",

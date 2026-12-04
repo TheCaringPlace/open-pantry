@@ -8,7 +8,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
-import { personSchema, householdSchema, visitSchema } from "@thecaringplace/open-pantry-contracts";
+import { personSchema, visitSchema } from "@thecaringplace/open-pantry-contracts";
 import {
   applicationSchemaSql,
   type Persistence,
@@ -35,19 +35,7 @@ describe("visit list API", () => {
     await database.exec(applicationSchemaSql);
 
     const now = new Date().toISOString();
-    const household = householdSchema.parse({
-      id: "household-1",
-      displayName: "First household",
-      totalIndividuals: 1,
-      incomeBand: null,
-      createdBy: null,
-      createdAt: now,
-      updatedBy: null,
-      updatedAt: now,
-    });
-    await db.insertInto("households").values(household).execute();
-
-    const client = personSchema.parse({
+    const { householdMembers: _householdMembers, ...client } = personSchema.parse({
       id: "client-1",
       roles: ["client"],
       firstName: "First",
@@ -57,15 +45,10 @@ describe("visit list API", () => {
       gender: null,
       nationalityRace: null,
       maritalStatus: null,
-      veteran: false,
-      disabled: false,
-      householdId: household.id,
       facilityId: null,
       legacyId: null,
       email: null,
       phone: null,
-      okToText: false,
-      primaryLanguage: "en",
       createdBy: null,
       createdAt: now,
       updatedBy: null,

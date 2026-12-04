@@ -1,6 +1,6 @@
 import { useCallback } from "preact/hooks";
-import { Plus } from "lucide-preact";
-import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { Copy, Plus } from "lucide-preact";
+import { ActionLink, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import type { Visit, VisitListItem } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
@@ -16,11 +16,19 @@ export default function VisitsPage({
   canManageOperations = false,
   clientId,
   canWriteContent = true,
+  selectedVisitId = null,
+  onSelectVisit,
+  onCreateVisit,
+  onCopyVisit,
 }: {
   canManageUsers?: boolean;
   canManageOperations?: boolean;
   clientId?: string;
   canWriteContent?: boolean;
+  selectedVisitId?: string | null;
+  onSelectVisit?: (visitId: string) => void;
+  onCreateVisit?: () => void;
+  onCopyVisit?: (visitId: string) => void;
 }) {
   const { fields: filterFields } = useAdvancedFilterFields("visit");
   const loadPage = useCallback(
@@ -42,37 +50,20 @@ export default function VisitsPage({
     loading,
     error,
   } = usePagedData<VisitListItem>(loadPage);
-
   return (
     <>
-      {!clientId && (
-        <PageHeading
-          title="Visits"
-          action={
-            canWriteContent && (
-              <PrimaryActionLink href="/portal/visits/new">
-                <Plus aria-hidden="true" class="mr-2" size={18} />
-                Visit
-              </PrimaryActionLink>
-            )
-          }
-        />
-      )}
+      {!clientId && <PageHeading title="Visits" />}
       <section aria-label={clientId ? "Client visits list" : "Visits list"} class="space-y-5">
-        {clientId && (
-          <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 class="text-xl font-semibold text-slate-900">Visits</h2>
-              <p class="mt-1 text-sm text-slate-600">Visits recorded for this client.</p>
-            </div>
-            {canWriteContent && (
-              <PrimaryActionLink
-                href={`/portal/visits/new?clientId=${encodeURIComponent(clientId)}`}
-              >
-                <Plus aria-hidden="true" class="mr-2" size={18} />
-                Visit
-              </PrimaryActionLink>
-            )}
+        {clientId && canWriteContent && onCreateVisit && (
+          <div class="flex justify-end">
+            <button
+              class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-white hover:bg-brand-primary/90"
+              onClick={onCreateVisit}
+              type="button"
+            >
+              <Plus aria-hidden="true" size={18} />
+              Add visit
+            </button>
           </div>
         )}
         {error && (
@@ -80,113 +71,170 @@ export default function VisitsPage({
             {error}
           </Notice>
         )}
-        <AdvancedFilters
-          searchControl={
-            <SearchField
-              label={clientId ? "client visits" : "visits"}
-              onSearchChange={setSearch}
-              search={search}
-            />
-          }
-          fields={filterFields}
-          filters={filters}
-          onApply={setFilters}
-        />
+        {!clientId && (
+          <AdvancedFilters
+            searchControl={
+              <SearchField label="visits" onSearchChange={setSearch} search={search} />
+            }
+            fields={filterFields}
+            filters={filters}
+            onApply={setFilters}
+          />
+        )}
         <Table>
           <TableHead>
             <tr>
               <TH>
-                {filterFields.find(({ key }) => key === "occurredAt")?.label ?? "Occurred At"}
+                {clientId
+                  ? "Visit history"
+                  : (filterFields.find(({ key }) => key === "occurredAt")?.label ?? "Occurred At")}
               </TH>
-              <TH>{filterFields.find(({ key }) => key === "clientId")?.label ?? "Client"}</TH>
-              <TH>
-                {filterFields.find(({ key }) => key === "performedByVolunteerId")?.label ??
-                  "Performed By"}
-              </TH>
-              <TH>
-                {filterFields.find(({ key }) => key === "administrations")?.label ??
-                  "Administrations"}
-              </TH>
-              <TH>{filterFields.find(({ key }) => key === "status")?.label ?? "Status"}</TH>
-              <TH class="text-right">Manage</TH>
+              {!clientId && (
+                <>
+                  <TH>{filterFields.find(({ key }) => key === "clientId")?.label ?? "Client"}</TH>
+                  <TH>
+                    {filterFields.find(({ key }) => key === "performedByVolunteerId")?.label ??
+                      "Performed By"}
+                  </TH>
+                  <TH>
+                    {filterFields.find(({ key }) => key === "administrations")?.label ??
+                      "Administrations"}
+                  </TH>
+                  <TH>{filterFields.find(({ key }) => key === "status")?.label ?? "Status"}</TH>
+                  <TH class="text-right">Manage</TH>
+                </>
+              )}
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && visits.length === 0 ? (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={6}>
+                <td class="px-4 py-8 text-slate-500" colSpan={clientId ? 1 : 6}>
                   Loading visits…
                 </td>
               </tr>
             ) : visits.length === 0 ? (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={6}>
+                <td class="px-4 py-8 text-slate-500" colSpan={clientId ? 1 : 6}>
                   {clientId
-                    ? "No visits have been recorded for this client yet."
+                    ? "No visits have been recorded for this person yet."
                     : "No visits have been recorded yet."}
                 </td>
               </tr>
             ) : (
               visits.map((visit) => (
-                <tr class="hover:bg-slate-50" key={visit.id}>
-                  <td class="px-4 py-4 font-medium">
-                    {canWriteContent ? (
-                      <a
-                        class="text-brand-primary underline-offset-2 hover:underline"
-                        href={`/portal/visits/${encodeURIComponent(visit.id)}`}
-                      >
-                        {new Date(visit.occurredAt).toLocaleString()}
-                      </a>
-                    ) : (
-                      <span class="text-slate-900">
-                        {new Date(visit.occurredAt).toLocaleString()}
-                      </span>
-                    )}
-                  </td>
-                  <td class="px-4 py-4 text-slate-700">
-                    {canWriteContent ? (
-                      <a
-                        class="text-brand-primary underline-offset-2 hover:underline"
-                        href={`/portal/people/${encodeURIComponent(visit.clientId)}`}
-                      >
-                        {visit.clientName}
-                      </a>
-                    ) : (
-                      visit.clientName
-                    )}
-                  </td>
-                  <td class="px-4 py-4 text-slate-700">{visit.performedByName ?? "Unassigned"}</td>
-                  <td class="px-4 py-4 text-slate-700">
-                    {visit.administrations.length > 0 ? (
-                      <ul class="space-y-1">
-                        {visit.administrations.map((administration, index) => (
-                          <li key={`${administration.serviceId}-${index}`}>
-                            {canManageOperations ? (
-                              <a
-                                class="text-brand-primary underline-offset-2 hover:underline"
-                                href={`/portal/services/${encodeURIComponent(administration.serviceId)}`}
-                              >
-                                {administration.serviceName}
-                              </a>
-                            ) : (
-                              administration.serviceName
-                            )}
-                            {administration.quantity > 1 && ` × ${administration.quantity}`}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td class="px-4 py-4 text-slate-700">{formatStatus(visit.status)}</td>
-                  <td class="px-4 py-4 text-right">
-                    {canWriteContent && (
-                      <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
-                        Manage
-                      </ActionLink>
-                    )}
-                  </td>
+                <tr
+                  class={`hover:bg-slate-50 ${clientId && onSelectVisit ? "cursor-pointer" : ""}`}
+                  key={visit.id}
+                  onClick={clientId && onSelectVisit ? () => onSelectVisit(visit.id) : undefined}
+                >
+                  {clientId ? (
+                    <td class="px-4 py-3 font-medium">
+                      <div class="flex items-center justify-between gap-2">
+                        {onSelectVisit ? (
+                          <button
+                            aria-pressed={selectedVisitId === visit.id}
+                            class={`text-left underline-offset-2 hover:underline ${selectedVisitId === visit.id ? "font-bold text-brand-primary" : "text-brand-primary"}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onSelectVisit(visit.id);
+                            }}
+                            type="button"
+                          >
+                            {new Date(visit.occurredAt).toLocaleDateString()}
+                          </button>
+                        ) : canWriteContent ? (
+                          <a
+                            class="text-brand-primary underline-offset-2 hover:underline"
+                            href={`/portal/visits/${encodeURIComponent(visit.id)}`}
+                          >
+                            {new Date(visit.occurredAt).toLocaleDateString()}
+                          </a>
+                        ) : (
+                          <span class="text-slate-900">
+                            {new Date(visit.occurredAt).toLocaleDateString()}
+                          </span>
+                        )}
+                        {canWriteContent && onCopyVisit && (
+                          <Button
+                            aria-label={`Copy visit from ${new Date(visit.occurredAt).toLocaleDateString()}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onCopyVisit(visit.id);
+                            }}
+                            size="icon"
+                            type="button"
+                            variant="primary-outline"
+                          >
+                            <Copy aria-hidden="true" size={16} />
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  ) : (
+                    <>
+                      <td class="px-4 py-4 font-medium">
+                        {canWriteContent ? (
+                          <a
+                            class="text-brand-primary underline-offset-2 hover:underline"
+                            href={`/portal/visits/${encodeURIComponent(visit.id)}`}
+                          >
+                            {new Date(visit.occurredAt).toLocaleString()}
+                          </a>
+                        ) : (
+                          <span class="text-slate-900">
+                            {new Date(visit.occurredAt).toLocaleString()}
+                          </span>
+                        )}
+                      </td>
+                      <td class="px-4 py-4 text-slate-700">
+                        {canWriteContent ? (
+                          <a
+                            class="text-brand-primary underline-offset-2 hover:underline"
+                            href={`/portal/people/${encodeURIComponent(visit.clientId)}`}
+                          >
+                            {visit.clientName}
+                          </a>
+                        ) : (
+                          visit.clientName
+                        )}
+                      </td>
+                      <td class="px-4 py-4 text-slate-700">
+                        {visit.performedByName ?? "Unassigned"}
+                      </td>
+                      <td class="px-4 py-4 text-slate-700">
+                        {visit.administrations.length > 0 ? (
+                          <ul class="space-y-1">
+                            {visit.administrations.map((administration, index) => (
+                              <li key={`${administration.serviceId}-${index}`}>
+                                {canManageOperations ? (
+                                  <a
+                                    class="text-brand-primary underline-offset-2 hover:underline"
+                                    href={`/portal/services/${encodeURIComponent(administration.serviceId)}`}
+                                  >
+                                    {administration.serviceName}
+                                  </a>
+                                ) : (
+                                  administration.serviceName
+                                )}
+                                {administration.quantity > 1 && ` × ${administration.quantity}`}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td class="px-4 py-4 text-slate-700">{formatStatus(visit.status)}</td>
+                      <td class="px-4 py-4 text-right">
+                        {canWriteContent && (
+                          <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
+                            Manage
+                          </ActionLink>
+                        )}
+                      </td>
+                    </>
+                  )}
                 </tr>
               ))
             )}

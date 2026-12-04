@@ -15,13 +15,13 @@ const permissions: { id: AccessPermission; label: string; description: string }[
     id: "readContent",
     label: "Read content",
     description:
-      "Read clients, households, visits, facilities, service types, and your own time entries. User access is limited to names and IDs.",
+      "Read people, household-member details, visits, facilities, service types, and your own time entries. User access is limited to names and IDs.",
   },
   {
     id: "writeContent",
     label: "Write content",
     description:
-      "Create and edit client, household, and visit records, including your own time entries. User access remains limited to names and IDs; other users' time entries require user management access. Facility and service changes require operations management.",
+      "Create and edit people, household-member, and visit records, including your own time entries. User access remains limited to names and IDs; other users' time entries require user management access. Facility and service changes require operations management.",
   },
   {
     id: "manageOperations",
@@ -42,7 +42,8 @@ const permissions: { id: AccessPermission; label: string; description: string }[
   {
     id: "viewReports",
     label: "Service reports",
-    description: "View and export service, visit, household, volunteer, and operations reports.",
+    description:
+      "View and export service, visit, household-member, volunteer, and operations reports.",
   },
   {
     id: "manageFinancials",

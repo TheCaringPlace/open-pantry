@@ -3,13 +3,23 @@ import {
   problemDetailsSchema,
   visitEligibilityQuerySchema,
   visitEligibilityResponseSchema,
+  visitIncomeBandPreviewRequestSchema,
+  visitIncomeBandPreviewResponseSchema,
   visitListQuerySchema,
   visitListResponseSchema,
   visitSchema,
   formatName,
+  findIncomeBand,
+  type ClientVisitSnapshot,
+  type IncomeBandSettings,
   type VisitListItem,
 } from "@thecaringplace/open-pantry-contracts";
-import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
+import {
+  jsonb,
+  type Persistence,
+  type PersistenceDatabase,
+} from "@thecaringplace/open-pantry-persistence";
+import type { Transaction } from "kysely";
 import type { PantryAuth } from "../auth/auth.js";
 import { sql } from "kysely";
 import { z } from "zod";
@@ -60,6 +70,30 @@ export function registerVisitRoutes(
 ): void {
   const authorize = contentAccessPreHandler(auth, persistence.pool, settings);
   const db = persistence.db;
+
+  app.post(
+    "/visits/income-band-preview",
+    {
+      schema: {
+        tags: ["visits"],
+        summary: "Preview a visit income band",
+        body: visitIncomeBandPreviewRequestSchema,
+        response: {
+          200: visitIncomeBandPreviewResponseSchema,
+          400: problemDetailsSchema,
+          503: problemDetailsSchema,
+        },
+      },
+      preHandler: authorize,
+    },
+    async ({ body }) => {
+      const incomeBandSettings = await settings.readIncomeBands();
+      return {
+        incomeBand: findIncomeBand(body.monthlyIncomeTotal, body.householdSize, incomeBandSettings),
+        currency: incomeBandSettings.currency,
+      };
+    },
+  );
 
   app.get(
     "/visits",
@@ -171,7 +205,7 @@ export function registerVisitRoutes(
 
       const client = await db
         .selectFrom("people")
-        .select(["id", "householdId"])
+        .select("id")
         .where("id", "=", clientId)
         .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
         .executeTakeFirst();
@@ -190,7 +224,6 @@ export function registerVisitRoutes(
           "category.times",
           "category.per",
           "category.periodUnit",
-          "category.recordBy",
         ])
         .where("service.id", "in", serviceIds)
         .execute();
@@ -203,7 +236,6 @@ export function registerVisitRoutes(
           times: number;
           per: number;
           periodUnit: "day" | "week" | "month" | "year";
-          recordBy: "client" | "household";
           serviceIds: Set<string>;
           serviceNames: Set<string>;
           clientIds: Set<string>;
@@ -233,7 +265,6 @@ export function registerVisitRoutes(
             times,
             per,
             periodUnit: service.periodUnit,
-            recordBy: service.recordBy,
             serviceIds: new Set([service.serviceId]),
             serviceNames: new Set([service.serviceName]),
             clientIds: new Set([client.id]),
@@ -257,22 +288,6 @@ export function registerVisitRoutes(
         .execute();
       for (const service of categoryServiceRows) {
         categories.get(service.categoryId)?.serviceIds.add(service.id);
-      }
-
-      const householdCategories = [...categories.values()].filter(
-        (category) => category.recordBy === "household",
-      );
-      if (householdCategories.length > 0) {
-        const householdClients = await db
-          .selectFrom("people")
-          .select("id")
-          .where("householdId", "=", client.householdId)
-          .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
-          .execute();
-        const householdClientIds = new Set(householdClients.map(({ id }) => id));
-        for (const category of householdCategories) {
-          category.clientIds = householdClientIds;
-        }
       }
 
       const clientIds = [
@@ -308,7 +323,6 @@ export function registerVisitRoutes(
                   times: category.times,
                   per: category.per,
                   periodUnit: category.periodUnit,
-                  recordBy: category.recordBy,
                   previousUses,
                 },
               ]
@@ -351,12 +365,14 @@ export function registerVisitRoutes(
     },
     async (request, reply) => {
       const visitId = randomUUID();
+      const incomeBands = await settings.readIncomeBands();
       const saved = await saveVisit(
         db,
         visitId,
         request.body,
         request.pantryAuthContext!.user.id,
         "create",
+        incomeBands,
       );
       if (!saved) {
         return sendProblem(reply, 400, "Choose a valid client and services.");
@@ -384,12 +400,14 @@ export function registerVisitRoutes(
     },
     async (request, reply) => {
       const { visitId } = request.params;
+      const incomeBands = await settings.readIncomeBands();
       const saved = await saveVisit(
         db,
         visitId,
         request.body,
         request.pantryAuthContext!.user.id,
         "update",
+        incomeBands,
       );
       if (saved === "missing") {
         return sendProblem(reply, 404, "The requested visit was not found.");
@@ -446,6 +464,7 @@ async function loadVisits(db: Database, visitIds: string[]): Promise<VisitListIt
       "runner.firstName as performedByFirstName",
       "runner.lastName as performedByLastName",
       "v.administrations",
+      "v.clientSnapshot",
       "v.customFields",
       "v.createdBy",
       "v.createdAt",
@@ -492,6 +511,7 @@ async function loadVisits(db: Database, visitIds: string[]): Promise<VisitListIt
       serviceName: serviceNameById.get(administration.serviceId) ?? administration.serviceId,
       customFields: administration.customFields ?? {},
     })),
+    clientSnapshot: row.clientSnapshot ?? null,
     customFields: row.customFields,
     createdBy: row.createdBy,
     createdAt: new Date(row.createdAt).toISOString(),
@@ -511,11 +531,12 @@ async function saveVisit(
   input: VisitInput,
   actorId: string,
   mode: "create" | "update",
+  incomeBands: IncomeBandSettings,
 ): Promise<boolean | "missing"> {
   return db.transaction().execute(async (transaction) => {
     const existing = await transaction
       .selectFrom("visits")
-      .select("id")
+      .select(["id", "clientId"])
       .where("id", "=", visitId)
       .executeTakeFirst();
     if (mode === "update" && !existing) {
@@ -523,6 +544,20 @@ async function saveVisit(
     }
     if (!(await referencesExist(transaction, input))) {
       return false;
+    }
+    let clientSnapshot = input.clientSnapshot;
+    if (clientSnapshot) {
+      const savedSnapshot = await updatePersonFromVisitSnapshot(
+        transaction,
+        input.clientId,
+        clientSnapshot,
+        actorId,
+        incomeBands,
+      );
+      if (!savedSnapshot) {
+        return false;
+      }
+      clientSnapshot = savedSnapshot;
     }
     if (existing) {
       await transaction
@@ -534,6 +569,7 @@ async function saveVisit(
           performedByVolunteerId: input.performedByVolunteerId,
           clientId: input.clientId,
           administrations: jsonb(input.administrations),
+          clientSnapshot: clientSnapshot ? jsonb(clientSnapshot) : null,
           customFields: input.customFields ?? {},
           updatedAt: new Date().toISOString(),
           updatedBy: actorId,
@@ -552,6 +588,7 @@ async function saveVisit(
         performedByVolunteerId: input.performedByVolunteerId,
         clientId: input.clientId,
         administrations: jsonb(input.administrations),
+        clientSnapshot: clientSnapshot ? jsonb(clientSnapshot) : null,
         customFields: input.customFields ?? {},
         createdBy: actorId,
         updatedBy: actorId,
@@ -561,9 +598,141 @@ async function saveVisit(
   });
 }
 
+async function updatePersonFromVisitSnapshot(
+  transaction: Transaction<PersistenceDatabase>,
+  clientId: string,
+  snapshot: ClientVisitSnapshot,
+  actorId: string,
+  incomeBands: IncomeBandSettings,
+): Promise<ClientVisitSnapshot | null> {
+  const person = await transaction
+    .selectFrom("people")
+    .select("id")
+    .where("id", "=", clientId)
+    .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
+    .forUpdate()
+    .executeTakeFirst();
+  if (!person) {
+    return null;
+  }
+
+  const householdMembers = await updateHouseholdMembersFromSnapshot(
+    transaction,
+    clientId,
+    snapshot.householdMembers,
+    actorId,
+  );
+  if (!householdMembers) {
+    return null;
+  }
+
+  const incomeTotal = snapshot.income.reduce((total, entry) => total + entry.amount, 0);
+  const expenseTotal = snapshot.expense.reduce((total, entry) => total + entry.amount, 0);
+  const activeHouseholdSize = householdMembers.length + 1;
+  const incomeBand = findIncomeBand(incomeTotal, activeHouseholdSize, incomeBands);
+  const now = new Date().toISOString();
+  await transaction
+    .updateTable("people")
+    .set({
+      facilityId: snapshot.facilityId,
+      income: jsonb(snapshot.income),
+      expense: jsonb(snapshot.expense),
+      incomeTotal,
+      expenseTotal,
+      incomeBand: jsonb(incomeBand),
+      referralSource: snapshot.referralSource,
+      presentingNeed: snapshot.presentingNeed,
+      intakeDate: snapshot.intakeDate,
+      foodStampStatus: snapshot.foodStampStatus,
+      documentation: jsonb(snapshot.documentation),
+      updatedBy: actorId,
+      updatedAt: now,
+    })
+    .where("id", "=", clientId)
+    .execute();
+
+  return { ...snapshot, incomeBand, householdMembers };
+}
+
+async function updateHouseholdMembersFromSnapshot(
+  transaction: Transaction<PersistenceDatabase>,
+  personId: string,
+  submittedMembers: ClientVisitSnapshot["householdMembers"],
+  actorId: string,
+): Promise<ClientVisitSnapshot["householdMembers"] | null> {
+  const existing = await transaction
+    .selectFrom("householdMembers")
+    .selectAll()
+    .where("personId", "=", personId)
+    .forUpdate()
+    .execute();
+  const existingById = new Map(existing.map((member) => [member.id, member]));
+  const seenIds = new Set<string>();
+  const now = new Date().toISOString();
+  const normalized: ClientVisitSnapshot["householdMembers"] = [];
+
+  for (const member of submittedMembers) {
+    const current = member.memberId ? existingById.get(member.memberId) : undefined;
+    if (member.memberId && (!current || seenIds.has(member.memberId))) {
+      return null;
+    }
+    const memberId = current?.id ?? randomUUID();
+    if (member.memberId && current) {
+      seenIds.add(current.id);
+      await transaction
+        .updateTable("householdMembers")
+        .set({
+          name: member.name,
+          dateOfBirth: member.dateOfBirth,
+          gender: member.gender,
+          nationalityRace: member.nationalityRace,
+          relation: member.relation,
+          active: member.active,
+          updatedBy: actorId,
+          updatedAt: now,
+        })
+        .where("id", "=", current.id)
+        .execute();
+    } else {
+      await transaction
+        .insertInto("householdMembers")
+        .values({
+          id: memberId,
+          personId,
+          name: member.name,
+          dateOfBirth: member.dateOfBirth,
+          gender: member.gender,
+          nationalityRace: member.nationalityRace,
+          relation: member.relation,
+          active: member.active,
+          createdBy: actorId,
+          createdAt: now,
+          updatedBy: actorId,
+          updatedAt: now,
+        })
+        .execute();
+    }
+    if (member.active) {
+      normalized.push({ ...member, memberId, active: true });
+    }
+  }
+
+  for (const current of existing) {
+    if (current.active && !seenIds.has(current.id)) {
+      await transaction
+        .updateTable("householdMembers")
+        .set({ active: false, updatedBy: actorId, updatedAt: now })
+        .where("id", "=", current.id)
+        .execute();
+    }
+  }
+
+  return normalized;
+}
+
 async function referencesExist(db: Database, input: VisitInput): Promise<boolean> {
   const serviceIds = [...new Set(input.administrations.map(({ serviceId }) => serviceId))];
-  const [client, services, runner] = await Promise.all([
+  const [client, services, runner, facility] = await Promise.all([
     db
       .selectFrom("people")
       .select("id")
@@ -581,8 +750,17 @@ async function referencesExist(db: Database, input: VisitInput): Promise<boolean
           .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
           .executeTakeFirst()
       : Promise.resolve(true),
+    input.clientSnapshot?.facilityId
+      ? db
+          .selectFrom("facilities")
+          .select("id")
+          .where("id", "=", input.clientSnapshot.facilityId)
+          .executeTakeFirst()
+      : Promise.resolve(true),
   ]);
-  return Boolean(client) && services.length === serviceIds.length && Boolean(runner);
+  return (
+    Boolean(client) && services.length === serviceIds.length && Boolean(runner) && Boolean(facility)
+  );
 }
 
 function subtractEligibilityPeriod(

@@ -18,7 +18,7 @@ export const nameFields = {
     isProtected: true,
   }),
   middleName: z.string().trim().nullable().default("").meta({
-    title: "Middle name",
+    title: "Middle initial",
     fieldType: "text",
     required: false,
     nullable: true,

@@ -36,12 +36,20 @@ type TimeEntryFields = {
 
 export default function TimeEntryFormPage({
   canManageUsers = false,
+  fixedPersonId,
+  hideAutoClockOut = false,
   myTimeEntriesOnly = false,
+  onClose,
+  onSaved,
   timeEntryId,
 }: {
   canManageUsers?: boolean;
   currentUserId?: string;
+  fixedPersonId?: string;
+  hideAutoClockOut?: boolean;
   myTimeEntriesOnly?: boolean;
+  onClose?: () => void;
+  onSaved?: () => void;
   timeEntryId?: string;
 }) {
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("time_entry");
@@ -67,9 +75,8 @@ export default function TimeEntryFormPage({
   const [error, setError] = useState<string | null>(null);
   const initialVolunteerId = timeEntryId
     ? null
-    : canManageUsers
-      ? new URLSearchParams(window.location.search).get("personId")
-      : null;
+    : (fixedPersonId ??
+      (canManageUsers ? new URLSearchParams(window.location.search).get("personId") : null));
 
   useEffect(() => {
     let active = true;
@@ -78,9 +85,11 @@ export default function TimeEntryFormPage({
           async (entry) => {
             const volunteer = myTimeEntriesOnly
               ? await getCurrentPerson().catch(() => null)
-              : canManageUsers
-                ? null
-                : await getPerson(entry.personId).catch(() => null);
+              : fixedPersonId
+                ? await getPerson(fixedPersonId).catch(() => null)
+                : canManageUsers
+                  ? null
+                  : await getPerson(entry.personId).catch(() => null);
             if (active) {
               setSelectedVolunteer(
                 volunteer?.id === entry.personId
@@ -140,7 +149,7 @@ export default function TimeEntryFormPage({
     return () => {
       active = false;
     };
-  }, [canManageUsers, initialVolunteerId, myTimeEntriesOnly, timeEntryId]);
+  }, [canManageUsers, fixedPersonId, initialVolunteerId, myTimeEntriesOnly, timeEntryId]);
 
   function updateField(key: keyof TimeEntryFields, value: string) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -151,10 +160,13 @@ export default function TimeEntryFormPage({
       return null;
     }
     const key = field.key;
+    if (hideAutoClockOut && key === "autoClockOutAt") {
+      return null;
+    }
     const value = values[key];
 
     if (field.fieldType === "relationship" && field.referenceTarget === "people") {
-      if (!canManageUsers || myTimeEntriesOnly) {
+      if (fixedPersonId || !canManageUsers || myTimeEntriesOnly) {
         return (
           <section aria-label={`${field.label} selection`} class="space-y-1.5">
             <span class="block text-sm font-semibold text-slate-700">{field.label}</span>
@@ -239,9 +251,13 @@ export default function TimeEntryFormPage({
       } else {
         await createTimeEntry(parsed.data);
       }
-      window.location.assign(
-        myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries",
-      );
+      if (onSaved) {
+        onSaved();
+      } else {
+        window.location.assign(
+          myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries",
+        );
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save time entry.");
     } finally {
@@ -260,45 +276,64 @@ export default function TimeEntryFormPage({
       } else {
         await deleteTimeEntry(timeEntryId);
       }
-      window.location.assign(
-        myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries",
-      );
+      if (onSaved) {
+        onSaved();
+      } else {
+        window.location.assign(
+          myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries",
+        );
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to delete time entry.");
       setSaving(false);
     }
   }
 
-  return (
+  const content = (
     <>
-      <PageHeading title={timeEntryId ? "Edit time entry" : "Add time entry"} />
-      <AdminCard class="max-w-3xl space-y-5">
-        {(error || fieldsError) && (
-          <p class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">
-            {error ?? fieldsError}
-          </p>
-        )}
-        {loading || fieldsLoading ? (
-          <output class="text-slate-600">Loading time entry…</output>
-        ) : (
-          <form class="space-y-5" onSubmit={submit}>
-            {fields.map((field) => (
-              <div key={field.key}>{renderField(field)}</div>
-            ))}
+      {(error || fieldsError) && (
+        <p class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">
+          {error ?? fieldsError}
+        </p>
+      )}
+      {loading || fieldsLoading ? (
+        <output class="text-slate-600">Loading time entry…</output>
+      ) : (
+        <form class="space-y-5" onSubmit={submit}>
+          {fields.map((field) => (
+            <div key={field.key}>{renderField(field)}</div>
+          ))}
+          <div class="flex flex-wrap gap-3">
             <Button variant="primary" disabled={saving}>
               {saving ? "Saving…" : timeEntryId ? "Save changes" : "Create time entry"}
             </Button>
-          </form>
-        )}
-      </AdminCard>
+            {onClose && (
+              <Button onClick={onClose} type="button" variant="secondary">
+                Cancel
+              </Button>
+            )}
+          </div>
+        </form>
+      )}
       {timeEntryId && !loading && !fieldsLoading && (
         <DangerZone
           buttonLabel="Delete time entry"
-          className="mt-6 max-w-3xl"
+          className={onClose ? "mt-6" : "mt-6 max-w-3xl"}
           disabled={saving}
           onDelete={() => void remove()}
         />
       )}
+    </>
+  );
+
+  if (onClose) {
+    return <div class="space-y-5">{content}</div>;
+  }
+
+  return (
+    <>
+      <PageHeading title={timeEntryId ? "Edit time entry" : "Add time entry"} />
+      <AdminCard class="max-w-3xl space-y-5">{content}</AdminCard>
     </>
   );
 }

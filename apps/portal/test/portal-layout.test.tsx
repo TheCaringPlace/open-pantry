@@ -39,3 +39,37 @@ describe("PortalLayout user menu", () => {
     expect(userMenu?.open).toBe(false);
   });
 });
+
+describe("PortalLayout section navigation", () => {
+  it("gives people pages the full-width content area without a section sidebar", () => {
+    const { container } = render(
+      <PortalLayout activePath="/portal/people" access={["readContent"]} displayName="Alex King">
+        <div>People content</div>
+      </PortalLayout>,
+    );
+
+    expect(screen.queryByRole("navigation", { name: /section navigation/ })).toBeNull();
+    expect(container.querySelector("main > div")?.className).toContain("max-w-7xl");
+  });
+
+  it("lists visits under Admin operations", () => {
+    render(
+      <PortalLayout
+        activePath="/portal/visits"
+        access={["manageOperations"]}
+        displayName="Alex King"
+      >
+        <div>Visits content</div>
+      </PortalLayout>,
+    );
+
+    const operationsNavigation = screen.getByRole("navigation", {
+      name: "Admin section navigation",
+    });
+    expect(operationsNavigation.textContent).toContain("Operations");
+    expect(operationsNavigation.textContent).toContain("Visits");
+    expect(screen.getByRole("link", { name: "Visits" }).getAttribute("href")).toBe(
+      "/portal/visits",
+    );
+  });
+});

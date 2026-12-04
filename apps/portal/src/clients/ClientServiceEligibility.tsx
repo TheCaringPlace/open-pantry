@@ -65,8 +65,8 @@ export function ClientServiceEligibility({ clientId }: { clientId: string }) {
           Service eligibility
         </h2>
         <p class="mt-1 text-sm text-slate-600">
-          Based on recorded client or household frequency limits. Other service requirements, such
-          as documentation, may also apply.
+          Based on this client’s recorded frequency limits. Other service requirements, such as
+          documentation, may also apply.
         </p>
 
         {loading ? (

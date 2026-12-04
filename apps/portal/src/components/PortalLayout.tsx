@@ -15,7 +15,6 @@ import {
   ClipboardList,
   Clock3,
   HeartHandshake,
-  House,
   KeyRound,
   Landmark,
   LockKeyhole,
@@ -40,33 +39,6 @@ type NavigationGroup = {
     requirePermissions?: AccessPermission[];
   }[];
 };
-
-const peopleNavigation: NavigationGroup[] = [
-  {
-    label: "People records",
-    permission: ["readContent", "writeContent", "manageOperations"],
-    items: [
-      {
-        href: "/portal/people",
-        label: "People",
-        icon: <UserRound aria-hidden="true" size={16} />,
-        permission: ["readContent", "writeContent", "manageOperations"],
-      },
-      {
-        href: "/portal/households",
-        label: "Households",
-        icon: <House aria-hidden="true" size={16} />,
-        permission: ["readContent", "writeContent"],
-      },
-      {
-        href: "/portal/visits",
-        label: "Visits",
-        icon: <CalendarDays aria-hidden="true" size={16} />,
-        permission: ["readContent", "writeContent"],
-      },
-    ],
-  },
-];
 
 export function PortalLayout({
   activePath,
@@ -142,7 +114,7 @@ export function PortalLayout({
     isHome || isPersonalPath
       ? []
       : inPeople
-        ? peopleNavigation
+        ? []
         : inReports
           ? getReportsNavigation(reports)
           : inFinancials
@@ -271,7 +243,11 @@ export function PortalLayout({
           </aside>
         )}
         <main class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10 print:p-0">
-          <div class="mx-auto max-w-5xl space-y-8 print:max-w-none print:space-y-4">{children}</div>
+          <div
+            class={`mx-auto ${inPeople ? "max-w-7xl" : "max-w-5xl"} space-y-8 print:max-w-none print:space-y-4`}
+          >
+            {children}
+          </div>
         </main>
       </div>
     </div>
@@ -323,9 +299,7 @@ function NavigationLink({
 }
 
 function isPeoplePath(path: string) {
-  return ["/portal/people", "/portal/households", "/portal/visits"].some(
-    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
-  );
+  return path === "/portal/people" || path.startsWith("/portal/people/");
 }
 
 function isReportPath(path: string) {
@@ -385,6 +359,11 @@ function getAdminNavigation(access: AccessPermission[]): NavigationGroup[] {
           href: "/portal/services",
           label: "Service types",
           icon: <HeartHandshake aria-hidden="true" size={16} />,
+        },
+        {
+          href: "/portal/visits",
+          label: "Visits",
+          icon: <CalendarDays aria-hidden="true" size={16} />,
         },
       ],
     },

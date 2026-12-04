@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { facilitySchema } from "./facilities.js";
-import { householdDetailsSchema } from "./households.js";
+import { householdMemberDetailsSchema } from "./household-members.js";
 import { serviceDefinitionSchema } from "./service-definitions.js";
 import { timeEntryDetailSchema } from "./time-entry.js";
 import { userSchema } from "./users.js";
@@ -18,8 +18,8 @@ import {
 } from "./fields.js";
 
 export const entitySchemas = {
-  household: householdDetailsSchema,
   person: personProfileSchema,
+  household_member: householdMemberDetailsSchema,
   visit: visitSchema,
   service: serviceDefinitionSchema,
   service_administration: visitAdministrationSchema,

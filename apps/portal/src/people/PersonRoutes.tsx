@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Person } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import ClientFormPage from "../clients/ClientFormPage.js";
@@ -64,12 +64,17 @@ export function PersonCreateRoute(permissions: PersonPermissions) {
 
 export function PersonDetailsRoute({
   personId,
+  visitId,
+  initialTab = "profile",
   ...permissions
-}: PersonPermissions & { personId: string }) {
+}: PersonPermissions & {
+  personId: string;
+  visitId?: string;
+  initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries";
+}) {
   const [person, setPerson] = useState<Person | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [role, setRole] = useState<"client" | "volunteer">("client");
 
   useEffect(() => {
     let active = true;
@@ -77,7 +82,6 @@ export function PersonDetailsRoute({
       .then((record) => {
         if (active) {
           setPerson(record);
-          setRole(record.roles.includes("client") ? "client" : "volunteer");
         }
         return record;
       })
@@ -99,7 +103,10 @@ export function PersonDetailsRoute({
   if (loading) {
     return (
       <>
-        <PageHeading title="Person" />
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+          ← All People
+        </a>
+        <PageHeading title="Manage person" />
         <output>Loading person…</output>
       </>
     );
@@ -107,7 +114,10 @@ export function PersonDetailsRoute({
   if (!person || error) {
     return (
       <>
-        <PageHeading title="Person" />
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+          ← All People
+        </a>
+        <PageHeading title="Manage person" />
         <Notice role="alert" tone="warning">
           {error ?? "Person not found."}
         </Notice>
@@ -116,40 +126,16 @@ export function PersonDetailsRoute({
   }
 
   const hasClientRole = person.roles.includes("client");
-  const hasVolunteerRole = person.roles.includes("volunteer");
-  const showRoleTabs = permissions.canManageOperations && hasClientRole && hasVolunteerRole;
-  const activeRole = showRoleTabs ? role : hasClientRole ? "client" : "volunteer";
 
   return (
     <>
-      <PageHeading title="Person" />
-      <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
-        ← All people
-      </a>
-      {showRoleTabs && (
-        <div aria-label="Person roles" class="border-b border-slate-200" role="tablist">
-          <Button
-            variant="tab"
-            aria-selected={activeRole === "client"}
-            onClick={() => setRole("client")}
-            role="tab"
-            type="button"
-          >
-            Client details
-          </Button>
-          <Button
-            variant="tab"
-            aria-selected={activeRole === "volunteer"}
-            onClick={() => setRole("volunteer")}
-            role="tab"
-            type="button"
-          >
-            Volunteer details
-          </Button>
-        </div>
-      )}
-      {activeRole === "client" ? (
-        <ClientFormPage {...permissions} clientId={personId} />
+      {hasClientRole ? (
+        <ClientFormPage
+          {...permissions}
+          clientId={personId}
+          initialTab={initialTab}
+          {...(visitId ? { initialVisitId: visitId } : {})}
+        />
       ) : (
         <VolunteerFormPage {...permissions} personId={personId} />
       )}

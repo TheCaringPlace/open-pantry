@@ -1,11 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
-import { findIncomeBand, systemConfigurationSchema } from "@thecaringplace/open-pantry-contracts";
-import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
+import { systemConfigurationSchema } from "@thecaringplace/open-pantry-contracts";
+import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "../auth/auth.js";
 import { administratorPreHandler, allAccessPreHandler } from "../auth/routes.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import type { SettingsStore } from "./settings-store.js";
+import { refreshIncomeBands } from "./refresh-income-bands.js";
 
 export function registerConfigurationRoutes(
   app: PantryFastifyInstance,
@@ -72,30 +73,7 @@ export function registerConfigurationRoutes(
 
       const saved = await settings.writeConfiguration(configuration);
       const actorId = request.pantryAuthContext!.user.id;
-      const now = new Date().toISOString();
-      await persistence.db.transaction().execute(async (transaction) => {
-        const households = await transaction
-          .selectFrom("households")
-          .select(["id", "totalIndividuals", "incomeTotal"])
-          .execute();
-        for (const household of households) {
-          await transaction
-            .updateTable("households")
-            .set({
-              incomeBand: jsonb(
-                findIncomeBand(
-                  household.incomeTotal,
-                  household.totalIndividuals,
-                  saved.incomeBands,
-                ),
-              ),
-              updatedBy: actorId,
-              updatedAt: now,
-            })
-            .where("id", "=", household.id)
-            .execute();
-        }
-      });
+      await refreshIncomeBands(persistence.db, actorId, saved.incomeBands);
       return saved;
     },
   );

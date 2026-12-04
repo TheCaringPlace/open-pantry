@@ -1,9 +1,8 @@
 import type { JSX } from "preact";
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import {
-  languageOptions,
-  type Household,
+  formatName,
   type PersonCreate,
   type Person,
   type PersonUpdate,
@@ -15,11 +14,10 @@ import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { VolunteerTimeEntries } from "./VolunteerTimeEntries.js";
 import { createPerson } from "../people/api.js";
-import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
-import { getHousehold, listHouseholdsPage } from "../households/api.js";
 
 const emptyVolunteer: PersonCreate = {
   roles: ["volunteer"],
+  householdMembers: [],
   firstName: "",
   middleName: "",
   lastName: "",
@@ -31,26 +29,24 @@ const emptyVolunteer: PersonCreate = {
   postalCode: null,
   email: null,
   phone: null,
-  emergencyContactName: null,
-  emergencyContactPhone: null,
+  alternatePhone: null,
   status: "active",
-  languages: [],
   customFields: {},
 };
 
-type VolunteerTextFieldKey = Exclude<
-  keyof PersonCreate,
-  | "roles"
-  | "household"
-  | "householdId"
-  | "primaryLanguage"
-  | "languages"
-  | "customFields"
-  | "status"
-  | "veteran"
-  | "disabled"
-  | "okToText"
->;
+type VolunteerTextFieldKey =
+  | "firstName"
+  | "middleName"
+  | "lastName"
+  | "birthday"
+  | "address1"
+  | "address2"
+  | "city"
+  | "region"
+  | "postalCode"
+  | "email"
+  | "phone"
+  | "alternatePhone";
 
 function volunteerUpdatePayload(values: PersonCreate): PersonUpdate {
   return {
@@ -65,14 +61,8 @@ function volunteerUpdatePayload(values: PersonCreate): PersonUpdate {
     ...(values.postalCode === undefined ? {} : { postalCode: values.postalCode }),
     ...(values.email === undefined ? {} : { email: values.email }),
     ...(values.phone === undefined ? {} : { phone: values.phone }),
-    ...(values.emergencyContactName === undefined
-      ? {}
-      : { emergencyContactName: values.emergencyContactName }),
-    ...(values.emergencyContactPhone === undefined
-      ? {}
-      : { emergencyContactPhone: values.emergencyContactPhone }),
+    ...(values.alternatePhone === undefined ? {} : { alternatePhone: values.alternatePhone }),
     status: values.status ?? "active",
-    languages: values.languages ?? [],
     customFields: values.customFields ?? {},
   };
 }
@@ -99,17 +89,12 @@ export default function VolunteerFormPage({
 }) {
   const [values, setValues] = useState<PersonCreate>(emptyVolunteer);
   const [volunteer, setVolunteer] = useState<Person | null>(null);
-  const [selectedHousehold, setSelectedHousehold] = useState<EntitySelection | null>(null);
   const [loading, setLoading] = useState(Boolean(personId) || self);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"profile" | "time-entries">("profile");
   const canViewTimeEntries = Boolean(
     personId && canManageUsers && canReadContent && canWriteContent,
-  );
-  const loadHouseholdPage = useCallback(
-    (query: Parameters<typeof listHouseholdsPage>[0]) => listHouseholdsPage(query),
-    [],
   );
 
   useEffect(() => {
@@ -141,9 +126,6 @@ export default function VolunteerFormPage({
               ...profile
             } = record;
             setValues({ ...profile, roles: record.roles, status: profile.status ?? "active" });
-            setSelectedHousehold(
-              record.householdId ? { id: record.householdId, label: "Resolving household…" } : null,
-            );
           }
         } catch (reason) {
           if (active) {
@@ -204,14 +186,20 @@ export default function VolunteerFormPage({
 
   return (
     <>
-      <PageHeading
-        title={self ? "My volunteer profile" : personId ? "Manage person" : "Add person"}
-      />
       {!self && (
         <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
-          ← All people
+          ← All People
         </a>
       )}
+      <PageHeading
+        title={
+          self
+            ? "My volunteer profile"
+            : personId
+              ? `Manage ${volunteer ? formatName(volunteer) : "person"}`
+              : "Add person"
+        }
+      />
       {canViewTimeEntries && (
         <div aria-label="Volunteer sections" class="border-b border-slate-200" role="tablist">
           <Button
@@ -266,6 +254,7 @@ export default function VolunteerFormPage({
                   {textField("birthday", "Birthday", "date")}
                   {textField("email", "Email", "email")}
                   {textField("phone", "Phone", "tel")}
+                  {textField("alternatePhone", "Alternate phone", "tel")}
                 </div>
                 {!self && (
                   <label class="block space-y-1.5 text-sm font-medium">
@@ -317,56 +306,12 @@ export default function VolunteerFormPage({
                     Client
                   </label>
                   {values.roles.includes("client") && (
-                    <div class="grid gap-4 sm:grid-cols-2">
-                      <EntityPicker<Household>
-                        emptyMessage="No households found."
-                        getId={(household) => household.id}
-                        getLabel={(household) => household.displayName || household.id}
-                        label="Household"
-                        loadById={getHousehold}
-                        loadPage={loadHouseholdPage}
-                        required
-                        onSelect={(household) => {
-                          setSelectedHousehold({
-                            id: household.id,
-                            label: household.displayName || household.id,
-                          });
-                          setValues((current) => ({ ...current, householdId: household.id }));
-                        }}
-                        selected={selectedHousehold}
-                      />
-                      <label class="block space-y-1.5 text-sm font-medium">
-                        <span>Primary language</span>
-                        <select
-                          class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-                          required
-                          value={values.primaryLanguage ?? ""}
-                          onChange={(event) =>
-                            setValues((current) => ({
-                              ...current,
-                              primaryLanguage: event.currentTarget.value || null,
-                            }))
-                          }
-                        >
-                          <option value="">Select a language</option>
-                          {languageOptions.map((language) => (
-                            <option key={language.value} value={language.value}>
-                              {language.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
+                    <p class="text-sm text-slate-600">
+                      Household members can be added from the person details form after saving.
+                    </p>
                   )}
                 </section>
               )}
-              <section class="space-y-3">
-                <h2 class="text-lg font-semibold">Emergency contact</h2>
-                <div class="grid gap-4 sm:grid-cols-2">
-                  {textField("emergencyContactName", "Name")}
-                  {textField("emergencyContactPhone", "Phone", "tel")}
-                </div>
-              </section>
               <Button variant="primary" disabled={busy}>
                 {busy ? "Saving…" : self ? "Save my profile" : "Save volunteer"}
               </Button>

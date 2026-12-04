@@ -23,8 +23,8 @@ export const customFieldTypeSchema = fieldTypeSchema.exclude([
 ]);
 
 export const fieldEntitySchema = z.enum([
-  "household",
   "person",
+  "household_member",
   "visit",
   "service",
   "service_administration",
@@ -135,8 +135,8 @@ const formFieldsSchema = z.object({ fields: z.array(formFieldSchema) });
 
 export const formsResponseSchema = z.object({
   forms: z.object({
-    household: formFieldsSchema,
     person: formFieldsSchema,
+    household_member: formFieldsSchema,
     visit: formFieldsSchema,
     service: formFieldsSchema,
     service_administration: formFieldsSchema,

@@ -121,7 +121,7 @@ describe("portal against the real API and PGlite", () => {
     expect(reportTitle.closest("header")?.parentElement?.className).not.toContain("print:hidden");
     expect(
       screen.getByText(
-        "Monthly clients and households served, visits, service quantities, and volunteer time.",
+        "Monthly clients and client households served, visits, service quantities, and volunteer time.",
       ),
     ).toBeTruthy();
     const metricLabel = await screen.findByText("Unique clients served");
@@ -137,8 +137,8 @@ describe("portal against the real API and PGlite", () => {
     await screen.findByText("Gender", { selector: "figcaption" });
     await screen.findByText("Children, adults, and seniors over time", { selector: "figcaption" });
     await screen.findByText("Ethnic background", { selector: "figcaption" });
-    await screen.findByText("Household income bands over time", { selector: "figcaption" });
-    await screen.findByText("Household income bands", { selector: "figcaption" });
+    await screen.findByText("Person income bands over time", { selector: "figcaption" });
+    await screen.findByText("Person income bands", { selector: "figcaption" });
     expect(screen.queryByText("Age distribution", { selector: "caption" })).toBeNull();
     expect(screen.queryByText("Gender", { selector: "caption" })).toBeNull();
     expect(screen.queryByText("Ethnic background", { selector: "caption" })).toBeNull();
@@ -148,11 +148,11 @@ describe("portal against the real API and PGlite", () => {
     await screen.findByText("Top 5 services by quantity over time");
     await screen.findByText("Services delivered by service type", { selector: "caption" });
 
-    fireEvent.click(await screen.findByRole("link", { name: "Visit & household patterns" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Visit & household member patterns" }));
     await screen.findByText("Visit frequency");
     await screen.findByText("First, second, and third+ visitors over time");
-    await screen.findByText("Household sizes");
-    await screen.findByText("Household sizes over time");
+    await screen.findByText("Household member sizes");
+    await screen.findByText("Household member sizes over time");
     expect(screen.queryByText("Average registered household size")).toBeNull();
     expect(
       screen.queryByText("Visit frequency in the selected period", { selector: "caption" }),

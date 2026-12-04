@@ -2,6 +2,8 @@ import {
   type PaginationQuery,
   type Visit,
   type VisitEligibilityResponse,
+  type VisitIncomeBandPreviewRequest,
+  type VisitIncomeBandPreviewResponse,
   type VisitListItem,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
@@ -41,6 +43,14 @@ export function getVisitEligibility({
 }): Promise<VisitEligibilityResponse> {
   return pantryApiClient
     .GET("/api/visits/eligibility", { params: { query: { clientId, occurredAt, serviceIds } } })
+    .then(unwrapApiResponse);
+}
+
+export async function previewVisitIncomeBand(
+  input: VisitIncomeBandPreviewRequest,
+): Promise<VisitIncomeBandPreviewResponse> {
+  return pantryApiClient
+    .POST("/api/visits/income-band-preview", { body: input })
     .then(unwrapApiResponse);
 }
 

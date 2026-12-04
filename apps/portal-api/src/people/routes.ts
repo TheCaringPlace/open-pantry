@@ -3,7 +3,6 @@ import {
   findIncomeBand,
   peopleSearchQuerySchema,
   peopleSearchResponseSchema,
-  peopleHouseholdSearchResponseSchema,
   personAssociationResponseSchema,
   personAssociationSchema,
   personCreateSchema,
@@ -14,6 +13,7 @@ import {
   personUpdateSchema,
   problemDetailsSchema,
   type Person,
+  type HouseholdMemberDetails,
 } from "@thecaringplace/open-pantry-contracts";
 import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
@@ -25,11 +25,15 @@ import { accessPreHandler, authenticatedPreHandler } from "../auth/routes.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { z } from "zod";
 import { sql } from "kysely";
+import type { Transaction } from "kysely";
+import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 
 const SEARCH_SIZE = 20;
 const PAGE_SIZE = 50;
 const idParams = z.object({ id: z.string().min(1) }).strict();
-const PEOPLE_FILTER_FIELDS = new Set(Object.keys(personSchema.shape));
+const PEOPLE_FILTER_FIELDS = new Set(
+  Object.keys(personSchema.shape).filter((key) => key !== "householdMembers"),
+);
 const OPERATIONS_ACCESS = "manageOperations";
 
 function hasOperationsAccess(request: {
@@ -46,9 +50,13 @@ function birthdayParts(birthday: string | null | undefined) {
 }
 
 function personForStorage(person: Person) {
+  const { householdMembers: _householdMembers, ...storedPerson } = person;
   return {
-    ...person,
-    languages: jsonb(person.languages),
+    ...storedPerson,
+    income: jsonb(person.income),
+    expense: jsonb(person.expense),
+    incomeBand: jsonb(person.incomeBand),
+    documentation: jsonb(person.documentation),
     customFields: jsonb(person.customFields),
   };
 }
@@ -81,44 +89,26 @@ export function registerPeopleRoutes(
     async (request, reply) => {
       const actorId = request.pantryAuthContext!.user.id;
       const now = new Date().toISOString();
-      const { household, ...input } = request.body;
+      const { householdMembers, ...input } = request.body;
       if (input.roles?.includes("volunteer") && !hasOperationsAccess(request)) {
         return sendProblem(reply, 403, "Operations access is required to manage volunteer roles.");
       }
 
-      const person = await db.transaction().execute(async (transaction) => {
-        const newHouseholdId = household ? randomUUID() : null;
-        const householdId = newHouseholdId ?? input.householdId ?? null;
-        if (household && newHouseholdId) {
-          const incomeBandSettings = await settings.readIncomeBands();
-          const incomeTotal = household.income.reduce((sum, item) => sum + item.amount, 0);
-          const expenseTotal = household.expense.reduce((sum, item) => sum + item.amount, 0);
-          await transaction
-            .insertInto("households")
-            .values({
-              ...household,
-              id: newHouseholdId,
-              income: jsonb(household.income),
-              expense: jsonb(household.expense),
-              customFields: jsonb(household.customFields),
-              incomeTotal,
-              expenseTotal,
-              incomeBand: findIncomeBand(
-                incomeTotal,
-                household.totalIndividuals,
-                incomeBandSettings,
-              ),
-              createdBy: actorId,
-              createdAt: now,
-              updatedBy: actorId,
-              updatedAt: now,
-            })
-            .execute();
-        }
-
-        const row = personSchema.parse({
+      const incomeBandSettings = await settings.readIncomeBands();
+      const row = await db.transaction().execute(async (transaction) => {
+        const income = input.income ?? [];
+        const expense = input.expense ?? [];
+        const incomeTotal = income.reduce((sum, item) => sum + item.amount, 0);
+        const expenseTotal = expense.reduce((sum, item) => sum + item.amount, 0);
+        const person = personSchema.parse({
           ...input,
-          householdId,
+          incomeTotal,
+          expenseTotal,
+          incomeBand: findIncomeBand(
+            incomeTotal,
+            householdMembers.filter(({ active }) => active).length + 1,
+            incomeBandSettings,
+          ),
           ...birthdayParts(input.birthday),
           id: randomUUID(),
           userId: null,
@@ -129,13 +119,14 @@ export function registerPeopleRoutes(
         });
         const created = await transaction
           .insertInto("people")
-          .values(personForStorage(row))
+          .values(personForStorage({ ...person, householdMembers: [] }))
           .returningAll()
           .executeTakeFirstOrThrow();
-        return normalizePerson(created);
+        await replaceHouseholdMembers(transaction, person.id, householdMembers, actorId, now);
+        return created;
       });
 
-      return reply.code(201).send(person);
+      return reply.code(201).send(await loadPerson(db, row));
     },
   );
 
@@ -150,19 +141,14 @@ export function registerPeopleRoutes(
       preHandler: authorizeRead,
     },
     async (request) => {
-      const { cursor, householdId, role, search } = request.query;
+      const { cursor, role, search } = request.query;
       let query = db
         .selectFrom("people")
-        .leftJoin("households", "households.id", "people.householdId")
         .selectAll("people")
-        .select("households.displayName as householdName")
         .orderBy("people.id")
         .limit(PAGE_SIZE + 1);
       if (cursor) {
         query = query.where("people.id", ">", cursor);
-      }
-      if (householdId) {
-        query = query.where("people.householdId", "=", householdId);
       }
       const visibleRole = hasOperationsAccess(request) ? role : "client";
       if (visibleRole) {
@@ -185,10 +171,7 @@ export function registerPeopleRoutes(
         query = query.where(advancedFilterCondition("people", filter, PEOPLE_FILTER_FIELDS));
       }
       const rows = await query.execute();
-      const items = rows.slice(0, PAGE_SIZE).map((row) => ({
-        ...normalizePerson(row),
-        householdName: row.householdName,
-      }));
+      const items = await loadPeople(db, rows.slice(0, PAGE_SIZE));
       return {
         items,
         ...(rows.length > PAGE_SIZE && items.length ? { cursor: items.at(-1)!.id } : {}),
@@ -216,7 +199,7 @@ export function registerPeopleRoutes(
         )
         .executeTakeFirst();
       return person
-        ? normalizePerson(person)
+        ? loadPerson(db, person)
         : sendProblem(reply, 404, "The requested person was not found.");
     },
   );
@@ -253,7 +236,16 @@ export function registerPeopleRoutes(
         return sendProblem(reply, 404, "The requested person was not found.");
       }
 
-      const validated = personCreateSchema.safeParse({ ...current, ...request.body });
+      const currentMembers = await db
+        .selectFrom("householdMembers")
+        .selectAll()
+        .where("personId", "=", current.id)
+        .execute();
+      const validated = personCreateSchema.safeParse({
+        ...current,
+        householdMembers: currentMembers,
+        ...request.body,
+      });
       if (!validated.success) {
         return sendProblem(
           reply,
@@ -262,28 +254,61 @@ export function registerPeopleRoutes(
         );
       }
 
+      const actorId = request.pantryAuthContext!.user.id;
+      const now = new Date().toISOString();
+      const merged = validated.data;
+      const income = merged.income ?? [];
+      const expense = merged.expense ?? [];
+      const incomeTotal = income.reduce((sum, item) => sum + item.amount, 0);
+      const expenseTotal = expense.reduce((sum, item) => sum + item.amount, 0);
+      const incomeBandSettings = await settings.readIncomeBands();
+      const { householdMembers, ...personPatch } = request.body;
       const patch = {
-        ...request.body,
+        ...personPatch,
         ...(request.body.birthday === undefined ? {} : birthdayParts(request.body.birthday)),
-        ...(request.body.languages === undefined
-          ? {}
-          : { languages: jsonb(request.body.languages) }),
+        ...(request.body.income === undefined ? {} : { income: jsonb(request.body.income) }),
+        ...(request.body.expense === undefined ? {} : { expense: jsonb(request.body.expense) }),
         ...(request.body.customFields === undefined
           ? {}
           : { customFields: jsonb(request.body.customFields) }),
-        updatedBy: request.pantryAuthContext!.user.id,
-        updatedAt: new Date().toISOString(),
+        ...(request.body.income === undefined && householdMembers === undefined
+          ? {}
+          : {
+              incomeTotal,
+              incomeBand: jsonb(
+                findIncomeBand(
+                  incomeTotal,
+                  merged.householdMembers.filter(({ active }) => active).length + 1,
+                  incomeBandSettings,
+                ),
+              ),
+            }),
+        ...(request.body.expense === undefined ? {} : { expenseTotal }),
+        updatedBy: actorId,
+        updatedAt: now,
       };
       if (patch.roles?.includes("volunteer") && !hasOperationsAccess(request)) {
         return sendProblem(reply, 403, "Operations access is required to manage volunteer roles.");
       }
-      const updated = await db
-        .updateTable("people")
-        .set(patch)
-        .where("id", "=", request.params.id)
-        .returningAll()
-        .executeTakeFirstOrThrow();
-      return normalizePerson(updated);
+      const updated = await db.transaction().execute(async (transaction) => {
+        const row = await transaction
+          .updateTable("people")
+          .set(patch)
+          .where("id", "=", request.params.id)
+          .returningAll()
+          .executeTakeFirstOrThrow();
+        if (householdMembers !== undefined) {
+          await replaceHouseholdMembers(
+            transaction,
+            request.params.id,
+            householdMembers,
+            actorId,
+            now,
+          );
+        }
+        return row;
+      });
+      return loadPerson(db, updated);
     },
   );
 
@@ -366,56 +391,6 @@ export function registerPeopleRoutes(
   );
 
   app.get(
-    "/people/household-search",
-    {
-      schema: {
-        tags: ["people", "households"],
-        querystring: peopleSearchQuerySchema,
-        response: { 200: peopleHouseholdSearchResponseSchema },
-      },
-      preHandler: authorizeRead,
-    },
-    async (request) => {
-      const { search } = request.query;
-      let peopleQuery = db
-        .selectFrom("people")
-        .select(["id", "firstName", "middleName", "lastName"])
-        .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
-        .orderBy("lastName")
-        .orderBy("firstName")
-        .orderBy("id")
-        .limit(9);
-      for (const term of search.split(/\s+/)) {
-        const pattern = searchPattern(term);
-        peopleQuery = peopleQuery.where((eb) =>
-          eb.or([
-            eb("firstName", "ilike", pattern),
-            eb("middleName", "ilike", pattern),
-            eb("lastName", "ilike", pattern),
-          ]),
-        );
-      }
-      const [people, households] = await Promise.all([
-        peopleQuery.execute(),
-        db
-          .selectFrom("households")
-          .select(["id", "displayName"])
-          .where("displayName", "ilike", searchPattern(search))
-          .orderBy("displayName")
-          .orderBy("id")
-          .limit(9)
-          .execute(),
-      ]);
-      return {
-        people: people.slice(0, 8),
-        households: households.slice(0, 8),
-        hasMorePeople: people.length > 8,
-        hasMoreHouseholds: households.length > 8,
-      };
-    },
-  );
-
-  app.get(
     "/me/person",
     {
       schema: { tags: ["people"], response: { 200: personAssociationResponseSchema } },
@@ -428,7 +403,7 @@ export function registerPeopleRoutes(
         .where("userId", "=", request.pantryAuthContext!.user.id)
         .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
         .executeTakeFirst();
-      return { person: person ? normalizePerson(person) : null };
+      return { person: person ? await loadPerson(db, person) : null };
     },
   );
 
@@ -447,9 +422,8 @@ export function registerPeopleRoutes(
       const patch = {
         ...request.body,
         ...(request.body.birthday === undefined ? {} : birthdayParts(request.body.birthday)),
-        ...(request.body.languages === undefined
-          ? {}
-          : { languages: jsonb(request.body.languages) }),
+        ...(request.body.income === undefined ? {} : { income: jsonb(request.body.income) }),
+        ...(request.body.expense === undefined ? {} : { expense: jsonb(request.body.expense) }),
         ...(request.body.customFields === undefined
           ? {}
           : { customFields: jsonb(request.body.customFields) }),
@@ -464,7 +438,7 @@ export function registerPeopleRoutes(
         .returningAll()
         .executeTakeFirst();
       return person
-        ? { person: normalizePerson(person) }
+        ? { person: await loadPerson(db, person) }
         : sendProblem(reply, 404, "Your account is not associated with a volunteer person.");
     },
   );
@@ -489,7 +463,7 @@ export function registerPeopleRoutes(
         .where("userId", "=", request.params.id)
         .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
         .executeTakeFirst();
-      return { person: person ? normalizePerson(person) : null };
+      return { person: person ? await loadPerson(db, person) : null };
     },
   );
 
@@ -556,7 +530,7 @@ export function registerPeopleRoutes(
           .where("id", "=", personId)
           .returningAll()
           .executeTakeFirstOrThrow();
-        return { person: normalizePerson(person) };
+        return { person: await loadPerson(db, person) };
       });
       if ("error" in linked) {
         return sendProblem(
@@ -572,10 +546,95 @@ export function registerPeopleRoutes(
   );
 }
 
-function normalizePerson(row: Person) {
-  return personSchema.parse({
+async function loadPerson(db: Persistence["db"], row: { id: string }) {
+  const householdMembers = await db
+    .selectFrom("householdMembers")
+    .selectAll()
+    .where("personId", "=", row.id)
+    .orderBy("createdAt")
+    .orderBy("id")
+    .execute();
+  return personSchema.parse(normalizePersonRow({ ...row, householdMembers }));
+}
+
+async function loadPeople(db: Persistence["db"], rows: Array<{ id: string }>) {
+  if (!rows.length) {
+    return [];
+  }
+  const memberRows = await db
+    .selectFrom("householdMembers")
+    .selectAll()
+    .where(
+      "personId",
+      "in",
+      rows.map(({ id }) => id),
+    )
+    .orderBy("createdAt")
+    .orderBy("id")
+    .execute();
+  const membersByPerson = new Map<string, typeof memberRows>();
+  for (const member of memberRows) {
+    const members = membersByPerson.get(member.personId) ?? [];
+    members.push(member);
+    membersByPerson.set(member.personId, members);
+  }
+  return rows.map((row) =>
+    personSchema.parse(
+      normalizePersonRow({ ...row, householdMembers: membersByPerson.get(row.id) ?? [] }),
+    ),
+  );
+}
+
+function normalizePersonRow(
+  row: Record<string, unknown> & { householdMembers: Array<Record<string, unknown>> },
+) {
+  return {
     ...row,
-    createdAt: new Date(row.createdAt).toISOString(),
-    updatedAt: new Date(row.updatedAt).toISOString(),
-  });
+    incomeTotal: Number(row.incomeTotal),
+    expenseTotal: Number(row.expenseTotal),
+    createdAt: toISOString(row.createdAt),
+    updatedAt: toISOString(row.updatedAt),
+    householdMembers: row.householdMembers.map((member) => ({
+      ...member,
+      createdAt: toISOString(member.createdAt),
+      updatedAt: toISOString(member.updatedAt),
+    })),
+  };
+}
+
+function toISOString(value: unknown): string | null {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  if (typeof value === "string") {
+    return new Date(value).toISOString();
+  }
+  return null;
+}
+
+async function replaceHouseholdMembers(
+  transaction: Transaction<PersistenceDatabase>,
+  personId: string,
+  members: HouseholdMemberDetails[],
+  actorId: string,
+  now: string,
+) {
+  await transaction.deleteFrom("householdMembers").where("personId", "=", personId).execute();
+  if (!members.length) {
+    return;
+  }
+  await transaction
+    .insertInto("householdMembers")
+    .values(
+      members.map((member) => ({
+        ...member,
+        id: randomUUID(),
+        personId,
+        createdBy: actorId,
+        createdAt: now,
+        updatedBy: actorId,
+        updatedAt: now,
+      })),
+    )
+    .execute();
 }

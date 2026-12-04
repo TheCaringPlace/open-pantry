@@ -25,14 +25,6 @@ const categoryFilterFields: AdvancedFilterField[] = [
       { label: "Year", value: "year" },
     ],
   },
-  {
-    key: "recordBy",
-    label: "Record by",
-    options: [
-      { label: "Client", value: "client" },
-      { label: "Household", value: "household" },
-    ],
-  },
   ...["photoId", "proofOfAddress", "signature"].map((key) => ({
     key: `requirements.${key}`,
     label: `Requirement: ${key === "photoId" ? "Photo ID" : key === "proofOfAddress" ? "Proof of address" : "Signature"}`,
@@ -104,7 +96,6 @@ export default function ServiceCategoriesPage({
           <TableHead>
             <tr>
               <TH>Category</TH>
-              <TH>Record by</TH>
               <TH>Frequency limit</TH>
               <TH class="text-right">Manage</TH>
             </tr>
@@ -112,13 +103,13 @@ export default function ServiceCategoriesPage({
           <tbody class="divide-y divide-slate-200">
             {loading && categories.length === 0 ? (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={4}>
+                <td class="px-4 py-8 text-slate-500" colSpan={3}>
                   Loading service categories…
                 </td>
               </tr>
             ) : categories.length === 0 ? (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={4}>
+                <td class="px-4 py-8 text-slate-500" colSpan={3}>
                   No service categories have been added yet.
                 </td>
               </tr>
@@ -136,9 +127,6 @@ export default function ServiceCategoriesPage({
                     ) : (
                       <span class="text-slate-900">{category.name}</span>
                     )}
-                  </td>
-                  <td class="px-4 py-4 text-slate-700">
-                    {category.recordBy === "client" ? "Client" : "Household"}
                   </td>
                   <td class="px-4 py-4 text-slate-700">
                     {category.times} {category.times === 1 ? "time" : "times"} per {category.per}{" "}

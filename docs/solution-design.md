@@ -47,7 +47,7 @@ The server-side services are the authority for authentication, authorization, va
 
 The Portal provides authenticated staff pages for:
 
-- Clients and households.
+- People, household members, and visits.
 - Facilities, service categories, and service definitions.
 - Visits and service administrations.
 - User/account management and volunteer time entries.
@@ -69,10 +69,10 @@ The shared contracts in `packages/contracts` describe the application entities. 
 
 | Entity                                | Current application purpose                                                                                                                            |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `clients`                             | Individual client records, including profile and supported custom fields, optional facility association, household association, and legacy identifier. |
-| `households`                          | Household-level record, including total-individual and income/expense information used by the app.                                                     |
+| `people`                              | Client and volunteer profiles, including identity/contact details, supported custom fields, optional facility association, and client income/expense information. |
+| `householdMembers`                    | Additional household-member records linked to a person, with demographics, relationship, and active status.                                             |
 | `facilities`                          | Service locations, including active status, timezone, and operating hours used by time tracking.                                                       |
-| `serviceCategories`                   | Service grouping and frequency configuration, including period and whether the service is recorded by client or household.                             |
+| `serviceCategories`                   | Service grouping and per-client frequency configuration.                                                                                               |
 | `serviceDefinitions`                  | Individual services belonging to a category.                                                                                                           |
 | `visits`                              | An encounter for one client, with date/time, volunteer performer, status, legacy identifier, supported custom fields, and its service administrations. |
 | `volunteers`                          | Volunteer profiles and volunteer-specific contact details, with an optional one-to-one link to a login account.                                        |
@@ -81,7 +81,7 @@ The shared contracts in `packages/contracts` describe the application entities. 
 
 Service administrations are stored as an array within the visit record; they are not currently a separate service-administration table. Each item records the service, display name, quantity, and supported custom fields. Visits support `in_progress`, `completed`, and `cancelled` statuses.
 
-Clients and households are distinct. A household may have a total-individual count that is not equivalent to the number of client records linked to it. The current schema has a client-to-household relationship but no dedicated history table for changes in household membership. Login users and volunteer profiles are distinct entities; a volunteer can exist without a login, and an optional link grants the account access to that volunteer's own profile and time entries.
+Household composition is stored inline with each person’s profile as related household-member rows; there is no standalone household record. Login users and volunteer profiles are distinct entities; a volunteer can exist without a login, and an optional link grants the account access to that volunteer's own profile and time entries.
 
 Records may include created/updated timestamps and actor metadata. These fields provide record metadata, not a complete append-only audit history.
 
@@ -93,8 +93,8 @@ Portal access is assigned through configurable roles. The fixed `admin` role has
 
 | Permission         | What it allows in the Portal                                                                                                                                                                                            |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readContent`      | View client, household, and visit records, plus facilities and service categories/types. Managing volunteer profiles requires `manageOperations`.                                                                       |
-| `writeContent`     | Create, update, and delete client, household, visit, and time-entry records. It also satisfies `readContent`.                                                                                                           |
+| `readContent`      | View people, household-member, and visit records, plus facilities and service categories/types. Managing volunteer profiles requires `manageOperations`.                                                              |
+| `writeContent`     | Create, update, and delete people, household-member, visit, and time-entry records. It also satisfies `readContent`.                                                                                                  |
 | `manageOperations` | Create and maintain facilities, service categories/types, and volunteer profiles; generate facility Time Tracker setup codes. It also allows reading those operational lists.                                           |
 | `manageUsers`      | Create and administer Portal users and roles, link users to volunteer profiles, and extend time-entry administration to other volunteers. This permission alone does not grant access to content or time-entry screens. |
 | `manageSettings`   | Change branding, supported fields, and income bands. Configuration import also requires `manageUsers`; configuration export is admin-only. Importing or exporting report definitions also requires `viewReports`.       |

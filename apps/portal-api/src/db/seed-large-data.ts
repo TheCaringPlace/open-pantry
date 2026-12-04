@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { faker } from "@faker-js/faker";
-import type { PersonRole } from "@thecaringplace/open-pantry-contracts";
+import type { ClientVisitSnapshot, PersonRole } from "@thecaringplace/open-pantry-contracts";
 import {
   createPersistence,
   jsonb,
@@ -42,7 +42,6 @@ const enumValues = {
     "prefer_not_to_answer",
   ],
   maritalStatuses: ["single", "married", "separated", "divorced", "widowed"],
-  languages: ["en", "es", "fr", "ar", "zh"],
   visitStatuses: ["completed", "completed", "completed", "completed", "in_progress", "cancelled"],
   periodUnits: ["day", "week", "month", "year"],
 } as const;
@@ -238,6 +237,8 @@ async function seedUsingPersistence(
   const categoryIds = Array.from({ length: 8 }, () => id("category"));
   const serviceIds = Array.from({ length: 24 }, () => id("service"));
   const personIds = Array.from({ length: counts.volunteers }, () => id("volunteer"));
+  const clientIds = Array.from({ length: counts.clients }, () => id("client"));
+  const clientSnapshots = new Map<string, ClientVisitSnapshot>();
   const facilityNames = facilityIds.map(
     (_, index) => `${faker.location.city()} Pantry ${index + 1}`,
   );
@@ -270,7 +271,6 @@ async function seedUsingPersistence(
     times: faker.number.int({ min: 1, max: 4 }),
     per: faker.number.int({ min: 1, max: 12 }),
     periodUnit: faker.helpers.arrayElement(enumValues.periodUnits),
-    recordBy: faker.helpers.arrayElement(["client", "household"]),
     requirements: jsonb({ photoId: false, proofOfAddress: false, signature: false }),
     customFields: jsonb({}),
   }));
@@ -307,12 +307,8 @@ async function seedUsingPersistence(
       ...createAddress(),
       email: faker.internet.email().toLowerCase(),
       phone: faker.phone.number(),
-      emergencyContactName:
-        faker.helpers.maybe(() => faker.person.fullName(), { probability: 0.6 }) ?? null,
-      emergencyContactPhone:
-        faker.helpers.maybe(() => faker.phone.number(), { probability: 0.6 }) ?? null,
+      alternatePhone: faker.helpers.maybe(() => faker.phone.number(), { probability: 0.2 }) ?? null,
       status: "active",
-      languages: jsonb([faker.helpers.arrayElement(enumValues.languages)]),
       userId: null,
       birthdayMonth: birthday ? Number(birthday.slice(5, 7)) : null,
       birthdayDay: birthday ? Number(birthday.slice(8, 10)) : null,
@@ -321,63 +317,137 @@ async function seedUsingPersistence(
   });
   console.log(`Created ${counts.volunteers} volunteers (${elapsed(started)}).`);
 
-  const householdCount = Math.ceil(counts.clients / 2);
-  const householdIds = Array.from({ length: householdCount }, () => id("household"));
-  started = performance.now();
-  await insertGeneratedBatches(db, "households", householdCount, counts.batchSize, (index) => {
-    const members = Math.min(2, counts.clients - index * 2);
-    const income = [{ label: "Salary", amount: faker.number.int({ min: 0, max: 4_000 }) }];
-    const expense = [{ label: "Housing", amount: faker.number.int({ min: 0, max: 2_500 }) }];
-    return {
-      ...persistedFields(householdIds[index]!, actorId),
-      displayName: `${faker.person.lastName()} Household ${index + 1}`,
-      homeless: faker.datatype.boolean({ probability: 0.03 }),
-      ...createAddress(),
-      totalIndividuals: members,
-      county: `${faker.location.city()} County`,
-      phone: faker.phone.number(),
-      income: jsonb(income),
-      expense: jsonb(expense),
-      incomeTotal: income.reduce((total, item) => total + item.amount, 0),
-      incomeBand: null,
-      expenseTotal: expense.reduce((total, item) => total + item.amount, 0),
-      customFields: jsonb({}),
-    };
-  });
-  console.log(`Created ${householdCount} households (${elapsed(started)}).`);
-
-  const clientIds = Array.from({ length: counts.clients }, () => id("client"));
   started = performance.now();
   await insertGeneratedBatches(db, "people", counts.clients, counts.batchSize, (index) => {
+    const clientId = clientIds[index]!;
     const firstName = faker.person.firstName();
     const lastName = faker.person.lastName();
+    const income = [{ label: "salary", amount: faker.number.int({ min: 0, max: 4_000 }) }];
+    const expense = [{ label: "housing", amount: faker.number.int({ min: 0, max: 2_500 }) }];
+    const facilityId = faker.helpers.arrayElement(facilityIds);
+    const referralSource = faker.helpers.arrayElement([
+      "self",
+      "friend_family",
+      "agency",
+      "faith_community",
+      "other",
+    ]);
+    const presentingNeed = faker.helpers.arrayElement([
+      "food",
+      "housing",
+      "utilities",
+      "clothing",
+      "transportation",
+      "other",
+    ]);
+    const intakeDate = faker.date.recent({ days: 365 }).toISOString().slice(0, 10);
+    clientSnapshots.set(clientId, {
+      facilityId,
+      income: income.map((entry) => ({ ...entry })),
+      expense: expense.map((entry) => ({ ...entry })),
+      referralSource,
+      presentingNeed,
+      intakeDate,
+      foodStampStatus: null,
+      documentation: [],
+      householdMembers: [],
+    });
     return {
-      ...persistedFields(clientIds[index]!, actorId),
+      ...persistedFields(clientId, actorId),
       roles: ["client"] satisfies PersonRole[],
       firstName,
-      middleName: faker.helpers.maybe(() => faker.person.middleName(), { probability: 0.25 }) ?? "",
+      middleName:
+        faker.helpers.maybe(() => faker.string.alpha({ length: 1 }).toUpperCase(), {
+          probability: 0.25,
+        }) ?? "",
       lastName,
       birthday: faker.date.birthdate({ min: 1, max: 95, mode: "age" }).toISOString().slice(0, 10),
       gender: faker.helpers.arrayElement(enumValues.genders),
       nationalityRace: faker.helpers.arrayElement(enumValues.races),
       maritalStatus: faker.helpers.arrayElement(enumValues.maritalStatuses),
-      veteran: faker.datatype.boolean({ probability: 0.08 }),
-      disabled: faker.datatype.boolean({ probability: 0.12 }),
-      householdId: householdIds[Math.floor(index / 2)]!,
-      facilityId: faker.helpers.arrayElement(facilityIds),
+      facilityId,
       legacyId: `SYN-${runTag}-${index}`,
+      idType: faker.helpers.arrayElement(["drivers_license", "state_id", "other"]),
+      idJurisdiction: faker.location.state({ abbreviated: true }),
+      idNumber: faker.string.alphanumeric(10).toUpperCase(),
+      income: jsonb(income),
+      expense: jsonb(expense),
+      incomeTotal: income.reduce((total, item) => total + item.amount, 0),
+      incomeBand: null,
+      expenseTotal: expense.reduce((total, item) => total + item.amount, 0),
+      referralSource,
+      presentingNeed,
+      intakeDate,
       email: faker.internet.email({ firstName, lastName }).toLowerCase(),
       phone: faker.phone.number(),
-      okToText: faker.datatype.boolean({ probability: 0.6 }),
-      primaryLanguage: faker.helpers.arrayElement(enumValues.languages),
+      alternatePhone: faker.helpers.maybe(() => faker.phone.number(), { probability: 0.2 }) ?? null,
       customFields: jsonb({}),
     };
   });
-  console.log(`Created ${counts.clients} clients (${elapsed(started)}).`);
+  const householdMemberCount = Math.floor(counts.clients * 1.5);
+  await insertGeneratedBatches(
+    db,
+    "householdMembers",
+    householdMemberCount,
+    counts.batchSize,
+    (index) => {
+      const personId = clientIds[index % clientIds.length]!;
+      const memberId = id("household-member");
+      const name = faker.person.fullName();
+      const dateOfBirth = faker.date
+        .birthdate({ min: 0, max: 95, mode: "age" })
+        .toISOString()
+        .slice(0, 10);
+      const gender = faker.helpers.arrayElement(enumValues.genders);
+      const nationalityRace = faker.helpers.arrayElement(enumValues.races);
+      const relation = faker.helpers.arrayElement([
+        "spouse",
+        "child",
+        "parent",
+        "sibling",
+        "grandparent",
+        "grandchild",
+        "other_relative",
+        "other",
+      ]);
+      const active = faker.datatype.boolean({ probability: 0.9 });
+      const snapshot = clientSnapshots.get(personId);
+      if (!snapshot) {
+        throw new Error(`Missing generated client snapshot for ${personId}.`);
+      }
+      snapshot.householdMembers.push({
+        memberId,
+        name,
+        dateOfBirth,
+        gender,
+        nationalityRace,
+        relation,
+        active,
+      });
+      return {
+        ...persistedFields(memberId, actorId),
+        personId,
+        name,
+        dateOfBirth,
+        gender,
+        nationalityRace,
+        relation,
+        active,
+      };
+    },
+  );
+  console.log(
+    `Created ${counts.clients} clients and ${householdMemberCount} household members (${elapsed(started)}).`,
+  );
 
   const visitsPerBatch = counts.batchSize;
   const visitStarted = performance.now();
   await insertGeneratedBatches(db, "visits", counts.visits, visitsPerBatch, (index) => {
+    const clientId = faker.helpers.arrayElement(clientIds);
+    const clientSnapshot = clientSnapshots.get(clientId);
+    if (!clientSnapshot) {
+      throw new Error(`Missing generated client snapshot for ${clientId}.`);
+    }
     const occurredAt = faker.date.between({ from: seedFrom, to: now });
     const administrationCount = faker.number.int({ min: 1, max: 3 });
     const administrationIndexes = new Set<number>();
@@ -396,8 +466,9 @@ async function seedUsingPersistence(
       performedByVolunteerId: faker.helpers.arrayElement(personIds),
       status: faker.helpers.arrayElement(enumValues.visitStatuses),
       legacyId: `SYN-${runTag}-${index}`,
-      clientId: faker.helpers.arrayElement(clientIds),
+      clientId,
       administrations: jsonb(administrations),
+      clientSnapshot: jsonb(clientSnapshot),
       customFields: jsonb({}),
     };
   });
