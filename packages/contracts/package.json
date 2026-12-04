@@ -3,6 +3,10 @@
   "version": "0.1.0-alpha.0",
   "private": true,
   "license": "Apache-2.0",
+  "files": [
+    "dist",
+    "src/generated/api.ts"
+  ],
   "type": "module",
   "exports": {
     ".": "./dist/index.js",

@@ -48,7 +48,7 @@
     "typescript": "5.9.3"
   },
   "engines": {
-    "node": ">=22.14"
+    "node": ">=26.14"
   },
   "packageManager": "pnpm@11.5.2"
 }

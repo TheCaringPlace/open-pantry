@@ -48,7 +48,7 @@ git clone https://github.com/TheCaringPlace/open-pantry.git
 cd open-pantry
 ```
 
-The Compose build uses the checked-out source, so keep that checkout for future upgrades.
+Compose pulls the Portal and Tracker images from GitHub Container Registry; the checkout supplies the Compose configuration and PostgreSQL initialization script. Keep it for future configuration and upgrade steps.
 
 ### 4. Create and secure production configuration
 
@@ -67,7 +67,7 @@ PORTAL_PORT=127.0.0.1:8080
 TIME_TRACKER_PORT=127.0.0.1:8081
 ```
 
-Use your actual hostname and an administrator email you control. The helper independently generates `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `BETTER_AUTH_SECRET`, `TIME_TRACKER_TOKEN_SECRET`, and `BOOTSTRAP_ADMIN_PASSWORD`; keep all generated values. Production requires both application secrets to be at least 32 characters. `BETTER_AUTH_SECRET` is used by the initializer and Portal only; `TIME_TRACKER_TOKEN_SECRET` is used by Portal and Time Tracker to sign kiosk credentials. Do not substitute one for the other. Treat `.env` like a password file: do not commit, email, or put it in a public backup. The helper creates it with owner-only permissions; preserve those permissions.
+Use your actual hostname and an administrator email you control. Compose defaults to the `latest` image tag; optionally set `IMAGE_TAG` to a `sha-<short-sha>` tag from a successful publish run to pin a specific build. The helper independently generates `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `BETTER_AUTH_SECRET`, `TIME_TRACKER_TOKEN_SECRET`, and `BOOTSTRAP_ADMIN_PASSWORD`; keep all generated values. Production requires both application secrets to be at least 32 characters. `BETTER_AUTH_SECRET` is used by the initializer and Portal only; `TIME_TRACKER_TOKEN_SECRET` is used by Portal and Time Tracker to sign kiosk credentials. Do not substitute one for the other. Treat `.env` like a password file: do not commit, email, or put it in a public backup. The helper creates it with owner-only permissions; preserve those permissions.
 
 The bootstrap administrator is created only when the authentication database has no users. Set the intended email before the first launch, sign in with the generated bootstrap password, and then create individual staff accounts with appropriate roles. Public self-registration is disabled. Keep the bootstrap password in a secure password manager and do not share administrator accounts.
 
@@ -75,13 +75,16 @@ SMTP is optional. Configure the `SMTP_*` settings in `.env` if the application m
 
 ### 5. Start the application
 
-Check the Compose configuration and build/start the services:
+Check the Compose configuration, pull the selected images, and start the services:
 
 ```sh
 docker compose config --quiet
-docker compose up --build -d
+docker compose pull
+docker compose up -d
 docker compose ps
 ```
+
+The Portal and Tracker images use the same tag. By default, Compose uses `latest`; set `IMAGE_TAG` in `.env` to a `sha-<short-sha>` tag when you want to pin a specific successful publish.
 
 Compose first starts PostgreSQL, then runs the `init` service once. Initialization creates/updates the application schema, runs Better Auth migrations, initializes settings, and creates the bootstrap administrator if the authentication database has no users. The Portal, Time Tracker, and worker wait for successful completion. The initializer exits after completion; it is not a long-running service. Wait for the Portal and Time Tracker to become healthy, and inspect startup or runtime logs with:
 
@@ -153,7 +156,8 @@ Start and check the stack:
 
 ```sh
 docker compose config --quiet
-docker compose up --build -d
+docker compose pull
+docker compose up -d
 docker compose ps
 ```
 
@@ -223,7 +227,8 @@ Before an upgrade, make and verify a current backup. Then update the source chec
 ```sh
 git fetch --tags
 git checkout <release-tag>
-docker compose up --build -d
+docker compose pull
+docker compose up -d
 docker compose ps
 ```
 

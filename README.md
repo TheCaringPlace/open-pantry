@@ -11,7 +11,7 @@ See [`docs/solution-design.md`](docs/solution-design.md) for the current feature
 
 ## Run locally
 
-Requirements: Docker with Compose v2, Node.js 22.14+, and pnpm 11.5.2.
+Requirements: Docker with Compose v2, the Node.js version in `.nvmrc`, and pnpm 11.5.2.
 
 ```sh
 pnpm install

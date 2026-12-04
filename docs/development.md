@@ -5,7 +5,7 @@ This guide covers how to develop Open Pantry.
 ## Requirements and configuration
 
 - Docker Engine with Docker Compose v2.
-- Node.js 22.14+ and pnpm 11.5.2
+- Node.js version in `.nvmrc` and pnpm 11.5.2
 - See [Environment variables](environment-variables.md) for the complete environment variable catalog, defaults, and validation rules.
 
 ## Build and Start the App
@@ -33,7 +33,7 @@ This guide covers how to develop Open Pantry.
 
 Releases are created automatically from pushes to `main` after CI passes. Use [Conventional Commits](https://www.conventionalcommits.org/) in commit messages (including squash-merge titles): `feat:` creates a minor release, `fix:` creates a patch release, and a breaking change marked with `!` or a `BREAKING CHANGE:` footer creates a major release. Other commit types do not trigger a release by themselves.
 
-Each release is published as a GitHub Release with generated notes. The API, Portal, and Time Tracker container images are also published to GHCR with the release version, `latest`, and the commit SHA tags.
+Each release is published as a GitHub Release with generated notes. Successful pushes to `main` publish two combined images to GHCR: Portal (UI and API) and Tracker (static site and API). Images receive `latest` and commit-SHA tags; use the commit-SHA tag to pin a specific build.
 
 ## Other Important Commands
 

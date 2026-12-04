@@ -4,23 +4,33 @@ services:
       - postgres_local_data:/var/lib/postgresql/data
 
   init:
+    image: caring-place-pantry-portal:local
     environment:
       NODE_ENV: development
       DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
       DEV_PUBLIC_APP_URL: http://localhost:8080
 
   portal:
+    build:
+      context: .
+      dockerfile: apps/portal.Dockerfile
+    image: caring-place-pantry-portal:local
     environment:
       NODE_ENV: development
       DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
       DEV_PUBLIC_APP_URL: http://localhost:8080
 
   time-tracker:
+    build:
+      context: .
+      dockerfile: apps/tracker.Dockerfile
+    image: caring-place-pantry-tracker:local
     environment:
       NODE_ENV: development
       DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
 
   auto-clockout-worker:
+    image: caring-place-pantry-tracker:local
     environment:
       NODE_ENV: development
       DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
