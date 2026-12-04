@@ -56,7 +56,6 @@ const categoryBody = {
   times: 1,
   per: 2,
   periodUnit: "week" as const,
-  recordBy: "household" as const,
   requirements: {},
   customFields: {},
 };
@@ -100,7 +99,6 @@ describe("operations API access", () => {
       .addColumn("times", "integer", (column) => column.notNull())
       .addColumn("per", "integer", (column) => column.notNull())
       .addColumn("periodUnit", "text", (column) => column.notNull())
-      .addColumn("recordBy", "text", (column) => column.notNull())
       .addColumn("requirements", "jsonb", (column) => column.notNull())
       .addColumn("customFields", "jsonb", (column) => column.notNull())
       .addColumn("createdBy", "text")

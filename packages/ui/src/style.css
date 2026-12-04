@@ -1,6 +1,16 @@
 @import "tailwindcss";
 @source "./";
 
+/* Keep interactive form controls and buttons at the compact person-form height. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, button) {
+  box-sizing: border-box;
+  height: 2.25rem !important;
+  min-height: 2.25rem !important;
+  max-height: 2.25rem !important;
+  padding-block: 0.25rem !important;
+  line-height: 1.25rem;
+}
+
 :root {
   --brand-primary: #b83d00;
   --brand-secondary: #233658;
@@ -205,6 +215,10 @@ body {
 .hover\:bg-slate-50:hover,
 .hover\:bg-slate-100:hover {
   background-color: var(--pantry-surface-muted);
+}
+
+.hover\:bg-red-50:hover {
+  background-color: var(--pantry-danger-surface);
 }
 
 .hover\:text-slate-700:hover,

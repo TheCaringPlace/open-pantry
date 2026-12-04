@@ -14,6 +14,7 @@ export function RequiredIndicator() {
 
 export type ButtonVariant =
   | "primary"
+  | "primary-outline"
   | "secondary"
   | "danger"
   | "danger-outline"
@@ -32,6 +33,8 @@ export type ButtonProps = Omit<JSX.ButtonHTMLAttributes, "class"> & {
 
 const buttonVariantClasses: Record<ButtonVariant, string> = {
   primary: "rounded-lg bg-brand-primary text-white hover:bg-brand-primary/90",
+  "primary-outline":
+    "rounded-lg border border-brand-primary bg-white text-brand-primary hover:bg-brand-primary/5",
   secondary: "rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
   danger: "rounded-lg bg-red-700 text-white hover:bg-red-800",
   "danger-outline": "rounded-lg border border-red-300 text-red-800 hover:bg-red-50",

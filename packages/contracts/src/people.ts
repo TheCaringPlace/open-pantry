@@ -3,15 +3,14 @@ import { paginate, paginationQuerySchema } from "./api.js";
 import {
   addressFields,
   contactFields,
-  languageOptions,
-  languageSchema,
   nameFields,
   nullableText,
   persistedObjectFields,
   text,
 } from "./common.js";
 import { customFieldsSchema } from "./fields.js";
-import { householdDetailsSchema } from "./households.js";
+import { clientVisitDataFieldsSchema } from "./client-visit-data.js";
+import { householdMemberDetailsSchema, householdMemberSchema } from "./household-members.js";
 
 export const personRoleSchema = z.enum(["client", "volunteer"]);
 export const personRolesSchema = z.array(personRoleSchema).default([]);
@@ -78,6 +77,14 @@ export const personProfileSchema = z.object({
     required: false,
     isProtected: false,
   }),
+  alternatePhone: nullableText().default(null).meta({
+    title: "Alternate phone",
+    fieldType: "text",
+    inputType: "tel",
+    nullable: true,
+    required: false,
+    isProtected: false,
+  }),
   roles: personRolesSchema,
   gender: nullableText().default(null).meta({
     title: "Gender",
@@ -100,61 +107,53 @@ export const personProfileSchema = z.object({
     isProtected: false,
     options: maritalStatusOptions,
   }),
-  veteran: z.boolean().default(false).meta({
-    title: "Veteran",
-    fieldType: "boolean",
-    isProtected: false,
-  }),
-  disabled: z.boolean().default(false).meta({
-    title: "Has a disability",
-    fieldType: "boolean",
-    isProtected: false,
-  }),
-  householdId: text().nullable().default(null).meta({
-    title: "Household",
-    fieldType: "relationship",
-    required: false,
-    nullable: true,
-    referenceTarget: "households",
-    isProtected: true,
-  }),
-  facilityId: nullableText().default(null).meta({
-    title: "Facility",
-    fieldType: "relationship",
-    nullable: true,
-    referenceTarget: "facilities",
-    isProtected: false,
-  }),
   legacyId: nullableText().default(null).meta({
     title: "Legacy ID",
     fieldType: "text",
     nullable: true,
     isProtected: false,
   }),
-  okToText: z.boolean().default(false).meta({
-    title: "Permission to text",
-    fieldType: "boolean",
-    isProtected: false,
-  }),
-  primaryLanguage: languageSchema.nullable().default(null).meta({
-    title: "Primary language",
-    fieldType: "select",
-    required: false,
+  idType: nullableText()
+    .default(null)
+    .meta({
+      title: "ID type",
+      fieldType: "select",
+      nullable: true,
+      isProtected: false,
+      options: [
+        { value: "drivers_license", label: "Driver's license" },
+        { value: "state_id", label: "State ID" },
+        { value: "other", label: "Other" },
+      ],
+    }),
+  idJurisdiction: nullableText().default(null).meta({
+    title: "ID jurisdiction",
+    fieldType: "text",
     nullable: true,
     isProtected: false,
-    options: languageOptions,
   }),
-  emergencyContactName: nullableText().default(null).meta({
-    title: "Emergency contact name",
+  idNumber: nullableText().default(null).meta({
+    title: "ID number",
     fieldType: "text",
-    required: false,
+    nullable: true,
     isProtected: false,
   }),
-  emergencyContactPhone: nullableText().default(null).meta({
-    title: "Emergency contact phone",
-    fieldType: "text",
-    required: false,
-    isProtected: false,
+  ...clientVisitDataFieldsSchema.shape,
+  incomeTotal: z.number().min(0).default(0).meta({
+    title: "Total income",
+    fieldType: "number",
+    isProtected: true,
+  }),
+  expenseTotal: z.number().min(0).default(0).meta({
+    title: "Total expenses",
+    fieldType: "number",
+    isProtected: true,
+  }),
+  incomeBand: z.object({ id: z.string(), label: z.string() }).nullable().default(null).meta({
+    title: "Income band",
+    fieldType: "select",
+    nullable: true,
+    isProtected: true,
   }),
   status: nullableText()
     .default(null)
@@ -169,13 +168,6 @@ export const personProfileSchema = z.object({
         { value: "suspended", label: "Suspended" },
       ],
     }),
-  languages: z.array(languageSchema).default([]).meta({
-    title: "Languages",
-    fieldType: "select",
-    required: false,
-    isProtected: false,
-    options: languageOptions,
-  }),
   userId: text().nullable().default(null).meta({
     title: "Associated user",
     fieldType: "relationship",
@@ -193,13 +185,12 @@ export const personSchema = personProfileSchema.extend({
   roles: personRolesSchema,
   birthdayMonth: z.number().nullable().default(null),
   birthdayDay: z.number().nullable().default(null),
+  householdMembers: z.array(householdMemberSchema).default([]),
 });
 
-export const personListItemSchema = personSchema.extend({ householdName: z.string().nullable() });
-export const personListResponseSchema = paginate(personListItemSchema);
+export const personListResponseSchema = paginate(personSchema);
 export const personListQuerySchema = paginationQuerySchema.extend({
   role: personRoleSchema.optional(),
-  householdId: text().optional(),
 });
 
 export const personCreateSchema = personProfileSchema
@@ -207,25 +198,9 @@ export const personCreateSchema = personProfileSchema
   .omit({ userId: true })
   .extend({
     roles: z.array(personRoleSchema).min(1),
-    household: householdDetailsSchema.optional(),
+    householdMembers: z.array(householdMemberDetailsSchema).default([]),
   })
   .superRefine((person, context) => {
-    if (person.roles.includes("client")) {
-      if (!person.householdId && !person.household) {
-        context.addIssue({
-          code: "custom",
-          path: ["householdId"],
-          message: "A client role requires a household.",
-        });
-      }
-      if (!person.primaryLanguage) {
-        context.addIssue({
-          code: "custom",
-          path: ["primaryLanguage"],
-          message: "A client role requires a primary language.",
-        });
-      }
-    }
     if (person.roles.includes("volunteer") && !person.status) {
       context.addIssue({
         code: "custom",
@@ -238,14 +213,16 @@ export const personCreateSchema = personProfileSchema
 export const personUpdateSchema = personProfileSchema
   .omit({ userId: true })
   .partial()
-  .extend({ roles: z.array(personRoleSchema).min(1).optional() })
+  .extend({
+    roles: z.array(personRoleSchema).min(1).optional(),
+    householdMembers: z.array(householdMemberDetailsSchema).optional(),
+  })
   .strict();
 
 /** Fields a linked person may update on their own profile. */
 export const personSelfUpdateSchema = personProfileSchema
   .omit({
     roles: true,
-    householdId: true,
     facilityId: true,
     legacyId: true,
     status: true,
@@ -270,20 +247,6 @@ export const peopleSearchResponseSchema = z.object({
   hasMore: z.boolean(),
 });
 
-export const peopleHouseholdSearchResponseSchema = z.object({
-  people: z.array(
-    z.object({
-      id: text(),
-      firstName: z.string().nullable(),
-      middleName: z.string().nullable(),
-      lastName: z.string().nullable(),
-    }),
-  ),
-  households: z.array(z.object({ id: text(), displayName: z.string() })),
-  hasMorePeople: z.boolean(),
-  hasMoreHouseholds: z.boolean(),
-});
-
 export const personAssociationSchema = z.object({ personId: text().nullable() }).strict();
 export const personAssociationResponseSchema = z.object({ person: personSchema.nullable() });
 
@@ -295,11 +258,12 @@ type ExactOptionalProperties<T> = T extends readonly (infer Item)[]
     : T;
 
 export type Person = z.infer<typeof personSchema>;
-export type PersonListItem = z.infer<typeof personListItemSchema>;
 export type PersonListQuery = z.infer<typeof personListQuerySchema>;
 export type PersonCreate = ExactOptionalProperties<z.infer<typeof personCreateSchema>>;
 export type PersonUpdate = ExactOptionalProperties<z.infer<typeof personUpdateSchema>>;
 export type PersonSelfUpdate = ExactOptionalProperties<z.infer<typeof personSelfUpdateSchema>>;
+export type HouseholdMemberDetailsInput = ExactOptionalProperties<
+  z.infer<typeof householdMemberDetailsSchema>
+>;
 export type PersonRole = z.infer<typeof personRoleSchema>;
 export type PeopleSearchResponse = z.infer<typeof peopleSearchResponseSchema>;
-export type PeopleHouseholdSearchResponse = z.infer<typeof peopleHouseholdSearchResponseSchema>;

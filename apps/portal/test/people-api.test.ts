@@ -26,14 +26,11 @@ describe("people API list query", () => {
     });
   });
 
-  it("preserves household and role filters for embedded people lists", async () => {
-    await listPeopleByRolePage(
-      { cursor: null, search: null, householdId: "household-1" },
-      "client",
-    );
+  it("sends the client role for people lists", async () => {
+    await listPeopleByRolePage({ cursor: null, search: null }, "client");
 
     expect(get).toHaveBeenCalledWith("/api/people", {
-      params: { query: { householdId: "household-1", role: "client" } },
+      params: { query: { role: "client" } },
     });
   });
 });

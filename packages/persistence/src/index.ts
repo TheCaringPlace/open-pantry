@@ -1,6 +1,6 @@
 import {
   facilitySchema,
-  householdSchema,
+  householdMemberSchema,
   personSchema,
   visitSchema,
   serviceCategorySchema,
@@ -29,8 +29,8 @@ export type PersistenceDatabase = {
     name: string;
     value: number;
   };
-  households: DatabaseRow<z.output<typeof householdSchema>>;
-  people: DatabaseRow<z.output<typeof personSchema>>;
+  householdMembers: DatabaseRow<z.output<typeof householdMemberSchema>>;
+  people: DatabaseRow<Omit<z.output<typeof personSchema>, "householdMembers">>;
   serviceCategories: DatabaseRow<z.output<typeof serviceCategorySchema>>;
   serviceDefinitions: DatabaseRow<z.output<typeof serviceDefinitionSchema>>;
   timeEntries: DatabaseRow<z.output<typeof timeEntrySchema>>;

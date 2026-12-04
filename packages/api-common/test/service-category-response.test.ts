@@ -15,7 +15,6 @@ void describe("service category response contract", () => {
       times: "3",
       per: "2",
       periodUnit: "week",
-      recordBy: "household",
       requirements: {},
       customFields: {},
       createdBy: null,

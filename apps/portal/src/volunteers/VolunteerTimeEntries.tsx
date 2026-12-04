@@ -1,6 +1,6 @@
-import { useCallback } from "preact/hooks";
-import { Plus } from "lucide-preact";
-import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { Plus, X } from "lucide-preact";
+import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import type { TimeEntryListItem } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
@@ -9,6 +9,7 @@ import { Table, TableHead, TH } from "../components/Table.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listTimeEntries } from "../time-entries/api.js";
+import TimeEntryFormPage from "../time-entries/TimeEntryFormPage.js";
 
 export function VolunteerTimeEntries({
   canManageOperations = false,
@@ -37,23 +38,37 @@ export function VolunteerTimeEntries({
     page,
     loading,
     error,
+    reload,
   } = usePagedData<TimeEntryListItem>(loadPage);
+  const [form, setForm] = useState<{ timeEntryId?: string } | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (form && dialog) {
+      dialog.showModal();
+    }
+    return () => {
+      if (dialog?.open) {
+        dialog.close();
+      }
+    };
+  }, [form]);
+
+  const closeForm = useCallback(() => setForm(null), []);
+  const finishForm = useCallback(() => {
+    setForm(null);
+    reload();
+  }, [reload]);
 
   return (
-    <section aria-label="Volunteer time entries" class="space-y-5">
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <p class="text-sm text-slate-600">
-          {canWriteContent
-            ? "Review and correct this volunteer’s clock-in and clock-out records."
-            : "Review this volunteer’s clock-in and clock-out records."}
-        </p>
+    <section aria-label="Time entries" class="space-y-5">
+      <div class="flex flex-wrap items-end justify-end gap-4">
         {canWriteContent && (
-          <PrimaryActionLink
-            href={`/portal/time-entries/new?personId=${encodeURIComponent(personId)}`}
-          >
+          <Button onClick={() => setForm({})} type="button" variant="primary">
             <Plus aria-hidden="true" class="mr-2" size={18} />
             Time entry
-          </PrimaryActionLink>
+          </Button>
         )}
       </div>
       {error && (
@@ -73,7 +88,7 @@ export function VolunteerTimeEntries({
         <TableHead>
           <tr>
             <TH>Date</TH>
-            <TH>Volunteer</TH>
+            <TH>Person</TH>
             <TH>Location</TH>
             <TH class="text-right">Total time</TH>
             <TH>Status</TH>
@@ -90,7 +105,7 @@ export function VolunteerTimeEntries({
           ) : entries.length === 0 ? (
             <tr>
               <td class="px-4 py-8 text-slate-500" colSpan={canWriteContent ? 6 : 5}>
-                No time entries have been recorded for this volunteer.
+                No time entries.
               </td>
             </tr>
           ) : (
@@ -98,12 +113,13 @@ export function VolunteerTimeEntries({
               <tr class="hover:bg-slate-50" key={entry.id}>
                 <td class="px-4 py-4 font-semibold">
                   {canWriteContent ? (
-                    <a
+                    <button
                       class="text-brand-primary underline-offset-2 hover:underline"
-                      href={`/portal/time-entries/${encodeURIComponent(entry.id)}`}
+                      onClick={() => setForm({ timeEntryId: entry.id })}
+                      type="button"
                     >
                       {formatDate(entry.clockedInAt)}
-                    </a>
+                    </button>
                   ) : (
                     formatDate(entry.clockedInAt)
                   )}
@@ -133,9 +149,13 @@ export function VolunteerTimeEntries({
                 </td>
                 {canWriteContent && (
                   <td class="px-4 py-4 text-right">
-                    <ActionLink href={`/portal/time-entries/${encodeURIComponent(entry.id)}`}>
+                    <Button
+                      onClick={() => setForm({ timeEntryId: entry.id })}
+                      type="button"
+                      variant="primary-outline"
+                    >
                       Manage
-                    </ActionLink>
+                    </Button>
                   </td>
                 )}
               </tr>
@@ -151,6 +171,47 @@ export function VolunteerTimeEntries({
         onNext={next}
         page={page}
       />
+      {form && (
+        <dialog
+          aria-labelledby="time-entry-modal-title"
+          class="max-h-[90vh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm sm:p-6"
+          onCancel={closeForm}
+          ref={dialogRef}
+          style={{
+            left: "50%",
+            maxHeight: "90vh",
+            margin: 0,
+            position: "fixed",
+            right: "auto",
+            bottom: "auto",
+            top: "50%",
+            transform: "translate(-50%, -50%)",
+            width: "min(48rem, calc(100vw - 2rem))",
+          }}
+        >
+          <div class="mb-5 flex items-center justify-between gap-4">
+            <h2 class="text-lg font-semibold text-slate-900" id="time-entry-modal-title">
+              {form.timeEntryId ? "Edit time entry" : "Add time entry"}
+            </h2>
+            <Button
+              aria-label="Close time entry form"
+              onClick={closeForm}
+              size="icon"
+              type="button"
+              variant="secondary"
+            >
+              <X aria-hidden="true" size={18} />
+            </Button>
+          </div>
+          <TimeEntryFormPage
+            fixedPersonId={personId}
+            hideAutoClockOut
+            onClose={closeForm}
+            onSaved={finishForm}
+            {...(form.timeEntryId ? { timeEntryId: form.timeEntryId } : {})}
+          />
+        </dialog>
+      )}
     </section>
   );
 }

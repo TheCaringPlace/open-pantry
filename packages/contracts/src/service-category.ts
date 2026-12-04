@@ -3,6 +3,12 @@ import { paginate } from "./api.js";
 import { persistedObjectFields, text } from "./common.js";
 import { customFieldsSchema } from "./fields.js";
 
+export const serviceRequirementOptions = [
+  { label: "Photo ID", value: "photoId" },
+  { label: "Proof of Address", value: "proofOfAddress" },
+  { label: "Signature", value: "signature" },
+] as const;
+
 const serviceCategoryDetailsSchema = z.object({
   name: text().meta({
     title: "Name",
@@ -45,25 +51,11 @@ const serviceCategoryDetailsSchema = z.object({
         },
       ],
     }),
-  recordBy: z.enum(["client", "household"]).default("household"),
   requirements: z.record(text(), z.boolean().default(false)).meta({
     title: "Requirements",
     fieldType: "array",
     isProtected: false,
-    options: [
-      {
-        label: "Photo ID",
-        value: "photoId",
-      },
-      {
-        label: "Proof of Address",
-        value: "proofOfAddress",
-      },
-      {
-        label: "Signature",
-        value: "signature",
-      },
-    ],
+    options: serviceRequirementOptions,
   }),
 });
 

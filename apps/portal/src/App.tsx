@@ -30,13 +30,17 @@ const ServicesPage = lazyPage(() => import("./services/ServicesPage.js"));
 const ServiceDefinitionFormPage = lazyPage(() => import("./services/ServiceDefinitionFormPage.js"));
 const ServiceCategoriesPage = lazyPage(() => import("./services/ServiceCategoriesPage.js"));
 const ServiceCategoryFormPage = lazyPage(() => import("./services/ServiceCategoryFormPage.js"));
-const HouseholdsPage = lazyPage(() => import("./clients/HouseholdsPage.js"));
-const HouseholdFormPage = lazyPage(() => import("./clients/HouseholdFormPage.js"));
 const PeoplePage = lazyPage(() => import("./people/PeoplePage.js"));
 const PersonCreateRoute = lazyPage(() =>
   import("./people/PersonRoutes.js").then(({ PersonCreateRoute: Page }) => ({ default: Page })),
 );
-const PersonDetailsRoute = lazyPage<{ personId: string } & PersonRoutePermissions>(() =>
+const PersonDetailsRoute = lazyPage<
+  {
+    personId: string;
+    visitId?: string;
+    initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries";
+  } & PersonRoutePermissions
+>(() =>
   import("./people/PersonRoutes.js").then(({ PersonDetailsRoute: Page }) => ({ default: Page })),
 );
 const VisitsPage = lazyPage(() => import("./visits/VisitsPage.js"));
@@ -344,19 +348,52 @@ function AuthenticatedPortalApp() {
             canManageUsers={canManageUsers}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
+            initialTab="visits"
+            path="/portal/people/:personId/visits/:visitId"
+          />
+        )}
+        {(canWriteContent || canManageOperations) && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            initialTab="visits"
+            path="/portal/people/:personId/visits"
+          />
+        )}
+        {(canWriteContent || canManageOperations) && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            initialTab="history-eligibility"
+            path="/portal/people/:personId/visit-history"
+          />
+        )}
+        {canManageUsers && canReadContent && canWriteContent && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            initialTab="time-entries"
+            path="/portal/people/:personId/time-entries"
+          />
+        )}
+        {(canWriteContent || canManageOperations) && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
             path="/portal/people/:personId"
           />
-        )}
-        {canReadContent && (
-          <Route
-            component={HouseholdsPage}
-            canWriteContent={canWriteContent}
-            path="/portal/households"
-          />
-        )}
-        {canWriteContent && <Route component={HouseholdFormPage} path="/portal/households/new" />}
-        {canWriteContent && (
-          <Route component={HouseholdFormPage} path="/portal/households/:householdId" />
         )}
         {canReadContent && (
           <Route
@@ -367,13 +404,7 @@ function AuthenticatedPortalApp() {
             path="/portal/visits"
           />
         )}
-        {canWriteContent && (
-          <Route
-            component={VisitFormPage}
-            canManageOperations={canManageOperations}
-            path="/portal/visits/new"
-          />
-        )}
+        {canWriteContent && <Route component={VisitsPage} path="/portal/visits/new" />}
         {canWriteContent && (
           <Route
             component={VisitFormPage}

@@ -30,37 +30,12 @@ create table if not exists facilities (
   "updatedAt" timestamptz not null default now()
 );
 
-create table if not exists households (
-  id text primary key,
-  "displayName" text not null,
-  homeless boolean not null default false,
-  address1 text,
-  address2 text,
-  city text,
-  region text,
-  "postalCode" text,
-  "totalIndividuals" integer not null default 1,
-  county text,
-  phone text,
-  income jsonb not null default '[]'::jsonb,
-  expense jsonb not null default '[]'::jsonb,
-  "customFields" jsonb not null default '{}'::jsonb,
-  "incomeTotal" numeric not null default 0,
-  "incomeBand" jsonb,
-  "expenseTotal" numeric not null default 0,
-  "createdBy" text,
-  "createdAt" timestamptz not null default now(),
-  "updatedBy" text,
-  "updatedAt" timestamptz not null default now()
-);
-
 create table if not exists "serviceCategories" (
   id text primary key,
   name text not null,
   times integer not null default 1,
   per integer not null default 2,
   "periodUnit" text not null default 'week',
-  "recordBy" text not null default 'household',
   requirements jsonb not null,
   "customFields" jsonb not null default '{}'::jsonb,
   "createdBy" text,
@@ -95,21 +70,27 @@ create table if not exists people (
   "postalCode" text,
   email text,
   phone text,
+  "alternatePhone" text,
   roles text[] not null default '{}',
   gender text,
   "nationalityRace" text,
   "maritalStatus" text,
-  veteran boolean not null default false,
-  disabled boolean not null default false,
-  "householdId" text references households (id) on delete restrict,
   "facilityId" text references facilities (id) on delete set null,
   "legacyId" text,
-  "okToText" boolean not null default false,
-  "primaryLanguage" text,
-  "emergencyContactName" text,
-  "emergencyContactPhone" text,
+  "idType" text,
+  "idJurisdiction" text,
+  "idNumber" text,
+  income jsonb not null default '[]'::jsonb,
+  expense jsonb not null default '[]'::jsonb,
+  "incomeTotal" numeric not null default 0,
+  "incomeBand" jsonb,
+  "expenseTotal" numeric not null default 0,
+  "referralSource" text,
+  "presentingNeed" text,
+  "intakeDate" date,
+  "foodStampStatus" text,
+  documentation jsonb not null default '[]'::jsonb,
   status text,
-  languages jsonb not null default '[]'::jsonb,
   "userId" text references "user" (id) on delete set null,
   "customFields" jsonb not null default '{}'::jsonb,
   "createdBy" text,
@@ -120,6 +101,24 @@ create table if not exists people (
   "birthdayDay" integer,
   check (roles <@ array['client', 'volunteer']::text[])
 );
+
+create table if not exists "householdMembers" (
+  id text primary key,
+  "personId" text not null references people (id) on delete cascade,
+  name text not null,
+  "dateOfBirth" date,
+  gender text,
+  "nationalityRace" text,
+  relation text,
+  active boolean not null default true,
+  "createdBy" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedBy" text,
+  "updatedAt" timestamptz not null default now()
+);
+
+create index if not exists "householdMembers_personId_idx"
+  on "householdMembers" ("personId");
 
 create unique index if not exists people_userId_unique
   on people ("userId") where "userId" is not null;
@@ -150,7 +149,8 @@ create table if not exists visits (
   "createdAt" timestamptz not null default now(),
   "updatedBy" text,
   "updatedAt" timestamptz not null default now(),
-  "customFields" jsonb not null default '{}'::jsonb
+  "customFields" jsonb not null default '{}'::jsonb,
+  "clientSnapshot" jsonb
 );
 
 create table if not exists "personalAccessTokens" (

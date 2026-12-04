@@ -141,7 +141,7 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
                 People
               </h3>
               <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
-                Find and manage people, households, and visits.
+                Find and manage people, their household members, and visits.
               </p>
               <div class="mt-5 self-start">
                 <ActionLink href="/portal/people">Open People</ActionLink>
@@ -169,7 +169,8 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
                 Reports
               </h3>
               <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
-                Review service activity, visits, households, and volunteer operations.
+                Review service activity, visits, household-member patterns, and volunteer
+                operations.
               </p>
               <div class="mt-5 self-start">
                 <ActionLink href="/portal/reports">Open Reports</ActionLink>

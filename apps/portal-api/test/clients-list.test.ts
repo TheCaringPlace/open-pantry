@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { validatorCompiler, type ZodTypeProvider } from "@fastify/type-provider-zod";
-import { householdSchema, personSchema } from "@thecaringplace/open-pantry-contracts";
+import { householdMemberSchema, personSchema } from "@thecaringplace/open-pantry-contracts";
 import {
   applicationSchemaSql,
   type Persistence,
@@ -15,7 +15,6 @@ import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
-import { registerHouseholdRoutes } from "@thecaringplace/open-pantry-portal-api/households/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerPeopleRoutes } from "@thecaringplace/open-pantry-portal-api/people/routes.js";
@@ -33,28 +32,11 @@ describe("people list API", () => {
     await database.exec(applicationSchemaSql);
 
     const now = new Date().toISOString();
-    for (const [id, displayName] of [
-      ["household-1", "First household"],
-      ["household-2", "Second household"],
+    for (const [id, firstName] of [
+      ["client-1", "Household"],
+      ["client-2", "Other"],
     ]) {
-      const household = householdSchema.parse({
-        id,
-        displayName,
-        totalIndividuals: 1,
-        incomeBand: null,
-        createdBy: null,
-        createdAt: now,
-        updatedBy: null,
-        updatedAt: now,
-      });
-      await db.insertInto("households").values(household).execute();
-    }
-
-    for (const [id, householdId, firstName] of [
-      ["client-1", "household-1", "Household"],
-      ["client-2", "household-2", "Other"],
-    ]) {
-      const client = personSchema.parse({
+      const { householdMembers: _householdMembers, ...client } = personSchema.parse({
         id,
         roles: ["client"],
         firstName,
@@ -64,15 +46,10 @@ describe("people list API", () => {
         gender: null,
         nationalityRace: null,
         maritalStatus: null,
-        veteran: false,
-        disabled: false,
-        householdId,
         facilityId: null,
         legacyId: null,
         email: null,
         phone: null,
-        okToText: false,
-        primaryLanguage: "en",
         createdBy: null,
         createdAt: now,
         updatedBy: null,
@@ -82,14 +59,20 @@ describe("people list API", () => {
       await db.insertInto("people").values(client).execute();
     }
     await db
-      .insertInto("people")
+      .insertInto("householdMembers")
       .values(
-        personSchema.parse({
-          id: "person-both",
-          firstName: "Alex",
-          lastName: "VolunteerClient",
-          roles: ["client", "volunteer"],
+        householdMemberSchema.parse({
+          id: "member-1",
+          personId: "client-1",
+          name: "Additional household member",
+          dateOfBirth: null,
+          gender: null,
+          nationalityRace: null,
+          relation: "child",
+          active: true,
+          createdBy: null,
           createdAt: now,
+          updatedBy: null,
           updatedAt: now,
         }),
       )
@@ -97,14 +80,31 @@ describe("people list API", () => {
     await db
       .insertInto("people")
       .values(
-        personSchema.parse({
-          id: "volunteer-only",
-          firstName: "Volunteer",
-          lastName: "Only",
-          roles: ["volunteer"],
-          createdAt: now,
-          updatedAt: now,
-        }),
+        (({ householdMembers: _householdMembers, ...person }) => person)(
+          personSchema.parse({
+            id: "person-both",
+            firstName: "Alex",
+            lastName: "VolunteerClient",
+            roles: ["client", "volunteer"],
+            createdAt: now,
+            updatedAt: now,
+          }),
+        ),
+      )
+      .execute();
+    await db
+      .insertInto("people")
+      .values(
+        (({ householdMembers: _householdMembers, ...person }) => person)(
+          personSchema.parse({
+            id: "volunteer-only",
+            firstName: "Volunteer",
+            lastName: "Only",
+            roles: ["volunteer"],
+            createdAt: now,
+            updatedAt: now,
+          }),
+        ),
       )
       .execute();
 
@@ -136,7 +136,6 @@ describe("people list API", () => {
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(() => (data) => JSON.stringify(data) ?? "null");
-    registerHouseholdRoutes(app, auth, persistence, settings);
     registerPeopleRoutes(app, auth, persistence, settings);
     await settings.writeRoleAccess({
       roles: [
@@ -155,30 +154,16 @@ describe("people list API", () => {
     }
   });
 
-  it("filters clients to the requested household", async () => {
+  it("lists people without household filtering and returns household members inline", async () => {
     const allClientsResponse = await app.inject("/people?role=client");
     assert.equal(allClientsResponse.statusCode, 200, allClientsResponse.body);
     assert.deepEqual(
-      allClientsResponse
-        .json()
-        .items.map((client: { id: string; householdName: string }) => [
-          client.id,
-          client.householdName,
-        ]),
-      [
-        ["client-1", "First household"],
-        ["client-2", "Second household"],
-        ["person-both", null],
-      ],
+      allClientsResponse.json().items.map((client: { id: string }) => client.id),
+      ["client-1", "client-2", "person-both"],
     );
-
-    const response = await app.inject("/people?householdId=household-1");
-
-    assert.equal(response.statusCode, 200, response.body);
-    assert.deepEqual(
-      response.json().items.map((client: { id: string }) => client.id),
-      ["client-1"],
-    );
+    const personResponse = await app.inject("/people/client-1");
+    assert.equal(personResponse.statusCode, 200, personResponse.body);
+    assert.equal(personResponse.json().householdMembers[0].name, "Additional household member");
   });
 
   it("limits people reads to clients without operations access", async () => {
@@ -243,8 +228,16 @@ describe("people list API", () => {
         middleName: "",
         lastName: "TwoRoles",
         roles: ["client", "volunteer"],
-        householdId: "household-1",
-        primaryLanguage: "en",
+        householdMembers: [
+          {
+            name: "Dana's child",
+            dateOfBirth: null,
+            gender: null,
+            nationalityRace: null,
+            relation: "child",
+            active: true,
+          },
+        ],
         status: "active",
       },
     });
@@ -252,7 +245,7 @@ describe("people list API", () => {
     assert.equal(response.statusCode, 201, response.body);
     const person = response.json();
     assert.deepEqual(person.roles, ["client", "volunteer"]);
-    assert.equal(person.householdId, "household-1");
+    assert.equal(person.householdMembers[0].name, "Dana's child");
     assert.equal(person.status, "active");
     assert.ok(
       await db.selectFrom("people").select("id").where("id", "=", person.id).executeTakeFirst(),

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "preact/hooks";
 import { Plus } from "lucide-preact";
-import type { PersonListItem, PersonRole } from "@thecaringplace/open-pantry-contracts";
+import type { Person, PersonRole } from "@thecaringplace/open-pantry-contracts";
 import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -70,7 +70,7 @@ function PeopleDirectory({
     loading,
     error,
     resetPage,
-  } = usePagedData<PersonListItem>(loadPage);
+  } = usePagedData<Person>(loadPage);
   const canManagePeople = canWriteContent || canManageOperations;
   const roleControl = canManageOperations ? (
     <select
@@ -130,7 +130,6 @@ function PeopleDirectory({
             <tr>
               <TH>Person</TH>
               <TH>Roles</TH>
-              <TH>Household</TH>
               <TH>Contact</TH>
               <TH class="text-right">Manage</TH>
             </tr>
@@ -138,13 +137,13 @@ function PeopleDirectory({
           <tbody class="divide-y divide-slate-200">
             {loading && items.length === 0 ? (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={5}>
+                <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   Loading people…
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={5}>
+                <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   No people found.
                 </td>
               </tr>
@@ -158,7 +157,6 @@ function PeopleDirectory({
                   <td class="px-4 py-4 capitalize text-slate-700">
                     {person.roles.join(" · ") || "Person"}
                   </td>
-                  <td class="px-4 py-4 text-slate-700">{person.householdName || "—"}</td>
                   <td class="px-4 py-4 text-slate-700">
                     <div>{person.email || "—"}</div>
                     <div class="text-xs text-slate-500">{person.phone}</div>

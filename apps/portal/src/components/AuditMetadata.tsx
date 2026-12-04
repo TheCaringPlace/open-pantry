@@ -5,9 +5,11 @@ import { resolveAuditActorNames } from "./audit-api.js";
 
 export function AuditMetadata({
   audit,
+  additionalDetails = [],
   label = "Record history",
 }: {
   audit: Pick<User, "createdBy" | "createdAt" | "updatedBy" | "updatedAt">;
+  additionalDetails?: Array<{ label: string; value: string | null }>;
   label?: string;
 }) {
   const actorIds = useMemo(
@@ -54,6 +56,12 @@ export function AuditMetadata({
             {formatTimestamp(audit.updatedAt)} · {formatActor(audit.updatedBy, actorNames)}
           </dd>
         </div>
+        {additionalDetails.map(({ label: detailLabel, value }) => (
+          <div key={detailLabel}>
+            <dt class="font-semibold text-slate-700">{detailLabel}</dt>
+            <dd class="text-slate-600">{value || "Not recorded"}</dd>
+          </div>
+        ))}
       </dl>
     </AdminCard>
   );

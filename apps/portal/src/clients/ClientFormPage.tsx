@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
-import { type Person, type PersonCreate } from "@thecaringplace/open-pantry-contracts";
-import type { Facility, Household } from "@thecaringplace/open-pantry-contracts";
+import { formatName, type Person, type PersonCreate } from "@thecaringplace/open-pantry-contracts";
+import type { Facility } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
@@ -10,38 +10,65 @@ import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/Confi
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getFacility, listFacilitiesPage } from "../facilities/api.js";
-import { getHousehold, listHouseholdsPage } from "../households/api.js";
 import { createPerson, deletePerson, getPerson, updatePerson } from "../people/api.js";
-import VisitsPage from "../visits/VisitsPage.js";
+import { VolunteerTimeEntries } from "../volunteers/VolunteerTimeEntries.js";
 import { ClientServiceEligibility } from "./ClientServiceEligibility.js";
+import { ClientVisitHistory } from "./ClientVisitHistory.js";
+import { ClientVisitsEditor } from "./ClientVisitsEditor.js";
+import { HouseholdMembersEditor, IncomeExpenseEditor } from "./PersonFieldEditors.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
 
 const clientFieldGroups = [
   {
-    title: "Household & facility",
-    keys: ["householdId", "facilityId"],
-  },
-  {
     title: "Personal details",
-    keys: [
-      "birthday",
-      "gender",
-      "nationalityRace",
-      "maritalStatus",
-      "primaryLanguage",
-      "veteran",
-      "disabled",
-    ],
+    keys: ["birthday", "gender", "maritalStatus", "nationalityRace"],
   },
   {
     title: "Contact information",
-    keys: ["email", "phone", "okToText"],
+    keys: ["email", "phone", "alternatePhone"],
   },
   {
-    title: "Record details",
-    keys: ["legacyId"],
+    title: "Address",
+    keys: ["address1", "address2", "city", "region", "postalCode"],
+  },
+  {
+    title: "Identification",
+    keys: ["idType", "idJurisdiction", "idNumber"],
+  },
+  {
+    title: "Intake details",
+    keys: [
+      "facilityId",
+      "intakeDate",
+      "referralSource",
+      "presentingNeed",
+      "foodStampStatus",
+      "documentation",
+    ],
+  },
+  {
+    title: "Volunteer details",
+    keys: ["status"],
   },
 ] as const;
+
+const householdFinanceKeys = new Set(["income", "expense"]);
+const hiddenPersonFieldKeys = new Set([
+  "incomeTotal",
+  "expenseTotal",
+  "incomeBand",
+  "legacyId",
+  "userId",
+]);
+const compactFieldGridClass =
+  "grid gap-x-3 gap-y-2 md:grid-cols-3 lg:grid-cols-4 [&_label]:space-y-1 [&_label>span]:text-xs [&_input]:!min-h-9 [&_input]:!px-2 [&_input]:!py-1 [&_select]:!min-h-9 [&_select]:!px-2 [&_select]:!py-1";
+const personTabs = [
+  { id: "profile", label: "Basic demographics" },
+  { id: "visits", label: "Visits" },
+  { id: "history-eligibility", label: "Visit history" },
+] as const;
+type PersonEditTab = "profile" | "visits";
+type PersonTab = PersonEditTab | "history-eligibility" | "time-entries";
 
 const emptyClient: PersonCreate = {
   roles: ["client"],
@@ -52,60 +79,191 @@ const emptyClient: PersonCreate = {
   gender: null,
   nationalityRace: null,
   maritalStatus: null,
-  veteran: false,
-  disabled: false,
-  householdId: "",
   facilityId: null,
   legacyId: null,
+  idType: null,
+  idJurisdiction: null,
+  idNumber: null,
+  income: [],
+  expense: [],
+  foodStampStatus: null,
+  documentation: [],
+  incomeTotal: 0,
+  expenseTotal: 0,
+  incomeBand: null,
+  referralSource: null,
+  presentingNeed: null,
+  intakeDate: null,
   email: null,
   phone: null,
-  okToText: false,
-  primaryLanguage: "en",
+  alternatePhone: null,
+  householdMembers: [],
   customFields: {},
 };
 
 export default function ClientFormPage({
   canManageUsers = false,
   canManageOperations = false,
+  canReadContent = false,
+  canWriteContent = false,
   clientId,
+  initialTab = "profile",
+  initialVisitId,
 }: {
   canManageUsers?: boolean;
   canManageOperations?: boolean;
+  canReadContent?: boolean;
+  canWriteContent?: boolean;
   clientId?: string;
+  initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries";
+  initialVisitId?: string;
 }) {
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("person");
-  const initialHouseholdId = clientId
-    ? null
-    : new URLSearchParams(window.location.search).get("householdId");
+  const { fields: householdMemberFields } = useFormFields("household_member");
   const [values, setValues] = useState(emptyClient);
   const [loadedClient, setLoadedClient] = useState<Person | null>(null);
-  const [selectedHousehold, setSelectedHousehold] = useState<EntitySelection | null>(null);
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
-  const [activeTab, setActiveTab] = useState<"edit" | "visits">("edit");
-  const [loading, setLoading] = useState(Boolean(clientId || initialHouseholdId));
+  const [activeTab, setActiveTab] = useState<PersonTab>(initialTab);
+  const [routeVisitId, setRouteVisitId] = useState<string | null>(initialVisitId ?? null);
+  const [loading, setLoading] = useState(Boolean(clientId));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const loadHouseholdPage = useCallback(
-    (query: Parameters<typeof listHouseholdsPage>[0]) => listHouseholdsPage(query),
-    [],
-  );
   const loadFacilityPage = useCallback(
     (query: Parameters<typeof listFacilitiesPage>[0]) => listFacilitiesPage(query),
     [],
   );
-  const visibleBuiltinFields = fields.filter((field) => field.isVisible && !field.isCustom);
+  const visibleBuiltinFields = fields.filter(
+    (field) => field.isVisible && !field.isCustom && !hiddenPersonFieldKeys.has(field.key),
+  );
   const nameKeys = new Set(["firstName", "middleName", "lastName"]);
   const nameFields = visibleBuiltinFields.filter((field) => nameKeys.has(field.key));
   const groupedKeys = new Set([...nameKeys, ...clientFieldGroups.flatMap(({ keys }) => keys)]);
   const groupedFields = clientFieldGroups.map(({ title, keys }) => ({
     title,
     fields: keys.flatMap((key) => {
+      if (key === "status" && !values.roles.includes("volunteer")) {
+        return [];
+      }
       const field = visibleBuiltinFields.find((candidate) => candidate.key === key);
       return field ? [field] : [];
     }),
   }));
-  const otherFields = visibleBuiltinFields.filter((field) => !groupedKeys.has(field.key));
+  const otherFields = visibleBuiltinFields.filter(
+    (field) => !groupedKeys.has(field.key) && !householdFinanceKeys.has(field.key),
+  );
+  const profileGroups = groupedFields.filter(({ title }) => title !== "Intake details");
   const visibleCustomFields = fields.some((field) => field.isCustom && field.isVisible);
+  const canViewTimeEntries = Boolean(
+    clientId && canManageUsers && canReadContent && canWriteContent,
+  );
+  const availablePersonTabs: Array<{ id: PersonTab; label: string }> = [
+    ...personTabs,
+    ...(canViewTimeEntries ? [{ id: "time-entries" as const, label: "Time entries" }] : []),
+  ];
+
+  function renderGroups(groups: typeof groupedFields) {
+    return groups.map(
+      ({ title, fields: groupFields }) =>
+        groupFields.length > 0 && (
+          <div class="space-y-1.5" key={title}>
+            <div class={compactFieldGridClass}>
+              {groupFields.map((field) => (
+                <div key={field.key}>{renderField(field)}</div>
+              ))}
+            </div>
+          </div>
+        ),
+    );
+  }
+
+  function renderProfileFields() {
+    return (
+      <div class="space-y-3">
+        {nameFields.length > 0 && (
+          <div class="space-y-1.5">
+            <div class="grid gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1.3fr)_5rem_minmax(0,1.3fr)] [&_label]:space-y-1 [&_label>span]:text-xs [&_input]:!min-h-9 [&_input]:!px-2 [&_input]:!py-1">
+              {nameFields.map((field) => (
+                <div key={field.key}>{renderField(field)}</div>
+              ))}
+            </div>
+          </div>
+        )}
+        {renderGroups(profileGroups)}
+        {renderCustomFields()}
+        <HouseholdMembersEditor
+          fields={householdMemberFields}
+          members={values.householdMembers ?? []}
+          onChange={(householdMembers) =>
+            setValues((current) => ({ ...current, householdMembers }))
+          }
+        />
+      </div>
+    );
+  }
+
+  function renderCustomFields() {
+    return (
+      <div class="space-y-4">
+        {otherFields.length > 0 && (
+          <div class="space-y-2">
+            <div class={compactFieldGridClass}>
+              {otherFields.map((field) => (
+                <div key={field.key}>{renderField(field)}</div>
+              ))}
+            </div>
+          </div>
+        )}
+        {visibleCustomFields && (
+          <section aria-label="Custom fields" class="space-y-2">
+            <div class={compactFieldGridClass}>
+              <ConfiguredCustomFields
+                fields={fields}
+                values={values.customFields ?? {}}
+                onChange={(customFields) => setValues((current) => ({ ...current, customFields }))}
+              />
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  function renderSaveActions() {
+    return (
+      <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+        <Button variant="primary" disabled={saving}>
+          {saving ? "Saving…" : clientId ? "Save person" : "Create person"}
+        </Button>
+        <a
+          class="inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-4 py-1 font-semibold"
+          href="/portal/people"
+        >
+          Cancel
+        </a>
+      </div>
+    );
+  }
+
+  function navigateToTab(tab: PersonTab) {
+    if (activeTab === tab) {
+      return;
+    }
+    setActiveTab(tab);
+    if (!clientId) {
+      return;
+    }
+    setRouteVisitId(null);
+    const tabPath = {
+      profile: "",
+      visits: "/visits",
+      "history-eligibility": "/visit-history",
+      "time-entries": "/time-entries",
+    }[tab];
+    const path = `/portal/people/${encodeURIComponent(clientId)}${tabPath}`;
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, "", path);
+    }
+  }
 
   function renderField(field: FormField) {
     const rawValue = Object.entries(values).find(([key]) => key === field.key)?.[1];
@@ -123,21 +281,13 @@ export default function ClientFormPage({
       setValues((current) => ({ ...current, [field.key]: value }));
     };
 
-    if (field.fieldType === "relationship" && field.referenceTarget === "households") {
+    if (field.fieldType === "income_expense") {
+      const entries = Array.isArray(rawValue) ? rawValue.filter(isIncomeExpenseEntry) : [];
       return (
-        <EntityPicker<Household>
-          emptyMessage="No households found."
-          getId={(household) => household.id}
-          getLabel={(household) => household.displayName || household.id}
-          label={field.label}
-          loadById={getHousehold}
-          loadPage={loadHouseholdPage}
-          required={field.isRequired}
-          onSelect={(household) => {
-            setSelectedHousehold(householdSelection(household));
-            updateValue(household.id);
-          }}
-          selected={selectedHousehold}
+        <IncomeExpenseEditor
+          entries={entries}
+          field={field}
+          onChange={(next) => setValues((current) => ({ ...current, [field.key]: next }))}
         />
       );
     }
@@ -169,11 +319,15 @@ export default function ClientFormPage({
   }
 
   useEffect(() => {
+    setRouteVisitId(initialVisitId ?? null);
+  }, [initialVisitId]);
+
+  useEffect(() => {
     let active = true;
     if (clientId) {
       setLoading(true);
       setError(null);
-      setActiveTab("edit");
+      setActiveTab(initialTab);
       setLoadedClient(null);
       void getPerson(clientId)
         .then((client) => {
@@ -181,29 +335,7 @@ export default function ClientFormPage({
             return undefined;
           }
           setLoadedClient(client);
-          setValues({
-            firstName: client.firstName,
-            middleName: client.middleName,
-            lastName: client.lastName,
-            birthday: client.birthday,
-            gender: client.gender,
-            nationalityRace: client.nationalityRace,
-            maritalStatus: client.maritalStatus,
-            veteran: client.veteran,
-            disabled: client.disabled,
-            householdId: client.householdId ?? "",
-            facilityId: client.facilityId,
-            legacyId: client.legacyId,
-            email: client.email,
-            phone: client.phone,
-            okToText: client.okToText,
-            primaryLanguage: client.primaryLanguage ?? "en",
-            customFields: client.customFields,
-            roles: client.roles,
-          });
-          setSelectedHousehold(
-            client.householdId ? { id: client.householdId, label: "Resolving household…" } : null,
-          );
+          setValues(personFormValues(client));
           setSelectedFacility(
             client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
           );
@@ -219,17 +351,11 @@ export default function ClientFormPage({
             setLoading(false);
           }
         });
-    } else if (initialHouseholdId) {
-      setLoading(true);
-      setError(null);
-      setValues((current) => ({ ...current, householdId: initialHouseholdId }));
-      setSelectedHousehold({ id: initialHouseholdId, label: "Resolving household…" });
-      setLoading(false);
     }
     return () => {
       active = false;
     };
-  }, [clientId, initialHouseholdId]);
+  }, [clientId, initialTab]);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -238,51 +364,51 @@ export default function ClientFormPage({
         !field.isVisible ||
         !field.isRequired ||
         field.isCustom ||
-        field.fieldType === "boolean"
+        field.fieldType === "boolean" ||
+        hiddenPersonFieldKeys.has(field.key)
       ) {
+        return false;
+      }
+      if (personFieldTab(field.key) !== "profile") {
+        return false;
+      }
+      if (field.key === "status" && !values.roles.includes("volunteer")) {
         return false;
       }
       return !Object.entries(values).find(([key]) => key === field.key)?.[1];
     });
     if (missingField) {
       setError(`${missingField.label} is required.`);
+      if (clientId) {
+        navigateToTab(personFieldTab(missingField.key));
+      }
       return;
     }
     setSaving(true);
     setError(null);
     try {
       if (clientId) {
-        const clientDetails = {
-          ...(values.firstName === undefined ? {} : { firstName: values.firstName }),
-          ...(values.middleName === undefined ? {} : { middleName: values.middleName }),
-          ...(values.lastName === undefined ? {} : { lastName: values.lastName }),
-          ...(values.birthday === undefined ? {} : { birthday: values.birthday }),
-          ...(values.gender === undefined ? {} : { gender: values.gender }),
-          ...(values.nationalityRace === undefined
-            ? {}
-            : { nationalityRace: values.nationalityRace }),
-          ...(values.maritalStatus === undefined ? {} : { maritalStatus: values.maritalStatus }),
-          ...(values.veteran === undefined ? {} : { veteran: values.veteran }),
-          ...(values.disabled === undefined ? {} : { disabled: values.disabled }),
-          ...(values.householdId ? { householdId: values.householdId } : {}),
-          ...(values.facilityId === undefined ? {} : { facilityId: values.facilityId }),
-          ...(values.legacyId === undefined ? {} : { legacyId: values.legacyId }),
-          ...(values.email === undefined ? {} : { email: values.email }),
-          ...(values.phone === undefined ? {} : { phone: values.phone }),
-          ...(values.okToText === undefined ? {} : { okToText: values.okToText }),
-          ...(values.primaryLanguage ? { primaryLanguage: values.primaryLanguage } : {}),
-          ...(values.customFields === undefined ? {} : { customFields: values.customFields }),
-        };
-        await updatePerson(clientId, clientDetails);
+        await updatePerson(clientId, profilePersonValues(values));
+        await reloadClient();
       } else {
-        await createPerson(values);
+        const created = await createPerson(profilePersonValues(values));
+        window.location.assign(`/portal/people/${encodeURIComponent(created.id)}`);
+        return;
       }
-      window.location.assign("/portal/people");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save client.");
     } finally {
       setSaving(false);
     }
+  }
+
+  async function reloadClient() {
+    if (!clientId) {
+      return;
+    }
+    const client = await getPerson(clientId);
+    setLoadedClient(client);
+    setValues(personFormValues(client));
   }
 
   async function remove() {
@@ -299,57 +425,55 @@ export default function ClientFormPage({
 
   return (
     <>
-      <PageHeading title={clientId ? "Manage person" : "Add person"} />
-      <div
-        class={
-          clientId && loadedClient && !loading
-            ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_14rem]"
-            : "space-y-6"
+      {clientId && (
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+          ← All People
+        </a>
+      )}
+      <PageHeading
+        title={
+          clientId ? `Manage ${loadedClient ? formatName(loadedClient) : "person"}` : "Add person"
         }
-      >
-        <div class="min-w-0 space-y-6">
-          {clientId && loadedClient && !loading && (
-            <div aria-label="Person sections" class="border-b border-slate-200" role="tablist">
-              <Button
-                variant="tab"
-                aria-controls="client-edit-panel"
-                aria-selected={activeTab === "edit"}
-
-                id="client-edit-tab"
-                onClick={() => setActiveTab("edit")}
-                role="tab"
-                type="button"
-              >
-                Person details
-              </Button>
-              <Button
-                variant="tab"
-                aria-controls="client-visits-panel"
-                aria-selected={activeTab === "visits"}
-                id="client-visits-tab"
-                onClick={() => setActiveTab("visits")}
-                role="tab"
-                type="button"
-              >
-                Visits
-              </Button>
-            </div>
-          )}
+      />
+      <div class="space-y-6">
+        {clientId && loadedClient && !loading && (
           <div
-            aria-labelledby={clientId && loadedClient ? "client-edit-tab" : undefined}
-            class="space-y-6"
-            hidden={Boolean(clientId && loadedClient && activeTab !== "edit")}
-            id={clientId && loadedClient ? "client-edit-panel" : undefined}
-            role={clientId && loadedClient ? "tabpanel" : undefined}
+            aria-label="Person sections"
+            class="flex flex-wrap border-b border-slate-200"
+            role="tablist"
           >
-            <AdminCard class={clientId && loadedClient && !loading ? "min-w-0" : "max-w-5xl"}>
-              {loading || fieldsLoading ? (
-                <output class="text-slate-600">Loading client form…</output>
-              ) : fieldsError ? (
-                <p class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
-                  {fieldsError}
-                </p>
-              ) : (
+            {availablePersonTabs.map(({ id, label }) => (
+              <Button
+                aria-controls={`client-${id}-panel`}
+                aria-selected={activeTab === id}
+                id={`client-${id}-tab`}
+                key={id}
+                onClick={() => navigateToTab(id)}
+                role="tab"
+                type="button"
+                variant="tab"
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        )}
+        {loading || fieldsLoading ? (
+          <output class="text-slate-600">Loading person form…</output>
+        ) : fieldsError ? (
+          <p class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
+            {fieldsError}
+          </p>
+        ) : clientId && loadedClient ? (
+          <>
+            <div
+              aria-labelledby="client-profile-tab"
+              class="space-y-6"
+              hidden={activeTab !== "profile"}
+              id="client-profile-panel"
+              role="tabpanel"
+            >
+              <AdminCard class="max-w-7xl">
                 <form class="space-y-6" onSubmit={submit}>
                   {error && (
                     <p
@@ -359,129 +483,25 @@ export default function ClientFormPage({
                       {error}
                     </p>
                   )}
-                  <div class="space-y-6">
-                    {!clientId && (
-                      <section aria-label="Participation roles" class="space-y-3">
-                        <h2 class="text-lg font-semibold text-slate-900">Participation roles</h2>
-                        <label class="flex items-center gap-2 text-sm font-medium">
-                          <input checked disabled type="checkbox" />
-                          Client
-                        </label>
-                        <label class="flex items-center gap-2 text-sm font-medium">
-                          <input
-                            checked={values.roles.includes("volunteer")}
-                            type="checkbox"
-                            onChange={(event) =>
-                              setValues((current) => ({
-                                ...current,
-                                roles: event.currentTarget.checked
-                                  ? [...new Set([...current.roles, "volunteer" as const])]
-                                  : current.roles.filter((role) => role !== "volunteer"),
-                                ...(event.currentTarget.checked && !current.status
-                                  ? { status: "active" }
-                                  : {}),
-                              }))
-                            }
-                          />
-                          Volunteer
-                        </label>
-                        {values.roles.includes("volunteer") && (
-                          <label class="block max-w-sm space-y-1.5 text-sm font-medium">
-                            <span>Volunteer status</span>
-                            <select
-                              class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-                              required
-                              value={values.status ?? "active"}
-                              onChange={(event) =>
-                                setValues((current) => ({
-                                  ...current,
-                                  status: event.currentTarget.value,
-                                }))
-                              }
-                            >
-                              <option value="active">Active</option>
-                              <option value="inactive">Inactive</option>
-                              <option value="suspended">Suspended</option>
-                            </select>
-                          </label>
-                        )}
-                      </section>
-                    )}
-                    {nameFields.length > 0 && (
-                      <section aria-labelledby="client-name-heading" class="space-y-3">
-                        <h2 class="text-lg font-semibold text-slate-900" id="client-name-heading">
-                          Name
-                        </h2>
-                        <div class="grid gap-4 sm:grid-cols-3">
-                          {nameFields.map((field) => (
-                            <div key={field.key}>{renderField(field)}</div>
-                          ))}
-                        </div>
-                      </section>
-                    )}
-                    {groupedFields.map(
-                      ({ title, fields: groupFields }) =>
-                        groupFields.length > 0 && (
-                          <section aria-label={title} class="space-y-3" key={title}>
-                            <h2 class="text-lg font-semibold text-slate-900">{title}</h2>
-                            <div class="grid gap-4 sm:grid-cols-2">
-                              {groupFields.map((field) => (
-                                <div key={field.key}>{renderField(field)}</div>
-                              ))}
-                            </div>
-                          </section>
-                        ),
-                    )}
-                    {otherFields.length > 0 && (
-                      <section aria-label="Other details" class="space-y-3">
-                        <h2 class="text-lg font-semibold text-slate-900">Other details</h2>
-                        <div class="grid gap-4 sm:grid-cols-2">
-                          {otherFields.map((field) => (
-                            <div key={field.key}>{renderField(field)}</div>
-                          ))}
-                        </div>
-                      </section>
-                    )}
-                    {visibleCustomFields && (
-                      <section aria-label="Additional fields" class="space-y-3">
-                        <h2 class="text-lg font-semibold text-slate-900">Additional fields</h2>
-                        <div class="grid gap-4 sm:grid-cols-2">
-                          <ConfiguredCustomFields
-                            fields={fields}
-                            values={values.customFields ?? {}}
-                            onChange={(customFields) =>
-                              setValues((current) => ({ ...current, customFields }))
-                            }
-                          />
-                        </div>
-                      </section>
-                    )}
-                  </div>
-                  <div class="flex flex-wrap gap-3">
-                    <Button variant="primary" disabled={saving}>
-                      {saving ? "Saving…" : clientId ? "Save client" : "Create client"}
-                    </Button>
-                    <a
-                      class="rounded-lg border border-slate-300 px-4 py-2 font-semibold"
-                      href="/portal/people"
-                    >
-                      Cancel
-                    </a>
-                  </div>
+                  {renderProfileFields()}
+                  {renderSaveActions()}
                 </form>
+              </AdminCard>
+              {!loading && (
+                <AuditMetadata
+                  additionalDetails={[{ label: "Legacy ID", value: loadedClient.legacyId }]}
+                  audit={loadedClient}
+                />
               )}
-            </AdminCard>
-            {loadedClient && !loading && <AuditMetadata audit={loadedClient} />}
-            {clientId && !loading && !fieldsLoading && !fieldsError && (
-              <DangerZone
-                buttonLabel="Delete client"
-                className="mt-6 max-w-5xl"
-                disabled={saving}
-                onDelete={() => void remove()}
-              />
-            )}
-          </div>
-          {clientId && loadedClient && (
+              {!loading && (
+                <DangerZone
+                  buttonLabel="Delete person"
+                  className="max-w-7xl"
+                  disabled={saving}
+                  onDelete={() => void remove()}
+                />
+              )}
+            </div>
             <div
               aria-labelledby="client-visits-tab"
               hidden={activeTab !== "visits"}
@@ -489,18 +509,89 @@ export default function ClientFormPage({
               role="tabpanel"
             >
               {activeTab === "visits" && (
-                <VisitsPage
+                <ClientVisitsEditor
                   canManageOperations={canManageOperations}
                   canManageUsers={canManageUsers}
-                  clientId={clientId}
+                  canWriteContent={canWriteContent}
+                  client={loadedClient}
+                  onPersonUpdated={reloadClient}
+                  onRouteVisitChange={setRouteVisitId}
+                  personFields={fields}
+                  {...(routeVisitId ? { initialVisitId: routeVisitId } : {})}
                 />
               )}
             </div>
-          )}
-        </div>
-        {clientId && loadedClient && !loading && (
-          <div class="min-w-0">
-            <ClientServiceEligibility clientId={loadedClient.id} />
+          </>
+        ) : (
+          <AdminCard class="max-w-7xl">
+            <form class="space-y-6" onSubmit={submit}>
+              {error && (
+                <p class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
+                  {error}
+                </p>
+              )}
+              <section aria-label="Participation roles" class="space-y-3">
+                <h2 class="text-lg font-semibold text-slate-900">Participation roles</h2>
+                <label class="flex items-center gap-2 text-sm font-medium">
+                  <input checked disabled type="checkbox" />
+                  Client
+                </label>
+                <label class="flex items-center gap-2 text-sm font-medium">
+                  <input
+                    checked={values.roles.includes("volunteer")}
+                    type="checkbox"
+                    onChange={(event) =>
+                      setValues((current) => ({
+                        ...current,
+                        roles: event.currentTarget.checked
+                          ? [...new Set([...current.roles, "volunteer" as const])]
+                          : current.roles.filter((role) => role !== "volunteer"),
+                        ...(event.currentTarget.checked && !current.status
+                          ? { status: "active" }
+                          : {}),
+                      }))
+                    }
+                  />
+                  Volunteer
+                </label>
+              </section>
+              {renderProfileFields()}
+              {renderSaveActions()}
+            </form>
+          </AdminCard>
+        )}
+        {clientId && loadedClient && (
+          <div
+            aria-labelledby="client-history-eligibility-tab"
+            class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+            hidden={activeTab !== "history-eligibility"}
+            id="client-history-eligibility-panel"
+            role="tabpanel"
+          >
+            {activeTab === "history-eligibility" && (
+              <>
+                <ClientVisitHistory clientId={clientId} />
+                <ClientServiceEligibility clientId={loadedClient.id} />
+              </>
+            )}
+          </div>
+        )}
+        {canViewTimeEntries && clientId && loadedClient && (
+          <div
+            aria-labelledby="client-time-entries-tab"
+            hidden={activeTab !== "time-entries"}
+            id="client-time-entries-panel"
+            role="tabpanel"
+          >
+            {activeTab === "time-entries" && (
+              <AdminCard class="max-w-7xl">
+                <VolunteerTimeEntries
+                  canManageOperations={canManageOperations}
+                  canWriteContent={canWriteContent}
+                  personId={clientId}
+                />
+              </AdminCard>
+            )}
           </div>
         )}
       </div>
@@ -508,10 +599,70 @@ export default function ClientFormPage({
   );
 }
 
-function householdSelection(household: Household): EntitySelection {
-  return { id: household.id, label: household.displayName || household.id };
+function isIncomeExpenseEntry(value: unknown): value is { label: string; amount: number } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "label" in value &&
+    typeof value.label === "string" &&
+    "amount" in value &&
+    typeof value.amount === "number"
+  );
 }
 
 function facilitySelection(facility: Facility): EntitySelection {
   return { id: facility.id, label: facility.name || facility.id };
+}
+
+function personFieldTab(key: string): PersonEditTab {
+  if (
+    householdFinanceKeys.has(key) ||
+    [
+      "facilityId",
+      "intakeDate",
+      "referralSource",
+      "presentingNeed",
+      "foodStampStatus",
+      "documentation",
+    ].includes(key)
+  ) {
+    return "visits";
+  }
+  return "profile";
+}
+
+function profilePersonValues(values: PersonCreate): PersonCreate {
+  const {
+    facilityId: _facilityId,
+    income: _income,
+    expense: _expense,
+    foodStampStatus: _foodStampStatus,
+    documentation: _documentation,
+    intakeDate: _intakeDate,
+    referralSource: _referralSource,
+    presentingNeed: _presentingNeed,
+    incomeTotal: _incomeTotal,
+    expenseTotal: _expenseTotal,
+    incomeBand: _incomeBand,
+    ...profile
+  } = values;
+  return profile;
+}
+
+function personFormValues(client: Person): PersonCreate {
+  return {
+    ...emptyClient,
+    ...client,
+    householdMembers: client.householdMembers.map(
+      ({
+        id: _id,
+        personId: _personId,
+        createdBy: _createdBy,
+        createdAt: _createdAt,
+        updatedBy: _updatedBy,
+        updatedAt: _updatedAt,
+        ...member
+      }) => member,
+    ),
+  };
 }

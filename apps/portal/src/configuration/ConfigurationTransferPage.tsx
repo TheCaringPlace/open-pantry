@@ -82,8 +82,8 @@ export default function ConfigurationTransferPage() {
           backup includes branding, form definitions, income bands, role permissions, financial
           categories and names, and all annual budgets. Importing requires settings and user
           management access; changing financial settings also requires Financials access. It does
-          not include monthly financial summaries or client, household, visit, facility, service, or
-          user records.
+          not include monthly financial summaries or people, household-member, visit, facility,
+          service, or user records.
         </p>
 
         {error && (

@@ -31,7 +31,7 @@ describe("PostgreSQL persistence schema", () => {
       expect(tables.rows.map(({ table_name }) => table_name)).toEqual([
         "facilities",
         "financialSummaries",
-        "households",
+        "householdMembers",
         "people",
         "personalAccessTokens",
         "serviceCategories",
@@ -68,9 +68,9 @@ describe("PostgreSQL persistence schema", () => {
         insert into "user" (id, status) values ('user-1', 'active');
         insert into facilities (id, name, services, hours)
         values ('facility-1', 'Pantry', '[]'::jsonb, '{}'::jsonb);
-        insert into households (id, "displayName") values ('household-1', 'Sample household');
-        insert into people (id, roles, "householdId", "primaryLanguage")
-          values ('client-1', array['client'], 'household-1', 'en');
+        insert into people (id, roles) values ('client-1', array['client']);
+        insert into "householdMembers" (id, "personId", name)
+          values ('member-1', 'client-1', 'Sample household member');
         insert into people (id, roles, status)
           values ('volunteer-1', array['volunteer'], 'active');
         insert into "timeEntries" (id, "personId", "clockedInAt", "facilityId", "loggedTime")
@@ -107,9 +107,9 @@ describe("PostgreSQL persistence schema", () => {
       expect(
         foreignKeys.rows.some(
           ({ table_name, column_name, referenced_table }) =>
-            table_name === "people" &&
-            column_name === "householdId" &&
-            referenced_table === "households",
+            table_name === "householdMembers" &&
+            column_name === "personId" &&
+            referenced_table === "people",
         ),
       ).toBe(true);
       const historyForeignKeys = foreignKeys.rows.filter(

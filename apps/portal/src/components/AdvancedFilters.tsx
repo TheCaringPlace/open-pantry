@@ -8,7 +8,6 @@ import {
 import { EntityPicker } from "./EntityPicker.js";
 import type { PageLoader } from "../shared/pagination.js";
 import { getFacility, listFacilitiesPage } from "../facilities/api.js";
-import { getHousehold, listHouseholdsPage } from "../households/api.js";
 import { getPerson, listPeopleByRolePage } from "../people/api.js";
 import {
   getServiceCategory,
@@ -46,11 +45,6 @@ function referenceDefinition<T extends { id: string }>(
 }
 
 const referenceDefinitions: Record<string, ReferenceDefinition> = {
-  households: referenceDefinition(
-    listHouseholdsPage,
-    getHousehold,
-    (household) => household.displayName || household.id,
-  ),
   facilities: referenceDefinition(
     listFacilitiesPage,
     getFacility,

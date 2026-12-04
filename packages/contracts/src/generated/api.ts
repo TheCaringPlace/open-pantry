@@ -644,7 +644,7 @@ export interface paths {
                             forms: {
                                 forms: {
                                     /** @enum {string} */
-                                    entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                    entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                     /** @default [] */
                                     overrides: {
                                         key: string;
@@ -836,7 +836,7 @@ export interface paths {
                         forms: {
                             forms: {
                                 /** @enum {string} */
-                                entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                 /** @default [] */
                                 overrides?: {
                                     key: string;
@@ -931,7 +931,7 @@ export interface paths {
                             forms: {
                                 forms: {
                                     /** @enum {string} */
-                                    entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                    entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                     /** @default [] */
                                     overrides: {
                                         key: string;
@@ -4260,7 +4260,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             forms: {
-                                household: {
+                                person: {
                                     fields: {
                                         label: string;
                                         /** @enum {string} */
@@ -4283,7 +4283,7 @@ export interface paths {
                                         isCustom: boolean;
                                     }[];
                                 };
-                                person: {
+                                household_member: {
                                     fields: {
                                         label: string;
                                         /** @enum {string} */
@@ -4575,7 +4575,7 @@ export interface paths {
                         "application/json": {
                             forms: {
                                 /** @enum {string} */
-                                entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                 /** @default [] */
                                 overrides: {
                                     key: string;
@@ -4707,7 +4707,7 @@ export interface paths {
                     "application/json": {
                         forms: {
                             /** @enum {string} */
-                            entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                            entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                             /** @default [] */
                             overrides?: {
                                 key: string;
@@ -4743,7 +4743,7 @@ export interface paths {
                         "application/json": {
                             forms: {
                                 /** @enum {string} */
-                                entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                 /** @default [] */
                                 overrides: {
                                     key: string;
@@ -6961,1301 +6961,6 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/households": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    cursor?: string | null;
-                    search?: string | null;
-                    filters?: {
-                        field: string;
-                        /** @enum {string} */
-                        operator: "contains" | "equals";
-                        value: string;
-                    }[];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items: {
-                                /** Household name */
-                                displayName: string;
-                                /**
-                                 * Currently homeless
-                                 * @default false
-                                 */
-                                homeless: boolean;
-                                /**
-                                 * Street address
-                                 * @default null
-                                 */
-                                address1: string | null;
-                                /**
-                                 * Suite / apartment
-                                 * @default null
-                                 */
-                                address2: string | null;
-                                /**
-                                 * City
-                                 * @default null
-                                 */
-                                city: string | null;
-                                /**
-                                 * State / region
-                                 * @default null
-                                 */
-                                region: string | null;
-                                /**
-                                 * ZIP / postal code
-                                 * @default null
-                                 */
-                                postalCode: string | null;
-                                totalIndividuals: number;
-                                /**
-                                 * County
-                                 * @default null
-                                 */
-                                county: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Household income
-                                 * @default []
-                                 */
-                                income: {
-                                    label: string;
-                                    /** @default 0 */
-                                    amount: number;
-                                }[];
-                                /**
-                                 * Household expenses
-                                 * @default []
-                                 */
-                                expense: {
-                                    label: string;
-                                    /** @default 0 */
-                                    amount: number;
-                                }[];
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                /**
-                                 * Total household income
-                                 * @default 0
-                                 */
-                                incomeTotal: number;
-                                /** Income band */
-                                incomeBand: {
-                                    id: string;
-                                    label: string;
-                                } | null;
-                                /**
-                                 * Total household expenses
-                                 * @default 0
-                                 */
-                                expenseTotal: number;
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                            }[];
-                            cursor?: string;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Household name */
-                        displayName: string;
-                        /**
-                         * Currently homeless
-                         * @default false
-                         */
-                        homeless?: boolean;
-                        /**
-                         * Street address
-                         * @default null
-                         */
-                        address1?: string | null;
-                        /**
-                         * Suite / apartment
-                         * @default null
-                         */
-                        address2?: string | null;
-                        /**
-                         * City
-                         * @default null
-                         */
-                        city?: string | null;
-                        /**
-                         * State / region
-                         * @default null
-                         */
-                        region?: string | null;
-                        /**
-                         * ZIP / postal code
-                         * @default null
-                         */
-                        postalCode?: string | null;
-                        /**
-                         * Total household members
-                         * @default 1
-                         */
-                        totalIndividuals?: number;
-                        /**
-                         * County
-                         * @default null
-                         */
-                        county?: string | null;
-                        /**
-                         * Phone
-                         * @default null
-                         */
-                        phone?: string | null;
-                        /**
-                         * Household income
-                         * @default []
-                         */
-                        income?: {
-                            label: string;
-                            /** @default 0 */
-                            amount?: number;
-                        }[];
-                        /**
-                         * Household expenses
-                         * @default []
-                         */
-                        expense?: {
-                            label: string;
-                            /** @default 0 */
-                            amount?: number;
-                        }[];
-                        /** @default {} */
-                        customFields?: {
-                            [key: string]: string | number | boolean | string[] | null;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** Household name */
-                            displayName: string;
-                            /**
-                             * Currently homeless
-                             * @default false
-                             */
-                            homeless: boolean;
-                            /**
-                             * Street address
-                             * @default null
-                             */
-                            address1: string | null;
-                            /**
-                             * Suite / apartment
-                             * @default null
-                             */
-                            address2: string | null;
-                            /**
-                             * City
-                             * @default null
-                             */
-                            city: string | null;
-                            /**
-                             * State / region
-                             * @default null
-                             */
-                            region: string | null;
-                            /**
-                             * ZIP / postal code
-                             * @default null
-                             */
-                            postalCode: string | null;
-                            totalIndividuals: number;
-                            /**
-                             * County
-                             * @default null
-                             */
-                            county: string | null;
-                            /**
-                             * Phone
-                             * @default null
-                             */
-                            phone: string | null;
-                            /**
-                             * Household income
-                             * @default []
-                             */
-                            income: {
-                                label: string;
-                                /** @default 0 */
-                                amount: number;
-                            }[];
-                            /**
-                             * Household expenses
-                             * @default []
-                             */
-                            expense: {
-                                label: string;
-                                /** @default 0 */
-                                amount: number;
-                            }[];
-                            /** @default {} */
-                            customFields: {
-                                [key: string]: string | number | boolean | string[] | null;
-                            };
-                            /**
-                             * Total household income
-                             * @default 0
-                             */
-                            incomeTotal: number;
-                            /** Income band */
-                            incomeBand: {
-                                id: string;
-                                label: string;
-                            } | null;
-                            /**
-                             * Total household expenses
-                             * @default 0
-                             */
-                            expenseTotal: number;
-                            id: string;
-                            /** @default null */
-                            createdBy: string | null;
-                            /** Format: date-time */
-                            createdAt: string;
-                            /** @default null */
-                            updatedBy: string | null;
-                            /** Format: date-time */
-                            updatedAt: string;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/households/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** Household name */
-                            displayName: string;
-                            /**
-                             * Currently homeless
-                             * @default false
-                             */
-                            homeless: boolean;
-                            /**
-                             * Street address
-                             * @default null
-                             */
-                            address1: string | null;
-                            /**
-                             * Suite / apartment
-                             * @default null
-                             */
-                            address2: string | null;
-                            /**
-                             * City
-                             * @default null
-                             */
-                            city: string | null;
-                            /**
-                             * State / region
-                             * @default null
-                             */
-                            region: string | null;
-                            /**
-                             * ZIP / postal code
-                             * @default null
-                             */
-                            postalCode: string | null;
-                            totalIndividuals: number;
-                            /**
-                             * County
-                             * @default null
-                             */
-                            county: string | null;
-                            /**
-                             * Phone
-                             * @default null
-                             */
-                            phone: string | null;
-                            /**
-                             * Household income
-                             * @default []
-                             */
-                            income: {
-                                label: string;
-                                /** @default 0 */
-                                amount: number;
-                            }[];
-                            /**
-                             * Household expenses
-                             * @default []
-                             */
-                            expense: {
-                                label: string;
-                                /** @default 0 */
-                                amount: number;
-                            }[];
-                            /** @default {} */
-                            customFields: {
-                                [key: string]: string | number | boolean | string[] | null;
-                            };
-                            /**
-                             * Total household income
-                             * @default 0
-                             */
-                            incomeTotal: number;
-                            /** Income band */
-                            incomeBand: {
-                                id: string;
-                                label: string;
-                            } | null;
-                            /**
-                             * Total household expenses
-                             * @default 0
-                             */
-                            expenseTotal: number;
-                            id: string;
-                            /** @default null */
-                            createdBy: string | null;
-                            /** Format: date-time */
-                            createdAt: string;
-                            /** @default null */
-                            updatedBy: string | null;
-                            /** Format: date-time */
-                            updatedAt: string;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Household name */
-                        displayName?: string;
-                        /**
-                         * Currently homeless
-                         * @default false
-                         */
-                        homeless?: boolean;
-                        /**
-                         * Street address
-                         * @default null
-                         */
-                        address1?: string | null;
-                        /**
-                         * Suite / apartment
-                         * @default null
-                         */
-                        address2?: string | null;
-                        /**
-                         * City
-                         * @default null
-                         */
-                        city?: string | null;
-                        /**
-                         * State / region
-                         * @default null
-                         */
-                        region?: string | null;
-                        /**
-                         * ZIP / postal code
-                         * @default null
-                         */
-                        postalCode?: string | null;
-                        /**
-                         * Total household members
-                         * @default 1
-                         */
-                        totalIndividuals?: number;
-                        /**
-                         * County
-                         * @default null
-                         */
-                        county?: string | null;
-                        /**
-                         * Phone
-                         * @default null
-                         */
-                        phone?: string | null;
-                        /**
-                         * Household income
-                         * @default []
-                         */
-                        income?: {
-                            label: string;
-                            /** @default 0 */
-                            amount?: number;
-                        }[];
-                        /**
-                         * Household expenses
-                         * @default []
-                         */
-                        expense?: {
-                            label: string;
-                            /** @default 0 */
-                            amount?: number;
-                        }[];
-                        /** @default {} */
-                        customFields?: {
-                            [key: string]: string | number | boolean | string[] | null;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** Household name */
-                            displayName: string;
-                            /**
-                             * Currently homeless
-                             * @default false
-                             */
-                            homeless: boolean;
-                            /**
-                             * Street address
-                             * @default null
-                             */
-                            address1: string | null;
-                            /**
-                             * Suite / apartment
-                             * @default null
-                             */
-                            address2: string | null;
-                            /**
-                             * City
-                             * @default null
-                             */
-                            city: string | null;
-                            /**
-                             * State / region
-                             * @default null
-                             */
-                            region: string | null;
-                            /**
-                             * ZIP / postal code
-                             * @default null
-                             */
-                            postalCode: string | null;
-                            totalIndividuals: number;
-                            /**
-                             * County
-                             * @default null
-                             */
-                            county: string | null;
-                            /**
-                             * Phone
-                             * @default null
-                             */
-                            phone: string | null;
-                            /**
-                             * Household income
-                             * @default []
-                             */
-                            income: {
-                                label: string;
-                                /** @default 0 */
-                                amount: number;
-                            }[];
-                            /**
-                             * Household expenses
-                             * @default []
-                             */
-                            expense: {
-                                label: string;
-                                /** @default 0 */
-                                amount: number;
-                            }[];
-                            /** @default {} */
-                            customFields: {
-                                [key: string]: string | number | boolean | string[] | null;
-                            };
-                            /**
-                             * Total household income
-                             * @default 0
-                             */
-                            incomeTotal: number;
-                            /** Income band */
-                            incomeBand: {
-                                id: string;
-                                label: string;
-                            } | null;
-                            /**
-                             * Total household expenses
-                             * @default 0
-                             */
-                            expenseTotal: number;
-                            id: string;
-                            /** @default null */
-                            createdBy: string | null;
-                            /** Format: date-time */
-                            createdAt: string;
-                            /** @default null */
-                            updatedBy: string | null;
-                            /** Format: date-time */
-                            updatedAt: string;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
     "/api/people": {
         parameters: {
             query?: never;
@@ -8275,7 +6980,6 @@ export interface paths {
                         value: string;
                     }[];
                     role?: "client" | "volunteer";
-                    householdId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -8294,7 +6998,7 @@ export interface paths {
                                 /** First name */
                                 firstName: string | null;
                                 /**
-                                 * Middle name
+                                 * Middle initial
                                  * @default
                                  */
                                 middleName: string | null;
@@ -8340,6 +7044,11 @@ export interface paths {
                                  * @default null
                                  */
                                 phone: string | null;
+                                /**
+                                 * Alternate phone
+                                 * @default null
+                                 */
+                                alternatePhone: string | null;
                                 /** @default [] */
                                 roles: ("client" | "volunteer")[];
                                 /**
@@ -8358,60 +7067,96 @@ export interface paths {
                                  */
                                 maritalStatus: string | null;
                                 /**
-                                 * Veteran
-                                 * @default false
-                                 */
-                                veteran: boolean;
-                                /**
-                                 * Has a disability
-                                 * @default false
-                                 */
-                                disabled: boolean;
-                                /**
-                                 * Household
+                                 * Legacy ID
                                  * @default null
                                  */
-                                householdId: string | null;
+                                legacyId: string | null;
+                                /**
+                                 * ID type
+                                 * @default null
+                                 */
+                                idType: string | null;
+                                /**
+                                 * ID jurisdiction
+                                 * @default null
+                                 */
+                                idJurisdiction: string | null;
+                                /**
+                                 * ID number
+                                 * @default null
+                                 */
+                                idNumber: string | null;
                                 /**
                                  * Facility
                                  * @default null
                                  */
                                 facilityId: string | null;
                                 /**
-                                 * Legacy ID
+                                 * Income
+                                 * @default []
+                                 */
+                                income: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Expenses
+                                 * @default []
+                                 */
+                                expense: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Referral source
                                  * @default null
                                  */
-                                legacyId: string | null;
+                                referralSource: string | null;
                                 /**
-                                 * Permission to text
-                                 * @default false
-                                 */
-                                okToText: boolean;
-                                /**
-                                 * Primary language
+                                 * Presenting need
                                  * @default null
                                  */
-                                primaryLanguage: string | null;
+                                presentingNeed: string | null;
                                 /**
-                                 * Emergency contact name
+                                 * Intake date
                                  * @default null
                                  */
-                                emergencyContactName: string | null;
+                                intakeDate: string | null;
                                 /**
-                                 * Emergency contact phone
+                                 * Food-stamp status
                                  * @default null
                                  */
-                                emergencyContactPhone: string | null;
+                                foodStampStatus: string | null;
+                                /**
+                                 * Documentation
+                                 * @default []
+                                 */
+                                documentation: string[];
+                                /**
+                                 * Total income
+                                 * @default 0
+                                 */
+                                incomeTotal: number;
+                                /**
+                                 * Total expenses
+                                 * @default 0
+                                 */
+                                expenseTotal: number;
+                                /**
+                                 * Income band
+                                 * @default null
+                                 */
+                                incomeBand: {
+                                    id: string;
+                                    label: string;
+                                } | null;
                                 /**
                                  * Status
                                  * @default null
                                  */
                                 status: string | null;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
                                 /**
                                  * Associated user
                                  * @default null
@@ -8434,7 +7179,46 @@ export interface paths {
                                 birthdayMonth: number | null;
                                 /** @default null */
                                 birthdayDay: number | null;
-                                householdName: string | null;
+                                /** @default [] */
+                                householdMembers: {
+                                    /** Name */
+                                    name: string;
+                                    /**
+                                     * Date of birth
+                                     * @default null
+                                     */
+                                    dateOfBirth: string | null;
+                                    /**
+                                     * Gender
+                                     * @default null
+                                     */
+                                    gender: string | null;
+                                    /**
+                                     * Race / ethnicity
+                                     * @default null
+                                     */
+                                    nationalityRace: string | null;
+                                    /**
+                                     * Relation
+                                     * @default null
+                                     */
+                                    relation: string | null;
+                                    /**
+                                     * Active
+                                     * @default true
+                                     */
+                                    active: boolean;
+                                    id: string;
+                                    /** @default null */
+                                    createdBy: string | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    /** @default null */
+                                    updatedBy: string | null;
+                                    /** Format: date-time */
+                                    updatedAt: string;
+                                    personId: string;
+                                }[];
                             }[];
                             cursor?: string;
                         };
@@ -8571,7 +7355,7 @@ export interface paths {
                         /** First name */
                         firstName?: string | null;
                         /**
-                         * Middle name
+                         * Middle initial
                          * @default
                          */
                         middleName?: string | null;
@@ -8617,6 +7401,11 @@ export interface paths {
                          * @default null
                          */
                         phone?: string | null;
+                        /**
+                         * Alternate phone
+                         * @default null
+                         */
+                        alternatePhone?: string | null;
                         roles: ("client" | "volunteer")[];
                         /**
                          * Gender
@@ -8634,135 +7423,130 @@ export interface paths {
                          */
                         maritalStatus?: string | null;
                         /**
-                         * Veteran
-                         * @default false
-                         */
-                        veteran?: boolean;
-                        /**
-                         * Has a disability
-                         * @default false
-                         */
-                        disabled?: boolean;
-                        /**
-                         * Household
+                         * Legacy ID
                          * @default null
                          */
-                        householdId?: string | null;
+                        legacyId?: string | null;
+                        /**
+                         * ID type
+                         * @default null
+                         */
+                        idType?: string | null;
+                        /**
+                         * ID jurisdiction
+                         * @default null
+                         */
+                        idJurisdiction?: string | null;
+                        /**
+                         * ID number
+                         * @default null
+                         */
+                        idNumber?: string | null;
                         /**
                          * Facility
                          * @default null
                          */
                         facilityId?: string | null;
                         /**
-                         * Legacy ID
+                         * Income
+                         * @default []
+                         */
+                        income?: {
+                            label: string;
+                            /** @default 0 */
+                            amount?: number;
+                        }[];
+                        /**
+                         * Expenses
+                         * @default []
+                         */
+                        expense?: {
+                            label: string;
+                            /** @default 0 */
+                            amount?: number;
+                        }[];
+                        /**
+                         * Referral source
                          * @default null
                          */
-                        legacyId?: string | null;
+                        referralSource?: string | null;
                         /**
-                         * Permission to text
-                         * @default false
-                         */
-                        okToText?: boolean;
-                        /**
-                         * Primary language
+                         * Presenting need
                          * @default null
                          */
-                        primaryLanguage?: string | null;
+                        presentingNeed?: string | null;
                         /**
-                         * Emergency contact name
+                         * Intake date
                          * @default null
                          */
-                        emergencyContactName?: string | null;
+                        intakeDate?: string | null;
                         /**
-                         * Emergency contact phone
+                         * Food-stamp status
                          * @default null
                          */
-                        emergencyContactPhone?: string | null;
+                        foodStampStatus?: string | null;
+                        /**
+                         * Documentation
+                         * @default []
+                         */
+                        documentation?: string[];
+                        /**
+                         * Total income
+                         * @default 0
+                         */
+                        incomeTotal?: number;
+                        /**
+                         * Total expenses
+                         * @default 0
+                         */
+                        expenseTotal?: number;
+                        /**
+                         * Income band
+                         * @default null
+                         */
+                        incomeBand?: {
+                            id: string;
+                            label: string;
+                        } | null;
                         /**
                          * Status
                          * @default null
                          */
                         status?: string | null;
-                        /**
-                         * Languages
-                         * @default []
-                         */
-                        languages?: string[];
                         /** @default {} */
                         customFields?: {
                             [key: string]: string | number | boolean | string[] | null;
                         };
-                        household?: {
-                            /** Household name */
-                            displayName: string;
+                        /** @default [] */
+                        householdMembers?: {
+                            /** Name */
+                            name: string;
                             /**
-                             * Currently homeless
-                             * @default false
-                             */
-                            homeless?: boolean;
-                            /**
-                             * Street address
+                             * Date of birth
                              * @default null
                              */
-                            address1?: string | null;
+                            dateOfBirth?: string | null;
                             /**
-                             * Suite / apartment
+                             * Gender
                              * @default null
                              */
-                            address2?: string | null;
+                            gender?: string | null;
                             /**
-                             * City
+                             * Race / ethnicity
                              * @default null
                              */
-                            city?: string | null;
+                            nationalityRace?: string | null;
                             /**
-                             * State / region
+                             * Relation
                              * @default null
                              */
-                            region?: string | null;
+                            relation?: string | null;
                             /**
-                             * ZIP / postal code
-                             * @default null
+                             * Active
+                             * @default true
                              */
-                            postalCode?: string | null;
-                            /**
-                             * Total household members
-                             * @default 1
-                             */
-                            totalIndividuals?: number;
-                            /**
-                             * County
-                             * @default null
-                             */
-                            county?: string | null;
-                            /**
-                             * Phone
-                             * @default null
-                             */
-                            phone?: string | null;
-                            /**
-                             * Household income
-                             * @default []
-                             */
-                            income?: {
-                                label: string;
-                                /** @default 0 */
-                                amount?: number;
-                            }[];
-                            /**
-                             * Household expenses
-                             * @default []
-                             */
-                            expense?: {
-                                label: string;
-                                /** @default 0 */
-                                amount?: number;
-                            }[];
-                            /** @default {} */
-                            customFields?: {
-                                [key: string]: string | number | boolean | string[] | null;
-                            };
-                        };
+                            active?: boolean;
+                        }[];
                     };
                 };
             };
@@ -8777,7 +7561,7 @@ export interface paths {
                             /** First name */
                             firstName: string | null;
                             /**
-                             * Middle name
+                             * Middle initial
                              * @default
                              */
                             middleName: string | null;
@@ -8823,6 +7607,11 @@ export interface paths {
                              * @default null
                              */
                             phone: string | null;
+                            /**
+                             * Alternate phone
+                             * @default null
+                             */
+                            alternatePhone: string | null;
                             /** @default [] */
                             roles: ("client" | "volunteer")[];
                             /**
@@ -8841,60 +7630,96 @@ export interface paths {
                              */
                             maritalStatus: string | null;
                             /**
-                             * Veteran
-                             * @default false
-                             */
-                            veteran: boolean;
-                            /**
-                             * Has a disability
-                             * @default false
-                             */
-                            disabled: boolean;
-                            /**
-                             * Household
+                             * Legacy ID
                              * @default null
                              */
-                            householdId: string | null;
+                            legacyId: string | null;
+                            /**
+                             * ID type
+                             * @default null
+                             */
+                            idType: string | null;
+                            /**
+                             * ID jurisdiction
+                             * @default null
+                             */
+                            idJurisdiction: string | null;
+                            /**
+                             * ID number
+                             * @default null
+                             */
+                            idNumber: string | null;
                             /**
                              * Facility
                              * @default null
                              */
                             facilityId: string | null;
                             /**
-                             * Legacy ID
+                             * Income
+                             * @default []
+                             */
+                            income: {
+                                label: string;
+                                /** @default 0 */
+                                amount: number;
+                            }[];
+                            /**
+                             * Expenses
+                             * @default []
+                             */
+                            expense: {
+                                label: string;
+                                /** @default 0 */
+                                amount: number;
+                            }[];
+                            /**
+                             * Referral source
                              * @default null
                              */
-                            legacyId: string | null;
+                            referralSource: string | null;
                             /**
-                             * Permission to text
-                             * @default false
-                             */
-                            okToText: boolean;
-                            /**
-                             * Primary language
+                             * Presenting need
                              * @default null
                              */
-                            primaryLanguage: string | null;
+                            presentingNeed: string | null;
                             /**
-                             * Emergency contact name
+                             * Intake date
                              * @default null
                              */
-                            emergencyContactName: string | null;
+                            intakeDate: string | null;
                             /**
-                             * Emergency contact phone
+                             * Food-stamp status
                              * @default null
                              */
-                            emergencyContactPhone: string | null;
+                            foodStampStatus: string | null;
+                            /**
+                             * Documentation
+                             * @default []
+                             */
+                            documentation: string[];
+                            /**
+                             * Total income
+                             * @default 0
+                             */
+                            incomeTotal: number;
+                            /**
+                             * Total expenses
+                             * @default 0
+                             */
+                            expenseTotal: number;
+                            /**
+                             * Income band
+                             * @default null
+                             */
+                            incomeBand: {
+                                id: string;
+                                label: string;
+                            } | null;
                             /**
                              * Status
                              * @default null
                              */
                             status: string | null;
-                            /**
-                             * Languages
-                             * @default []
-                             */
-                            languages: string[];
                             /**
                              * Associated user
                              * @default null
@@ -8917,6 +7742,46 @@ export interface paths {
                             birthdayMonth: number | null;
                             /** @default null */
                             birthdayDay: number | null;
+                            /** @default [] */
+                            householdMembers: {
+                                /** Name */
+                                name: string;
+                                /**
+                                 * Date of birth
+                                 * @default null
+                                 */
+                                dateOfBirth: string | null;
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace: string | null;
+                                /**
+                                 * Relation
+                                 * @default null
+                                 */
+                                relation: string | null;
+                                /**
+                                 * Active
+                                 * @default true
+                                 */
+                                active: boolean;
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                personId: string;
+                            }[];
                         };
                     };
                 };
@@ -9071,7 +7936,7 @@ export interface paths {
                             /** First name */
                             firstName: string | null;
                             /**
-                             * Middle name
+                             * Middle initial
                              * @default
                              */
                             middleName: string | null;
@@ -9117,6 +7982,11 @@ export interface paths {
                              * @default null
                              */
                             phone: string | null;
+                            /**
+                             * Alternate phone
+                             * @default null
+                             */
+                            alternatePhone: string | null;
                             /** @default [] */
                             roles: ("client" | "volunteer")[];
                             /**
@@ -9135,60 +8005,96 @@ export interface paths {
                              */
                             maritalStatus: string | null;
                             /**
-                             * Veteran
-                             * @default false
-                             */
-                            veteran: boolean;
-                            /**
-                             * Has a disability
-                             * @default false
-                             */
-                            disabled: boolean;
-                            /**
-                             * Household
+                             * Legacy ID
                              * @default null
                              */
-                            householdId: string | null;
+                            legacyId: string | null;
+                            /**
+                             * ID type
+                             * @default null
+                             */
+                            idType: string | null;
+                            /**
+                             * ID jurisdiction
+                             * @default null
+                             */
+                            idJurisdiction: string | null;
+                            /**
+                             * ID number
+                             * @default null
+                             */
+                            idNumber: string | null;
                             /**
                              * Facility
                              * @default null
                              */
                             facilityId: string | null;
                             /**
-                             * Legacy ID
+                             * Income
+                             * @default []
+                             */
+                            income: {
+                                label: string;
+                                /** @default 0 */
+                                amount: number;
+                            }[];
+                            /**
+                             * Expenses
+                             * @default []
+                             */
+                            expense: {
+                                label: string;
+                                /** @default 0 */
+                                amount: number;
+                            }[];
+                            /**
+                             * Referral source
                              * @default null
                              */
-                            legacyId: string | null;
+                            referralSource: string | null;
                             /**
-                             * Permission to text
-                             * @default false
-                             */
-                            okToText: boolean;
-                            /**
-                             * Primary language
+                             * Presenting need
                              * @default null
                              */
-                            primaryLanguage: string | null;
+                            presentingNeed: string | null;
                             /**
-                             * Emergency contact name
+                             * Intake date
                              * @default null
                              */
-                            emergencyContactName: string | null;
+                            intakeDate: string | null;
                             /**
-                             * Emergency contact phone
+                             * Food-stamp status
                              * @default null
                              */
-                            emergencyContactPhone: string | null;
+                            foodStampStatus: string | null;
+                            /**
+                             * Documentation
+                             * @default []
+                             */
+                            documentation: string[];
+                            /**
+                             * Total income
+                             * @default 0
+                             */
+                            incomeTotal: number;
+                            /**
+                             * Total expenses
+                             * @default 0
+                             */
+                            expenseTotal: number;
+                            /**
+                             * Income band
+                             * @default null
+                             */
+                            incomeBand: {
+                                id: string;
+                                label: string;
+                            } | null;
                             /**
                              * Status
                              * @default null
                              */
                             status: string | null;
-                            /**
-                             * Languages
-                             * @default []
-                             */
-                            languages: string[];
                             /**
                              * Associated user
                              * @default null
@@ -9211,6 +8117,46 @@ export interface paths {
                             birthdayMonth: number | null;
                             /** @default null */
                             birthdayDay: number | null;
+                            /** @default [] */
+                            householdMembers: {
+                                /** Name */
+                                name: string;
+                                /**
+                                 * Date of birth
+                                 * @default null
+                                 */
+                                dateOfBirth: string | null;
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace: string | null;
+                                /**
+                                 * Relation
+                                 * @default null
+                                 */
+                                relation: string | null;
+                                /**
+                                 * Active
+                                 * @default true
+                                 */
+                                active: boolean;
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                personId: string;
+                            }[];
                         };
                     };
                 };
@@ -9531,7 +8477,7 @@ export interface paths {
                         /** First name */
                         firstName?: string | null;
                         /**
-                         * Middle name
+                         * Middle initial
                          * @default
                          */
                         middleName?: string | null;
@@ -9577,6 +8523,11 @@ export interface paths {
                          * @default null
                          */
                         phone?: string | null;
+                        /**
+                         * Alternate phone
+                         * @default null
+                         */
+                        alternatePhone?: string | null;
                         roles?: ("client" | "volunteer")[];
                         /**
                          * Gender
@@ -9594,64 +8545,129 @@ export interface paths {
                          */
                         maritalStatus?: string | null;
                         /**
-                         * Veteran
-                         * @default false
-                         */
-                        veteran?: boolean;
-                        /**
-                         * Has a disability
-                         * @default false
-                         */
-                        disabled?: boolean;
-                        /**
-                         * Household
+                         * Legacy ID
                          * @default null
                          */
-                        householdId?: string | null;
+                        legacyId?: string | null;
+                        /**
+                         * ID type
+                         * @default null
+                         */
+                        idType?: string | null;
+                        /**
+                         * ID jurisdiction
+                         * @default null
+                         */
+                        idJurisdiction?: string | null;
+                        /**
+                         * ID number
+                         * @default null
+                         */
+                        idNumber?: string | null;
                         /**
                          * Facility
                          * @default null
                          */
                         facilityId?: string | null;
                         /**
-                         * Legacy ID
+                         * Income
+                         * @default []
+                         */
+                        income?: {
+                            label: string;
+                            /** @default 0 */
+                            amount?: number;
+                        }[];
+                        /**
+                         * Expenses
+                         * @default []
+                         */
+                        expense?: {
+                            label: string;
+                            /** @default 0 */
+                            amount?: number;
+                        }[];
+                        /**
+                         * Referral source
                          * @default null
                          */
-                        legacyId?: string | null;
+                        referralSource?: string | null;
                         /**
-                         * Permission to text
-                         * @default false
-                         */
-                        okToText?: boolean;
-                        /**
-                         * Primary language
+                         * Presenting need
                          * @default null
                          */
-                        primaryLanguage?: string | null;
+                        presentingNeed?: string | null;
                         /**
-                         * Emergency contact name
+                         * Intake date
                          * @default null
                          */
-                        emergencyContactName?: string | null;
+                        intakeDate?: string | null;
                         /**
-                         * Emergency contact phone
+                         * Food-stamp status
                          * @default null
                          */
-                        emergencyContactPhone?: string | null;
+                        foodStampStatus?: string | null;
+                        /**
+                         * Documentation
+                         * @default []
+                         */
+                        documentation?: string[];
+                        /**
+                         * Total income
+                         * @default 0
+                         */
+                        incomeTotal?: number;
+                        /**
+                         * Total expenses
+                         * @default 0
+                         */
+                        expenseTotal?: number;
+                        /**
+                         * Income band
+                         * @default null
+                         */
+                        incomeBand?: {
+                            id: string;
+                            label: string;
+                        } | null;
                         /**
                          * Status
                          * @default null
                          */
                         status?: string | null;
-                        /**
-                         * Languages
-                         * @default []
-                         */
-                        languages?: string[];
                         /** @default {} */
                         customFields?: {
                             [key: string]: string | number | boolean | string[] | null;
                         };
+                        householdMembers?: {
+                            /** Name */
+                            name: string;
+                            /**
+                             * Date of birth
+                             * @default null
+                             */
+                            dateOfBirth?: string | null;
+                            /**
+                             * Gender
+                             * @default null
+                             */
+                            gender?: string | null;
+                            /**
+                             * Race / ethnicity
+                             * @default null
+                             */
+                            nationalityRace?: string | null;
+                            /**
+                             * Relation
+                             * @default null
+                             */
+                            relation?: string | null;
+                            /**
+                             * Active
+                             * @default true
+                             */
+                            active?: boolean;
+                        }[];
                     };
                 };
             };
@@ -9666,7 +8682,7 @@ export interface paths {
                             /** First name */
                             firstName: string | null;
                             /**
-                             * Middle name
+                             * Middle initial
                              * @default
                              */
                             middleName: string | null;
@@ -9712,6 +8728,11 @@ export interface paths {
                              * @default null
                              */
                             phone: string | null;
+                            /**
+                             * Alternate phone
+                             * @default null
+                             */
+                            alternatePhone: string | null;
                             /** @default [] */
                             roles: ("client" | "volunteer")[];
                             /**
@@ -9730,60 +8751,96 @@ export interface paths {
                              */
                             maritalStatus: string | null;
                             /**
-                             * Veteran
-                             * @default false
-                             */
-                            veteran: boolean;
-                            /**
-                             * Has a disability
-                             * @default false
-                             */
-                            disabled: boolean;
-                            /**
-                             * Household
+                             * Legacy ID
                              * @default null
                              */
-                            householdId: string | null;
+                            legacyId: string | null;
+                            /**
+                             * ID type
+                             * @default null
+                             */
+                            idType: string | null;
+                            /**
+                             * ID jurisdiction
+                             * @default null
+                             */
+                            idJurisdiction: string | null;
+                            /**
+                             * ID number
+                             * @default null
+                             */
+                            idNumber: string | null;
                             /**
                              * Facility
                              * @default null
                              */
                             facilityId: string | null;
                             /**
-                             * Legacy ID
+                             * Income
+                             * @default []
+                             */
+                            income: {
+                                label: string;
+                                /** @default 0 */
+                                amount: number;
+                            }[];
+                            /**
+                             * Expenses
+                             * @default []
+                             */
+                            expense: {
+                                label: string;
+                                /** @default 0 */
+                                amount: number;
+                            }[];
+                            /**
+                             * Referral source
                              * @default null
                              */
-                            legacyId: string | null;
+                            referralSource: string | null;
                             /**
-                             * Permission to text
-                             * @default false
-                             */
-                            okToText: boolean;
-                            /**
-                             * Primary language
+                             * Presenting need
                              * @default null
                              */
-                            primaryLanguage: string | null;
+                            presentingNeed: string | null;
                             /**
-                             * Emergency contact name
+                             * Intake date
                              * @default null
                              */
-                            emergencyContactName: string | null;
+                            intakeDate: string | null;
                             /**
-                             * Emergency contact phone
+                             * Food-stamp status
                              * @default null
                              */
-                            emergencyContactPhone: string | null;
+                            foodStampStatus: string | null;
+                            /**
+                             * Documentation
+                             * @default []
+                             */
+                            documentation: string[];
+                            /**
+                             * Total income
+                             * @default 0
+                             */
+                            incomeTotal: number;
+                            /**
+                             * Total expenses
+                             * @default 0
+                             */
+                            expenseTotal: number;
+                            /**
+                             * Income band
+                             * @default null
+                             */
+                            incomeBand: {
+                                id: string;
+                                label: string;
+                            } | null;
                             /**
                              * Status
                              * @default null
                              */
                             status: string | null;
-                            /**
-                             * Languages
-                             * @default []
-                             */
-                            languages: string[];
                             /**
                              * Associated user
                              * @default null
@@ -9806,6 +8863,46 @@ export interface paths {
                             birthdayMonth: number | null;
                             /** @default null */
                             birthdayDay: number | null;
+                            /** @default [] */
+                            householdMembers: {
+                                /** Name */
+                                name: string;
+                                /**
+                                 * Date of birth
+                                 * @default null
+                                 */
+                                dateOfBirth: string | null;
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace: string | null;
+                                /**
+                                 * Relation
+                                 * @default null
+                                 */
+                                relation: string | null;
+                                /**
+                                 * Active
+                                 * @default true
+                                 */
+                                active: boolean;
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                personId: string;
+                            }[];
                         };
                     };
                 };
@@ -10113,171 +9210,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/people/household-search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query: {
-                    search: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            people: {
-                                id: string;
-                                firstName: string | null;
-                                middleName: string | null;
-                                lastName: string | null;
-                            }[];
-                            households: {
-                                id: string;
-                                displayName: string;
-                            }[];
-                            hasMorePeople: boolean;
-                            hasMoreHouseholds: boolean;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/me/person": {
         parameters: {
             query?: never;
@@ -10305,7 +9237,7 @@ export interface paths {
                                 /** First name */
                                 firstName: string | null;
                                 /**
-                                 * Middle name
+                                 * Middle initial
                                  * @default
                                  */
                                 middleName: string | null;
@@ -10351,6 +9283,11 @@ export interface paths {
                                  * @default null
                                  */
                                 phone: string | null;
+                                /**
+                                 * Alternate phone
+                                 * @default null
+                                 */
+                                alternatePhone: string | null;
                                 /** @default [] */
                                 roles: ("client" | "volunteer")[];
                                 /**
@@ -10369,60 +9306,96 @@ export interface paths {
                                  */
                                 maritalStatus: string | null;
                                 /**
-                                 * Veteran
-                                 * @default false
-                                 */
-                                veteran: boolean;
-                                /**
-                                 * Has a disability
-                                 * @default false
-                                 */
-                                disabled: boolean;
-                                /**
-                                 * Household
+                                 * Legacy ID
                                  * @default null
                                  */
-                                householdId: string | null;
+                                legacyId: string | null;
+                                /**
+                                 * ID type
+                                 * @default null
+                                 */
+                                idType: string | null;
+                                /**
+                                 * ID jurisdiction
+                                 * @default null
+                                 */
+                                idJurisdiction: string | null;
+                                /**
+                                 * ID number
+                                 * @default null
+                                 */
+                                idNumber: string | null;
                                 /**
                                  * Facility
                                  * @default null
                                  */
                                 facilityId: string | null;
                                 /**
-                                 * Legacy ID
+                                 * Income
+                                 * @default []
+                                 */
+                                income: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Expenses
+                                 * @default []
+                                 */
+                                expense: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Referral source
                                  * @default null
                                  */
-                                legacyId: string | null;
+                                referralSource: string | null;
                                 /**
-                                 * Permission to text
-                                 * @default false
-                                 */
-                                okToText: boolean;
-                                /**
-                                 * Primary language
+                                 * Presenting need
                                  * @default null
                                  */
-                                primaryLanguage: string | null;
+                                presentingNeed: string | null;
                                 /**
-                                 * Emergency contact name
+                                 * Intake date
                                  * @default null
                                  */
-                                emergencyContactName: string | null;
+                                intakeDate: string | null;
                                 /**
-                                 * Emergency contact phone
+                                 * Food-stamp status
                                  * @default null
                                  */
-                                emergencyContactPhone: string | null;
+                                foodStampStatus: string | null;
+                                /**
+                                 * Documentation
+                                 * @default []
+                                 */
+                                documentation: string[];
+                                /**
+                                 * Total income
+                                 * @default 0
+                                 */
+                                incomeTotal: number;
+                                /**
+                                 * Total expenses
+                                 * @default 0
+                                 */
+                                expenseTotal: number;
+                                /**
+                                 * Income band
+                                 * @default null
+                                 */
+                                incomeBand: {
+                                    id: string;
+                                    label: string;
+                                } | null;
                                 /**
                                  * Status
                                  * @default null
                                  */
                                 status: string | null;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
                                 /**
                                  * Associated user
                                  * @default null
@@ -10445,6 +9418,46 @@ export interface paths {
                                 birthdayMonth: number | null;
                                 /** @default null */
                                 birthdayDay: number | null;
+                                /** @default [] */
+                                householdMembers: {
+                                    /** Name */
+                                    name: string;
+                                    /**
+                                     * Date of birth
+                                     * @default null
+                                     */
+                                    dateOfBirth: string | null;
+                                    /**
+                                     * Gender
+                                     * @default null
+                                     */
+                                    gender: string | null;
+                                    /**
+                                     * Race / ethnicity
+                                     * @default null
+                                     */
+                                    nationalityRace: string | null;
+                                    /**
+                                     * Relation
+                                     * @default null
+                                     */
+                                    relation: string | null;
+                                    /**
+                                     * Active
+                                     * @default true
+                                     */
+                                    active: boolean;
+                                    id: string;
+                                    /** @default null */
+                                    createdBy: string | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    /** @default null */
+                                    updatedBy: string | null;
+                                    /** Format: date-time */
+                                    updatedAt: string;
+                                    personId: string;
+                                }[];
                             } | null;
                         };
                     };
@@ -10561,7 +9574,7 @@ export interface paths {
                         /** First name */
                         firstName?: string | null;
                         /**
-                         * Middle name
+                         * Middle initial
                          * @default
                          */
                         middleName?: string | null;
@@ -10608,6 +9621,11 @@ export interface paths {
                          */
                         phone?: string | null;
                         /**
+                         * Alternate phone
+                         * @default null
+                         */
+                        alternatePhone?: string | null;
+                        /**
                          * Gender
                          * @default null
                          */
@@ -10623,40 +9641,81 @@ export interface paths {
                          */
                         maritalStatus?: string | null;
                         /**
-                         * Veteran
-                         * @default false
-                         */
-                        veteran?: boolean;
-                        /**
-                         * Has a disability
-                         * @default false
-                         */
-                        disabled?: boolean;
-                        /**
-                         * Permission to text
-                         * @default false
-                         */
-                        okToText?: boolean;
-                        /**
-                         * Primary language
+                         * ID type
                          * @default null
                          */
-                        primaryLanguage?: string | null;
+                        idType?: string | null;
                         /**
-                         * Emergency contact name
+                         * ID jurisdiction
                          * @default null
                          */
-                        emergencyContactName?: string | null;
+                        idJurisdiction?: string | null;
                         /**
-                         * Emergency contact phone
+                         * ID number
                          * @default null
                          */
-                        emergencyContactPhone?: string | null;
+                        idNumber?: string | null;
                         /**
-                         * Languages
+                         * Income
                          * @default []
                          */
-                        languages?: string[];
+                        income?: {
+                            label: string;
+                            /** @default 0 */
+                            amount?: number;
+                        }[];
+                        /**
+                         * Expenses
+                         * @default []
+                         */
+                        expense?: {
+                            label: string;
+                            /** @default 0 */
+                            amount?: number;
+                        }[];
+                        /**
+                         * Referral source
+                         * @default null
+                         */
+                        referralSource?: string | null;
+                        /**
+                         * Presenting need
+                         * @default null
+                         */
+                        presentingNeed?: string | null;
+                        /**
+                         * Intake date
+                         * @default null
+                         */
+                        intakeDate?: string | null;
+                        /**
+                         * Food-stamp status
+                         * @default null
+                         */
+                        foodStampStatus?: string | null;
+                        /**
+                         * Documentation
+                         * @default []
+                         */
+                        documentation?: string[];
+                        /**
+                         * Total income
+                         * @default 0
+                         */
+                        incomeTotal?: number;
+                        /**
+                         * Total expenses
+                         * @default 0
+                         */
+                        expenseTotal?: number;
+                        /**
+                         * Income band
+                         * @default null
+                         */
+                        incomeBand?: {
+                            id: string;
+                            label: string;
+                        } | null;
                         /** @default {} */
                         customFields?: {
                             [key: string]: string | number | boolean | string[] | null;
@@ -10676,7 +9735,7 @@ export interface paths {
                                 /** First name */
                                 firstName: string | null;
                                 /**
-                                 * Middle name
+                                 * Middle initial
                                  * @default
                                  */
                                 middleName: string | null;
@@ -10722,6 +9781,11 @@ export interface paths {
                                  * @default null
                                  */
                                 phone: string | null;
+                                /**
+                                 * Alternate phone
+                                 * @default null
+                                 */
+                                alternatePhone: string | null;
                                 /** @default [] */
                                 roles: ("client" | "volunteer")[];
                                 /**
@@ -10740,60 +9804,96 @@ export interface paths {
                                  */
                                 maritalStatus: string | null;
                                 /**
-                                 * Veteran
-                                 * @default false
-                                 */
-                                veteran: boolean;
-                                /**
-                                 * Has a disability
-                                 * @default false
-                                 */
-                                disabled: boolean;
-                                /**
-                                 * Household
+                                 * Legacy ID
                                  * @default null
                                  */
-                                householdId: string | null;
+                                legacyId: string | null;
+                                /**
+                                 * ID type
+                                 * @default null
+                                 */
+                                idType: string | null;
+                                /**
+                                 * ID jurisdiction
+                                 * @default null
+                                 */
+                                idJurisdiction: string | null;
+                                /**
+                                 * ID number
+                                 * @default null
+                                 */
+                                idNumber: string | null;
                                 /**
                                  * Facility
                                  * @default null
                                  */
                                 facilityId: string | null;
                                 /**
-                                 * Legacy ID
+                                 * Income
+                                 * @default []
+                                 */
+                                income: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Expenses
+                                 * @default []
+                                 */
+                                expense: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Referral source
                                  * @default null
                                  */
-                                legacyId: string | null;
+                                referralSource: string | null;
                                 /**
-                                 * Permission to text
-                                 * @default false
-                                 */
-                                okToText: boolean;
-                                /**
-                                 * Primary language
+                                 * Presenting need
                                  * @default null
                                  */
-                                primaryLanguage: string | null;
+                                presentingNeed: string | null;
                                 /**
-                                 * Emergency contact name
+                                 * Intake date
                                  * @default null
                                  */
-                                emergencyContactName: string | null;
+                                intakeDate: string | null;
                                 /**
-                                 * Emergency contact phone
+                                 * Food-stamp status
                                  * @default null
                                  */
-                                emergencyContactPhone: string | null;
+                                foodStampStatus: string | null;
+                                /**
+                                 * Documentation
+                                 * @default []
+                                 */
+                                documentation: string[];
+                                /**
+                                 * Total income
+                                 * @default 0
+                                 */
+                                incomeTotal: number;
+                                /**
+                                 * Total expenses
+                                 * @default 0
+                                 */
+                                expenseTotal: number;
+                                /**
+                                 * Income band
+                                 * @default null
+                                 */
+                                incomeBand: {
+                                    id: string;
+                                    label: string;
+                                } | null;
                                 /**
                                  * Status
                                  * @default null
                                  */
                                 status: string | null;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
                                 /**
                                  * Associated user
                                  * @default null
@@ -10816,6 +9916,46 @@ export interface paths {
                                 birthdayMonth: number | null;
                                 /** @default null */
                                 birthdayDay: number | null;
+                                /** @default [] */
+                                householdMembers: {
+                                    /** Name */
+                                    name: string;
+                                    /**
+                                     * Date of birth
+                                     * @default null
+                                     */
+                                    dateOfBirth: string | null;
+                                    /**
+                                     * Gender
+                                     * @default null
+                                     */
+                                    gender: string | null;
+                                    /**
+                                     * Race / ethnicity
+                                     * @default null
+                                     */
+                                    nationalityRace: string | null;
+                                    /**
+                                     * Relation
+                                     * @default null
+                                     */
+                                    relation: string | null;
+                                    /**
+                                     * Active
+                                     * @default true
+                                     */
+                                    active: boolean;
+                                    id: string;
+                                    /** @default null */
+                                    createdBy: string | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    /** @default null */
+                                    updatedBy: string | null;
+                                    /** Format: date-time */
+                                    updatedAt: string;
+                                    personId: string;
+                                }[];
                             } | null;
                         };
                     };
@@ -10991,7 +10131,7 @@ export interface paths {
                                 /** First name */
                                 firstName: string | null;
                                 /**
-                                 * Middle name
+                                 * Middle initial
                                  * @default
                                  */
                                 middleName: string | null;
@@ -11037,6 +10177,11 @@ export interface paths {
                                  * @default null
                                  */
                                 phone: string | null;
+                                /**
+                                 * Alternate phone
+                                 * @default null
+                                 */
+                                alternatePhone: string | null;
                                 /** @default [] */
                                 roles: ("client" | "volunteer")[];
                                 /**
@@ -11055,60 +10200,96 @@ export interface paths {
                                  */
                                 maritalStatus: string | null;
                                 /**
-                                 * Veteran
-                                 * @default false
-                                 */
-                                veteran: boolean;
-                                /**
-                                 * Has a disability
-                                 * @default false
-                                 */
-                                disabled: boolean;
-                                /**
-                                 * Household
+                                 * Legacy ID
                                  * @default null
                                  */
-                                householdId: string | null;
+                                legacyId: string | null;
+                                /**
+                                 * ID type
+                                 * @default null
+                                 */
+                                idType: string | null;
+                                /**
+                                 * ID jurisdiction
+                                 * @default null
+                                 */
+                                idJurisdiction: string | null;
+                                /**
+                                 * ID number
+                                 * @default null
+                                 */
+                                idNumber: string | null;
                                 /**
                                  * Facility
                                  * @default null
                                  */
                                 facilityId: string | null;
                                 /**
-                                 * Legacy ID
+                                 * Income
+                                 * @default []
+                                 */
+                                income: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Expenses
+                                 * @default []
+                                 */
+                                expense: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Referral source
                                  * @default null
                                  */
-                                legacyId: string | null;
+                                referralSource: string | null;
                                 /**
-                                 * Permission to text
-                                 * @default false
-                                 */
-                                okToText: boolean;
-                                /**
-                                 * Primary language
+                                 * Presenting need
                                  * @default null
                                  */
-                                primaryLanguage: string | null;
+                                presentingNeed: string | null;
                                 /**
-                                 * Emergency contact name
+                                 * Intake date
                                  * @default null
                                  */
-                                emergencyContactName: string | null;
+                                intakeDate: string | null;
                                 /**
-                                 * Emergency contact phone
+                                 * Food-stamp status
                                  * @default null
                                  */
-                                emergencyContactPhone: string | null;
+                                foodStampStatus: string | null;
+                                /**
+                                 * Documentation
+                                 * @default []
+                                 */
+                                documentation: string[];
+                                /**
+                                 * Total income
+                                 * @default 0
+                                 */
+                                incomeTotal: number;
+                                /**
+                                 * Total expenses
+                                 * @default 0
+                                 */
+                                expenseTotal: number;
+                                /**
+                                 * Income band
+                                 * @default null
+                                 */
+                                incomeBand: {
+                                    id: string;
+                                    label: string;
+                                } | null;
                                 /**
                                  * Status
                                  * @default null
                                  */
                                 status: string | null;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
                                 /**
                                  * Associated user
                                  * @default null
@@ -11131,6 +10312,46 @@ export interface paths {
                                 birthdayMonth: number | null;
                                 /** @default null */
                                 birthdayDay: number | null;
+                                /** @default [] */
+                                householdMembers: {
+                                    /** Name */
+                                    name: string;
+                                    /**
+                                     * Date of birth
+                                     * @default null
+                                     */
+                                    dateOfBirth: string | null;
+                                    /**
+                                     * Gender
+                                     * @default null
+                                     */
+                                    gender: string | null;
+                                    /**
+                                     * Race / ethnicity
+                                     * @default null
+                                     */
+                                    nationalityRace: string | null;
+                                    /**
+                                     * Relation
+                                     * @default null
+                                     */
+                                    relation: string | null;
+                                    /**
+                                     * Active
+                                     * @default true
+                                     */
+                                    active: boolean;
+                                    id: string;
+                                    /** @default null */
+                                    createdBy: string | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    /** @default null */
+                                    updatedBy: string | null;
+                                    /** Format: date-time */
+                                    updatedAt: string;
+                                    personId: string;
+                                }[];
                             } | null;
                         };
                     };
@@ -11280,7 +10501,7 @@ export interface paths {
                                 /** First name */
                                 firstName: string | null;
                                 /**
-                                 * Middle name
+                                 * Middle initial
                                  * @default
                                  */
                                 middleName: string | null;
@@ -11326,6 +10547,11 @@ export interface paths {
                                  * @default null
                                  */
                                 phone: string | null;
+                                /**
+                                 * Alternate phone
+                                 * @default null
+                                 */
+                                alternatePhone: string | null;
                                 /** @default [] */
                                 roles: ("client" | "volunteer")[];
                                 /**
@@ -11344,60 +10570,96 @@ export interface paths {
                                  */
                                 maritalStatus: string | null;
                                 /**
-                                 * Veteran
-                                 * @default false
-                                 */
-                                veteran: boolean;
-                                /**
-                                 * Has a disability
-                                 * @default false
-                                 */
-                                disabled: boolean;
-                                /**
-                                 * Household
+                                 * Legacy ID
                                  * @default null
                                  */
-                                householdId: string | null;
+                                legacyId: string | null;
+                                /**
+                                 * ID type
+                                 * @default null
+                                 */
+                                idType: string | null;
+                                /**
+                                 * ID jurisdiction
+                                 * @default null
+                                 */
+                                idJurisdiction: string | null;
+                                /**
+                                 * ID number
+                                 * @default null
+                                 */
+                                idNumber: string | null;
                                 /**
                                  * Facility
                                  * @default null
                                  */
                                 facilityId: string | null;
                                 /**
-                                 * Legacy ID
+                                 * Income
+                                 * @default []
+                                 */
+                                income: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Expenses
+                                 * @default []
+                                 */
+                                expense: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Referral source
                                  * @default null
                                  */
-                                legacyId: string | null;
+                                referralSource: string | null;
                                 /**
-                                 * Permission to text
-                                 * @default false
-                                 */
-                                okToText: boolean;
-                                /**
-                                 * Primary language
+                                 * Presenting need
                                  * @default null
                                  */
-                                primaryLanguage: string | null;
+                                presentingNeed: string | null;
                                 /**
-                                 * Emergency contact name
+                                 * Intake date
                                  * @default null
                                  */
-                                emergencyContactName: string | null;
+                                intakeDate: string | null;
                                 /**
-                                 * Emergency contact phone
+                                 * Food-stamp status
                                  * @default null
                                  */
-                                emergencyContactPhone: string | null;
+                                foodStampStatus: string | null;
+                                /**
+                                 * Documentation
+                                 * @default []
+                                 */
+                                documentation: string[];
+                                /**
+                                 * Total income
+                                 * @default 0
+                                 */
+                                incomeTotal: number;
+                                /**
+                                 * Total expenses
+                                 * @default 0
+                                 */
+                                expenseTotal: number;
+                                /**
+                                 * Income band
+                                 * @default null
+                                 */
+                                incomeBand: {
+                                    id: string;
+                                    label: string;
+                                } | null;
                                 /**
                                  * Status
                                  * @default null
                                  */
                                 status: string | null;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
                                 /**
                                  * Associated user
                                  * @default null
@@ -11420,6 +10682,46 @@ export interface paths {
                                 birthdayMonth: number | null;
                                 /** @default null */
                                 birthdayDay: number | null;
+                                /** @default [] */
+                                householdMembers: {
+                                    /** Name */
+                                    name: string;
+                                    /**
+                                     * Date of birth
+                                     * @default null
+                                     */
+                                    dateOfBirth: string | null;
+                                    /**
+                                     * Gender
+                                     * @default null
+                                     */
+                                    gender: string | null;
+                                    /**
+                                     * Race / ethnicity
+                                     * @default null
+                                     */
+                                    nationalityRace: string | null;
+                                    /**
+                                     * Relation
+                                     * @default null
+                                     */
+                                    relation: string | null;
+                                    /**
+                                     * Active
+                                     * @default true
+                                     */
+                                    active: boolean;
+                                    id: string;
+                                    /** @default null */
+                                    createdBy: string | null;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    /** @default null */
+                                    updatedBy: string | null;
+                                    /** Format: date-time */
+                                    updatedAt: string;
+                                    personId: string;
+                                }[];
                             } | null;
                         };
                     };
@@ -14281,11 +13583,6 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 periodUnit: "day" | "week" | "month" | "year";
-                                /**
-                                 * @default household
-                                 * @enum {string}
-                                 */
-                                recordBy: "client" | "household";
                                 /** Requirements */
                                 requirements: {
                                     [key: string]: boolean;
@@ -14454,11 +13751,6 @@ export interface paths {
                          * @enum {string}
                          */
                         periodUnit?: "day" | "week" | "month" | "year";
-                        /**
-                         * @default household
-                         * @enum {string}
-                         */
-                        recordBy?: "client" | "household";
                         /** Requirements */
                         requirements: {
                             [key: string]: boolean;
@@ -14496,11 +13788,6 @@ export interface paths {
                              * @enum {string}
                              */
                             periodUnit: "day" | "week" | "month" | "year";
-                            /**
-                             * @default household
-                             * @enum {string}
-                             */
-                            recordBy: "client" | "household";
                             /** Requirements */
                             requirements: {
                                 [key: string]: boolean;
@@ -14844,11 +14131,6 @@ export interface paths {
                          * @enum {string}
                          */
                         periodUnit?: "day" | "week" | "month" | "year";
-                        /**
-                         * @default household
-                         * @enum {string}
-                         */
-                        recordBy?: "client" | "household";
                         /** Requirements */
                         requirements?: {
                             [key: string]: boolean;
@@ -14886,11 +14168,6 @@ export interface paths {
                              * @enum {string}
                              */
                             periodUnit: "day" | "week" | "month" | "year";
-                            /**
-                             * @default household
-                             * @enum {string}
-                             */
-                            recordBy: "client" | "household";
                             /** Requirements */
                             requirements: {
                                 [key: string]: boolean;
@@ -15053,6 +14330,193 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/visits/income-band-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview a visit income band */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        monthlyIncomeTotal: number;
+                        householdSize: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            incomeBand: {
+                                id: string;
+                                label: string;
+                            } | null;
+                            currency: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 503. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/visits": {
         parameters: {
             query?: never;
@@ -15089,7 +14553,7 @@ export interface paths {
                         "application/json": {
                             items: {
                                 /**
-                                 * Occurred At
+                                 * Visit date
                                  * Format: date-time
                                  */
                                 occurredAt: string;
@@ -15111,11 +14575,105 @@ export interface paths {
                                     serviceName: string;
                                     /** Quantity */
                                     quantity: number;
+                                    comments?: string;
                                     /** @default {} */
                                     customFields: {
                                         [key: string]: string | number | boolean | string[] | null;
                                     };
                                 }[];
+                                /**
+                                 * Client data at visit
+                                 * @default null
+                                 */
+                                clientSnapshot: {
+                                    /**
+                                     * Facility
+                                     * @default null
+                                     */
+                                    facilityId: string | null;
+                                    /**
+                                     * Income
+                                     * @default []
+                                     */
+                                    income: {
+                                        label: string;
+                                        /** @default 0 */
+                                        amount: number;
+                                    }[];
+                                    /**
+                                     * Expenses
+                                     * @default []
+                                     */
+                                    expense: {
+                                        label: string;
+                                        /** @default 0 */
+                                        amount: number;
+                                    }[];
+                                    /**
+                                     * Referral source
+                                     * @default null
+                                     */
+                                    referralSource: string | null;
+                                    /**
+                                     * Presenting need
+                                     * @default null
+                                     */
+                                    presentingNeed: string | null;
+                                    /**
+                                     * Intake date
+                                     * @default null
+                                     */
+                                    intakeDate: string | null;
+                                    /**
+                                     * Food-stamp status
+                                     * @default null
+                                     */
+                                    foodStampStatus: string | null;
+                                    /**
+                                     * Documentation
+                                     * @default []
+                                     */
+                                    documentation: string[];
+                                    incomeBand?: {
+                                        id: string;
+                                        label: string;
+                                    } | null;
+                                    /** @default [] */
+                                    householdMembers: {
+                                        /** Name */
+                                        name: string;
+                                        /**
+                                         * Date of birth
+                                         * @default null
+                                         */
+                                        dateOfBirth: string | null;
+                                        /**
+                                         * Gender
+                                         * @default null
+                                         */
+                                        gender: string | null;
+                                        /**
+                                         * Race / ethnicity
+                                         * @default null
+                                         */
+                                        nationalityRace: string | null;
+                                        /**
+                                         * Relation
+                                         * @default null
+                                         */
+                                        relation: string | null;
+                                        /**
+                                         * Active
+                                         * @default true
+                                         */
+                                        active: boolean;
+                                        /**
+                                         * Person household member reference
+                                         * @default null
+                                         */
+                                        memberId: string | null;
+                                    }[];
+                                } | null;
                                 id: string;
                                 /** @default null */
                                 createdBy: string | null;
@@ -15289,7 +14847,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /**
-                         * Occurred At
+                         * Visit date
                          * Format: date-time
                          */
                         occurredAt: string;
@@ -15311,11 +14869,105 @@ export interface paths {
                             serviceName: string;
                             /** Quantity */
                             quantity: number;
+                            comments?: string;
                             /** @default {} */
                             customFields?: {
                                 [key: string]: string | number | boolean | string[] | null;
                             };
                         }[];
+                        /**
+                         * Client data at visit
+                         * @default null
+                         */
+                        clientSnapshot?: {
+                            /**
+                             * Facility
+                             * @default null
+                             */
+                            facilityId?: string | null;
+                            /**
+                             * Income
+                             * @default []
+                             */
+                            income?: {
+                                label: string;
+                                /** @default 0 */
+                                amount?: number;
+                            }[];
+                            /**
+                             * Expenses
+                             * @default []
+                             */
+                            expense?: {
+                                label: string;
+                                /** @default 0 */
+                                amount?: number;
+                            }[];
+                            /**
+                             * Referral source
+                             * @default null
+                             */
+                            referralSource?: string | null;
+                            /**
+                             * Presenting need
+                             * @default null
+                             */
+                            presentingNeed?: string | null;
+                            /**
+                             * Intake date
+                             * @default null
+                             */
+                            intakeDate?: string | null;
+                            /**
+                             * Food-stamp status
+                             * @default null
+                             */
+                            foodStampStatus?: string | null;
+                            /**
+                             * Documentation
+                             * @default []
+                             */
+                            documentation?: string[];
+                            incomeBand?: {
+                                id: string;
+                                label: string;
+                            } | null;
+                            /** @default [] */
+                            householdMembers?: {
+                                /** Name */
+                                name: string;
+                                /**
+                                 * Date of birth
+                                 * @default null
+                                 */
+                                dateOfBirth?: string | null;
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender?: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace?: string | null;
+                                /**
+                                 * Relation
+                                 * @default null
+                                 */
+                                relation?: string | null;
+                                /**
+                                 * Active
+                                 * @default true
+                                 */
+                                active?: boolean;
+                                /**
+                                 * Person household member reference
+                                 * @default null
+                                 */
+                                memberId?: string | null;
+                            }[];
+                        } | null;
                         /** @default {} */
                         customFields?: {
                             [key: string]: string | number | boolean | string[] | null;
@@ -15332,7 +14984,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /**
-                             * Occurred At
+                             * Visit date
                              * Format: date-time
                              */
                             occurredAt: string;
@@ -15354,11 +15006,105 @@ export interface paths {
                                 serviceName: string;
                                 /** Quantity */
                                 quantity: number;
+                                comments?: string;
                                 /** @default {} */
                                 customFields: {
                                     [key: string]: string | number | boolean | string[] | null;
                                 };
                             }[];
+                            /**
+                             * Client data at visit
+                             * @default null
+                             */
+                            clientSnapshot: {
+                                /**
+                                 * Facility
+                                 * @default null
+                                 */
+                                facilityId: string | null;
+                                /**
+                                 * Income
+                                 * @default []
+                                 */
+                                income: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Expenses
+                                 * @default []
+                                 */
+                                expense: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Referral source
+                                 * @default null
+                                 */
+                                referralSource: string | null;
+                                /**
+                                 * Presenting need
+                                 * @default null
+                                 */
+                                presentingNeed: string | null;
+                                /**
+                                 * Intake date
+                                 * @default null
+                                 */
+                                intakeDate: string | null;
+                                /**
+                                 * Food-stamp status
+                                 * @default null
+                                 */
+                                foodStampStatus: string | null;
+                                /**
+                                 * Documentation
+                                 * @default []
+                                 */
+                                documentation: string[];
+                                incomeBand?: {
+                                    id: string;
+                                    label: string;
+                                } | null;
+                                /** @default [] */
+                                householdMembers: {
+                                    /** Name */
+                                    name: string;
+                                    /**
+                                     * Date of birth
+                                     * @default null
+                                     */
+                                    dateOfBirth: string | null;
+                                    /**
+                                     * Gender
+                                     * @default null
+                                     */
+                                    gender: string | null;
+                                    /**
+                                     * Race / ethnicity
+                                     * @default null
+                                     */
+                                    nationalityRace: string | null;
+                                    /**
+                                     * Relation
+                                     * @default null
+                                     */
+                                    relation: string | null;
+                                    /**
+                                     * Active
+                                     * @default true
+                                     */
+                                    active: boolean;
+                                    /**
+                                     * Person household member reference
+                                     * @default null
+                                     */
+                                    memberId: string | null;
+                                }[];
+                            } | null;
                             id: string;
                             /** @default null */
                             createdBy: string | null;
@@ -15534,8 +15280,6 @@ export interface paths {
                                 per: number;
                                 /** @enum {string} */
                                 periodUnit: "day" | "week" | "month" | "year";
-                                /** @enum {string} */
-                                recordBy: "client" | "household";
                                 previousUses: number;
                             }[];
                         };
@@ -15693,7 +15437,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /**
-                             * Occurred At
+                             * Visit date
                              * Format: date-time
                              */
                             occurredAt: string;
@@ -15715,11 +15459,105 @@ export interface paths {
                                 serviceName: string;
                                 /** Quantity */
                                 quantity: number;
+                                comments?: string;
                                 /** @default {} */
                                 customFields: {
                                     [key: string]: string | number | boolean | string[] | null;
                                 };
                             }[];
+                            /**
+                             * Client data at visit
+                             * @default null
+                             */
+                            clientSnapshot: {
+                                /**
+                                 * Facility
+                                 * @default null
+                                 */
+                                facilityId: string | null;
+                                /**
+                                 * Income
+                                 * @default []
+                                 */
+                                income: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Expenses
+                                 * @default []
+                                 */
+                                expense: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Referral source
+                                 * @default null
+                                 */
+                                referralSource: string | null;
+                                /**
+                                 * Presenting need
+                                 * @default null
+                                 */
+                                presentingNeed: string | null;
+                                /**
+                                 * Intake date
+                                 * @default null
+                                 */
+                                intakeDate: string | null;
+                                /**
+                                 * Food-stamp status
+                                 * @default null
+                                 */
+                                foodStampStatus: string | null;
+                                /**
+                                 * Documentation
+                                 * @default []
+                                 */
+                                documentation: string[];
+                                incomeBand?: {
+                                    id: string;
+                                    label: string;
+                                } | null;
+                                /** @default [] */
+                                householdMembers: {
+                                    /** Name */
+                                    name: string;
+                                    /**
+                                     * Date of birth
+                                     * @default null
+                                     */
+                                    dateOfBirth: string | null;
+                                    /**
+                                     * Gender
+                                     * @default null
+                                     */
+                                    gender: string | null;
+                                    /**
+                                     * Race / ethnicity
+                                     * @default null
+                                     */
+                                    nationalityRace: string | null;
+                                    /**
+                                     * Relation
+                                     * @default null
+                                     */
+                                    relation: string | null;
+                                    /**
+                                     * Active
+                                     * @default true
+                                     */
+                                    active: boolean;
+                                    /**
+                                     * Person household member reference
+                                     * @default null
+                                     */
+                                    memberId: string | null;
+                                }[];
+                            } | null;
                             id: string;
                             /** @default null */
                             createdBy: string | null;
@@ -16053,7 +15891,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /**
-                         * Occurred At
+                         * Visit date
                          * Format: date-time
                          */
                         occurredAt: string;
@@ -16075,11 +15913,105 @@ export interface paths {
                             serviceName: string;
                             /** Quantity */
                             quantity: number;
+                            comments?: string;
                             /** @default {} */
                             customFields?: {
                                 [key: string]: string | number | boolean | string[] | null;
                             };
                         }[];
+                        /**
+                         * Client data at visit
+                         * @default null
+                         */
+                        clientSnapshot?: {
+                            /**
+                             * Facility
+                             * @default null
+                             */
+                            facilityId?: string | null;
+                            /**
+                             * Income
+                             * @default []
+                             */
+                            income?: {
+                                label: string;
+                                /** @default 0 */
+                                amount?: number;
+                            }[];
+                            /**
+                             * Expenses
+                             * @default []
+                             */
+                            expense?: {
+                                label: string;
+                                /** @default 0 */
+                                amount?: number;
+                            }[];
+                            /**
+                             * Referral source
+                             * @default null
+                             */
+                            referralSource?: string | null;
+                            /**
+                             * Presenting need
+                             * @default null
+                             */
+                            presentingNeed?: string | null;
+                            /**
+                             * Intake date
+                             * @default null
+                             */
+                            intakeDate?: string | null;
+                            /**
+                             * Food-stamp status
+                             * @default null
+                             */
+                            foodStampStatus?: string | null;
+                            /**
+                             * Documentation
+                             * @default []
+                             */
+                            documentation?: string[];
+                            incomeBand?: {
+                                id: string;
+                                label: string;
+                            } | null;
+                            /** @default [] */
+                            householdMembers?: {
+                                /** Name */
+                                name: string;
+                                /**
+                                 * Date of birth
+                                 * @default null
+                                 */
+                                dateOfBirth?: string | null;
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender?: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace?: string | null;
+                                /**
+                                 * Relation
+                                 * @default null
+                                 */
+                                relation?: string | null;
+                                /**
+                                 * Active
+                                 * @default true
+                                 */
+                                active?: boolean;
+                                /**
+                                 * Person household member reference
+                                 * @default null
+                                 */
+                                memberId?: string | null;
+                            }[];
+                        } | null;
                         /** @default {} */
                         customFields?: {
                             [key: string]: string | number | boolean | string[] | null;
@@ -16096,7 +16028,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /**
-                             * Occurred At
+                             * Visit date
                              * Format: date-time
                              */
                             occurredAt: string;
@@ -16118,11 +16050,105 @@ export interface paths {
                                 serviceName: string;
                                 /** Quantity */
                                 quantity: number;
+                                comments?: string;
                                 /** @default {} */
                                 customFields: {
                                     [key: string]: string | number | boolean | string[] | null;
                                 };
                             }[];
+                            /**
+                             * Client data at visit
+                             * @default null
+                             */
+                            clientSnapshot: {
+                                /**
+                                 * Facility
+                                 * @default null
+                                 */
+                                facilityId: string | null;
+                                /**
+                                 * Income
+                                 * @default []
+                                 */
+                                income: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Expenses
+                                 * @default []
+                                 */
+                                expense: {
+                                    label: string;
+                                    /** @default 0 */
+                                    amount: number;
+                                }[];
+                                /**
+                                 * Referral source
+                                 * @default null
+                                 */
+                                referralSource: string | null;
+                                /**
+                                 * Presenting need
+                                 * @default null
+                                 */
+                                presentingNeed: string | null;
+                                /**
+                                 * Intake date
+                                 * @default null
+                                 */
+                                intakeDate: string | null;
+                                /**
+                                 * Food-stamp status
+                                 * @default null
+                                 */
+                                foodStampStatus: string | null;
+                                /**
+                                 * Documentation
+                                 * @default []
+                                 */
+                                documentation: string[];
+                                incomeBand?: {
+                                    id: string;
+                                    label: string;
+                                } | null;
+                                /** @default [] */
+                                householdMembers: {
+                                    /** Name */
+                                    name: string;
+                                    /**
+                                     * Date of birth
+                                     * @default null
+                                     */
+                                    dateOfBirth: string | null;
+                                    /**
+                                     * Gender
+                                     * @default null
+                                     */
+                                    gender: string | null;
+                                    /**
+                                     * Race / ethnicity
+                                     * @default null
+                                     */
+                                    nationalityRace: string | null;
+                                    /**
+                                     * Relation
+                                     * @default null
+                                     */
+                                    relation: string | null;
+                                    /**
+                                     * Active
+                                     * @default true
+                                     */
+                                    active: boolean;
+                                    /**
+                                     * Person household member reference
+                                     * @default null
+                                     */
+                                    memberId: string | null;
+                                }[];
+                            } | null;
                             id: string;
                             /** @default null */
                             createdBy: string | null;

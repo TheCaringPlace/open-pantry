@@ -2,7 +2,10 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
-import type { ServiceCategory } from "@thecaringplace/open-pantry-contracts";
+import {
+  serviceRequirementOptions,
+  type ServiceCategory,
+} from "@thecaringplace/open-pantry-contracts";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
@@ -17,7 +20,7 @@ import {
 
 type CategoryFormValues = Pick<
   ServiceCategory,
-  "name" | "times" | "per" | "periodUnit" | "recordBy" | "requirements" | "customFields"
+  "name" | "times" | "per" | "periodUnit" | "requirements" | "customFields"
 >;
 
 const emptyCategory: CategoryFormValues = {
@@ -25,16 +28,9 @@ const emptyCategory: CategoryFormValues = {
   times: 1,
   per: 2,
   periodUnit: "week",
-  recordBy: "household",
   requirements: {},
   customFields: {},
 };
-
-const requirementOptions = [
-  { key: "photoId", label: "Photo ID" },
-  { key: "proofOfAddress", label: "Proof of address" },
-  { key: "signature", label: "Signature" },
-] as const;
 
 export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: string }) {
   const isEditing = categoryId !== undefined;
@@ -60,7 +56,6 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
             times: result.times,
             per: result.per,
             periodUnit: result.periodUnit,
-            recordBy: result.recordBy,
             requirements: result.requirements,
             customFields: result.customFields,
           });
@@ -191,36 +186,20 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
                   </label>
                 </div>
               </fieldset>
-              <label class="block space-y-1.5">
-                <span class="text-sm font-semibold text-slate-700">Track eligibility by</span>
-                <select
-                  class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-                  onChange={(event) => {
-                    const { value } = event.currentTarget;
-                    if (isRecordBy(value)) {
-                      updateField("recordBy", value);
-                    }
-                  }}
-                  value={category.recordBy}
-                >
-                  <option value="household">Household</option>
-                  <option value="client">Client</option>
-                </select>
-              </label>
               <fieldset class="space-y-3">
                 <legend class="text-sm font-semibold text-slate-700">Required documentation</legend>
                 <div class="grid gap-3 sm:grid-cols-2">
-                  {requirementOptions.map(({ key, label }) => (
+                  {serviceRequirementOptions.map(({ value, label }) => (
                     <label
                       class="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3"
-                      key={key}
+                      key={value}
                     >
                       <input
-                        checked={category.requirements[key] ?? false}
+                        checked={category.requirements[value] ?? false}
                         onChange={(event) =>
                           updateField("requirements", {
                             ...category.requirements,
-                            [key]: event.currentTarget.checked,
+                            [value]: event.currentTarget.checked,
                           })
                         }
                         type="checkbox"
@@ -253,8 +232,4 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
 
 function isPeriodUnit(value: string): value is CategoryFormValues["periodUnit"] {
   return value === "day" || value === "week" || value === "month" || value === "year";
-}
-
-function isRecordBy(value: string): value is CategoryFormValues["recordBy"] {
-  return value === "client" || value === "household";
 }

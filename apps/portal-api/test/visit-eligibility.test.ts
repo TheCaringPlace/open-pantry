@@ -30,7 +30,6 @@ describe("visit service eligibility API", () => {
     await db.schema
       .createTable("people")
       .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("householdId", "text", (column) => column.notNull())
       .addColumn("roles", sql`text[]`, (column) => column.notNull())
       .execute();
     await db.schema
@@ -40,7 +39,6 @@ describe("visit service eligibility API", () => {
       .addColumn("times", "numeric", (column) => column.notNull())
       .addColumn("per", "numeric", (column) => column.notNull())
       .addColumn("periodUnit", "text", (column) => column.notNull())
-      .addColumn("recordBy", "text", (column) => column.notNull())
       .execute();
     await db.schema
       .createTable("serviceDefinitions")
@@ -60,7 +58,7 @@ describe("visit service eligibility API", () => {
     const occurredAt = new Date("2026-12-01T19:17:06.582Z");
     await db
       .insertInto("people")
-      .values({ id: "client-1", roles: ["client"], householdId: "household-1" })
+      .values({ id: "client-1", roles: ["client"] })
       .execute();
     await db
       .insertInto("serviceCategories")
@@ -70,7 +68,6 @@ describe("visit service eligibility API", () => {
         times: 1,
         per: 2,
         periodUnit: "week",
-        recordBy: "client",
       })
       .execute();
     await db
@@ -146,7 +143,6 @@ describe("visit service eligibility API", () => {
           times: 1,
           per: 2,
           periodUnit: "week",
-          recordBy: "client",
           previousUses: 1,
         },
       ],

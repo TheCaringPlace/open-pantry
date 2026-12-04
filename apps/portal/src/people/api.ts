@@ -1,9 +1,7 @@
 import type {
   PeopleSearchResponse,
-  PeopleHouseholdSearchResponse,
   Person,
   PersonCreate,
-  PersonListItem,
   PersonListQuery,
   PersonRole,
   PersonSelfUpdate,
@@ -18,11 +16,10 @@ function personListApiParams(query: PersonListQuery) {
   return {
     ...paginationApiParams(query),
     ...(query.role ? { role: query.role } : {}),
-    ...(query.householdId ? { householdId: query.householdId } : {}),
   };
 }
 
-export function listPeoplePage(query: PersonListQuery): Promise<PagedResult<PersonListItem>> {
+export function listPeoplePage(query: PersonListQuery): Promise<PagedResult<Person>> {
   return pantryApiClient
     .GET("/api/people", {
       params: { query: personListApiParams(query) },
@@ -33,7 +30,7 @@ export function listPeoplePage(query: PersonListQuery): Promise<PagedResult<Pers
 export function listPeopleByRolePage(
   query: PersonListQuery,
   role: PersonRole,
-): Promise<PagedResult<PersonListItem>> {
+): Promise<PagedResult<Person>> {
   return pantryApiClient
     .GET("/api/people", {
       params: { query: { ...personListApiParams(query), role } },
@@ -50,12 +47,6 @@ export function getPerson(id: string): Promise<Person> {
 export function searchPeople(search: string): Promise<PeopleSearchResponse> {
   return pantryApiClient
     .GET("/api/people/search", { params: { query: { search } } })
-    .then(unwrapApiResponse);
-}
-
-export function searchPeopleAndHouseholds(search: string): Promise<PeopleHouseholdSearchResponse> {
-  return pantryApiClient
-    .GET("/api/people/household-search", { params: { query: { search } } })
     .then(unwrapApiResponse);
 }
 
