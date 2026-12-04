@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { createTableCsv, getSchemaExportColumns } from "../src/shared/table-csv.js";
 import { fetchAllPages } from "../src/shared/pagination.js";
 
@@ -9,13 +10,11 @@ describe("getSchemaExportColumns", () => {
       legacyId?: string;
       customFields: Record<string, unknown>;
     };
-    const schema = {
-      shape: {
-        firstName: { meta: () => ({ title: "First name" }) },
-        legacyId: {},
-        customFields: {},
-      },
-    };
+    const schema = z.object({
+      firstName: z.string().meta({ title: "First name" }),
+      legacyId: z.string().optional(),
+      customFields: z.record(z.string(), z.unknown()),
+    });
     const columns = getSchemaExportColumns<RecordRow>(schema, [
       { key: "customFields.favoriteColor", label: "Favorite color" },
     ]);
@@ -42,9 +41,8 @@ describe("getSchemaExportColumns", () => {
   });
 
   it("exports dynamic custom fields as a single value when no definitions exist", () => {
-    const columns = getSchemaExportColumns<{ customFields: Record<string, unknown> }>({
-      shape: { customFields: {} },
-    });
+    const schema = z.object({ customFields: z.record(z.string(), z.unknown()) });
+    const columns = getSchemaExportColumns<{ customFields: Record<string, unknown> }>(schema);
 
     expect(columns.map(({ key, label }) => [key, label])).toEqual([
       ["customFields", "Custom Fields"],
@@ -75,7 +73,7 @@ describe("createTableCsv", () => {
       ],
     );
 
-    expect(csv).toBe("Label,Amount\r\n'=SUM(A1:A2),-42");
+    expect(csv).toBe('Label,Amount\r\n"\'=SUM(A1:A2)",-42');
   });
 });
 

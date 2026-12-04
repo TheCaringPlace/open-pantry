@@ -1,3 +1,8 @@
+import Papa from "papaparse";
+import { globalRegistry } from "zod";
+import type { ZodObject, ZodRawShape } from "zod";
+import type { $ZodType } from "zod/v4/core";
+
 export type ExportColumn<T> = {
   key: string;
   label: string;
@@ -5,12 +10,12 @@ export type ExportColumn<T> = {
 };
 
 export function getSchemaExportColumns<T extends object>(
-  schema: { shape: Record<string, unknown> },
+  schema: ZodObject<ZodRawShape>,
   configuredFields: ReadonlyArray<{ key: string; label: string }> = [],
 ): ExportColumn<T>[] {
   const configuredLabels = new Map(configuredFields.map(({ key, label }) => [key, label]));
   const columns: ExportColumn<T>[] = [];
-  for (const key of Object.keys(schema.shape)) {
+  for (const [key, fieldSchema] of Object.entries(schema.shape)) {
     if (key === "customFields") {
       const customFields = configuredFields.filter((field) =>
         field.key.startsWith("customFields."),
@@ -28,7 +33,7 @@ export function getSchemaExportColumns<T extends object>(
     }
     columns.push({
       key,
-      label: configuredLabels.get(key) ?? schemaFieldLabel(Reflect.get(schema.shape, key), key),
+      label: configuredLabels.get(key) ?? schemaFieldLabel(fieldSchema, key),
       value: (row) => Reflect.get(row, key),
     });
   }
@@ -36,27 +41,22 @@ export function getSchemaExportColumns<T extends object>(
 }
 
 export function createTableCsv<T>(rows: T[], columns: ExportColumn<T>[]): string {
-  const lines = [columns.map(({ label }) => csvCell(label)).join(",")];
-  for (const row of rows) {
-    lines.push(columns.map(({ value }) => csvCell(value(row))).join(","));
-  }
-  return lines.join("\r\n");
+  const fields = columns.map(({ label }) => label);
+  const data = rows.map((row) => columns.map(({ value }) => csvValue(value(row))));
+  return Papa.unparse({ fields, data }, { newline: "\r\n", escapeFormulae: /^[\s]*[=+\-@]/ });
 }
 
-function csvCell(value: unknown): string {
+function csvValue(value: unknown): unknown {
   if (value === null || value === undefined) {
     return "";
   }
-  const isNumber = typeof value === "number";
-  let text = Array.isArray(value)
-    ? value.map((item) => (typeof item === "string" ? item : JSON.stringify(item))).join(", ")
-    : typeof value === "string" || typeof value === "number" || typeof value === "boolean"
-      ? String(value)
-      : (JSON.stringify(value) ?? "");
-  if (!isNumber && /^[\s]*[=+\-@]/.test(text)) {
-    text = `'${text}`;
+  if (Array.isArray(value)) {
+    return value.map((item) => (typeof item === "string" ? item : JSON.stringify(item))).join(", ");
   }
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  if (typeof value === "object" && !(value instanceof Date)) {
+    return JSON.stringify(value) ?? "";
+  }
+  return value;
 }
 
 function exportFieldLabel(key: string): string {
@@ -67,21 +67,8 @@ function exportFieldLabel(key: string): string {
     .replace(/^\w/, (part) => part.toUpperCase());
 }
 
-function schemaFieldLabel(fieldSchema: unknown, key: string): string {
-  if (typeof fieldSchema === "object" && fieldSchema !== null) {
-    const meta = Reflect.get(fieldSchema, "meta");
-    if (typeof meta === "function") {
-      const metadata: unknown = Reflect.apply(meta, fieldSchema, []);
-      if (
-        typeof metadata === "object" &&
-        metadata !== null &&
-        typeof Reflect.get(metadata, "title") === "string"
-      ) {
-        return Reflect.get(metadata, "title");
-      }
-    }
-  }
-  return exportFieldLabel(key);
+function schemaFieldLabel(fieldSchema: $ZodType, key: string): string {
+  return globalRegistry.get(fieldSchema)?.title ?? exportFieldLabel(key);
 }
 
 function getExportValue(row: object, path: string): unknown {
