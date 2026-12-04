@@ -1,4 +1,4 @@
-import type { ComponentChildren, JSX } from "preact";
+import type { ButtonHTMLAttributes, ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { CircleAlert, Info, LogOut } from "lucide-preact";
 
@@ -25,7 +25,7 @@ export type ButtonVariant =
   | "tab";
 export type ButtonSize = "standard" | "icon" | "full";
 
-export type ButtonProps = Omit<JSX.ButtonHTMLAttributes, "class"> & {
+export type ButtonProps = Omit<ButtonHTMLAttributes, "class"> & {
   class?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;

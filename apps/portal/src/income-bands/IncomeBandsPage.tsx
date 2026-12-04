@@ -1,5 +1,5 @@
 import { AdminCard } from "../components/AdminCard.js";
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Plus, Trash2 } from "lucide-preact";
 import {
@@ -64,7 +64,7 @@ export default function IncomeBandsPage() {
     }));
   }
 
-  async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     setSaving(true);
     setError(null);

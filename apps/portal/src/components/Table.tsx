@@ -1,4 +1,4 @@
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, HTMLAttributes, ThHTMLAttributes } from "preact";
 
 const defaultWrapperClass = "overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm";
 const defaultTableClass = "w-full min-w-full border-collapse text-left text-sm";
@@ -7,10 +7,7 @@ const stickyHeadClass =
   "sticky top-0 bg-white text-left text-xs uppercase tracking-wide text-slate-600";
 const defaultHeaderCellClass = "px-4 py-3 font-semibold";
 
-export type TableHeadProps = Omit<
-  JSX.HTMLAttributes<HTMLTableSectionElement>,
-  "children" | "class"
-> & {
+export type TableHeadProps = Omit<HTMLAttributes<HTMLTableSectionElement>, "children" | "class"> & {
   children: ComponentChildren;
   class?: string;
   variant?: "default" | "sticky";
@@ -31,7 +28,7 @@ export function TableHead({
   );
 }
 
-export type THProps = Omit<JSX.ThHTMLAttributes, "children" | "class"> & {
+export type THProps = Omit<ThHTMLAttributes, "children" | "class"> & {
   children: ComponentChildren;
   class?: string;
 };

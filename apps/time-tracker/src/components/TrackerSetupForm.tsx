@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { TimeTrackerFacilityOption } from "@thecaringplace/open-pantry-contracts";
 import { KeyRound, MapPin, Settings2 } from "lucide-preact";
@@ -39,7 +39,7 @@ export function TrackerSetupForm({
     };
   }, []);
 
-  function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const facilityId = data.get("facilityId");

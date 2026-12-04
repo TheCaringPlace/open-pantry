@@ -35,7 +35,7 @@ void describe("API server", () => {
 
     // Database-backed handlers are not reached by these HTTP validation and documentation tests.
     const persistence = {
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
       db: {} as Persistence["db"],
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       pool: {

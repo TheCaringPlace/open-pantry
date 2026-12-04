@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { BirthdayField, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { Search, UserRound } from "lucide-preact";
@@ -12,7 +12,7 @@ export function UserLookupForm({
 }) {
   const [birthday, setBirthday] = useState("");
 
-  function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const lastName = formData.get("lastName");

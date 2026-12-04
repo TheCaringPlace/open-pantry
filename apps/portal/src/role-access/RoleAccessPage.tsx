@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import {
   type AccessPermission,
@@ -88,7 +88,7 @@ export function RoleAccessPage() {
     );
   }
 
-  function addRole(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  function addRole(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     const label = newRoleLabel.trim();
     const id = label

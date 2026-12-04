@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { Button, Notice, postAuth, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 
@@ -15,7 +15,7 @@ export default function SetPasswordPage() {
   const [complete, setComplete] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  async function submit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     setError(null);
     if (!token) {
