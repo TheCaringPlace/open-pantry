@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
@@ -64,6 +65,14 @@ void describe("time tracker kiosk API", () => {
       .addColumn("createdAt", "text", (column) => column.notNull())
       .addColumn("updatedBy", "text", (column) => column.notNull())
       .addColumn("updatedAt", "text", (column) => column.notNull())
+      .execute();
+    await db.schema
+      .createTable("volunteerBadges")
+      .addColumn("id", "text", (column) => column.primaryKey())
+      .addColumn("personId", "text", (column) => column.notNull())
+      .addColumn("tokenHash", "text", (column) => column.notNull())
+      .addColumn("createdAt", "text", (column) => column.notNull())
+      .addColumn("revokedAt", "text")
       .execute();
 
     const now = new Date().toISOString();
@@ -173,6 +182,45 @@ void describe("time tracker kiosk API", () => {
         sunday: { open: null, close: null },
       },
     });
+
+    const badgeToken = "123456789012345678901234";
+    await db
+      .insertInto("volunteerBadges")
+      .values({
+        id: "badge-1",
+        personId: "volunteer-1",
+        tokenHash: createHash("sha256").update(badgeToken).digest("hex"),
+        createdAt: new Date().toISOString(),
+        revokedAt: null,
+      })
+      .execute();
+    const badgeLookup = await app.inject({
+      method: "POST",
+      url: "/time-tracking/badge-lookup",
+      payload: { facilityId: "facility-1", badgeToken, trackerToken: token },
+    });
+    assert.equal(badgeLookup.statusCode, 200);
+    assert.equal(badgeLookup.json().displayName, "Casey Volunteer");
+    assert.equal(badgeLookup.json().personId, "volunteer-1");
+    assert.equal(badgeLookup.json().currentEntry, null);
+
+    const invalidBadgeLookup = await app.inject({
+      method: "POST",
+      url: "/time-tracking/badge-lookup",
+      payload: { facilityId: "facility-1", badgeToken: "2".repeat(24), trackerToken: token },
+    });
+    assert.equal(invalidBadgeLookup.statusCode, 401);
+    await db
+      .updateTable("volunteerBadges")
+      .set({ revokedAt: new Date().toISOString() })
+      .where("id", "=", "badge-1")
+      .execute();
+    const revokedBadgeLookup = await app.inject({
+      method: "POST",
+      url: "/time-tracking/badge-lookup",
+      payload: { facilityId: "facility-1", badgeToken, trackerToken: token },
+    });
+    assert.equal(revokedBadgeLookup.statusCode, 401);
 
     const lookup = await app.inject({
       method: "POST",

@@ -120,6 +120,20 @@ create table if not exists "householdMembers" (
   "updatedAt" timestamptz not null default now()
 );
 
+create table if not exists "volunteerBadges" (
+  id text primary key,
+  "personId" text not null references people (id) on delete cascade,
+  "tokenHash" text not null unique,
+  "createdAt" timestamptz not null default now(),
+  "revokedAt" timestamptz
+);
+
+create unique index if not exists "volunteerBadges_active_person_unique"
+  on "volunteerBadges" ("personId") where "revokedAt" is null;
+
+create index if not exists "volunteerBadges_personId_idx"
+  on "volunteerBadges" ("personId");
+
 create index if not exists "householdMembers_personId_idx"
   on "householdMembers" ("personId");
 

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TimeTrackingApp } from "../src/TimeTrackingApp.js";
 
@@ -55,6 +55,9 @@ function requestPath(input: RequestInfo | URL): string {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  window.history.replaceState({}, "", "/");
   vi.unstubAllGlobals();
 });
 
@@ -138,12 +141,82 @@ describe("TimeTrackingApp", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(await screen.findByRole("heading", { name: "Avery Nguyen" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Clock in" }));
-    expect(await screen.findByText("You’re clocked in")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start volunteering" }));
+    expect(await screen.findByText("Your volunteer time is active")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Clock out" }));
-    expect(await screen.findByText(/You’re clocked out as of/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Finish volunteering" }));
+    expect(await screen.findByText(/Your volunteer time ended at/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Find your account" })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("looks up a volunteer from a badge scan without focus or scanner prefix configuration", async () => {
+    localStorage.setItem("pantry-time-tracker", JSON.stringify(tracker));
+    const badgeToken = "1".repeat(24);
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = requestPath(input);
+      if (path === "/api/time-tracking/badge-lookup") {
+        expect(await requestBody(input, init)).toEqual({
+          facilityId: "facility-1",
+          badgeToken,
+          trackerToken: "tracker-token",
+        });
+        return jsonResponse({
+          facilityId: "facility-1",
+          sessionToken: "person-session-1",
+          displayName: "Avery Nguyen",
+          personId: "volunteer-1",
+          currentEntry: null,
+        });
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const timeoutSpy = vi.spyOn(window, "setTimeout");
+    render(<TimeTrackingApp />);
+
+    expect(document.activeElement).toBe(document.body);
+    for (const key of `~OP1:${badgeToken}`) {
+      fireEvent.keyDown(document, { key });
+    }
+
+    expect(await screen.findByRole("heading", { name: "Avery Nguyen" })).toBeTruthy();
+    expect((await screen.findByRole("timer")).textContent).toContain("1:00");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const idleTimeoutCalls = () =>
+      timeoutSpy.mock.calls.filter(([, delay]) => delay === 60_000).length;
+    const initialIdleTimeoutCount = idleTimeoutCalls();
+    fireEvent.keyDown(document, { key: "a" });
+    expect(screen.getByRole("timer").textContent).toContain("1:00");
+    expect(idleTimeoutCalls()).toBe(initialIdleTimeoutCount + 1);
+
+    let timeoutIndex = -1;
+    timeoutSpy.mock.calls.forEach(([, delay], index) => {
+      if (delay === 60_000) {
+        timeoutIndex = index;
+      }
+    });
+    const expireLookup = timeoutSpy.mock.calls[timeoutIndex]?.[0];
+    if (!expireLookup) {
+      throw new Error("Expected the idle timeout callback to be scheduled.");
+    }
+    await act(async () => expireLookup());
+    expect(screen.getByRole("heading", { name: "Find your account" })).toBeTruthy();
+    expect(
+      screen.getByText("For privacy, your lookup expired. Scan your badge to continue."),
+    ).toBeTruthy();
+  });
+
+  it("shows received keys in scanner debug mode", () => {
+    window.history.replaceState({}, "", "/time-tracker/?scannerDebug=1");
+    render(<TimeTrackingApp />);
+
+    for (const key of "~OP1:abc") {
+      fireEvent.keyDown(document, { key });
+    }
+    fireEvent.keyDown(document, { key: "Enter" });
+
+    expect(screen.getByText("~OP1:abc[Enter]")).toBeTruthy();
   });
 });

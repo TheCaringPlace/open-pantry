@@ -14,6 +14,17 @@ import { householdMemberDetailsSchema, householdMemberSchema } from "./household
 
 export const personRoleSchema = z.enum(["client", "volunteer"]);
 export const personRolesSchema = z.array(personRoleSchema).default([]);
+export const volunteerBadgeTokenSchema = z.string().regex(/^\d{24}$/);
+export const volunteerBadgeStatusResponseSchema = z.object({
+  active: z.boolean(),
+  createdAt: z.iso.datetime({ offset: true }).nullable(),
+});
+export const volunteerBadgeIssueResponseSchema = z.object({
+  token: volunteerBadgeTokenSchema,
+  createdAt: z.iso.datetime({ offset: true }),
+});
+export type VolunteerBadgeStatusResponse = z.output<typeof volunteerBadgeStatusResponseSchema>;
+export type VolunteerBadgeIssueResponse = z.output<typeof volunteerBadgeIssueResponseSchema>;
 
 const genderOptions = [
   { value: "female", label: "Female" },

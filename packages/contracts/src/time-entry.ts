@@ -2,6 +2,7 @@ import { z } from "zod";
 import { paginate, paginationQuerySchema } from "./api.js";
 import { nameIdSchema, persistedObjectFields, text } from "./common.js";
 import { facilitySchema } from "./facilities.js";
+import { volunteerBadgeTokenSchema } from "./people.js";
 
 const timestampSchema = z.iso.datetime({ offset: true });
 
@@ -118,6 +119,11 @@ export const personLookupResponseSchema = z.object({
   personId: text(),
   currentEntry: timeEntrySchema.nullable(),
 });
+export const volunteerBadgeLookupRequestSchema = z.object({
+  facilityId: text(),
+  badgeToken: volunteerBadgeTokenSchema,
+  trackerToken: text(),
+});
 
 export const clockInRequestSchema = z.object({ sessionToken: text() });
 
@@ -139,6 +145,7 @@ export type TimeTrackerSetupRequest = z.infer<typeof timeTrackerSetupRequestSche
 export type TimeTrackerSetupResponse = z.infer<typeof timeTrackerSetupResponseSchema>;
 export type PersonLookupRequest = z.infer<typeof personLookupRequestSchema>;
 export type PersonLookupResponse = z.infer<typeof personLookupResponseSchema>;
+export type VolunteerBadgeLookupRequest = z.infer<typeof volunteerBadgeLookupRequestSchema>;
 export type TimeEntry = z.infer<typeof timeEntrySchema>;
 export type TimeEntryListItem = z.infer<typeof timeEntryListItemSchema>;
 export type ClockInResponse = z.infer<typeof clockInResponseSchema>;

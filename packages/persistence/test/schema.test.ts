@@ -39,6 +39,7 @@ describe("PostgreSQL persistence schema", () => {
         "timeEntries",
         "user",
         "visits",
+        "volunteerBadges",
       ]);
 
       const views = await database.query<{ table_name: string }>(

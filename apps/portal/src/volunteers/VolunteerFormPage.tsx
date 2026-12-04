@@ -8,14 +8,24 @@ import {
   type Person,
   type PersonUpdate,
   type PersonSelfUpdate,
+  type VolunteerBadgeStatusResponse,
 } from "@thecaringplace/open-pantry-contracts";
-import { getCurrentPerson, updateCurrentPerson, getPerson, updatePerson } from "../people/api.js";
+import {
+  getCurrentPerson,
+  getPerson,
+  getVolunteerBadge,
+  issueVolunteerBadge,
+  revokeVolunteerBadge,
+  updateCurrentPerson,
+  updatePerson,
+} from "../people/api.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { VolunteerTimeEntries } from "./VolunteerTimeEntries.js";
 import { createPerson } from "../people/api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { VolunteerBadgePrint } from "./VolunteerBadgePrint.js";
 
 const emptyVolunteer: PersonCreate = {
   roles: ["volunteer"],
@@ -96,6 +106,10 @@ export default function VolunteerFormPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"profile" | "time-entries">("profile");
+  const [badgeStatus, setBadgeStatus] = useState<VolunteerBadgeStatusResponse | null>(null);
+  const [badgeToken, setBadgeToken] = useState<string | null>(null);
+  const [badgeLoading, setBadgeLoading] = useState(false);
+  const [badgeError, setBadgeError] = useState<string | null>(null);
   const canViewTimeEntries = Boolean(
     personId && canManageUsers && canReadContent && canWriteContent,
   );
@@ -103,6 +117,39 @@ export default function VolunteerFormPage({
   useEffect(() => {
     setActiveTab("profile");
   }, [personId]);
+
+  useEffect(() => {
+    let active = true;
+    setBadgeToken(null);
+    setBadgeError(null);
+    if (!personId || !canManageOperations || !volunteer?.roles.includes("volunteer")) {
+      setBadgeStatus(null);
+      setBadgeLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+    setBadgeLoading(true);
+    void (async () => {
+      try {
+        const status = await getVolunteerBadge(personId);
+        if (active) {
+          setBadgeStatus(status);
+        }
+      } catch (reason) {
+        if (active) {
+          setBadgeError(reason instanceof Error ? reason.message : "Unable to load badge status.");
+        }
+      } finally {
+        if (active) {
+          setBadgeLoading(false);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [personId, canManageOperations, volunteer?.roles]);
 
   useEffect(() => {
     let active = true;
@@ -167,11 +214,74 @@ export default function VolunteerFormPage({
         window.location.assign(`/portal/people/${encodeURIComponent(saved.id)}`);
       } else {
         setVolunteer(saved);
+        if (!self && personId && canManageOperations) {
+          if (saved.status !== "active" || !saved.roles.includes("volunteer")) {
+            setBadgeToken(null);
+            setBadgeStatus({ active: false, createdAt: null });
+          } else {
+            try {
+              const status = await getVolunteerBadge(personId);
+              setBadgeStatus(status);
+              if (!status.active) {
+                setBadgeToken(null);
+              }
+            } catch {
+              setBadgeStatus(null);
+              setBadgeToken(null);
+              setBadgeError("Unable to refresh badge status.");
+            }
+          }
+        }
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save volunteer.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function generateBadge() {
+    if (!personId) {
+      return;
+    }
+    if (
+      badgeStatus?.active &&
+      !window.confirm(
+        "Generating a new badge will immediately disable the current badge. Continue?",
+      )
+    ) {
+      return;
+    }
+    setBadgeLoading(true);
+    setBadgeError(null);
+    try {
+      const issued = await issueVolunteerBadge(personId);
+      setBadgeToken(issued.token);
+      setBadgeStatus({ active: true, createdAt: issued.createdAt });
+    } catch (reason) {
+      setBadgeError(reason instanceof Error ? reason.message : "Unable to generate a badge.");
+    } finally {
+      setBadgeLoading(false);
+    }
+  }
+
+  async function revokeBadge() {
+    if (
+      !personId ||
+      !window.confirm("Revoke this volunteer badge? It will stop working immediately.")
+    ) {
+      return;
+    }
+    setBadgeLoading(true);
+    setBadgeError(null);
+    try {
+      await revokeVolunteerBadge(personId);
+      setBadgeToken(null);
+      setBadgeStatus({ active: false, createdAt: null });
+    } catch (reason) {
+      setBadgeError(reason instanceof Error ? reason.message : "Unable to revoke the badge.");
+    } finally {
+      setBadgeLoading(false);
     }
   }
 
@@ -330,6 +440,60 @@ export default function VolunteerFormPage({
           )}
           {volunteer && <AuditMetadata audit={volunteer} />}
         </AdminCard>
+        {canManageOperations &&
+          personId &&
+          volunteer?.roles.includes("volunteer") &&
+          (volunteer.status === "active" || badgeStatus?.active) && (
+            <AdminCard class="max-w-4xl space-y-4">
+              <h2 class="text-lg font-semibold">Volunteer badge</h2>
+              <p class="text-sm text-slate-600">
+                Create a printable badge volunteers can use to check in and out.
+              </p>
+              {badgeError && (
+                <Notice role="alert" tone="warning">
+                  {badgeError}
+                </Notice>
+              )}
+              {badgeStatus?.active && (
+                <p class="text-sm text-slate-600">
+                  Badge active
+                  {badgeStatus.createdAt
+                    ? ` · issued ${new Date(badgeStatus.createdAt).toLocaleString()}`
+                    : ""}
+                </p>
+              )}
+              {volunteer.status === "active" ? (
+                <div class="flex flex-wrap gap-3">
+                  <Button
+                    disabled={badgeLoading || !badgeStatus}
+                    onClick={() => void generateBadge()}
+                    type="button"
+                  >
+                    {badgeLoading
+                      ? "Generating…"
+                      : badgeStatus?.active
+                        ? "Replace badge"
+                        : "Generate badge"}
+                  </Button>
+                  {badgeStatus?.active && (
+                    <Button
+                      variant="secondary"
+                      disabled={badgeLoading}
+                      onClick={() => void revokeBadge()}
+                      type="button"
+                    >
+                      Revoke badge
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <p class="text-sm text-amber-800">Inactive volunteers cannot receive a badge.</p>
+              )}
+              {badgeToken && (
+                <VolunteerBadgePrint displayName={formatName(volunteer)} token={badgeToken} />
+              )}
+            </AdminCard>
+          )}
       </div>
       {canViewTimeEntries && (
         <div
