@@ -1,5 +1,6 @@
 {
   "name": "@thecaringplace/open-pantry",
+  "version": "0.1.0-alpha.0",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
@@ -23,7 +24,6 @@
     "db:reset": "pnpm build:packages && node --import tsx scripts/reset-dev-db.ts",
     "db:seed:large": "node --env-file-if-exists=.env --import tsx apps/portal-api/src/db/seed-large-data.ts",
     "secrets:init": "node scripts/init-secrets.mjs",
-    "release": "node scripts/release.mjs",
     "dev": "docker compose -f compose.yaml -f compose.dev.yaml up -d --wait postgres && pnpm build:packages && SERVICE_ROLE=init node --env-file-if-exists=.env --import tsx apps/portal-api/src/initialize.ts && pnpm --parallel --filter './packages/**' --filter './apps/**' dev",
     "dev:down": "docker compose -f compose.yaml -f compose.dev.yaml down",
     "dev:compose": "docker compose -f compose.yaml -f compose.local.yaml up --build -d --remove-orphans",
@@ -32,9 +32,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@semantic-release/commit-analyzer": "^13.0.1",
-    "@semantic-release/github": "^11.0.3",
-    "@semantic-release/release-notes-generator": "^14.1.0",
     "@thecaringplace/open-pantry-api-common": "workspace:*",
     "@thecaringplace/open-pantry-persistence": "workspace:*",
     "@thecaringplace/open-pantry-portal-api": "workspace:*",
@@ -46,7 +43,6 @@
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "oxlint-tsgolint": "7.0.2008",
-    "semantic-release": "^24.2.9",
     "tsx": "4.23.15",
     "turbo": "^2.11.13",
     "typescript": "5.9.3"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
-import { type Client } from "@thecaringplace/open-pantry-contracts";
+import { type Person, type PersonCreate } from "@thecaringplace/open-pantry-contracts";
 import type { Facility, Household } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
@@ -10,15 +10,8 @@ import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/Confi
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getFacility, listFacilitiesPage } from "../facilities/api.js";
-import {
-  createClient,
-  deleteClient,
-  getClient,
-  getHousehold,
-  listHouseholdsPage,
-  updateClient,
-  type ClientCreate,
-} from "./api.js";
+import { getHousehold, listHouseholdsPage } from "../households/api.js";
+import { createPerson, deletePerson, getPerson, updatePerson } from "../people/api.js";
 import VisitsPage from "../visits/VisitsPage.js";
 import { ClientServiceEligibility } from "./ClientServiceEligibility.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
@@ -50,7 +43,8 @@ const clientFieldGroups = [
   },
 ] as const;
 
-const emptyClient: ClientCreate = {
+const emptyClient: PersonCreate = {
+  roles: ["client"],
   firstName: "",
   middleName: "",
   lastName: "",
@@ -79,12 +73,12 @@ export default function ClientFormPage({
   canManageOperations?: boolean;
   clientId?: string;
 }) {
-  const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("client");
+  const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("person");
   const initialHouseholdId = clientId
     ? null
     : new URLSearchParams(window.location.search).get("householdId");
   const [values, setValues] = useState(emptyClient);
-  const [loadedClient, setLoadedClient] = useState<Client | null>(null);
+  const [loadedClient, setLoadedClient] = useState<Person | null>(null);
   const [selectedHousehold, setSelectedHousehold] = useState<EntitySelection | null>(null);
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
   const [activeTab, setActiveTab] = useState<"edit" | "visits">("edit");
@@ -181,7 +175,7 @@ export default function ClientFormPage({
       setError(null);
       setActiveTab("edit");
       setLoadedClient(null);
-      void getClient(clientId)
+      void getPerson(clientId)
         .then((client) => {
           if (!active) {
             return undefined;
@@ -197,16 +191,19 @@ export default function ClientFormPage({
             maritalStatus: client.maritalStatus,
             veteran: client.veteran,
             disabled: client.disabled,
-            householdId: client.householdId,
+            householdId: client.householdId ?? "",
             facilityId: client.facilityId,
             legacyId: client.legacyId,
             email: client.email,
             phone: client.phone,
             okToText: client.okToText,
-            primaryLanguage: client.primaryLanguage,
+            primaryLanguage: client.primaryLanguage ?? "en",
             customFields: client.customFields,
+            roles: client.roles,
           });
-          setSelectedHousehold({ id: client.householdId, label: "Resolving household…" });
+          setSelectedHousehold(
+            client.householdId ? { id: client.householdId, label: "Resolving household…" } : null,
+          );
           setSelectedFacility(
             client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
           );
@@ -255,11 +252,32 @@ export default function ClientFormPage({
     setError(null);
     try {
       if (clientId) {
-        await updateClient(clientId, values);
+        const clientDetails = {
+          ...(values.firstName === undefined ? {} : { firstName: values.firstName }),
+          ...(values.middleName === undefined ? {} : { middleName: values.middleName }),
+          ...(values.lastName === undefined ? {} : { lastName: values.lastName }),
+          ...(values.birthday === undefined ? {} : { birthday: values.birthday }),
+          ...(values.gender === undefined ? {} : { gender: values.gender }),
+          ...(values.nationalityRace === undefined
+            ? {}
+            : { nationalityRace: values.nationalityRace }),
+          ...(values.maritalStatus === undefined ? {} : { maritalStatus: values.maritalStatus }),
+          ...(values.veteran === undefined ? {} : { veteran: values.veteran }),
+          ...(values.disabled === undefined ? {} : { disabled: values.disabled }),
+          ...(values.householdId ? { householdId: values.householdId } : {}),
+          ...(values.facilityId === undefined ? {} : { facilityId: values.facilityId }),
+          ...(values.legacyId === undefined ? {} : { legacyId: values.legacyId }),
+          ...(values.email === undefined ? {} : { email: values.email }),
+          ...(values.phone === undefined ? {} : { phone: values.phone }),
+          ...(values.okToText === undefined ? {} : { okToText: values.okToText }),
+          ...(values.primaryLanguage ? { primaryLanguage: values.primaryLanguage } : {}),
+          ...(values.customFields === undefined ? {} : { customFields: values.customFields }),
+        };
+        await updatePerson(clientId, clientDetails);
       } else {
-        await createClient(values);
+        await createPerson(values);
       }
-      window.location.assign("/portal/clients");
+      window.location.assign("/portal/people");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save client.");
     } finally {
@@ -272,8 +290,8 @@ export default function ClientFormPage({
       return;
     }
     try {
-      await deleteClient(clientId);
-      window.location.assign("/portal/clients");
+      await deletePerson(clientId);
+      window.location.assign("/portal/people");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to delete client.");
     }
@@ -281,7 +299,7 @@ export default function ClientFormPage({
 
   return (
     <>
-      <PageHeading title={clientId ? "Manage client" : "Add client"} />
+      <PageHeading title={clientId ? "Manage person" : "Add person"} />
       <div
         class={
           clientId && loadedClient && !loading
@@ -291,7 +309,7 @@ export default function ClientFormPage({
       >
         <div class="min-w-0 space-y-6">
           {clientId && loadedClient && !loading && (
-            <div aria-label="Client sections" class="border-b border-slate-200" role="tablist">
+            <div aria-label="Person sections" class="border-b border-slate-200" role="tablist">
               <Button
                 variant="tab"
                 aria-controls="client-edit-panel"
@@ -302,7 +320,7 @@ export default function ClientFormPage({
                 role="tab"
                 type="button"
               >
-                Edit client
+                Person details
               </Button>
               <Button
                 variant="tab"
@@ -342,6 +360,53 @@ export default function ClientFormPage({
                     </p>
                   )}
                   <div class="space-y-6">
+                    {!clientId && (
+                      <section aria-label="Participation roles" class="space-y-3">
+                        <h2 class="text-lg font-semibold text-slate-900">Participation roles</h2>
+                        <label class="flex items-center gap-2 text-sm font-medium">
+                          <input checked disabled type="checkbox" />
+                          Client
+                        </label>
+                        <label class="flex items-center gap-2 text-sm font-medium">
+                          <input
+                            checked={values.roles.includes("volunteer")}
+                            type="checkbox"
+                            onChange={(event) =>
+                              setValues((current) => ({
+                                ...current,
+                                roles: event.currentTarget.checked
+                                  ? [...new Set([...current.roles, "volunteer" as const])]
+                                  : current.roles.filter((role) => role !== "volunteer"),
+                                ...(event.currentTarget.checked && !current.status
+                                  ? { status: "active" }
+                                  : {}),
+                              }))
+                            }
+                          />
+                          Volunteer
+                        </label>
+                        {values.roles.includes("volunteer") && (
+                          <label class="block max-w-sm space-y-1.5 text-sm font-medium">
+                            <span>Volunteer status</span>
+                            <select
+                              class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
+                              required
+                              value={values.status ?? "active"}
+                              onChange={(event) =>
+                                setValues((current) => ({
+                                  ...current,
+                                  status: event.currentTarget.value,
+                                }))
+                              }
+                            >
+                              <option value="active">Active</option>
+                              <option value="inactive">Inactive</option>
+                              <option value="suspended">Suspended</option>
+                            </select>
+                          </label>
+                        )}
+                      </section>
+                    )}
                     {nameFields.length > 0 && (
                       <section aria-labelledby="client-name-heading" class="space-y-3">
                         <h2 class="text-lg font-semibold text-slate-900" id="client-name-heading">
@@ -398,7 +463,7 @@ export default function ClientFormPage({
                     </Button>
                     <a
                       class="rounded-lg border border-slate-300 px-4 py-2 font-semibold"
-                      href="/portal/clients"
+                      href="/portal/people"
                     >
                       Cancel
                     </a>

@@ -20,12 +20,11 @@ import type { FieldEntity } from "./api.js";
 
 const entityLabels: Record<FieldEntity, string> = {
   household: "Household",
-  client: "Client",
+  person: "Person",
   visit: "Visit",
   service: "Service",
   service_administration: "Service administration",
   user: "User",
-  volunteer: "Volunteer",
   time_entry: "Time entry",
   facility: "Facility",
 };
@@ -34,7 +33,7 @@ type ResolvedField = FormsResponse["forms"][FieldEntity]["fields"][number];
 type FieldOverride = FormsConfiguration["forms"][number]["overrides"][number];
 
 export default function FieldCatalogPage() {
-  const [entityType, setEntityType] = useState<FieldEntity>("client");
+  const [entityType, setEntityType] = useState<FieldEntity>("person");
   const [configuration, setConfiguration] = useState<FormsConfiguration | null>(null);
   const [savedConfiguration, setSavedConfiguration] = useState<FormsConfiguration | null>(null);
   const [loading, setLoading] = useState(true);

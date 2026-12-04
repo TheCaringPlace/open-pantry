@@ -24,12 +24,11 @@ export const customFieldTypeSchema = fieldTypeSchema.exclude([
 
 export const fieldEntitySchema = z.enum([
   "household",
-  "client",
+  "person",
   "visit",
   "service",
   "service_administration",
   "user",
-  "volunteer",
   "time_entry",
   "facility",
 ]);
@@ -137,12 +136,11 @@ const formFieldsSchema = z.object({ fields: z.array(formFieldSchema) });
 export const formsResponseSchema = z.object({
   forms: z.object({
     household: formFieldsSchema,
-    client: formFieldsSchema,
+    person: formFieldsSchema,
     visit: formFieldsSchema,
     service: formFieldsSchema,
     service_administration: formFieldsSchema,
     user: formFieldsSchema,
-    volunteer: formFieldsSchema,
     time_entry: formFieldsSchema,
     facility: formFieldsSchema,
   }),

@@ -18,15 +18,15 @@ export type TimeTrackerTokenClaims =
   | { purpose: "setup"; facilityId: string }
   | { purpose: "tracker"; facilityId: string }
   | {
-      purpose: "volunteer-session";
+      purpose: "person-session";
       facilityId: string;
-      volunteerId: string;
+      personId: string;
       action: "clock-in";
     }
   | {
-      purpose: "volunteer-session";
+      purpose: "person-session";
       facilityId: string;
-      volunteerId: string;
+      personId: string;
       action: "clock-out";
       entryId: string;
     };
@@ -53,15 +53,15 @@ const tokenClaimsSchema = z.union([
   }),
   z.object({
     ...registeredTokenClaimsShape,
-    purpose: z.literal("volunteer-session"),
-    volunteerId: z.string(),
+    purpose: z.literal("person-session"),
+    personId: z.string(),
     action: z.literal("clock-in"),
     entryId: z.undefined().optional(),
   }),
   z.object({
     ...registeredTokenClaimsShape,
-    purpose: z.literal("volunteer-session"),
-    volunteerId: z.string(),
+    purpose: z.literal("person-session"),
+    personId: z.string(),
     action: z.literal("clock-out"),
     entryId: z.string(),
   }),
@@ -165,12 +165,12 @@ function verifyTimeTrackerTokenClaims(
     case "setup":
     case "tracker":
       return { purpose: claims.purpose, facilityId: claims.facilityId, exp: claims.exp };
-    case "volunteer-session":
+    case "person-session":
       if (claims.action === "clock-in") {
         return {
           purpose: claims.purpose,
           facilityId: claims.facilityId,
-          volunteerId: claims.volunteerId,
+          personId: claims.personId,
           action: claims.action,
           exp: claims.exp,
         };
@@ -178,7 +178,7 @@ function verifyTimeTrackerTokenClaims(
       return {
         purpose: claims.purpose,
         facilityId: claims.facilityId,
-        volunteerId: claims.volunteerId,
+        personId: claims.personId,
         action: claims.action,
         entryId: claims.entryId,
         exp: claims.exp,

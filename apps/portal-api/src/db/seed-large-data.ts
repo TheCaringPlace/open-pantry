@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { faker } from "@faker-js/faker";
+import type { PersonRole } from "@thecaringplace/open-pantry-contracts";
 import {
   createPersistence,
   jsonb,
@@ -236,7 +237,7 @@ async function seedUsingPersistence(
   const facilityIds = Array.from({ length: 5 }, () => id("facility"));
   const categoryIds = Array.from({ length: 8 }, () => id("category"));
   const serviceIds = Array.from({ length: 24 }, () => id("service"));
-  const volunteerIds = Array.from({ length: counts.volunteers }, () => id("volunteer"));
+  const personIds = Array.from({ length: counts.volunteers }, () => id("volunteer"));
   const facilityNames = facilityIds.map(
     (_, index) => `${faker.location.city()} Pantry ${index + 1}`,
   );
@@ -291,13 +292,14 @@ async function seedUsingPersistence(
   );
 
   started = performance.now();
-  await insertGeneratedBatches(db, "volunteers", counts.volunteers, counts.batchSize, (index) => {
+  await insertGeneratedBatches(db, "people", counts.volunteers, counts.batchSize, (index) => {
     const birthday = faker.date
       .birthdate({ min: 16, max: 85, mode: "age" })
       .toISOString()
       .slice(0, 10);
     return {
-      ...persistedFields(volunteerIds[index]!, actorId),
+      ...persistedFields(personIds[index]!, actorId),
+      roles: ["volunteer"] satisfies PersonRole[],
       firstName: faker.person.firstName(),
       middleName: faker.helpers.maybe(() => faker.person.middleName(), { probability: 0.2 }) ?? "",
       lastName: faker.person.lastName(),
@@ -346,11 +348,12 @@ async function seedUsingPersistence(
 
   const clientIds = Array.from({ length: counts.clients }, () => id("client"));
   started = performance.now();
-  await insertGeneratedBatches(db, "clients", counts.clients, counts.batchSize, (index) => {
+  await insertGeneratedBatches(db, "people", counts.clients, counts.batchSize, (index) => {
     const firstName = faker.person.firstName();
     const lastName = faker.person.lastName();
     return {
       ...persistedFields(clientIds[index]!, actorId),
+      roles: ["client"] satisfies PersonRole[],
       firstName,
       middleName: faker.helpers.maybe(() => faker.person.middleName(), { probability: 0.25 }) ?? "",
       lastName,
@@ -390,7 +393,7 @@ async function seedUsingPersistence(
     return {
       ...persistedFields(id("visit"), actorId),
       occurredAt: occurredAt.toISOString(),
-      performedByVolunteerId: faker.helpers.arrayElement(volunteerIds),
+      performedByVolunteerId: faker.helpers.arrayElement(personIds),
       status: faker.helpers.arrayElement(enumValues.visitStatuses),
       legacyId: `SYN-${runTag}-${index}`,
       clientId: faker.helpers.arrayElement(clientIds),
@@ -408,7 +411,7 @@ async function seedUsingPersistence(
     const clockedOutAt = new Date(clockedInAt.getTime() + hours * 60 * 60 * 1000);
     return {
       ...persistedFields(id("entry"), actorId),
-      volunteerId: faker.helpers.arrayElement(volunteerIds),
+      personId: faker.helpers.arrayElement(personIds),
       clockedInAt: clockedInAt.toISOString(),
       clockedOutAt: clockedOutAt.toISOString(),
       autoClockOutAt: null,

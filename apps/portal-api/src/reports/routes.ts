@@ -583,7 +583,8 @@ async function buildDailyActivity(
   const previousFrom = daysBefore(filters.from, 30);
   const rows = (await db
     .selectFrom("visits as v")
-    .innerJoin("clients as client", "client.id", "v.clientId")
+    .innerJoin("people as client", "client.id", "v.clientId")
+    .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`)
     .leftJoin("facilities as facility", "facility.id", "client.facilityId")
     .select("client.id as clientId")
     .select(localDate.as("localDate"))

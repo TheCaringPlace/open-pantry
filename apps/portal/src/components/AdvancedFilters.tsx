@@ -8,14 +8,14 @@ import {
 import { EntityPicker } from "./EntityPicker.js";
 import type { PageLoader } from "../shared/pagination.js";
 import { getFacility, listFacilitiesPage } from "../facilities/api.js";
-import { getClient, getHousehold, listClientsPage, listHouseholdsPage } from "../clients/api.js";
+import { getHousehold, listHouseholdsPage } from "../households/api.js";
+import { getPerson, listPeopleByRolePage } from "../people/api.js";
 import {
   getServiceCategory,
   getServiceDefinition,
   listServiceCategoriesPage,
   listServiceDefinitionsPage,
 } from "../services/api.js";
-import { getVolunteer, listVolunteersPage } from "../volunteers/api.js";
 import { getUser, listUsersPage } from "../accounts/api.js";
 
 interface ReferenceEntity {
@@ -56,7 +56,11 @@ const referenceDefinitions: Record<string, ReferenceDefinition> = {
     getFacility,
     (facility) => facility.name || facility.id,
   ),
-  clients: referenceDefinition(listClientsPage, getClient, (client) => formatName(client)),
+  people: referenceDefinition(
+    (query) => listPeopleByRolePage(query, "client"),
+    getPerson,
+    (person) => formatName(person),
+  ),
   serviceCategories: referenceDefinition(
     listServiceCategoriesPage,
     getServiceCategory,
@@ -67,19 +71,18 @@ const referenceDefinitions: Record<string, ReferenceDefinition> = {
     getServiceDefinition,
     (service) => service.name || service.id,
   ),
-  volunteers: referenceDefinition(listVolunteersPage, getVolunteer, (volunteer) =>
-    formatName(volunteer),
-  ),
   user: referenceDefinition(listUsersPage, getUser, (user) => user.name || user.email || user.id),
 };
 export function AdvancedFilters({
   searchControl,
+  roleControl,
   fields,
   filters,
   onApply,
   disabled,
 }: {
   searchControl: ComponentChildren;
+  roleControl?: ComponentChildren;
   fields: AdvancedFilterField[];
   filters: AdvancedFilter[];
   onApply: (filters: AdvancedFilter[]) => void;
@@ -88,6 +91,7 @@ export function AdvancedFilters({
   return (
     <BaseAdvancedFilters
       searchControl={searchControl}
+      {...(roleControl !== undefined ? { roleControl } : {})}
       fields={fields}
       filters={filters}
       onApply={onApply}

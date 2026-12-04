@@ -5,19 +5,17 @@ import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
   formatName,
   visitStatusSchema,
-  type Client,
+  type Person,
   type ServiceDefinition,
   type Visit,
   type VisitEligibilityResponse,
-  type Volunteer,
 } from "@thecaringplace/open-pantry-contracts";
-import { getClient, listClientsPage } from "../clients/api.js";
+import { getCurrentPerson, getPerson, listPeopleByRolePage } from "../people/api.js";
 import {
   getServiceDefinition,
   listServiceDefinitions,
   listServiceDefinitionsPage,
 } from "../services/api.js";
-import { getMyVolunteer, getVolunteer, listVolunteersPage } from "../volunteers/api.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
@@ -42,7 +40,7 @@ const emptyVisit: Visit = {
   updatedAt: new Date().toISOString(),
 };
 
-type VisitClient = Client & { householdName?: string };
+type VisitClient = Person & { householdName: string | null };
 
 export default function VisitFormPage({
   visitId,
@@ -68,11 +66,11 @@ export default function VisitFormPage({
     ? null
     : new URLSearchParams(window.location.search).get("clientId");
   const loadClientPage = useCallback(
-    (query: Parameters<typeof listClientsPage>[0]) => listClientsPage(query),
+    (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "client"),
     [],
   );
   const loadVolunteerPage = useCallback(
-    (query: Parameters<typeof listVolunteersPage>[0]) => listVolunteersPage(query),
+    (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
     [],
   );
   const loadServicePage = useCallback(
@@ -102,14 +100,14 @@ export default function VisitFormPage({
         const [loadedServices, visitResult, initialClient, ownVolunteer] = await Promise.all([
           listServiceDefinitions(),
           visitId ? getVisit(visitId) : Promise.resolve(undefined),
-          initialClientId && !visitId ? getClient(initialClientId) : Promise.resolve(undefined),
+          initialClientId && !visitId ? getPerson(initialClientId) : Promise.resolve(undefined),
           !visitId && !canManageOperations
-            ? getMyVolunteer().catch(() => null)
+            ? getCurrentPerson().catch(() => null)
             : Promise.resolve(null),
         ]);
         const visitVolunteer =
           visitResult?.performedByVolunteerId && !canManageOperations
-            ? await getVolunteer(visitResult.performedByVolunteerId).catch(() => null)
+            ? await getPerson(visitResult.performedByVolunteerId).catch(() => null)
             : null;
         if (!active) {
           return;
@@ -345,13 +343,13 @@ export default function VisitFormPage({
 
             {performerField?.isVisible &&
               (canManageOperations ? (
-                <EntityPicker<Volunteer>
+                <EntityPicker<Person>
                   emptyMessage="No volunteers found."
                   getDescription={(volunteer) => volunteer.email ?? ""}
                   getId={(volunteer) => volunteer.id}
                   getLabel={formatName}
                   label={performerField.label}
-                  loadById={getVolunteer}
+                  loadById={getPerson}
                   loadPage={loadVolunteerPage}
                   onSelect={(volunteer) => {
                     setSelectedRunner(volunteerSelection(volunteer));
@@ -377,7 +375,7 @@ export default function VisitFormPage({
                 getId={(client) => client.id}
                 getLabel={formatName}
                 label={clientField.label}
-                loadById={getClient}
+                loadById={async (id) => ({ ...(await getPerson(id)), householdName: null })}
                 loadPage={loadClientPage}
                 required={clientField.isRequired}
                 onSelect={(client) => {
@@ -562,15 +560,15 @@ export default function VisitFormPage({
   );
 }
 
-function clientSelection(client: Client): EntitySelection {
+function clientSelection(client: Person & { householdName?: string | null }): EntitySelection {
   return { id: client.id, label: formatName(client), description: clientDescription(client) };
 }
 
-function volunteerSelection(volunteer: Volunteer): EntitySelection {
+function volunteerSelection(volunteer: Person): EntitySelection {
   return { id: volunteer.id, label: formatName(volunteer) };
 }
 
-function clientDescription(client: VisitClient): string {
+function clientDescription(client: Person & { householdName?: string | null }): string {
   return [
     client.householdName ? `Household ${client.householdName}` : "",
     client.legacyId ? `Legacy ID ${client.legacyId}` : "",

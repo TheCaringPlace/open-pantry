@@ -14,7 +14,6 @@ import {
   ChevronDown,
   ClipboardList,
   Clock3,
-  ContactRound,
   HeartHandshake,
   House,
   KeyRound,
@@ -25,6 +24,7 @@ import {
   ShieldCheck,
   Tag,
   UserRound,
+  UserStar,
   UsersRound,
 } from "lucide-preact";
 import { getReportsCatalog } from "../reports/api.js";
@@ -41,25 +41,28 @@ type NavigationGroup = {
   }[];
 };
 
-const clientNavigation: NavigationGroup[] = [
+const peopleNavigation: NavigationGroup[] = [
   {
-    label: "Client records",
-    permission: "readContent",
+    label: "People records",
+    permission: ["readContent", "writeContent", "manageOperations"],
     items: [
       {
-        href: "/portal/clients",
-        label: "Clients",
-        icon: <UsersRound aria-hidden="true" size={16} />,
+        href: "/portal/people",
+        label: "People",
+        icon: <UserRound aria-hidden="true" size={16} />,
+        permission: ["readContent", "writeContent", "manageOperations"],
       },
       {
         href: "/portal/households",
         label: "Households",
         icon: <House aria-hidden="true" size={16} />,
+        permission: ["readContent", "writeContent"],
       },
       {
         href: "/portal/visits",
         label: "Visits",
         icon: <CalendarDays aria-hidden="true" size={16} />,
+        permission: ["readContent", "writeContent"],
       },
     ],
   },
@@ -76,14 +79,14 @@ export function PortalLayout({
   displayName: string;
   children: ComponentChildren;
 }) {
-  const canAccessClients = hasContentAccess(access);
+  const canAccessPeople = hasContentAccess(access) || access.includes("manageOperations");
   const canAccessReports = access.includes("viewReports");
   const canAccessFinancials = access.includes("manageFinancials");
   const canAccessAdmin =
     access.includes("manageOperations") ||
     access.includes("manageUsers") ||
     access.includes("manageSettings");
-  const inClients = isClientPath(activePath);
+  const inPeople = isPeoplePath(activePath);
   const inReports = isReportPath(activePath);
   const inFinancials = isFinancialPath(activePath);
   const [reports, setReports] = useState<PublicReportDefinition[]>([]);
@@ -138,8 +141,8 @@ export function PortalLayout({
   const navigation =
     isHome || isPersonalPath
       ? []
-      : inClients
-        ? clientNavigation
+      : inPeople
+        ? peopleNavigation
         : inReports
           ? getReportsNavigation(reports)
           : inFinancials
@@ -162,14 +165,14 @@ export function PortalLayout({
             <span class="hidden h-8 border-l border-slate-200 sm:block" />
             <span class="text-sm font-semibold text-slate-600">Open Pantry</span>
           </a>
-          {(canAccessClients || canAccessReports || canAccessFinancials || canAccessAdmin) && (
+          {(canAccessPeople || canAccessReports || canAccessFinancials || canAccessAdmin) && (
             <nav
               aria-label="Main navigation"
               class="order-3 flex basis-full items-center gap-2 border-t border-slate-200 py-2 sm:order-none sm:ml-auto sm:basis-auto sm:border-0 sm:py-0"
             >
-              {canAccessClients && (
-                <MainNavigationLink active={inClients} href="/portal/clients" label="Clients">
-                  <UsersRound aria-hidden="true" size={20} strokeWidth={1.8} />
+              {canAccessPeople && (
+                <MainNavigationLink active={inPeople} href="/portal/people" label="People">
+                  <UserRound aria-hidden="true" size={20} strokeWidth={1.8} />
                 </MainNavigationLink>
               )}
               {canAccessReports && (
@@ -188,7 +191,7 @@ export function PortalLayout({
               )}
               {canAccessAdmin && (
                 <MainNavigationLink
-                  active={!inClients && !inReports && !inFinancials && !isHome && !isPersonalPath}
+                  active={!inPeople && !inReports && !inFinancials && !isHome && !isPersonalPath}
                   href="/portal/admin"
                   label="Admin"
                 >
@@ -215,7 +218,7 @@ export function PortalLayout({
                   class="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 no-underline hover:bg-slate-100"
                   href="/portal/my-volunteer"
                 >
-                  <ContactRound aria-hidden="true" size={16} />
+                  <UserStar aria-hidden="true" size={16} />
                   <span>My volunteer profile</span>
                 </a>
                 <a
@@ -243,7 +246,7 @@ export function PortalLayout({
         {navigation.length > 0 && (
           <aside class="shrink-0 border-b border-slate-200 bg-white md:w-64 md:border-b-0 md:border-r print:hidden">
             <nav
-              aria-label={`${inClients ? "Clients" : inReports ? "Reports" : inFinancials ? "Financials" : "Admin"} section navigation`}
+              aria-label={`${inPeople ? "People" : inReports ? "Reports" : inFinancials ? "Financials" : "Admin"} section navigation`}
               class="flex gap-2 overflow-x-auto p-3 md:sticky md:top-0 md:block md:space-y-6 md:p-4"
             >
               {navigation.map((group) => (
@@ -319,8 +322,8 @@ function NavigationLink({
   );
 }
 
-function isClientPath(path: string) {
-  return ["/portal/clients", "/portal/households", "/portal/visits"].some(
+function isPeoplePath(path: string) {
+  return ["/portal/people", "/portal/households", "/portal/visits"].some(
     (prefix) => path === prefix || path.startsWith(`${prefix}/`),
   );
 }
@@ -368,11 +371,6 @@ function getAdminNavigation(access: AccessPermission[]): NavigationGroup[] {
       label: "Operations",
       permission: "manageOperations",
       items: [
-        {
-          href: "/portal/volunteers",
-          label: "Volunteers",
-          icon: <ContactRound aria-hidden="true" size={16} />,
-        },
         {
           href: "/portal/facilities",
           label: "Facilities",
@@ -429,7 +427,7 @@ function getAdminNavigation(access: AccessPermission[]): NavigationGroup[] {
         {
           href: "/portal/users",
           label: "User management",
-          icon: <UserRound aria-hidden="true" size={16} />,
+          icon: <UsersRound aria-hidden="true" size={16} />,
         },
         {
           href: "/portal/role-access",

@@ -70,7 +70,7 @@ export function createCommonServer(options: {
   app.register(swagger, {
     openapi: {
       openapi: "3.1.0",
-      info: { title: "Open Pantry API", version: "0.1.0" },
+      info: { title: "Open Pantry API", version: "0.1.0-alpha.0" },
       components: {
         securitySchemes: {
           pantrySessionCookie: {
@@ -95,7 +95,7 @@ export function createCommonServer(options: {
       },
       tags: [
         { name: "branding" },
-        { name: "clients" },
+        { name: "people" },
         { name: "configuration" },
         { name: "facilities" },
         { name: "forms" },
@@ -108,7 +108,6 @@ export function createCommonServer(options: {
         { name: "time-entries" },
         { name: "users" },
         { name: "visits" },
-        { name: "volunteers" },
       ],
     },
     transform: transformProblemResponses,

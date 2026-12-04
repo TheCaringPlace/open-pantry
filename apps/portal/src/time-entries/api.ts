@@ -7,7 +7,7 @@ import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-
 import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
 import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
 
-type TimeEntryListQuery = PaginationQuery & { volunteerId?: string };
+type TimeEntryListQuery = PaginationQuery & { personId?: string };
 export type TimeEntryCreateInput = NonNullable<
   paths["/api/time-entries"]["post"]["requestBody"]
 >["content"]["application/json"];
@@ -23,7 +23,7 @@ export function listTimeEntries(
       params: {
         query: {
           ...paginationApiParams(query),
-          ...(query.volunteerId ? { volunteerId: query.volunteerId } : {}),
+          ...(query.personId ? { personId: query.personId } : {}),
         },
       },
     })

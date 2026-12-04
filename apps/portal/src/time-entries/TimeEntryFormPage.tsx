@@ -3,7 +3,7 @@ import {
   formatName,
   timeEntryDetailSchema,
   type Facility,
-  type Volunteer,
+  type Person,
 } from "@thecaringplace/open-pantry-contracts";
 import {
   createMyTimeEntry,
@@ -16,7 +16,7 @@ import {
   updateTimeEntry,
 } from "./api.js";
 import { getFacility, listFacilitiesPage } from "../facilities/api.js";
-import { getMyVolunteer, getVolunteer, listVolunteersPage } from "../volunteers/api.js";
+import { getCurrentPerson, getPerson, listPeopleByRolePage } from "../people/api.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
@@ -27,7 +27,7 @@ import { useFormFields } from "../fields/useFormFields.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
 
 type TimeEntryFields = {
-  volunteerId: string;
+  personId: string;
   facilityId: string;
   clockedInAt: string;
   clockedOutAt: string;
@@ -46,7 +46,7 @@ export default function TimeEntryFormPage({
 }) {
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("time_entry");
   const loadVolunteerPage = useCallback(
-    (query: Parameters<typeof listVolunteersPage>[0]) => listVolunteersPage(query),
+    (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
     [],
   );
   const loadFacilityPage = useCallback(
@@ -54,7 +54,7 @@ export default function TimeEntryFormPage({
     [],
   );
   const [values, setValues] = useState<TimeEntryFields>(() => ({
-    volunteerId: "",
+    personId: "",
     facilityId: "",
     clockedInAt: toLocalDateTime(new Date().toISOString()),
     clockedOutAt: "",
@@ -68,7 +68,7 @@ export default function TimeEntryFormPage({
   const initialVolunteerId = timeEntryId
     ? null
     : canManageUsers
-      ? new URLSearchParams(window.location.search).get("volunteerId")
+      ? new URLSearchParams(window.location.search).get("personId")
       : null;
 
   useEffect(() => {
@@ -77,19 +77,19 @@ export default function TimeEntryFormPage({
       ? (myTimeEntriesOnly ? getMyTimeEntry(timeEntryId) : getTimeEntry(timeEntryId)).then(
           async (entry) => {
             const volunteer = myTimeEntriesOnly
-              ? await getMyVolunteer().catch(() => null)
+              ? await getCurrentPerson().catch(() => null)
               : canManageUsers
                 ? null
-                : await getVolunteer(entry.volunteerId).catch(() => null);
+                : await getPerson(entry.personId).catch(() => null);
             if (active) {
               setSelectedVolunteer(
-                volunteer?.id === entry.volunteerId
+                volunteer?.id === entry.personId
                   ? volunteerSelection(volunteer)
-                  : { id: entry.volunteerId, label: "Resolving volunteer…" },
+                  : { id: entry.personId, label: "Resolving volunteer…" },
               );
               setSelectedFacility({ id: entry.facilityId, label: "Resolving facility…" });
               setValues({
-                volunteerId: entry.volunteerId,
+                personId: entry.personId,
                 facilityId: entry.facilityId,
                 clockedInAt: toLocalDateTime(entry.clockedInAt),
                 clockedOutAt: entry.clockedOutAt ? toLocalDateTime(entry.clockedOutAt) : "",
@@ -100,10 +100,10 @@ export default function TimeEntryFormPage({
           },
         )
       : myTimeEntriesOnly
-        ? getMyVolunteer().then((volunteer) => {
+        ? getCurrentPerson().then((volunteer) => {
             if (active && volunteer) {
               setSelectedVolunteer(volunteerSelection(volunteer));
-              setValues((current) => ({ ...current, volunteerId: volunteer.id }));
+              setValues((current) => ({ ...current, personId: volunteer.id }));
             }
             if (!volunteer) {
               throw new Error("Your account is not associated with a volunteer record.");
@@ -111,10 +111,10 @@ export default function TimeEntryFormPage({
             return true;
           })
         : initialVolunteerId
-          ? getVolunteer(initialVolunteerId).then((volunteer) => {
+          ? getPerson(initialVolunteerId).then((volunteer) => {
               if (active) {
                 setSelectedVolunteer(volunteerSelection(volunteer));
-                setValues((current) => ({ ...current, volunteerId: volunteer.id }));
+                setValues((current) => ({ ...current, personId: volunteer.id }));
               }
               return true;
             })
@@ -153,7 +153,7 @@ export default function TimeEntryFormPage({
     const key = field.key;
     const value = values[key];
 
-    if (field.fieldType === "relationship" && field.referenceTarget === "volunteers") {
+    if (field.fieldType === "relationship" && field.referenceTarget === "people") {
       if (!canManageUsers || myTimeEntriesOnly) {
         return (
           <section aria-label={`${field.label} selection`} class="space-y-1.5">
@@ -165,13 +165,13 @@ export default function TimeEntryFormPage({
         );
       }
       return (
-        <EntityPicker<Volunteer>
+        <EntityPicker<Person>
           emptyMessage="No volunteers found."
           getDescription={(volunteer) => volunteer.email ?? ""}
           getId={(volunteer) => volunteer.id}
           getLabel={formatName}
           label={field.label}
-          loadById={getVolunteer}
+          loadById={getPerson}
           loadPage={loadVolunteerPage}
           required={field.isRequired}
           onSelect={(volunteer) => {
@@ -216,7 +216,7 @@ export default function TimeEntryFormPage({
     event.preventDefault();
     setError(null);
     const parsed = timeEntryDetailSchema.safeParse({
-      volunteerId: values.volunteerId,
+      personId: values.personId,
       facilityId: values.facilityId,
       clockedInAt: toIsoTimestamp(values.clockedInAt),
       clockedOutAt: values.clockedOutAt ? toIsoTimestamp(values.clockedOutAt) : null,
@@ -303,7 +303,7 @@ export default function TimeEntryFormPage({
   );
 }
 
-function volunteerSelection(volunteer: Volunteer): EntitySelection {
+function volunteerSelection(volunteer: Person): EntitySelection {
   return {
     id: volunteer.id,
     label: formatName(volunteer),
@@ -313,7 +313,7 @@ function volunteerSelection(volunteer: Volunteer): EntitySelection {
 
 function isTimeEntryFieldKey(key: string): key is keyof TimeEntryFields {
   return (
-    key === "volunteerId" ||
+    key === "personId" ||
     key === "facilityId" ||
     key === "clockedInAt" ||
     key === "clockedOutAt" ||

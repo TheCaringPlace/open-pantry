@@ -9,7 +9,7 @@ import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
-import { listHouseholdsPage } from "./api.js";
+import { listHouseholdsPage } from "../households/api.js";
 
 export default function HouseholdsPage({ canWriteContent = true }: { canWriteContent?: boolean }) {
   const { fields: filterFields } = useAdvancedFilterFields("household");

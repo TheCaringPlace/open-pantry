@@ -644,7 +644,7 @@ export interface paths {
                             forms: {
                                 forms: {
                                     /** @enum {string} */
-                                    entityType: "household" | "client" | "visit" | "service" | "service_administration" | "user" | "volunteer" | "time_entry" | "facility";
+                                    entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                     /** @default [] */
                                     overrides: {
                                         key: string;
@@ -836,7 +836,7 @@ export interface paths {
                         forms: {
                             forms: {
                                 /** @enum {string} */
-                                entityType: "household" | "client" | "visit" | "service" | "service_administration" | "user" | "volunteer" | "time_entry" | "facility";
+                                entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                 /** @default [] */
                                 overrides?: {
                                     key: string;
@@ -931,7 +931,7 @@ export interface paths {
                             forms: {
                                 forms: {
                                     /** @enum {string} */
-                                    entityType: "household" | "client" | "visit" | "service" | "service_administration" | "user" | "volunteer" | "time_entry" | "facility";
+                                    entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                     /** @default [] */
                                     overrides: {
                                         key: string;
@@ -4283,7 +4283,7 @@ export interface paths {
                                         isCustom: boolean;
                                     }[];
                                 };
-                                client: {
+                                person: {
                                     fields: {
                                         label: string;
                                         /** @enum {string} */
@@ -4376,29 +4376,6 @@ export interface paths {
                                     }[];
                                 };
                                 user: {
-                                    fields: {
-                                        label: string;
-                                        /** @enum {string} */
-                                        fieldType: "income_expense" | "text" | "long_text" | "number" | "date" | "datetime" | "boolean" | "select" | "relationship" | "array" | "hours";
-                                        isRequired: boolean;
-                                        isNullable: boolean;
-                                        isProtected: boolean;
-                                        options: {
-                                            value: string;
-                                            label: string;
-                                        }[];
-                                        min?: number;
-                                        max?: number;
-                                        step?: number;
-                                        referenceTarget?: string;
-                                        /** @enum {string} */
-                                        inputType?: "text" | "email" | "tel";
-                                        key: string;
-                                        isVisible: boolean;
-                                        isCustom: boolean;
-                                    }[];
-                                };
-                                volunteer: {
                                     fields: {
                                         label: string;
                                         /** @enum {string} */
@@ -4598,7 +4575,7 @@ export interface paths {
                         "application/json": {
                             forms: {
                                 /** @enum {string} */
-                                entityType: "household" | "client" | "visit" | "service" | "service_administration" | "user" | "volunteer" | "time_entry" | "facility";
+                                entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                 /** @default [] */
                                 overrides: {
                                     key: string;
@@ -4730,7 +4707,7 @@ export interface paths {
                     "application/json": {
                         forms: {
                             /** @enum {string} */
-                            entityType: "household" | "client" | "visit" | "service" | "service_administration" | "user" | "volunteer" | "time_entry" | "facility";
+                            entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                             /** @default [] */
                             overrides?: {
                                 key: string;
@@ -4766,7 +4743,7 @@ export interface paths {
                         "application/json": {
                             forms: {
                                 /** @enum {string} */
-                                entityType: "household" | "client" | "visit" | "service" | "service_administration" | "user" | "volunteer" | "time_entry" | "facility";
+                                entityType: "household" | "person" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
                                 /** @default [] */
                                 overrides: {
                                     key: string;
@@ -4840,2308 +4817,6 @@ export interface paths {
                 };
                 /** @description The caller is not authorized to perform this operation. */
                 403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/volunteers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    cursor?: string | null;
-                    search?: string | null;
-                    filters?: {
-                        field: string;
-                        /** @enum {string} */
-                        operator: "contains" | "equals";
-                        value: string;
-                    }[];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items: {
-                                /** First name */
-                                firstName: string | null;
-                                /**
-                                 * Middle name
-                                 * @default
-                                 */
-                                middleName: string | null;
-                                /** Last name */
-                                lastName: string | null;
-                                /**
-                                 * Birthday
-                                 * @default null
-                                 */
-                                birthday: string | null;
-                                /**
-                                 * Street address
-                                 * @default null
-                                 */
-                                address1: string | null;
-                                /**
-                                 * Suite / apartment
-                                 * @default null
-                                 */
-                                address2: string | null;
-                                /**
-                                 * City
-                                 * @default null
-                                 */
-                                city: string | null;
-                                /**
-                                 * State / region
-                                 * @default null
-                                 */
-                                region: string | null;
-                                /**
-                                 * ZIP / postal code
-                                 * @default null
-                                 */
-                                postalCode: string | null;
-                                /** Email */
-                                email: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Emergency contact name
-                                 * @default null
-                                 */
-                                emergencyContactName: string | null;
-                                /**
-                                 * Emergency contact phone
-                                 * @default null
-                                 */
-                                emergencyContactPhone: string | null;
-                                /** Status */
-                                status: string;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
-                                /**
-                                 * Associated user
-                                 * @default null
-                                 */
-                                userId: string | null;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default null */
-                                birthdayMonth: number | null;
-                                /** @default null */
-                                birthdayDay: number | null;
-                            }[];
-                            cursor?: string;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** First name */
-                        firstName: string | null;
-                        /**
-                         * Middle name
-                         * @default
-                         */
-                        middleName?: string | null;
-                        /** Last name */
-                        lastName: string | null;
-                        /**
-                         * Birthday
-                         * @default null
-                         */
-                        birthday?: string | null;
-                        /**
-                         * Street address
-                         * @default null
-                         */
-                        address1?: string | null;
-                        /**
-                         * Suite / apartment
-                         * @default null
-                         */
-                        address2?: string | null;
-                        /**
-                         * City
-                         * @default null
-                         */
-                        city?: string | null;
-                        /**
-                         * State / region
-                         * @default null
-                         */
-                        region?: string | null;
-                        /**
-                         * ZIP / postal code
-                         * @default null
-                         */
-                        postalCode?: string | null;
-                        /** Email */
-                        email: string | null;
-                        /**
-                         * Phone
-                         * @default null
-                         */
-                        phone?: string | null;
-                        /**
-                         * Emergency contact name
-                         * @default null
-                         */
-                        emergencyContactName?: string | null;
-                        /**
-                         * Emergency contact phone
-                         * @default null
-                         */
-                        emergencyContactPhone?: string | null;
-                        /** Status */
-                        status: string;
-                        /**
-                         * Languages
-                         * @default []
-                         */
-                        languages?: string[];
-                        /** @default {} */
-                        customFields?: {
-                            [key: string]: string | number | boolean | string[] | null;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            volunteer: {
-                                /** First name */
-                                firstName: string | null;
-                                /**
-                                 * Middle name
-                                 * @default
-                                 */
-                                middleName: string | null;
-                                /** Last name */
-                                lastName: string | null;
-                                /**
-                                 * Birthday
-                                 * @default null
-                                 */
-                                birthday: string | null;
-                                /**
-                                 * Street address
-                                 * @default null
-                                 */
-                                address1: string | null;
-                                /**
-                                 * Suite / apartment
-                                 * @default null
-                                 */
-                                address2: string | null;
-                                /**
-                                 * City
-                                 * @default null
-                                 */
-                                city: string | null;
-                                /**
-                                 * State / region
-                                 * @default null
-                                 */
-                                region: string | null;
-                                /**
-                                 * ZIP / postal code
-                                 * @default null
-                                 */
-                                postalCode: string | null;
-                                /** Email */
-                                email: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Emergency contact name
-                                 * @default null
-                                 */
-                                emergencyContactName: string | null;
-                                /**
-                                 * Emergency contact phone
-                                 * @default null
-                                 */
-                                emergencyContactPhone: string | null;
-                                /** Status */
-                                status: string;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
-                                /**
-                                 * Associated user
-                                 * @default null
-                                 */
-                                userId: string | null;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default null */
-                                birthdayMonth: number | null;
-                                /** @default null */
-                                birthdayDay: number | null;
-                            };
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/volunteers/names": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            volunteers: {
-                                id: string;
-                                name: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/volunteers/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            volunteer: {
-                                /** First name */
-                                firstName: string | null;
-                                /**
-                                 * Middle name
-                                 * @default
-                                 */
-                                middleName: string | null;
-                                /** Last name */
-                                lastName: string | null;
-                                /**
-                                 * Birthday
-                                 * @default null
-                                 */
-                                birthday: string | null;
-                                /**
-                                 * Street address
-                                 * @default null
-                                 */
-                                address1: string | null;
-                                /**
-                                 * Suite / apartment
-                                 * @default null
-                                 */
-                                address2: string | null;
-                                /**
-                                 * City
-                                 * @default null
-                                 */
-                                city: string | null;
-                                /**
-                                 * State / region
-                                 * @default null
-                                 */
-                                region: string | null;
-                                /**
-                                 * ZIP / postal code
-                                 * @default null
-                                 */
-                                postalCode: string | null;
-                                /** Email */
-                                email: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Emergency contact name
-                                 * @default null
-                                 */
-                                emergencyContactName: string | null;
-                                /**
-                                 * Emergency contact phone
-                                 * @default null
-                                 */
-                                emergencyContactPhone: string | null;
-                                /** Status */
-                                status: string;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
-                                /**
-                                 * Associated user
-                                 * @default null
-                                 */
-                                userId: string | null;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default null */
-                                birthdayMonth: number | null;
-                                /** @default null */
-                                birthdayDay: number | null;
-                            };
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** First name */
-                        firstName?: string | null;
-                        /**
-                         * Middle name
-                         * @default
-                         */
-                        middleName?: string | null;
-                        /** Last name */
-                        lastName?: string | null;
-                        /**
-                         * Birthday
-                         * @default null
-                         */
-                        birthday?: string | null;
-                        /**
-                         * Street address
-                         * @default null
-                         */
-                        address1?: string | null;
-                        /**
-                         * Suite / apartment
-                         * @default null
-                         */
-                        address2?: string | null;
-                        /**
-                         * City
-                         * @default null
-                         */
-                        city?: string | null;
-                        /**
-                         * State / region
-                         * @default null
-                         */
-                        region?: string | null;
-                        /**
-                         * ZIP / postal code
-                         * @default null
-                         */
-                        postalCode?: string | null;
-                        /** Email */
-                        email?: string | null;
-                        /**
-                         * Phone
-                         * @default null
-                         */
-                        phone?: string | null;
-                        /**
-                         * Emergency contact name
-                         * @default null
-                         */
-                        emergencyContactName?: string | null;
-                        /**
-                         * Emergency contact phone
-                         * @default null
-                         */
-                        emergencyContactPhone?: string | null;
-                        /** Status */
-                        status?: string;
-                        /**
-                         * Languages
-                         * @default []
-                         */
-                        languages?: string[];
-                        /** @default {} */
-                        customFields?: {
-                            [key: string]: string | number | boolean | string[] | null;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            volunteer: {
-                                /** First name */
-                                firstName: string | null;
-                                /**
-                                 * Middle name
-                                 * @default
-                                 */
-                                middleName: string | null;
-                                /** Last name */
-                                lastName: string | null;
-                                /**
-                                 * Birthday
-                                 * @default null
-                                 */
-                                birthday: string | null;
-                                /**
-                                 * Street address
-                                 * @default null
-                                 */
-                                address1: string | null;
-                                /**
-                                 * Suite / apartment
-                                 * @default null
-                                 */
-                                address2: string | null;
-                                /**
-                                 * City
-                                 * @default null
-                                 */
-                                city: string | null;
-                                /**
-                                 * State / region
-                                 * @default null
-                                 */
-                                region: string | null;
-                                /**
-                                 * ZIP / postal code
-                                 * @default null
-                                 */
-                                postalCode: string | null;
-                                /** Email */
-                                email: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Emergency contact name
-                                 * @default null
-                                 */
-                                emergencyContactName: string | null;
-                                /**
-                                 * Emergency contact phone
-                                 * @default null
-                                 */
-                                emergencyContactPhone: string | null;
-                                /** Status */
-                                status: string;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
-                                /**
-                                 * Associated user
-                                 * @default null
-                                 */
-                                userId: string | null;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default null */
-                                birthdayMonth: number | null;
-                                /** @default null */
-                                birthdayDay: number | null;
-                            };
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/me/volunteer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            volunteer: {
-                                /** First name */
-                                firstName: string | null;
-                                /**
-                                 * Middle name
-                                 * @default
-                                 */
-                                middleName: string | null;
-                                /** Last name */
-                                lastName: string | null;
-                                /**
-                                 * Birthday
-                                 * @default null
-                                 */
-                                birthday: string | null;
-                                /**
-                                 * Street address
-                                 * @default null
-                                 */
-                                address1: string | null;
-                                /**
-                                 * Suite / apartment
-                                 * @default null
-                                 */
-                                address2: string | null;
-                                /**
-                                 * City
-                                 * @default null
-                                 */
-                                city: string | null;
-                                /**
-                                 * State / region
-                                 * @default null
-                                 */
-                                region: string | null;
-                                /**
-                                 * ZIP / postal code
-                                 * @default null
-                                 */
-                                postalCode: string | null;
-                                /** Email */
-                                email: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Emergency contact name
-                                 * @default null
-                                 */
-                                emergencyContactName: string | null;
-                                /**
-                                 * Emergency contact phone
-                                 * @default null
-                                 */
-                                emergencyContactPhone: string | null;
-                                /** Status */
-                                status: string;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
-                                /**
-                                 * Associated user
-                                 * @default null
-                                 */
-                                userId: string | null;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default null */
-                                birthdayMonth: number | null;
-                                /** @default null */
-                                birthdayDay: number | null;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** First name */
-                        firstName?: string | null;
-                        /**
-                         * Middle name
-                         * @default
-                         */
-                        middleName?: string | null;
-                        /** Last name */
-                        lastName?: string | null;
-                        /**
-                         * Birthday
-                         * @default null
-                         */
-                        birthday?: string | null;
-                        /**
-                         * Street address
-                         * @default null
-                         */
-                        address1?: string | null;
-                        /**
-                         * Suite / apartment
-                         * @default null
-                         */
-                        address2?: string | null;
-                        /**
-                         * City
-                         * @default null
-                         */
-                        city?: string | null;
-                        /**
-                         * State / region
-                         * @default null
-                         */
-                        region?: string | null;
-                        /**
-                         * ZIP / postal code
-                         * @default null
-                         */
-                        postalCode?: string | null;
-                        /** Email */
-                        email?: string | null;
-                        /**
-                         * Phone
-                         * @default null
-                         */
-                        phone?: string | null;
-                        /**
-                         * Emergency contact name
-                         * @default null
-                         */
-                        emergencyContactName?: string | null;
-                        /**
-                         * Emergency contact phone
-                         * @default null
-                         */
-                        emergencyContactPhone?: string | null;
-                        /**
-                         * Languages
-                         * @default []
-                         */
-                        languages?: string[];
-                        /** @default {} */
-                        customFields?: {
-                            [key: string]: string | number | boolean | string[] | null;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            volunteer: {
-                                /** First name */
-                                firstName: string | null;
-                                /**
-                                 * Middle name
-                                 * @default
-                                 */
-                                middleName: string | null;
-                                /** Last name */
-                                lastName: string | null;
-                                /**
-                                 * Birthday
-                                 * @default null
-                                 */
-                                birthday: string | null;
-                                /**
-                                 * Street address
-                                 * @default null
-                                 */
-                                address1: string | null;
-                                /**
-                                 * Suite / apartment
-                                 * @default null
-                                 */
-                                address2: string | null;
-                                /**
-                                 * City
-                                 * @default null
-                                 */
-                                city: string | null;
-                                /**
-                                 * State / region
-                                 * @default null
-                                 */
-                                region: string | null;
-                                /**
-                                 * ZIP / postal code
-                                 * @default null
-                                 */
-                                postalCode: string | null;
-                                /** Email */
-                                email: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Emergency contact name
-                                 * @default null
-                                 */
-                                emergencyContactName: string | null;
-                                /**
-                                 * Emergency contact phone
-                                 * @default null
-                                 */
-                                emergencyContactPhone: string | null;
-                                /** Status */
-                                status: string;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
-                                /**
-                                 * Associated user
-                                 * @default null
-                                 */
-                                userId: string | null;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default null */
-                                birthdayMonth: number | null;
-                                /** @default null */
-                                birthdayDay: number | null;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/users/{id}/volunteer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            volunteer: {
-                                /** First name */
-                                firstName: string | null;
-                                /**
-                                 * Middle name
-                                 * @default
-                                 */
-                                middleName: string | null;
-                                /** Last name */
-                                lastName: string | null;
-                                /**
-                                 * Birthday
-                                 * @default null
-                                 */
-                                birthday: string | null;
-                                /**
-                                 * Street address
-                                 * @default null
-                                 */
-                                address1: string | null;
-                                /**
-                                 * Suite / apartment
-                                 * @default null
-                                 */
-                                address2: string | null;
-                                /**
-                                 * City
-                                 * @default null
-                                 */
-                                city: string | null;
-                                /**
-                                 * State / region
-                                 * @default null
-                                 */
-                                region: string | null;
-                                /**
-                                 * ZIP / postal code
-                                 * @default null
-                                 */
-                                postalCode: string | null;
-                                /** Email */
-                                email: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Emergency contact name
-                                 * @default null
-                                 */
-                                emergencyContactName: string | null;
-                                /**
-                                 * Emergency contact phone
-                                 * @default null
-                                 */
-                                emergencyContactPhone: string | null;
-                                /** Status */
-                                status: string;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
-                                /**
-                                 * Associated user
-                                 * @default null
-                                 */
-                                userId: string | null;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default null */
-                                birthdayMonth: number | null;
-                                /** @default null */
-                                birthdayDay: number | null;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        volunteerId: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            volunteer: {
-                                /** First name */
-                                firstName: string | null;
-                                /**
-                                 * Middle name
-                                 * @default
-                                 */
-                                middleName: string | null;
-                                /** Last name */
-                                lastName: string | null;
-                                /**
-                                 * Birthday
-                                 * @default null
-                                 */
-                                birthday: string | null;
-                                /**
-                                 * Street address
-                                 * @default null
-                                 */
-                                address1: string | null;
-                                /**
-                                 * Suite / apartment
-                                 * @default null
-                                 */
-                                address2: string | null;
-                                /**
-                                 * City
-                                 * @default null
-                                 */
-                                city: string | null;
-                                /**
-                                 * State / region
-                                 * @default null
-                                 */
-                                region: string | null;
-                                /**
-                                 * ZIP / postal code
-                                 * @default null
-                                 */
-                                postalCode: string | null;
-                                /** Email */
-                                email: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Emergency contact name
-                                 * @default null
-                                 */
-                                emergencyContactName: string | null;
-                                /**
-                                 * Emergency contact phone
-                                 * @default null
-                                 */
-                                emergencyContactPhone: string | null;
-                                /** Status */
-                                status: string;
-                                /**
-                                 * Languages
-                                 * @default []
-                                 */
-                                languages: string[];
-                                /**
-                                 * Associated user
-                                 * @default null
-                                 */
-                                userId: string | null;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default null */
-                                birthdayMonth: number | null;
-                                /** @default null */
-                                birthdayDay: number | null;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 409. */
-                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7365,7 +5040,7 @@ export interface paths {
                         operator: "contains" | "equals";
                         value: string;
                     }[];
-                    volunteerId?: string;
+                    personId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -7382,7 +5057,7 @@ export interface paths {
                         "application/json": {
                             items: {
                                 /** Volunteer */
-                                volunteerId: string;
+                                personId: string;
                                 /**
                                  * Clocked in
                                  * Format: date-time
@@ -7410,7 +5085,7 @@ export interface paths {
                                 /** Format: date-time */
                                 updatedAt: string;
                                 loggedTime: number;
-                                volunteerName: string;
+                                personName: string;
                                 facilityName: string;
                             }[];
                             cursor?: string;
@@ -7546,7 +5221,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** Volunteer */
-                        volunteerId: string;
+                        personId: string;
                         /**
                          * Clocked in
                          * Format: date-time
@@ -7576,7 +5251,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** Volunteer */
-                            volunteerId: string;
+                            personId: string;
                             /**
                              * Clocked in
                              * Format: date-time
@@ -7779,7 +5454,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** Volunteer */
-                            volunteerId: string;
+                            personId: string;
                             /**
                              * Clocked in
                              * Format: date-time
@@ -8125,7 +5800,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** Volunteer */
-                        volunteerId?: string;
+                        personId?: string;
                         /**
                          * Clocked in
                          * Format: date-time
@@ -8155,7 +5830,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** Volunteer */
-                            volunteerId: string;
+                            personId: string;
                             /**
                              * Clocked in
                              * Format: date-time
@@ -8346,7 +6021,7 @@ export interface paths {
                         operator: "contains" | "equals";
                         value: string;
                     }[];
-                    volunteerId?: string;
+                    personId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -8363,7 +6038,7 @@ export interface paths {
                         "application/json": {
                             items: {
                                 /** Volunteer */
-                                volunteerId: string;
+                                personId: string;
                                 /**
                                  * Clocked in
                                  * Format: date-time
@@ -8391,7 +6066,7 @@ export interface paths {
                                 /** Format: date-time */
                                 updatedAt: string;
                                 loggedTime: number;
-                                volunteerName: string;
+                                personName: string;
                                 facilityName: string;
                             }[];
                             cursor?: string;
@@ -8527,7 +6202,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** Volunteer */
-                        volunteerId: string;
+                        personId: string;
                         /**
                          * Clocked in
                          * Format: date-time
@@ -8557,7 +6232,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** Volunteer */
-                            volunteerId: string;
+                            personId: string;
                             /**
                              * Clocked in
                              * Format: date-time
@@ -8737,7 +6412,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** Volunteer */
-                            volunteerId: string;
+                            personId: string;
                             /**
                              * Clocked in
                              * Format: date-time
@@ -9083,7 +6758,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** Volunteer */
-                        volunteerId: string;
+                        personId: string;
                         /**
                          * Clocked in
                          * Format: date-time
@@ -9113,7 +6788,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** Volunteer */
-                            volunteerId: string;
+                            personId: string;
                             /**
                              * Clocked in
                              * Format: date-time
@@ -9141,1541 +6816,6 @@ export interface paths {
                             /** Format: date-time */
                             updatedAt: string;
                             loggedTime: number;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/directory-search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query: {
-                    search: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            clients: {
-                                id: string;
-                                firstName: string | null;
-                                middleName: string | null;
-                                lastName: string | null;
-                            }[];
-                            households: {
-                                id: string;
-                                displayName: string;
-                            }[];
-                            hasMoreClients: boolean;
-                            hasMoreHouseholds: boolean;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/clients": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    cursor?: string | null;
-                    search?: string | null;
-                    filters?: {
-                        field: string;
-                        /** @enum {string} */
-                        operator: "contains" | "equals";
-                        value: string;
-                    }[];
-                    householdId?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items: {
-                                /** First name */
-                                firstName: string | null;
-                                /**
-                                 * Middle name
-                                 * @default
-                                 */
-                                middleName: string | null;
-                                /** Last name */
-                                lastName: string | null;
-                                /** Birthday */
-                                birthday: string | null;
-                                /**
-                                 * Gender
-                                 * @default null
-                                 */
-                                gender: string | null;
-                                /**
-                                 * Race / ethnicity
-                                 * @default null
-                                 */
-                                nationalityRace: string | null;
-                                /**
-                                 * Marital status
-                                 * @default null
-                                 */
-                                maritalStatus: string | null;
-                                /**
-                                 * Veteran
-                                 * @default false
-                                 */
-                                veteran: boolean;
-                                /**
-                                 * Has a disability
-                                 * @default false
-                                 */
-                                disabled: boolean;
-                                /** Household */
-                                householdId: string;
-                                /**
-                                 * Facility
-                                 * @default null
-                                 */
-                                facilityId: string | null;
-                                /**
-                                 * Legacy ID
-                                 * @default null
-                                 */
-                                legacyId: string | null;
-                                /** Email */
-                                email: string | null;
-                                /**
-                                 * Phone
-                                 * @default null
-                                 */
-                                phone: string | null;
-                                /**
-                                 * Permission to text
-                                 * @default false
-                                 */
-                                okToText: boolean;
-                                /** Primary language */
-                                primaryLanguage: string;
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                                householdName: string;
-                            }[];
-                            cursor?: string;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** First name */
-                        firstName: string | null;
-                        /**
-                         * Middle name
-                         * @default
-                         */
-                        middleName?: string | null;
-                        /** Last name */
-                        lastName: string | null;
-                        /** Birthday */
-                        birthday: string | null;
-                        /**
-                         * Gender
-                         * @default null
-                         */
-                        gender?: string | null;
-                        /**
-                         * Race / ethnicity
-                         * @default null
-                         */
-                        nationalityRace?: string | null;
-                        /**
-                         * Marital status
-                         * @default null
-                         */
-                        maritalStatus?: string | null;
-                        /**
-                         * Veteran
-                         * @default false
-                         */
-                        veteran?: boolean;
-                        /**
-                         * Has a disability
-                         * @default false
-                         */
-                        disabled?: boolean;
-                        /**
-                         * Facility
-                         * @default null
-                         */
-                        facilityId?: string | null;
-                        /**
-                         * Legacy ID
-                         * @default null
-                         */
-                        legacyId?: string | null;
-                        /** Email */
-                        email: string | null;
-                        /**
-                         * Phone
-                         * @default null
-                         */
-                        phone?: string | null;
-                        /**
-                         * Permission to text
-                         * @default false
-                         */
-                        okToText?: boolean;
-                        /** Primary language */
-                        primaryLanguage: string;
-                        /** @default {} */
-                        customFields?: {
-                            [key: string]: string | number | boolean | string[] | null;
-                        };
-                        householdId: string;
-                    } | {
-                        /** First name */
-                        firstName: string | null;
-                        /**
-                         * Middle name
-                         * @default
-                         */
-                        middleName?: string | null;
-                        /** Last name */
-                        lastName: string | null;
-                        /** Birthday */
-                        birthday: string | null;
-                        /**
-                         * Gender
-                         * @default null
-                         */
-                        gender?: string | null;
-                        /**
-                         * Race / ethnicity
-                         * @default null
-                         */
-                        nationalityRace?: string | null;
-                        /**
-                         * Marital status
-                         * @default null
-                         */
-                        maritalStatus?: string | null;
-                        /**
-                         * Veteran
-                         * @default false
-                         */
-                        veteran?: boolean;
-                        /**
-                         * Has a disability
-                         * @default false
-                         */
-                        disabled?: boolean;
-                        /**
-                         * Facility
-                         * @default null
-                         */
-                        facilityId?: string | null;
-                        /**
-                         * Legacy ID
-                         * @default null
-                         */
-                        legacyId?: string | null;
-                        /** Email */
-                        email: string | null;
-                        /**
-                         * Phone
-                         * @default null
-                         */
-                        phone?: string | null;
-                        /**
-                         * Permission to text
-                         * @default false
-                         */
-                        okToText?: boolean;
-                        /** Primary language */
-                        primaryLanguage: string;
-                        /** @default {} */
-                        customFields?: {
-                            [key: string]: string | number | boolean | string[] | null;
-                        };
-                        household: {
-                            /** Household name */
-                            displayName: string;
-                            /**
-                             * Currently homeless
-                             * @default false
-                             */
-                            homeless?: boolean;
-                            /**
-                             * Street address
-                             * @default null
-                             */
-                            address1?: string | null;
-                            /**
-                             * Suite / apartment
-                             * @default null
-                             */
-                            address2?: string | null;
-                            /**
-                             * City
-                             * @default null
-                             */
-                            city?: string | null;
-                            /**
-                             * State / region
-                             * @default null
-                             */
-                            region?: string | null;
-                            /**
-                             * ZIP / postal code
-                             * @default null
-                             */
-                            postalCode?: string | null;
-                            /**
-                             * Total household members
-                             * @default 1
-                             */
-                            totalIndividuals?: number;
-                            /**
-                             * County
-                             * @default null
-                             */
-                            county?: string | null;
-                            /**
-                             * Phone
-                             * @default null
-                             */
-                            phone?: string | null;
-                            /**
-                             * Household income
-                             * @default []
-                             */
-                            income?: {
-                                label: string;
-                                /** @default 0 */
-                                amount?: number;
-                            }[];
-                            /**
-                             * Household expenses
-                             * @default []
-                             */
-                            expense?: {
-                                label: string;
-                                /** @default 0 */
-                                amount?: number;
-                            }[];
-                            /** @default {} */
-                            customFields?: {
-                                [key: string]: string | number | boolean | string[] | null;
-                            };
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** First name */
-                            firstName: string | null;
-                            /**
-                             * Middle name
-                             * @default
-                             */
-                            middleName: string | null;
-                            /** Last name */
-                            lastName: string | null;
-                            /** Birthday */
-                            birthday: string | null;
-                            /**
-                             * Gender
-                             * @default null
-                             */
-                            gender: string | null;
-                            /**
-                             * Race / ethnicity
-                             * @default null
-                             */
-                            nationalityRace: string | null;
-                            /**
-                             * Marital status
-                             * @default null
-                             */
-                            maritalStatus: string | null;
-                            /**
-                             * Veteran
-                             * @default false
-                             */
-                            veteran: boolean;
-                            /**
-                             * Has a disability
-                             * @default false
-                             */
-                            disabled: boolean;
-                            /** Household */
-                            householdId: string;
-                            /**
-                             * Facility
-                             * @default null
-                             */
-                            facilityId: string | null;
-                            /**
-                             * Legacy ID
-                             * @default null
-                             */
-                            legacyId: string | null;
-                            /** Email */
-                            email: string | null;
-                            /**
-                             * Phone
-                             * @default null
-                             */
-                            phone: string | null;
-                            /**
-                             * Permission to text
-                             * @default false
-                             */
-                            okToText: boolean;
-                            /** Primary language */
-                            primaryLanguage: string;
-                            id: string;
-                            /** @default null */
-                            createdBy: string | null;
-                            /** Format: date-time */
-                            createdAt: string;
-                            /** @default null */
-                            updatedBy: string | null;
-                            /** Format: date-time */
-                            updatedAt: string;
-                            /** @default {} */
-                            customFields: {
-                                [key: string]: string | number | boolean | string[] | null;
-                            };
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/clients/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** First name */
-                            firstName: string | null;
-                            /**
-                             * Middle name
-                             * @default
-                             */
-                            middleName: string | null;
-                            /** Last name */
-                            lastName: string | null;
-                            /** Birthday */
-                            birthday: string | null;
-                            /**
-                             * Gender
-                             * @default null
-                             */
-                            gender: string | null;
-                            /**
-                             * Race / ethnicity
-                             * @default null
-                             */
-                            nationalityRace: string | null;
-                            /**
-                             * Marital status
-                             * @default null
-                             */
-                            maritalStatus: string | null;
-                            /**
-                             * Veteran
-                             * @default false
-                             */
-                            veteran: boolean;
-                            /**
-                             * Has a disability
-                             * @default false
-                             */
-                            disabled: boolean;
-                            /** Household */
-                            householdId: string;
-                            /**
-                             * Facility
-                             * @default null
-                             */
-                            facilityId: string | null;
-                            /**
-                             * Legacy ID
-                             * @default null
-                             */
-                            legacyId: string | null;
-                            /** Email */
-                            email: string | null;
-                            /**
-                             * Phone
-                             * @default null
-                             */
-                            phone: string | null;
-                            /**
-                             * Permission to text
-                             * @default false
-                             */
-                            okToText: boolean;
-                            /** Primary language */
-                            primaryLanguage: string;
-                            id: string;
-                            /** @default null */
-                            createdBy: string | null;
-                            /** Format: date-time */
-                            createdAt: string;
-                            /** @default null */
-                            updatedBy: string | null;
-                            /** Format: date-time */
-                            updatedAt: string;
-                            /** @default {} */
-                            customFields: {
-                                [key: string]: string | number | boolean | string[] | null;
-                            };
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The caller is not authorized to perform this operation. */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 404. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** First name */
-                        firstName?: string | null;
-                        /**
-                         * Middle name
-                         * @default
-                         */
-                        middleName?: string | null;
-                        /** Last name */
-                        lastName?: string | null;
-                        /** Birthday */
-                        birthday?: string | null;
-                        /**
-                         * Gender
-                         * @default null
-                         */
-                        gender?: string | null;
-                        /**
-                         * Race / ethnicity
-                         * @default null
-                         */
-                        nationalityRace?: string | null;
-                        /**
-                         * Marital status
-                         * @default null
-                         */
-                        maritalStatus?: string | null;
-                        /**
-                         * Veteran
-                         * @default false
-                         */
-                        veteran?: boolean;
-                        /**
-                         * Has a disability
-                         * @default false
-                         */
-                        disabled?: boolean;
-                        /** Household */
-                        householdId?: string;
-                        /**
-                         * Facility
-                         * @default null
-                         */
-                        facilityId?: string | null;
-                        /**
-                         * Legacy ID
-                         * @default null
-                         */
-                        legacyId?: string | null;
-                        /** Email */
-                        email?: string | null;
-                        /**
-                         * Phone
-                         * @default null
-                         */
-                        phone?: string | null;
-                        /**
-                         * Permission to text
-                         * @default false
-                         */
-                        okToText?: boolean;
-                        /** Primary language */
-                        primaryLanguage?: string;
-                        /** @default {} */
-                        customFields?: {
-                            [key: string]: string | number | boolean | string[] | null;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** First name */
-                            firstName: string | null;
-                            /**
-                             * Middle name
-                             * @default
-                             */
-                            middleName: string | null;
-                            /** Last name */
-                            lastName: string | null;
-                            /** Birthday */
-                            birthday: string | null;
-                            /**
-                             * Gender
-                             * @default null
-                             */
-                            gender: string | null;
-                            /**
-                             * Race / ethnicity
-                             * @default null
-                             */
-                            nationalityRace: string | null;
-                            /**
-                             * Marital status
-                             * @default null
-                             */
-                            maritalStatus: string | null;
-                            /**
-                             * Veteran
-                             * @default false
-                             */
-                            veteran: boolean;
-                            /**
-                             * Has a disability
-                             * @default false
-                             */
-                            disabled: boolean;
-                            /** Household */
-                            householdId: string;
-                            /**
-                             * Facility
-                             * @default null
-                             */
-                            facilityId: string | null;
-                            /**
-                             * Legacy ID
-                             * @default null
-                             */
-                            legacyId: string | null;
-                            /** Email */
-                            email: string | null;
-                            /**
-                             * Phone
-                             * @default null
-                             */
-                            phone: string | null;
-                            /**
-                             * Permission to text
-                             * @default false
-                             */
-                            okToText: boolean;
-                            /** Primary language */
-                            primaryLanguage: string;
-                            id: string;
-                            /** @default null */
-                            createdBy: string | null;
-                            /** Format: date-time */
-                            createdAt: string;
-                            /** @default null */
-                            updatedBy: string | null;
-                            /** Format: date-time */
-                            updatedAt: string;
-                            /** @default {} */
-                            customFields: {
-                                [key: string]: string | number | boolean | string[] | null;
-                            };
                         };
                     };
                 };
@@ -12114,6 +8254,3344 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string | null;
+                    search?: string | null;
+                    filters?: {
+                        field: string;
+                        /** @enum {string} */
+                        operator: "contains" | "equals";
+                        value: string;
+                    }[];
+                    role?: "client" | "volunteer";
+                    householdId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** First name */
+                                firstName: string | null;
+                                /**
+                                 * Middle name
+                                 * @default
+                                 */
+                                middleName: string | null;
+                                /** Last name */
+                                lastName: string | null;
+                                /**
+                                 * Birthday
+                                 * @default null
+                                 */
+                                birthday: string | null;
+                                /**
+                                 * Street address
+                                 * @default null
+                                 */
+                                address1: string | null;
+                                /**
+                                 * Suite / apartment
+                                 * @default null
+                                 */
+                                address2: string | null;
+                                /**
+                                 * City
+                                 * @default null
+                                 */
+                                city: string | null;
+                                /**
+                                 * State / region
+                                 * @default null
+                                 */
+                                region: string | null;
+                                /**
+                                 * ZIP / postal code
+                                 * @default null
+                                 */
+                                postalCode: string | null;
+                                /**
+                                 * Email
+                                 * @default null
+                                 */
+                                email: string | null;
+                                /**
+                                 * Phone
+                                 * @default null
+                                 */
+                                phone: string | null;
+                                /** @default [] */
+                                roles: ("client" | "volunteer")[];
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace: string | null;
+                                /**
+                                 * Marital status
+                                 * @default null
+                                 */
+                                maritalStatus: string | null;
+                                /**
+                                 * Veteran
+                                 * @default false
+                                 */
+                                veteran: boolean;
+                                /**
+                                 * Has a disability
+                                 * @default false
+                                 */
+                                disabled: boolean;
+                                /**
+                                 * Household
+                                 * @default null
+                                 */
+                                householdId: string | null;
+                                /**
+                                 * Facility
+                                 * @default null
+                                 */
+                                facilityId: string | null;
+                                /**
+                                 * Legacy ID
+                                 * @default null
+                                 */
+                                legacyId: string | null;
+                                /**
+                                 * Permission to text
+                                 * @default false
+                                 */
+                                okToText: boolean;
+                                /**
+                                 * Primary language
+                                 * @default null
+                                 */
+                                primaryLanguage: string | null;
+                                /**
+                                 * Emergency contact name
+                                 * @default null
+                                 */
+                                emergencyContactName: string | null;
+                                /**
+                                 * Emergency contact phone
+                                 * @default null
+                                 */
+                                emergencyContactPhone: string | null;
+                                /**
+                                 * Status
+                                 * @default null
+                                 */
+                                status: string | null;
+                                /**
+                                 * Languages
+                                 * @default []
+                                 */
+                                languages: string[];
+                                /**
+                                 * Associated user
+                                 * @default null
+                                 */
+                                userId: string | null;
+                                /** @default {} */
+                                customFields: {
+                                    [key: string]: string | number | boolean | string[] | null;
+                                };
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                /** @default null */
+                                birthdayMonth: number | null;
+                                /** @default null */
+                                birthdayDay: number | null;
+                                householdName: string | null;
+                            }[];
+                            cursor?: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** First name */
+                        firstName?: string | null;
+                        /**
+                         * Middle name
+                         * @default
+                         */
+                        middleName?: string | null;
+                        /** Last name */
+                        lastName?: string | null;
+                        /**
+                         * Birthday
+                         * @default null
+                         */
+                        birthday?: string | null;
+                        /**
+                         * Street address
+                         * @default null
+                         */
+                        address1?: string | null;
+                        /**
+                         * Suite / apartment
+                         * @default null
+                         */
+                        address2?: string | null;
+                        /**
+                         * City
+                         * @default null
+                         */
+                        city?: string | null;
+                        /**
+                         * State / region
+                         * @default null
+                         */
+                        region?: string | null;
+                        /**
+                         * ZIP / postal code
+                         * @default null
+                         */
+                        postalCode?: string | null;
+                        /**
+                         * Email
+                         * @default null
+                         */
+                        email?: string | null;
+                        /**
+                         * Phone
+                         * @default null
+                         */
+                        phone?: string | null;
+                        roles: ("client" | "volunteer")[];
+                        /**
+                         * Gender
+                         * @default null
+                         */
+                        gender?: string | null;
+                        /**
+                         * Race / ethnicity
+                         * @default null
+                         */
+                        nationalityRace?: string | null;
+                        /**
+                         * Marital status
+                         * @default null
+                         */
+                        maritalStatus?: string | null;
+                        /**
+                         * Veteran
+                         * @default false
+                         */
+                        veteran?: boolean;
+                        /**
+                         * Has a disability
+                         * @default false
+                         */
+                        disabled?: boolean;
+                        /**
+                         * Household
+                         * @default null
+                         */
+                        householdId?: string | null;
+                        /**
+                         * Facility
+                         * @default null
+                         */
+                        facilityId?: string | null;
+                        /**
+                         * Legacy ID
+                         * @default null
+                         */
+                        legacyId?: string | null;
+                        /**
+                         * Permission to text
+                         * @default false
+                         */
+                        okToText?: boolean;
+                        /**
+                         * Primary language
+                         * @default null
+                         */
+                        primaryLanguage?: string | null;
+                        /**
+                         * Emergency contact name
+                         * @default null
+                         */
+                        emergencyContactName?: string | null;
+                        /**
+                         * Emergency contact phone
+                         * @default null
+                         */
+                        emergencyContactPhone?: string | null;
+                        /**
+                         * Status
+                         * @default null
+                         */
+                        status?: string | null;
+                        /**
+                         * Languages
+                         * @default []
+                         */
+                        languages?: string[];
+                        /** @default {} */
+                        customFields?: {
+                            [key: string]: string | number | boolean | string[] | null;
+                        };
+                        household?: {
+                            /** Household name */
+                            displayName: string;
+                            /**
+                             * Currently homeless
+                             * @default false
+                             */
+                            homeless?: boolean;
+                            /**
+                             * Street address
+                             * @default null
+                             */
+                            address1?: string | null;
+                            /**
+                             * Suite / apartment
+                             * @default null
+                             */
+                            address2?: string | null;
+                            /**
+                             * City
+                             * @default null
+                             */
+                            city?: string | null;
+                            /**
+                             * State / region
+                             * @default null
+                             */
+                            region?: string | null;
+                            /**
+                             * ZIP / postal code
+                             * @default null
+                             */
+                            postalCode?: string | null;
+                            /**
+                             * Total household members
+                             * @default 1
+                             */
+                            totalIndividuals?: number;
+                            /**
+                             * County
+                             * @default null
+                             */
+                            county?: string | null;
+                            /**
+                             * Phone
+                             * @default null
+                             */
+                            phone?: string | null;
+                            /**
+                             * Household income
+                             * @default []
+                             */
+                            income?: {
+                                label: string;
+                                /** @default 0 */
+                                amount?: number;
+                            }[];
+                            /**
+                             * Household expenses
+                             * @default []
+                             */
+                            expense?: {
+                                label: string;
+                                /** @default 0 */
+                                amount?: number;
+                            }[];
+                            /** @default {} */
+                            customFields?: {
+                                [key: string]: string | number | boolean | string[] | null;
+                            };
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** First name */
+                            firstName: string | null;
+                            /**
+                             * Middle name
+                             * @default
+                             */
+                            middleName: string | null;
+                            /** Last name */
+                            lastName: string | null;
+                            /**
+                             * Birthday
+                             * @default null
+                             */
+                            birthday: string | null;
+                            /**
+                             * Street address
+                             * @default null
+                             */
+                            address1: string | null;
+                            /**
+                             * Suite / apartment
+                             * @default null
+                             */
+                            address2: string | null;
+                            /**
+                             * City
+                             * @default null
+                             */
+                            city: string | null;
+                            /**
+                             * State / region
+                             * @default null
+                             */
+                            region: string | null;
+                            /**
+                             * ZIP / postal code
+                             * @default null
+                             */
+                            postalCode: string | null;
+                            /**
+                             * Email
+                             * @default null
+                             */
+                            email: string | null;
+                            /**
+                             * Phone
+                             * @default null
+                             */
+                            phone: string | null;
+                            /** @default [] */
+                            roles: ("client" | "volunteer")[];
+                            /**
+                             * Gender
+                             * @default null
+                             */
+                            gender: string | null;
+                            /**
+                             * Race / ethnicity
+                             * @default null
+                             */
+                            nationalityRace: string | null;
+                            /**
+                             * Marital status
+                             * @default null
+                             */
+                            maritalStatus: string | null;
+                            /**
+                             * Veteran
+                             * @default false
+                             */
+                            veteran: boolean;
+                            /**
+                             * Has a disability
+                             * @default false
+                             */
+                            disabled: boolean;
+                            /**
+                             * Household
+                             * @default null
+                             */
+                            householdId: string | null;
+                            /**
+                             * Facility
+                             * @default null
+                             */
+                            facilityId: string | null;
+                            /**
+                             * Legacy ID
+                             * @default null
+                             */
+                            legacyId: string | null;
+                            /**
+                             * Permission to text
+                             * @default false
+                             */
+                            okToText: boolean;
+                            /**
+                             * Primary language
+                             * @default null
+                             */
+                            primaryLanguage: string | null;
+                            /**
+                             * Emergency contact name
+                             * @default null
+                             */
+                            emergencyContactName: string | null;
+                            /**
+                             * Emergency contact phone
+                             * @default null
+                             */
+                            emergencyContactPhone: string | null;
+                            /**
+                             * Status
+                             * @default null
+                             */
+                            status: string | null;
+                            /**
+                             * Languages
+                             * @default []
+                             */
+                            languages: string[];
+                            /**
+                             * Associated user
+                             * @default null
+                             */
+                            userId: string | null;
+                            /** @default {} */
+                            customFields: {
+                                [key: string]: string | number | boolean | string[] | null;
+                            };
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** @default null */
+                            birthdayMonth: number | null;
+                            /** @default null */
+                            birthdayDay: number | null;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** First name */
+                            firstName: string | null;
+                            /**
+                             * Middle name
+                             * @default
+                             */
+                            middleName: string | null;
+                            /** Last name */
+                            lastName: string | null;
+                            /**
+                             * Birthday
+                             * @default null
+                             */
+                            birthday: string | null;
+                            /**
+                             * Street address
+                             * @default null
+                             */
+                            address1: string | null;
+                            /**
+                             * Suite / apartment
+                             * @default null
+                             */
+                            address2: string | null;
+                            /**
+                             * City
+                             * @default null
+                             */
+                            city: string | null;
+                            /**
+                             * State / region
+                             * @default null
+                             */
+                            region: string | null;
+                            /**
+                             * ZIP / postal code
+                             * @default null
+                             */
+                            postalCode: string | null;
+                            /**
+                             * Email
+                             * @default null
+                             */
+                            email: string | null;
+                            /**
+                             * Phone
+                             * @default null
+                             */
+                            phone: string | null;
+                            /** @default [] */
+                            roles: ("client" | "volunteer")[];
+                            /**
+                             * Gender
+                             * @default null
+                             */
+                            gender: string | null;
+                            /**
+                             * Race / ethnicity
+                             * @default null
+                             */
+                            nationalityRace: string | null;
+                            /**
+                             * Marital status
+                             * @default null
+                             */
+                            maritalStatus: string | null;
+                            /**
+                             * Veteran
+                             * @default false
+                             */
+                            veteran: boolean;
+                            /**
+                             * Has a disability
+                             * @default false
+                             */
+                            disabled: boolean;
+                            /**
+                             * Household
+                             * @default null
+                             */
+                            householdId: string | null;
+                            /**
+                             * Facility
+                             * @default null
+                             */
+                            facilityId: string | null;
+                            /**
+                             * Legacy ID
+                             * @default null
+                             */
+                            legacyId: string | null;
+                            /**
+                             * Permission to text
+                             * @default false
+                             */
+                            okToText: boolean;
+                            /**
+                             * Primary language
+                             * @default null
+                             */
+                            primaryLanguage: string | null;
+                            /**
+                             * Emergency contact name
+                             * @default null
+                             */
+                            emergencyContactName: string | null;
+                            /**
+                             * Emergency contact phone
+                             * @default null
+                             */
+                            emergencyContactPhone: string | null;
+                            /**
+                             * Status
+                             * @default null
+                             */
+                            status: string | null;
+                            /**
+                             * Languages
+                             * @default []
+                             */
+                            languages: string[];
+                            /**
+                             * Associated user
+                             * @default null
+                             */
+                            userId: string | null;
+                            /** @default {} */
+                            customFields: {
+                                [key: string]: string | number | boolean | string[] | null;
+                            };
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** @default null */
+                            birthdayMonth: number | null;
+                            /** @default null */
+                            birthdayDay: number | null;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** First name */
+                        firstName?: string | null;
+                        /**
+                         * Middle name
+                         * @default
+                         */
+                        middleName?: string | null;
+                        /** Last name */
+                        lastName?: string | null;
+                        /**
+                         * Birthday
+                         * @default null
+                         */
+                        birthday?: string | null;
+                        /**
+                         * Street address
+                         * @default null
+                         */
+                        address1?: string | null;
+                        /**
+                         * Suite / apartment
+                         * @default null
+                         */
+                        address2?: string | null;
+                        /**
+                         * City
+                         * @default null
+                         */
+                        city?: string | null;
+                        /**
+                         * State / region
+                         * @default null
+                         */
+                        region?: string | null;
+                        /**
+                         * ZIP / postal code
+                         * @default null
+                         */
+                        postalCode?: string | null;
+                        /**
+                         * Email
+                         * @default null
+                         */
+                        email?: string | null;
+                        /**
+                         * Phone
+                         * @default null
+                         */
+                        phone?: string | null;
+                        roles?: ("client" | "volunteer")[];
+                        /**
+                         * Gender
+                         * @default null
+                         */
+                        gender?: string | null;
+                        /**
+                         * Race / ethnicity
+                         * @default null
+                         */
+                        nationalityRace?: string | null;
+                        /**
+                         * Marital status
+                         * @default null
+                         */
+                        maritalStatus?: string | null;
+                        /**
+                         * Veteran
+                         * @default false
+                         */
+                        veteran?: boolean;
+                        /**
+                         * Has a disability
+                         * @default false
+                         */
+                        disabled?: boolean;
+                        /**
+                         * Household
+                         * @default null
+                         */
+                        householdId?: string | null;
+                        /**
+                         * Facility
+                         * @default null
+                         */
+                        facilityId?: string | null;
+                        /**
+                         * Legacy ID
+                         * @default null
+                         */
+                        legacyId?: string | null;
+                        /**
+                         * Permission to text
+                         * @default false
+                         */
+                        okToText?: boolean;
+                        /**
+                         * Primary language
+                         * @default null
+                         */
+                        primaryLanguage?: string | null;
+                        /**
+                         * Emergency contact name
+                         * @default null
+                         */
+                        emergencyContactName?: string | null;
+                        /**
+                         * Emergency contact phone
+                         * @default null
+                         */
+                        emergencyContactPhone?: string | null;
+                        /**
+                         * Status
+                         * @default null
+                         */
+                        status?: string | null;
+                        /**
+                         * Languages
+                         * @default []
+                         */
+                        languages?: string[];
+                        /** @default {} */
+                        customFields?: {
+                            [key: string]: string | number | boolean | string[] | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** First name */
+                            firstName: string | null;
+                            /**
+                             * Middle name
+                             * @default
+                             */
+                            middleName: string | null;
+                            /** Last name */
+                            lastName: string | null;
+                            /**
+                             * Birthday
+                             * @default null
+                             */
+                            birthday: string | null;
+                            /**
+                             * Street address
+                             * @default null
+                             */
+                            address1: string | null;
+                            /**
+                             * Suite / apartment
+                             * @default null
+                             */
+                            address2: string | null;
+                            /**
+                             * City
+                             * @default null
+                             */
+                            city: string | null;
+                            /**
+                             * State / region
+                             * @default null
+                             */
+                            region: string | null;
+                            /**
+                             * ZIP / postal code
+                             * @default null
+                             */
+                            postalCode: string | null;
+                            /**
+                             * Email
+                             * @default null
+                             */
+                            email: string | null;
+                            /**
+                             * Phone
+                             * @default null
+                             */
+                            phone: string | null;
+                            /** @default [] */
+                            roles: ("client" | "volunteer")[];
+                            /**
+                             * Gender
+                             * @default null
+                             */
+                            gender: string | null;
+                            /**
+                             * Race / ethnicity
+                             * @default null
+                             */
+                            nationalityRace: string | null;
+                            /**
+                             * Marital status
+                             * @default null
+                             */
+                            maritalStatus: string | null;
+                            /**
+                             * Veteran
+                             * @default false
+                             */
+                            veteran: boolean;
+                            /**
+                             * Has a disability
+                             * @default false
+                             */
+                            disabled: boolean;
+                            /**
+                             * Household
+                             * @default null
+                             */
+                            householdId: string | null;
+                            /**
+                             * Facility
+                             * @default null
+                             */
+                            facilityId: string | null;
+                            /**
+                             * Legacy ID
+                             * @default null
+                             */
+                            legacyId: string | null;
+                            /**
+                             * Permission to text
+                             * @default false
+                             */
+                            okToText: boolean;
+                            /**
+                             * Primary language
+                             * @default null
+                             */
+                            primaryLanguage: string | null;
+                            /**
+                             * Emergency contact name
+                             * @default null
+                             */
+                            emergencyContactName: string | null;
+                            /**
+                             * Emergency contact phone
+                             * @default null
+                             */
+                            emergencyContactPhone: string | null;
+                            /**
+                             * Status
+                             * @default null
+                             */
+                            status: string | null;
+                            /**
+                             * Languages
+                             * @default []
+                             */
+                            languages: string[];
+                            /**
+                             * Associated user
+                             * @default null
+                             */
+                            userId: string | null;
+                            /** @default {} */
+                            customFields: {
+                                [key: string]: string | number | boolean | string[] | null;
+                            };
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** @default null */
+                            birthdayMonth: number | null;
+                            /** @default null */
+                            birthdayDay: number | null;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/people/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    search: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            people: {
+                                id: string;
+                                firstName: string | null;
+                                middleName: string | null;
+                                lastName: string | null;
+                                /** @default [] */
+                                roles: ("client" | "volunteer")[];
+                            }[];
+                            hasMore: boolean;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/household-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    search: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            people: {
+                                id: string;
+                                firstName: string | null;
+                                middleName: string | null;
+                                lastName: string | null;
+                            }[];
+                            households: {
+                                id: string;
+                                displayName: string;
+                            }[];
+                            hasMorePeople: boolean;
+                            hasMoreHouseholds: boolean;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            person: {
+                                /** First name */
+                                firstName: string | null;
+                                /**
+                                 * Middle name
+                                 * @default
+                                 */
+                                middleName: string | null;
+                                /** Last name */
+                                lastName: string | null;
+                                /**
+                                 * Birthday
+                                 * @default null
+                                 */
+                                birthday: string | null;
+                                /**
+                                 * Street address
+                                 * @default null
+                                 */
+                                address1: string | null;
+                                /**
+                                 * Suite / apartment
+                                 * @default null
+                                 */
+                                address2: string | null;
+                                /**
+                                 * City
+                                 * @default null
+                                 */
+                                city: string | null;
+                                /**
+                                 * State / region
+                                 * @default null
+                                 */
+                                region: string | null;
+                                /**
+                                 * ZIP / postal code
+                                 * @default null
+                                 */
+                                postalCode: string | null;
+                                /**
+                                 * Email
+                                 * @default null
+                                 */
+                                email: string | null;
+                                /**
+                                 * Phone
+                                 * @default null
+                                 */
+                                phone: string | null;
+                                /** @default [] */
+                                roles: ("client" | "volunteer")[];
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace: string | null;
+                                /**
+                                 * Marital status
+                                 * @default null
+                                 */
+                                maritalStatus: string | null;
+                                /**
+                                 * Veteran
+                                 * @default false
+                                 */
+                                veteran: boolean;
+                                /**
+                                 * Has a disability
+                                 * @default false
+                                 */
+                                disabled: boolean;
+                                /**
+                                 * Household
+                                 * @default null
+                                 */
+                                householdId: string | null;
+                                /**
+                                 * Facility
+                                 * @default null
+                                 */
+                                facilityId: string | null;
+                                /**
+                                 * Legacy ID
+                                 * @default null
+                                 */
+                                legacyId: string | null;
+                                /**
+                                 * Permission to text
+                                 * @default false
+                                 */
+                                okToText: boolean;
+                                /**
+                                 * Primary language
+                                 * @default null
+                                 */
+                                primaryLanguage: string | null;
+                                /**
+                                 * Emergency contact name
+                                 * @default null
+                                 */
+                                emergencyContactName: string | null;
+                                /**
+                                 * Emergency contact phone
+                                 * @default null
+                                 */
+                                emergencyContactPhone: string | null;
+                                /**
+                                 * Status
+                                 * @default null
+                                 */
+                                status: string | null;
+                                /**
+                                 * Languages
+                                 * @default []
+                                 */
+                                languages: string[];
+                                /**
+                                 * Associated user
+                                 * @default null
+                                 */
+                                userId: string | null;
+                                /** @default {} */
+                                customFields: {
+                                    [key: string]: string | number | boolean | string[] | null;
+                                };
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                /** @default null */
+                                birthdayMonth: number | null;
+                                /** @default null */
+                                birthdayDay: number | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** First name */
+                        firstName?: string | null;
+                        /**
+                         * Middle name
+                         * @default
+                         */
+                        middleName?: string | null;
+                        /** Last name */
+                        lastName?: string | null;
+                        /**
+                         * Birthday
+                         * @default null
+                         */
+                        birthday?: string | null;
+                        /**
+                         * Street address
+                         * @default null
+                         */
+                        address1?: string | null;
+                        /**
+                         * Suite / apartment
+                         * @default null
+                         */
+                        address2?: string | null;
+                        /**
+                         * City
+                         * @default null
+                         */
+                        city?: string | null;
+                        /**
+                         * State / region
+                         * @default null
+                         */
+                        region?: string | null;
+                        /**
+                         * ZIP / postal code
+                         * @default null
+                         */
+                        postalCode?: string | null;
+                        /**
+                         * Email
+                         * @default null
+                         */
+                        email?: string | null;
+                        /**
+                         * Phone
+                         * @default null
+                         */
+                        phone?: string | null;
+                        /**
+                         * Gender
+                         * @default null
+                         */
+                        gender?: string | null;
+                        /**
+                         * Race / ethnicity
+                         * @default null
+                         */
+                        nationalityRace?: string | null;
+                        /**
+                         * Marital status
+                         * @default null
+                         */
+                        maritalStatus?: string | null;
+                        /**
+                         * Veteran
+                         * @default false
+                         */
+                        veteran?: boolean;
+                        /**
+                         * Has a disability
+                         * @default false
+                         */
+                        disabled?: boolean;
+                        /**
+                         * Permission to text
+                         * @default false
+                         */
+                        okToText?: boolean;
+                        /**
+                         * Primary language
+                         * @default null
+                         */
+                        primaryLanguage?: string | null;
+                        /**
+                         * Emergency contact name
+                         * @default null
+                         */
+                        emergencyContactName?: string | null;
+                        /**
+                         * Emergency contact phone
+                         * @default null
+                         */
+                        emergencyContactPhone?: string | null;
+                        /**
+                         * Languages
+                         * @default []
+                         */
+                        languages?: string[];
+                        /** @default {} */
+                        customFields?: {
+                            [key: string]: string | number | boolean | string[] | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            person: {
+                                /** First name */
+                                firstName: string | null;
+                                /**
+                                 * Middle name
+                                 * @default
+                                 */
+                                middleName: string | null;
+                                /** Last name */
+                                lastName: string | null;
+                                /**
+                                 * Birthday
+                                 * @default null
+                                 */
+                                birthday: string | null;
+                                /**
+                                 * Street address
+                                 * @default null
+                                 */
+                                address1: string | null;
+                                /**
+                                 * Suite / apartment
+                                 * @default null
+                                 */
+                                address2: string | null;
+                                /**
+                                 * City
+                                 * @default null
+                                 */
+                                city: string | null;
+                                /**
+                                 * State / region
+                                 * @default null
+                                 */
+                                region: string | null;
+                                /**
+                                 * ZIP / postal code
+                                 * @default null
+                                 */
+                                postalCode: string | null;
+                                /**
+                                 * Email
+                                 * @default null
+                                 */
+                                email: string | null;
+                                /**
+                                 * Phone
+                                 * @default null
+                                 */
+                                phone: string | null;
+                                /** @default [] */
+                                roles: ("client" | "volunteer")[];
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace: string | null;
+                                /**
+                                 * Marital status
+                                 * @default null
+                                 */
+                                maritalStatus: string | null;
+                                /**
+                                 * Veteran
+                                 * @default false
+                                 */
+                                veteran: boolean;
+                                /**
+                                 * Has a disability
+                                 * @default false
+                                 */
+                                disabled: boolean;
+                                /**
+                                 * Household
+                                 * @default null
+                                 */
+                                householdId: string | null;
+                                /**
+                                 * Facility
+                                 * @default null
+                                 */
+                                facilityId: string | null;
+                                /**
+                                 * Legacy ID
+                                 * @default null
+                                 */
+                                legacyId: string | null;
+                                /**
+                                 * Permission to text
+                                 * @default false
+                                 */
+                                okToText: boolean;
+                                /**
+                                 * Primary language
+                                 * @default null
+                                 */
+                                primaryLanguage: string | null;
+                                /**
+                                 * Emergency contact name
+                                 * @default null
+                                 */
+                                emergencyContactName: string | null;
+                                /**
+                                 * Emergency contact phone
+                                 * @default null
+                                 */
+                                emergencyContactPhone: string | null;
+                                /**
+                                 * Status
+                                 * @default null
+                                 */
+                                status: string | null;
+                                /**
+                                 * Languages
+                                 * @default []
+                                 */
+                                languages: string[];
+                                /**
+                                 * Associated user
+                                 * @default null
+                                 */
+                                userId: string | null;
+                                /** @default {} */
+                                customFields: {
+                                    [key: string]: string | number | boolean | string[] | null;
+                                };
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                /** @default null */
+                                birthdayMonth: number | null;
+                                /** @default null */
+                                birthdayDay: number | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/users/{id}/person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            person: {
+                                /** First name */
+                                firstName: string | null;
+                                /**
+                                 * Middle name
+                                 * @default
+                                 */
+                                middleName: string | null;
+                                /** Last name */
+                                lastName: string | null;
+                                /**
+                                 * Birthday
+                                 * @default null
+                                 */
+                                birthday: string | null;
+                                /**
+                                 * Street address
+                                 * @default null
+                                 */
+                                address1: string | null;
+                                /**
+                                 * Suite / apartment
+                                 * @default null
+                                 */
+                                address2: string | null;
+                                /**
+                                 * City
+                                 * @default null
+                                 */
+                                city: string | null;
+                                /**
+                                 * State / region
+                                 * @default null
+                                 */
+                                region: string | null;
+                                /**
+                                 * ZIP / postal code
+                                 * @default null
+                                 */
+                                postalCode: string | null;
+                                /**
+                                 * Email
+                                 * @default null
+                                 */
+                                email: string | null;
+                                /**
+                                 * Phone
+                                 * @default null
+                                 */
+                                phone: string | null;
+                                /** @default [] */
+                                roles: ("client" | "volunteer")[];
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace: string | null;
+                                /**
+                                 * Marital status
+                                 * @default null
+                                 */
+                                maritalStatus: string | null;
+                                /**
+                                 * Veteran
+                                 * @default false
+                                 */
+                                veteran: boolean;
+                                /**
+                                 * Has a disability
+                                 * @default false
+                                 */
+                                disabled: boolean;
+                                /**
+                                 * Household
+                                 * @default null
+                                 */
+                                householdId: string | null;
+                                /**
+                                 * Facility
+                                 * @default null
+                                 */
+                                facilityId: string | null;
+                                /**
+                                 * Legacy ID
+                                 * @default null
+                                 */
+                                legacyId: string | null;
+                                /**
+                                 * Permission to text
+                                 * @default false
+                                 */
+                                okToText: boolean;
+                                /**
+                                 * Primary language
+                                 * @default null
+                                 */
+                                primaryLanguage: string | null;
+                                /**
+                                 * Emergency contact name
+                                 * @default null
+                                 */
+                                emergencyContactName: string | null;
+                                /**
+                                 * Emergency contact phone
+                                 * @default null
+                                 */
+                                emergencyContactPhone: string | null;
+                                /**
+                                 * Status
+                                 * @default null
+                                 */
+                                status: string | null;
+                                /**
+                                 * Languages
+                                 * @default []
+                                 */
+                                languages: string[];
+                                /**
+                                 * Associated user
+                                 * @default null
+                                 */
+                                userId: string | null;
+                                /** @default {} */
+                                customFields: {
+                                    [key: string]: string | number | boolean | string[] | null;
+                                };
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                /** @default null */
+                                birthdayMonth: number | null;
+                                /** @default null */
+                                birthdayDay: number | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        personId: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            person: {
+                                /** First name */
+                                firstName: string | null;
+                                /**
+                                 * Middle name
+                                 * @default
+                                 */
+                                middleName: string | null;
+                                /** Last name */
+                                lastName: string | null;
+                                /**
+                                 * Birthday
+                                 * @default null
+                                 */
+                                birthday: string | null;
+                                /**
+                                 * Street address
+                                 * @default null
+                                 */
+                                address1: string | null;
+                                /**
+                                 * Suite / apartment
+                                 * @default null
+                                 */
+                                address2: string | null;
+                                /**
+                                 * City
+                                 * @default null
+                                 */
+                                city: string | null;
+                                /**
+                                 * State / region
+                                 * @default null
+                                 */
+                                region: string | null;
+                                /**
+                                 * ZIP / postal code
+                                 * @default null
+                                 */
+                                postalCode: string | null;
+                                /**
+                                 * Email
+                                 * @default null
+                                 */
+                                email: string | null;
+                                /**
+                                 * Phone
+                                 * @default null
+                                 */
+                                phone: string | null;
+                                /** @default [] */
+                                roles: ("client" | "volunteer")[];
+                                /**
+                                 * Gender
+                                 * @default null
+                                 */
+                                gender: string | null;
+                                /**
+                                 * Race / ethnicity
+                                 * @default null
+                                 */
+                                nationalityRace: string | null;
+                                /**
+                                 * Marital status
+                                 * @default null
+                                 */
+                                maritalStatus: string | null;
+                                /**
+                                 * Veteran
+                                 * @default false
+                                 */
+                                veteran: boolean;
+                                /**
+                                 * Has a disability
+                                 * @default false
+                                 */
+                                disabled: boolean;
+                                /**
+                                 * Household
+                                 * @default null
+                                 */
+                                householdId: string | null;
+                                /**
+                                 * Facility
+                                 * @default null
+                                 */
+                                facilityId: string | null;
+                                /**
+                                 * Legacy ID
+                                 * @default null
+                                 */
+                                legacyId: string | null;
+                                /**
+                                 * Permission to text
+                                 * @default false
+                                 */
+                                okToText: boolean;
+                                /**
+                                 * Primary language
+                                 * @default null
+                                 */
+                                primaryLanguage: string | null;
+                                /**
+                                 * Emergency contact name
+                                 * @default null
+                                 */
+                                emergencyContactName: string | null;
+                                /**
+                                 * Emergency contact phone
+                                 * @default null
+                                 */
+                                emergencyContactPhone: string | null;
+                                /**
+                                 * Status
+                                 * @default null
+                                 */
+                                status: string | null;
+                                /**
+                                 * Languages
+                                 * @default []
+                                 */
+                                languages: string[];
+                                /**
+                                 * Associated user
+                                 * @default null
+                                 */
+                                userId: string | null;
+                                /** @default {} */
+                                customFields: {
+                                    [key: string]: string | number | boolean | string[] | null;
+                                };
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                /** @default null */
+                                birthdayMonth: number | null;
+                                /** @default null */
+                                birthdayDay: number | null;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 409. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/facilities": {

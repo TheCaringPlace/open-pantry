@@ -1,11 +1,10 @@
 import { z } from "zod";
-import { clientSchema } from "./clients.js";
 import { facilitySchema } from "./facilities.js";
 import { householdDetailsSchema } from "./households.js";
 import { serviceDefinitionSchema } from "./service-definitions.js";
 import { timeEntryDetailSchema } from "./time-entry.js";
 import { userSchema } from "./users.js";
-import { volunteerSchema } from "./volunteers.js";
+import { personProfileSchema } from "./people.js";
 import { visitAdministrationSchema, visitSchema } from "./visits.js";
 import {
   fieldEntitySchema,
@@ -20,12 +19,11 @@ import {
 
 export const entitySchemas = {
   household: householdDetailsSchema,
-  client: clientSchema,
+  person: personProfileSchema,
   visit: visitSchema,
   service: serviceDefinitionSchema,
   service_administration: visitAdministrationSchema,
   user: userSchema,
-  volunteer: volunteerSchema,
   time_entry: timeEntryDetailSchema,
   facility: facilitySchema,
 } as const;

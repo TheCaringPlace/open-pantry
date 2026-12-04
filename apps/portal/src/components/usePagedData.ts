@@ -57,6 +57,10 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
     setCursorHistory([null]);
     setPage(1);
   }, []);
+  const resetPage = useCallback(() => {
+    setCursorHistory([null]);
+    setPage(1);
+  }, []);
   const setFilters = useCallback((value: AdvancedFilter[]) => {
     setFiltersValue(value);
     setCursorHistory([null]);
@@ -86,6 +90,7 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
     previous,
     next,
     reload,
+    resetPage,
     loading: loading || search !== debouncedSearch,
     error,
   };

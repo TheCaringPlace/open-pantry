@@ -4,7 +4,7 @@ import { MapPin, Settings2 } from "lucide-preact";
 import {
   type TimeTrackerSetupResponse,
   timeTrackerSetupResponseSchema,
-  type VolunteerLookupResponse,
+  type PersonLookupResponse,
 } from "@thecaringplace/open-pantry-contracts";
 import { clockIn, clockOut, initializeTimeTracker, lookupVolunteer } from "./api.js";
 import { ShiftCard } from "./components/ShiftCard.js";
@@ -28,7 +28,7 @@ function readTrackerConfig(): TimeTrackerSetupResponse | null {
 }
 
 export function TimeTrackingApp() {
-  const [volunteer, setVolunteer] = useState<VolunteerLookupResponse | null>(null);
+  const [volunteer, setVolunteer] = useState<PersonLookupResponse | null>(null);
   const [tracker, setTracker] = useState(readTrackerConfig());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

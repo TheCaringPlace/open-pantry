@@ -478,7 +478,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-tracking/volunteer-lookup": {
+    "/api/time-tracking/person-lookup": {
         parameters: {
             query?: never;
             header?: never;
@@ -515,10 +515,10 @@ export interface paths {
                             facilityId: string;
                             sessionToken: string;
                             displayName: string;
-                            volunteerId: string;
+                            personId: string;
                             currentEntry: {
                                 /** Volunteer */
-                                volunteerId: string;
+                                personId: string;
                                 /**
                                  * Clocked in
                                  * Format: date-time
@@ -683,7 +683,7 @@ export interface paths {
                         "application/json": {
                             timeEntry: {
                                 /** Volunteer */
-                                volunteerId: string;
+                                personId: string;
                                 /**
                                  * Clocked in
                                  * Format: date-time

@@ -34,12 +34,12 @@ export const timeTrackerSetupCodeResponseSchema = z.object({ setupCode: text() }
 
 // Time Entry
 const timeEntryDetailFields = z.object({
-  volunteerId: text().meta({
+  personId: text().meta({
     title: "Volunteer",
     fieldType: "relationship",
     required: true,
     isProtected: true,
-    referenceTarget: "volunteers",
+    referenceTarget: "people",
   }),
   clockedInAt: timestampSchema.meta({
     title: "Clocked in",
@@ -95,27 +95,27 @@ export const timeEntrySchema = timeEntryDetailSchema.extend({
 });
 
 export const timeEntryListItemSchema = timeEntrySchema.extend({
-  volunteerName: text(),
+  personName: text(),
   facilityName: text(),
 });
 export const timeEntryListResponseSchema = paginate(timeEntryListItemSchema);
 export const timeEntryTotalResponseSchema = z.object({ totalHours: z.number().min(0) });
 export const timeEntryListQuerySchema = paginationQuerySchema.extend({
-  volunteerId: text().optional(),
+  personId: text().optional(),
 });
 
 // Volunteer Lookup
-export const volunteerLookupRequestSchema = z.object({
+export const personLookupRequestSchema = z.object({
   facilityId: text(),
   lastName: text(),
   birthday: birthdaySchema,
   trackerToken: text(),
 });
-export const volunteerLookupResponseSchema = z.object({
+export const personLookupResponseSchema = z.object({
   facilityId: text(),
   sessionToken: text(),
   displayName: text(),
-  volunteerId: text(),
+  personId: text(),
   currentEntry: timeEntrySchema.nullable(),
 });
 
@@ -137,8 +137,8 @@ export type TimeTrackerFacility = z.infer<typeof timeTrackerFacilitySchema>;
 export type TimeTrackerFacilityOption = z.infer<typeof nameIdSchema>;
 export type TimeTrackerSetupRequest = z.infer<typeof timeTrackerSetupRequestSchema>;
 export type TimeTrackerSetupResponse = z.infer<typeof timeTrackerSetupResponseSchema>;
-export type VolunteerLookupRequest = z.infer<typeof volunteerLookupRequestSchema>;
-export type VolunteerLookupResponse = z.infer<typeof volunteerLookupResponseSchema>;
+export type PersonLookupRequest = z.infer<typeof personLookupRequestSchema>;
+export type PersonLookupResponse = z.infer<typeof personLookupResponseSchema>;
 export type TimeEntry = z.infer<typeof timeEntrySchema>;
 export type TimeEntryListItem = z.infer<typeof timeEntryListItemSchema>;
 export type ClockInResponse = z.infer<typeof clockInResponseSchema>;

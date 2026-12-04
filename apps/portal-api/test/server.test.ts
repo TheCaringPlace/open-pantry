@@ -305,8 +305,8 @@ void describe("API server", () => {
     assert.equal(budgetChange.statusCode, 403);
   });
 
-  it("rejects malformed client and facility requests and excludes kiosk operations", async () => {
-    const client = await app.inject({ method: "POST", url: "/api/clients", payload: {} });
+  it("rejects malformed person and facility requests and excludes kiosk operations", async () => {
+    const person = await app.inject({ method: "POST", url: "/api/people", payload: {} });
     const facility = await app.inject({
       method: "POST",
       url: "/api/facilities",
@@ -318,7 +318,7 @@ void describe("API server", () => {
       payload: {},
     });
 
-    assert.equal(client.statusCode, 400);
+    assert.equal(person.statusCode, 400);
     assert.equal(facility.statusCode, 400);
     assert.equal(setup.statusCode, 404);
     assert.equal(facility.headers["content-type"], "application/problem+json; charset=utf-8");
@@ -328,10 +328,10 @@ void describe("API server", () => {
     );
   });
 
-  it("requires sign-in for private form and client routes", async () => {
+  it("requires sign-in for private form and people routes", async () => {
     const currentProfile = await app.inject("/api/me/profile");
-    const clients = await app.inject("/api/clients");
-    const directorySearch = await app.inject("/api/directory-search?search=Alex");
+    const people = await app.inject("/api/people?role=client");
+    const peopleSearch = await app.inject("/api/people/search?search=Alex");
     const forms = await app.inject("/api/forms");
     const incomeBands = await app.inject("/api/income-bands");
     const configuration = await app.inject("/api/configuration");
@@ -341,9 +341,9 @@ void describe("API server", () => {
       "/api/reports/daily-activity?from=2026-01-01&to=2026-01-30",
     );
 
-    assert.equal(clients.statusCode, 401);
+    assert.equal(people.statusCode, 401);
+    assert.equal(peopleSearch.statusCode, 401);
     assert.equal(currentProfile.statusCode, 401);
-    assert.equal(directorySearch.statusCode, 401);
     assert.equal(forms.statusCode, 401);
     assert.equal(incomeBands.statusCode, 401);
     assert.equal(configuration.statusCode, 401);
@@ -379,7 +379,7 @@ void describe("API server", () => {
         description: "Personal access token supplied as a Bearer token.",
       },
     });
-    assert.deepEqual(document.paths?.["/api/clients"]?.get?.security, [
+    assert.deepEqual(document.paths?.["/api/people"]?.get?.security, [
       { pantrySessionCookie: [] },
       { securePantrySessionCookie: [] },
       { personalAccessToken: [] },
@@ -388,23 +388,26 @@ void describe("API server", () => {
       { pantrySessionCookie: [] },
       { securePantrySessionCookie: [] },
     ]);
-    const clientListResponses = document.paths?.["/api/clients"]?.get?.responses;
-    assert.ok(clientListResponses?.["401"]);
-    assert.ok(clientListResponses?.["403"]);
-    assert.ok(clientListResponses?.["500"]);
-    assert.ok(clientListResponses?.default);
-    assert.deepEqual(responseContentTypes(clientListResponses?.["401"]), [
+    const peopleListResponses = document.paths?.["/api/people"]?.get?.responses;
+    assert.ok(peopleListResponses?.["401"]);
+    assert.ok(peopleListResponses?.["403"]);
+    assert.ok(peopleListResponses?.["500"]);
+    assert.ok(peopleListResponses?.default);
+    assert.deepEqual(responseContentTypes(peopleListResponses?.["401"]), [
       "application/problem+json",
     ]);
-    assert.deepEqual(responseContentTypes(clientListResponses?.["500"]), [
+    assert.deepEqual(responseContentTypes(peopleListResponses?.["500"]), [
       "application/problem+json",
     ]);
-    const clientCreateResponses = document.paths?.["/api/clients"]?.post?.responses;
-    assert.ok(clientCreateResponses?.["400"]);
-    assert.ok(clientCreateResponses?.["500"]);
-    assert.deepEqual(responseContentTypes(clientCreateResponses?.["400"]), [
+    assert.ok(!paths.includes("/api/clients"));
+    assert.ok(!paths.includes("/api/volunteers"));
+    const personCreateResponses = document.paths?.["/api/people"]?.post?.responses;
+    assert.ok(personCreateResponses?.["400"]);
+    assert.ok(personCreateResponses?.["500"]);
+    assert.deepEqual(responseContentTypes(personCreateResponses?.["400"]), [
       "application/problem+json",
     ]);
+    assert.ok(paths.includes("/api/people/search"));
     assert.equal(document.paths?.["/api/health/live"]?.get?.security, undefined);
     assert.equal(document.paths?.["/api/me"]?.get?.security, undefined);
     assert.ok(paths.includes("/api/health/live"));
@@ -412,7 +415,7 @@ void describe("API server", () => {
     assert.ok(paths.includes("/api/me"));
     assert.ok(paths.includes("/api/me/profile"));
     assert.ok(!paths.includes("/api/auth/{*}"));
-    assert.ok(paths.includes("/api/me/volunteer"));
+    assert.ok(paths.includes("/api/me/person"));
     assert.ok(
       paths.every((path) => !path.includes("/api/admin/") && !path.includes("/api/auth/admin/")),
     );
@@ -425,7 +428,7 @@ void describe("API server", () => {
     assert.ok(paths.includes("/api/visits"));
     assert.ok(paths.includes("/api/reports"));
     assert.ok(paths.includes("/api/reports/daily-activity"));
-    assert.ok(paths.includes("/api/directory-search"));
+    assert.ok(!paths.includes("/api/directory-search"));
     assert.ok(paths.includes("/api/facilities/{facilityId}/time-tracker-code"));
     assert.ok(!paths.some((path) => path.startsWith("/api/time-tracking/")));
     assert.ok(!paths.includes("/api/volunteers/kiosk/setup"));

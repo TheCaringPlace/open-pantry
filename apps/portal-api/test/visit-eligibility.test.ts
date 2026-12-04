@@ -10,7 +10,7 @@ import {
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
-import { Kysely } from "kysely";
+import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
@@ -28,9 +28,10 @@ describe("visit service eligibility API", () => {
     pglite = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
     await db.schema
-      .createTable("clients")
+      .createTable("people")
       .addColumn("id", "text", (column) => column.primaryKey())
       .addColumn("householdId", "text", (column) => column.notNull())
+      .addColumn("roles", sql`text[]`, (column) => column.notNull())
       .execute();
     await db.schema
       .createTable("serviceCategories")
@@ -57,7 +58,10 @@ describe("visit service eligibility API", () => {
       .execute();
 
     const occurredAt = new Date("2026-12-01T19:17:06.582Z");
-    await db.insertInto("clients").values({ id: "client-1", householdId: "household-1" }).execute();
+    await db
+      .insertInto("people")
+      .values({ id: "client-1", roles: ["client"], householdId: "household-1" })
+      .execute();
     await db
       .insertInto("serviceCategories")
       .values({

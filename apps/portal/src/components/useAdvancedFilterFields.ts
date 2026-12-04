@@ -10,18 +10,31 @@ export function useAdvancedFilterFields(entityType: FieldEntity) {
       key: field.isCustom ? `customFields.${field.key}` : field.key,
       label: field.label,
       ...(field.referenceTarget ? { referenceTarget: field.referenceTarget } : {}),
-      options:
-        field.fieldType === "boolean"
-          ? [
+      ...(field.fieldType === "boolean"
+        ? {
+            options: [
               { label: "Yes", value: "true" },
               { label: "No", value: "false" },
-            ]
-          : field.options.length > 0
-            ? field.options
-            : undefined,
+            ],
+          }
+        : field.options.length > 0
+          ? { options: field.options }
+          : {}),
     }));
     const configuredKeys = new Set(configured.map(({ key }) => key));
     const persisted = [
+      ...(entityType === "person"
+        ? [
+            {
+              key: "roles",
+              label: "Role",
+              options: [
+                { label: "Client", value: "client" },
+                { label: "Volunteer", value: "volunteer" },
+              ],
+            },
+          ]
+        : []),
       { key: "id", label: "Record ID" },
       { key: "createdAt", label: "Created at" },
       { key: "createdBy", label: "Created by" },
@@ -29,6 +42,6 @@ export function useAdvancedFilterFields(entityType: FieldEntity) {
       { key: "updatedBy", label: "Updated by" },
     ].filter(({ key }) => !configuredKeys.has(key));
     return [...configured, ...persisted];
-  }, [fields]);
+  }, [entityType, fields]);
   return { fields: filterFields, loading, error };
 }

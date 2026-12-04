@@ -60,7 +60,7 @@ export const visitFieldsSchema = z.object({
     fieldType: "relationship",
     nullable: true,
     isProtected: true,
-    referenceTarget: "volunteers",
+    referenceTarget: "people",
   }),
   status: visitStatusSchema.meta({
     title: "Status",
@@ -83,7 +83,7 @@ export const visitFieldsSchema = z.object({
     fieldType: "relationship",
     required: true,
     isProtected: true,
-    referenceTarget: "clients",
+    referenceTarget: "people",
   }),
   administrations: z.array(visitAdministrationSchema).meta({
     title: "Administrations",

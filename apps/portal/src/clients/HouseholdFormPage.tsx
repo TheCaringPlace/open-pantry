@@ -19,8 +19,13 @@ import type { FormField } from "../fields/api.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getIncomeBandSettings } from "../income-bands/api.js";
-import ClientsPage from "./ClientsPage.js";
-import { createHousehold, deleteHousehold, getHousehold, updateHousehold } from "./api.js";
+import HouseholdPeopleList from "./HouseholdPeopleList.js";
+import {
+  createHousehold,
+  deleteHousehold,
+  getHousehold,
+  updateHousehold,
+} from "../households/api.js";
 
 type HouseholdFormValues = z.output<typeof householdDetailsSchema>;
 
@@ -415,7 +420,7 @@ export default function HouseholdFormPage({ householdId }: { householdId?: strin
                 role="tabpanel"
               >
                 {activeTab === "clients" && householdId && (
-                  <ClientsPage householdId={householdId} />
+                  <HouseholdPeopleList householdId={householdId} />
                 )}
               </div>
             )}

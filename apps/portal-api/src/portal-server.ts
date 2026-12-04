@@ -3,14 +3,14 @@ import { createPantryAuth, type PantryAuth } from "./auth/auth.js";
 import { registerAuthManagementRoutes, registerAuthRoutes } from "./auth/routes.js";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import { registerFieldDefinitionRoutes } from "./forms/routes.js";
-import { registerClientRoutes } from "./clients/routes.js";
+import { registerHouseholdRoutes } from "./households/routes.js";
 import { registerFacilityRoutes } from "./facilities/routes.js";
 import { registerServiceDefinitionRoutes } from "./services/routes.js";
 import { registerVisitRoutes } from "./visits/routes.js";
 import { registerReportRoutes } from "./reports/routes.js";
 import { registerTimeEntryAdminRoutes } from "./time-tracking/admin-routes.js";
 import { registerUserRoutes } from "./users/routes.js";
-import { registerVolunteerRoutes } from "./volunteers/routes.js";
+import { registerPeopleRoutes } from "./people/routes.js";
 import { SettingsStore } from "./settings/settings-store.js";
 import { createCommonServer } from "@thecaringplace/open-pantry-api-common/server/common.js";
 
@@ -55,17 +55,17 @@ function createPortalServer(persistence: Persistence, auth: PantryAuth, settings
     { prefix: "/api" },
   );
   app.register(
-    async (volunteerRoutes) =>
-      registerVolunteerRoutes(volunteerRoutes, auth, persistence, settings),
-    { prefix: "/api" },
-  );
-  app.register(
     async (timeEntryRoutes) =>
       registerTimeEntryAdminRoutes(timeEntryRoutes, auth, persistence, settings),
     { prefix: "/api" },
   );
   app.register(
-    async (clientRoutes) => registerClientRoutes(clientRoutes, auth, persistence, settings),
+    async (householdRoutes) =>
+      registerHouseholdRoutes(householdRoutes, auth, persistence, settings),
+    { prefix: "/api" },
+  );
+  app.register(
+    async (peopleRoutes) => registerPeopleRoutes(peopleRoutes, auth, persistence, settings),
     { prefix: "/api" },
   );
   app.register(

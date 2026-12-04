@@ -199,7 +199,7 @@ export default function AccessTokensPage() {
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard access is needed for horizontal scrolling.
             tabIndex={0}
           >
-            <code>{`curl -H "Authorization: Bearer YOUR_TOKEN" https://your-pantry.example/api/clients`}</code>
+            <code>{`curl -H "Authorization: Bearer YOUR_TOKEN" 'https://your-pantry.example/api/people?role=client'`}</code>
           </pre>
         </div>
       </AdminCard>

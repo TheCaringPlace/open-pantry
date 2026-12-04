@@ -8,12 +8,12 @@ import {
   timeTrackerFacilitiesResponseSchema,
   timeTrackerSetupRequestSchema,
   timeTrackerSetupResponseSchema,
-  volunteerLookupRequestSchema,
-  volunteerLookupResponseSchema,
+  personLookupRequestSchema,
+  personLookupResponseSchema,
   type TimeTrackerFacility,
 } from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
-import type { Kysely } from "kysely";
+import { sql, type Kysely } from "kysely";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import {
@@ -31,7 +31,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
     "/time-tracking/facilities",
     {
       schema: {
-        tags: ["volunteers"],
+        tags: ["people"],
         response: { 200: timeTrackerFacilitiesResponseSchema },
       },
     },
@@ -50,7 +50,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
     "/time-tracking/setup",
     {
       schema: {
-        tags: ["volunteers"],
+        tags: ["people"],
         body: timeTrackerSetupRequestSchema,
         response: { 200: timeTrackerSetupResponseSchema, 401: problemDetailsSchema },
       },
@@ -96,12 +96,12 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
   );
 
   app.post(
-    "/time-tracking/volunteer-lookup",
+    "/time-tracking/person-lookup",
     {
       schema: {
-        tags: ["volunteers"],
-        body: volunteerLookupRequestSchema,
-        response: { 200: volunteerLookupResponseSchema, 401: problemDetailsSchema },
+        tags: ["people"],
+        body: personLookupRequestSchema,
+        response: { 200: personLookupResponseSchema, 401: problemDetailsSchema },
       },
     },
     async (request, reply) => {
@@ -125,11 +125,12 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
 
       const [month, day] = request.body.birthday.split("-").map(Number);
       const candidates = await db
-        .selectFrom("volunteers")
+        .selectFrom("people")
         .selectAll()
         .where("birthdayMonth", "=", month!)
         .where("birthdayDay", "=", day!)
         .where("status", "=", "active")
+        .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
         .execute();
       const volunteers = candidates.filter(
         (volunteer) =>
@@ -147,23 +148,23 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
       const currentEntry = await db
         .selectFrom("timeEntries")
         .selectAll()
-        .where("volunteerId", "=", volunteer.id)
+        .where("personId", "=", volunteer.id)
         .where("clockedOutAt", "is", null)
         .orderBy("clockedInAt", "desc")
         .executeTakeFirst();
       const sessionToken = signTimeTrackerToken(
         currentEntry
           ? {
-              purpose: "volunteer-session",
+              purpose: "person-session",
               facilityId: facility.id,
-              volunteerId: volunteer.id,
+              personId: volunteer.id,
               action: "clock-out",
               entryId: currentEntry.id,
             }
           : {
-              purpose: "volunteer-session",
+              purpose: "person-session",
               facilityId: facility.id,
-              volunteerId: volunteer.id,
+              personId: volunteer.id,
               action: "clock-in",
             },
         currentEntry ? clockOutTokenLifetimeSeconds : clockInTokenLifetimeSeconds,
@@ -173,7 +174,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
         facilityId: facility.id,
         sessionToken,
         displayName: `${volunteer.firstName} ${volunteer.lastName}`,
-        volunteerId: volunteer.id,
+        personId: volunteer.id,
         currentEntry: currentEntry ?? null,
       });
     },
@@ -183,7 +184,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
     "/time-tracking/clock-in",
     {
       schema: {
-        tags: ["volunteers"],
+        tags: ["people"],
         body: clockInRequestSchema,
         response: {
           200: clockInResponseSchema,
@@ -193,7 +194,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
       },
     },
     async (request, reply) => {
-      const session = verifyTimeTrackerToken(request.body.sessionToken, "volunteer-session");
+      const session = verifyTimeTrackerToken(request.body.sessionToken, "person-session");
       if (!session || session.action !== "clock-in") {
         return sendProblem(
           reply.header("cache-control", "no-store"),
@@ -204,9 +205,10 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
       const now = new Date();
       return db.transaction().execute(async (transaction) => {
         const volunteer = await transaction
-          .selectFrom("volunteers")
+          .selectFrom("people")
           .selectAll()
-          .where("id", "=", session.volunteerId)
+          .where("id", "=", session.personId)
+          .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
           .forUpdate()
           .executeTakeFirst();
         const facility = await transaction
@@ -226,7 +228,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
         const openEntry = await transaction
           .selectFrom("timeEntries")
           .select("id")
-          .where("volunteerId", "=", volunteer.id)
+          .where("personId", "=", volunteer.id)
           .where("clockedOutAt", "is", null)
           .executeTakeFirst();
         if (openEntry) {
@@ -241,7 +243,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
         const autoClockOutAt = nextFacilityClosingTime(now, facility);
         const row = {
           id: randomUUID(),
-          volunteerId: volunteer.id,
+          personId: volunteer.id,
           clockedInAt: nowIso,
           clockedOutAt: null,
           autoClockOutAt,
@@ -255,9 +257,9 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
         await transaction.insertInto("timeEntries").values(row).execute();
         const nextSessionToken = signTimeTrackerToken(
           {
-            purpose: "volunteer-session",
+            purpose: "person-session",
             facilityId: facility.id,
-            volunteerId: volunteer.id,
+            personId: volunteer.id,
             action: "clock-out",
             entryId: row.id,
           },
@@ -276,7 +278,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
     "/time-tracking/clock-out",
     {
       schema: {
-        tags: ["volunteers"],
+        tags: ["people"],
         body: clockOutRequestSchema,
         response: {
           200: clockOutResponseSchema,
@@ -286,7 +288,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
       },
     },
     async (request, reply) => {
-      const session = verifyTimeTrackerToken(request.body.sessionToken, "volunteer-session");
+      const session = verifyTimeTrackerToken(request.body.sessionToken, "person-session");
       if (!session || session.action !== "clock-out") {
         return sendProblem(
           reply.header("cache-control", "no-store"),
@@ -297,9 +299,10 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
       const now = new Date();
       return db.transaction().execute(async (transaction) => {
         const volunteer = await transaction
-          .selectFrom("volunteers")
+          .selectFrom("people")
           .selectAll()
-          .where("id", "=", session.volunteerId)
+          .where("id", "=", session.personId)
+          .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
           .forUpdate()
           .executeTakeFirst();
         const facility = await transaction
@@ -319,7 +322,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
           .selectFrom("timeEntries")
           .selectAll()
           .where("id", "=", session.entryId)
-          .where("volunteerId", "=", session.volunteerId)
+          .where("personId", "=", session.personId)
           .where("facilityId", "=", session.facilityId)
           .forUpdate()
           .executeTakeFirst();

@@ -1,21 +1,25 @@
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useState } from "preact/hooks";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
-import type { Volunteer } from "@thecaringplace/open-pantry-contracts";
 import {
-  getVolunteer,
-  createVolunteer,
-  updateVolunteer,
-  getMyVolunteer,
-  updateMyVolunteer,
-  type VolunteerCreateInput,
-} from "./api.js";
+  languageOptions,
+  type Household,
+  type PersonCreate,
+  type Person,
+  type PersonUpdate,
+  type PersonSelfUpdate,
+} from "@thecaringplace/open-pantry-contracts";
+import { getCurrentPerson, updateCurrentPerson, getPerson, updatePerson } from "../people/api.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { VolunteerTimeEntries } from "./VolunteerTimeEntries.js";
+import { createPerson } from "../people/api.js";
+import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
+import { getHousehold, listHouseholdsPage } from "../households/api.js";
 
-const emptyVolunteer: VolunteerCreateInput = {
+const emptyVolunteer: PersonCreate = {
+  roles: ["volunteer"],
   firstName: "",
   middleName: "",
   lastName: "",
@@ -35,45 +39,89 @@ const emptyVolunteer: VolunteerCreateInput = {
 };
 
 type VolunteerTextFieldKey = Exclude<
-  keyof VolunteerCreateInput,
-  "languages" | "customFields" | "status"
+  keyof PersonCreate,
+  | "roles"
+  | "household"
+  | "householdId"
+  | "primaryLanguage"
+  | "languages"
+  | "customFields"
+  | "status"
+  | "veteran"
+  | "disabled"
+  | "okToText"
 >;
+
+function volunteerUpdatePayload(values: PersonCreate): PersonUpdate {
+  return {
+    ...(values.firstName === undefined ? {} : { firstName: values.firstName }),
+    ...(values.middleName === undefined ? {} : { middleName: values.middleName }),
+    ...(values.lastName === undefined ? {} : { lastName: values.lastName }),
+    ...(values.birthday === undefined ? {} : { birthday: values.birthday }),
+    ...(values.address1 === undefined ? {} : { address1: values.address1 }),
+    ...(values.address2 === undefined ? {} : { address2: values.address2 }),
+    ...(values.city === undefined ? {} : { city: values.city }),
+    ...(values.region === undefined ? {} : { region: values.region }),
+    ...(values.postalCode === undefined ? {} : { postalCode: values.postalCode }),
+    ...(values.email === undefined ? {} : { email: values.email }),
+    ...(values.phone === undefined ? {} : { phone: values.phone }),
+    ...(values.emergencyContactName === undefined
+      ? {}
+      : { emergencyContactName: values.emergencyContactName }),
+    ...(values.emergencyContactPhone === undefined
+      ? {}
+      : { emergencyContactPhone: values.emergencyContactPhone }),
+    status: values.status ?? "active",
+    languages: values.languages ?? [],
+    customFields: values.customFields ?? {},
+  };
+}
+
+function volunteerSelfUpdatePayload(values: PersonCreate): PersonSelfUpdate {
+  const { status: _status, ...profile } = volunteerUpdatePayload(values);
+  return profile;
+}
 
 export default function VolunteerFormPage({
   canManageOperations = false,
   canManageUsers = false,
   canReadContent = false,
   canWriteContent = false,
-  volunteerId,
+  personId,
   self = false,
 }: {
   canManageOperations?: boolean;
   canManageUsers?: boolean;
   canReadContent?: boolean;
   canWriteContent?: boolean;
-  volunteerId?: string;
+  personId?: string;
   self?: boolean;
 }) {
-  const [values, setValues] = useState<VolunteerCreateInput>(emptyVolunteer);
-  const [volunteer, setVolunteer] = useState<Volunteer | null>(null);
-  const [loading, setLoading] = useState(Boolean(volunteerId) || self);
+  const [values, setValues] = useState<PersonCreate>(emptyVolunteer);
+  const [volunteer, setVolunteer] = useState<Person | null>(null);
+  const [selectedHousehold, setSelectedHousehold] = useState<EntitySelection | null>(null);
+  const [loading, setLoading] = useState(Boolean(personId) || self);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"profile" | "time-entries">("profile");
   const canViewTimeEntries = Boolean(
-    volunteerId && canManageUsers && canReadContent && canWriteContent,
+    personId && canManageUsers && canReadContent && canWriteContent,
+  );
+  const loadHouseholdPage = useCallback(
+    (query: Parameters<typeof listHouseholdsPage>[0]) => listHouseholdsPage(query),
+    [],
   );
 
   useEffect(() => {
     setActiveTab("profile");
-  }, [volunteerId]);
+  }, [personId]);
 
   useEffect(() => {
     let active = true;
-    if (volunteerId || self) {
+    if (personId || self) {
       void (async () => {
         try {
-          const record = self ? await getMyVolunteer() : await getVolunteer(volunteerId!);
+          const record = self ? await getCurrentPerson() : await getPerson(personId!);
           if (!record) {
             throw new Error(
               "Your account is not associated with a volunteer record. Ask an administrator to link it.",
@@ -92,7 +140,10 @@ export default function VolunteerFormPage({
               birthdayDay: _day,
               ...profile
             } = record;
-            setValues(profile);
+            setValues({ ...profile, roles: record.roles, status: profile.status ?? "active" });
+            setSelectedHousehold(
+              record.householdId ? { id: record.householdId, label: "Resolving household…" } : null,
+            );
           }
         } catch (reason) {
           if (active) {
@@ -108,11 +159,7 @@ export default function VolunteerFormPage({
     return () => {
       active = false;
     };
-  }, [self, volunteerId]);
-
-  function setField<K extends keyof VolunteerCreateInput>(key: K, value: VolunteerCreateInput[K]) {
-    setValues((current) => ({ ...current, [key]: value }));
-  }
+  }, [self, personId]);
 
   function setTextField(key: VolunteerTextFieldKey, value: string) {
     setValues((current) => ({
@@ -127,12 +174,12 @@ export default function VolunteerFormPage({
     setError(null);
     try {
       const saved = self
-        ? await updateMyVolunteer(values)
-        : volunteerId
-          ? await updateVolunteer(volunteerId, values)
-          : await createVolunteer(values);
-      if (!self && !volunteerId) {
-        window.location.assign(`/portal/volunteers/${encodeURIComponent(saved.id)}`);
+        ? await updateCurrentPerson(volunteerSelfUpdatePayload(values))
+        : personId
+          ? await updatePerson(personId, volunteerUpdatePayload(values))
+          : await createPerson(values);
+      if (!self && !personId) {
+        window.location.assign(`/portal/people/${encodeURIComponent(saved.id)}`);
       } else {
         setVolunteer(saved);
       }
@@ -149,7 +196,7 @@ export default function VolunteerFormPage({
       <input
         class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
         type={type}
-        value={values[key] ?? ""}
+        value={typeof values[key] === "string" ? values[key] : ""}
         onInput={(event) => setTextField(key, event.currentTarget.value)}
       />
     </label>
@@ -158,14 +205,11 @@ export default function VolunteerFormPage({
   return (
     <>
       <PageHeading
-        title={self ? "My volunteer profile" : volunteerId ? "Volunteer details" : "Add volunteer"}
+        title={self ? "My volunteer profile" : personId ? "Manage person" : "Add person"}
       />
       {!self && (
-        <a
-          class="text-sm font-semibold text-brand-primary hover:underline"
-          href="/portal/volunteers"
-        >
-          ← All volunteers
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+          ← All people
         </a>
       )}
       {canViewTimeEntries && (
@@ -228,8 +272,10 @@ export default function VolunteerFormPage({
                     <span>Status</span>
                     <select
                       class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-                      value={values.status}
-                      onChange={(event) => setField("status", event.currentTarget.value)}
+                      value={values.status ?? "active"}
+                      onChange={(event) =>
+                        setValues((current) => ({ ...current, status: event.currentTarget.value }))
+                      }
                     >
                       <option value="active">Active</option>
                       <option value="inactive">Inactive</option>
@@ -248,6 +294,72 @@ export default function VolunteerFormPage({
                   {textField("postalCode", "Postal code")}
                 </div>
               </section>
+              {!self && !personId && (
+                <section class="space-y-3">
+                  <h2 class="text-lg font-semibold">Participation roles</h2>
+                  <label class="flex items-center gap-2 text-sm font-medium">
+                    <input checked disabled type="checkbox" />
+                    Volunteer
+                  </label>
+                  <label class="flex items-center gap-2 text-sm font-medium">
+                    <input
+                      checked={values.roles.includes("client")}
+                      type="checkbox"
+                      onChange={(event) =>
+                        setValues((current) => ({
+                          ...current,
+                          roles: event.currentTarget.checked
+                            ? [...new Set([...current.roles, "client" as const])]
+                            : current.roles.filter((role) => role !== "client"),
+                        }))
+                      }
+                    />
+                    Client
+                  </label>
+                  {values.roles.includes("client") && (
+                    <div class="grid gap-4 sm:grid-cols-2">
+                      <EntityPicker<Household>
+                        emptyMessage="No households found."
+                        getId={(household) => household.id}
+                        getLabel={(household) => household.displayName || household.id}
+                        label="Household"
+                        loadById={getHousehold}
+                        loadPage={loadHouseholdPage}
+                        required
+                        onSelect={(household) => {
+                          setSelectedHousehold({
+                            id: household.id,
+                            label: household.displayName || household.id,
+                          });
+                          setValues((current) => ({ ...current, householdId: household.id }));
+                        }}
+                        selected={selectedHousehold}
+                      />
+                      <label class="block space-y-1.5 text-sm font-medium">
+                        <span>Primary language</span>
+                        <select
+                          class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
+                          required
+                          value={values.primaryLanguage ?? ""}
+                          onChange={(event) =>
+                            setValues((current) => ({
+                              ...current,
+                              primaryLanguage: event.currentTarget.value || null,
+                            }))
+                          }
+                        >
+                          <option value="">Select a language</option>
+                          {languageOptions.map((language) => (
+                            <option key={language.value} value={language.value}>
+                              {language.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                </section>
+              )}
               <section class="space-y-3">
                 <h2 class="text-lg font-semibold">Emergency contact</h2>
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -270,11 +382,11 @@ export default function VolunteerFormPage({
           id="volunteer-time-entries-panel"
           role="tabpanel"
         >
-          {activeTab === "time-entries" && volunteerId && (
+          {activeTab === "time-entries" && personId && (
             <VolunteerTimeEntries
               canManageOperations={canManageOperations}
               canWriteContent={canWriteContent}
-              volunteerId={volunteerId}
+              personId={personId}
             />
           )}
         </div>

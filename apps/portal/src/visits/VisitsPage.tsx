@@ -147,7 +147,7 @@ export default function VisitsPage({
                     {canWriteContent ? (
                       <a
                         class="text-brand-primary underline-offset-2 hover:underline"
-                        href={`/portal/clients/${encodeURIComponent(visit.clientId)}`}
+                        href={`/portal/people/${encodeURIComponent(visit.clientId)}`}
                       >
                         {visit.clientName}
                       </a>

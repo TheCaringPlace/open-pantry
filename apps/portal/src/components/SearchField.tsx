@@ -4,13 +4,15 @@ export function SearchField({
   label,
   search,
   onSearchChange,
+  className = "w-full sm:w-96",
 }: {
   label: string;
   search: string;
   onSearchChange: (value: string) => void;
+  className?: string;
 }) {
   return (
-    <div class="w-full sm:w-96">
+    <div class={className}>
       <span class="relative block">
         <Search
           aria-hidden="true"
@@ -19,7 +21,7 @@ export function SearchField({
         />
         <input
           aria-label={`Search ${label}`}
-          class="min-h-11 w-full rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-3"
+          class="w-full min-h-11 rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-3"
           onInput={(event) => onSearchChange(event.currentTarget.value)}
           type="search"
           value={search}

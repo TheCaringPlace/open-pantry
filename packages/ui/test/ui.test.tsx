@@ -46,7 +46,7 @@ describe("AdvancedFilters", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Advanced filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Field" }), {
       target: { value: "status" },
@@ -72,7 +72,7 @@ describe("AdvancedFilters", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Advanced filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
 
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Apply filters" }).disabled).toBe(

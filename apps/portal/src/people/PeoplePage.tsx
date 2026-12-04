@@ -1,0 +1,189 @@
+import { useCallback, useState } from "preact/hooks";
+import { Plus } from "lucide-preact";
+import type { PersonListItem, PersonRole } from "@thecaringplace/open-pantry-contracts";
+import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { AdvancedFilters } from "../components/AdvancedFilters.js";
+import { PageHeading } from "../components/PageHeading.js";
+import { PaginationControls } from "../components/PaginationControls.js";
+import { SearchField } from "../components/SearchField.js";
+import { Table, TableHead, TH } from "../components/Table.js";
+import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
+import { usePagedData } from "../components/usePagedData.js";
+import { listPeoplePage } from "./api.js";
+
+type PeoplePageProps = {
+  canManageOperations: boolean;
+  canWriteContent: boolean;
+};
+
+function updateRoleQuery(role: PersonRole | "all") {
+  const url = new URL(window.location.href);
+  if (role === "all") {
+    url.searchParams.delete("role");
+  } else {
+    url.searchParams.set("role", role);
+  }
+  window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+}
+
+export default function PeoplePage({ canManageOperations, canWriteContent }: PeoplePageProps) {
+  const initialRole = new URLSearchParams(window.location.search).get("role");
+  const roleFilter: PersonRole | undefined =
+    initialRole === "client" || initialRole === "volunteer" ? initialRole : undefined;
+
+  return (
+    <PeopleDirectory
+      canManageOperations={canManageOperations}
+      canWriteContent={canWriteContent}
+      key={canManageOperations ? "operations" : "content"}
+      initialRole={canManageOperations ? roleFilter : undefined}
+    />
+  );
+}
+
+function PeopleDirectory({
+  canManageOperations,
+  canWriteContent,
+  initialRole,
+}: PeoplePageProps & { initialRole?: PersonRole | undefined }) {
+  const [roleFilter, setRoleFilter] = useState<PersonRole | "all">(initialRole ?? "all");
+  const { fields: filterFields } = useAdvancedFilterFields("person");
+  const loadPage = useCallback(
+    (query: Parameters<typeof listPeoplePage>[0]) =>
+      listPeoplePage({
+        ...query,
+        ...(canManageOperations && roleFilter !== "all" ? { role: roleFilter } : {}),
+      }),
+    [canManageOperations, roleFilter],
+  );
+  const {
+    items,
+    hasPrevious,
+    hasNext,
+    previous,
+    next,
+    search,
+    setSearch,
+    filters,
+    setFilters,
+    page,
+    loading,
+    error,
+    resetPage,
+  } = usePagedData<PersonListItem>(loadPage);
+  const canManagePeople = canWriteContent || canManageOperations;
+  const roleControl = canManageOperations ? (
+    <select
+      aria-label="Filter by role"
+      class="min-h-11 w-auto max-w-full rounded-lg border border-slate-300 bg-white px-3"
+      onChange={(event) => {
+        const { value } = event.currentTarget;
+        if (value === "all" || value === "client" || value === "volunteer") {
+          setRoleFilter(value);
+          updateRoleQuery(value);
+          resetPage();
+        }
+      }}
+      value={roleFilter}
+    >
+      <option value="all">All people</option>
+      <option value="client">Clients</option>
+      <option value="volunteer">Volunteers</option>
+    </select>
+  ) : undefined;
+
+  return (
+    <>
+      <PageHeading
+        title="People"
+        action={
+          canManagePeople && (
+            <PrimaryActionLink href="/portal/people/new">
+              <Plus aria-hidden="true" class="mr-2" size={18} />
+              Person
+            </PrimaryActionLink>
+          )
+        }
+      />
+      <section aria-label="People list" class="space-y-5">
+        {error && (
+          <Notice role="alert" tone="warning">
+            {error}
+          </Notice>
+        )}
+        <AdvancedFilters
+          searchControl={
+            <SearchField
+              label="people"
+              onSearchChange={setSearch}
+              search={search}
+              className="w-full"
+            />
+          }
+          {...(roleControl ? { roleControl } : {})}
+          fields={filterFields}
+          filters={filters}
+          onApply={setFilters}
+        />
+        <Table>
+          <TableHead>
+            <tr>
+              <TH>Person</TH>
+              <TH>Roles</TH>
+              <TH>Household</TH>
+              <TH>Contact</TH>
+              <TH class="text-right">Manage</TH>
+            </tr>
+          </TableHead>
+          <tbody class="divide-y divide-slate-200">
+            {loading && items.length === 0 ? (
+              <tr>
+                <td class="px-4 py-8 text-slate-500" colSpan={5}>
+                  Loading people…
+                </td>
+              </tr>
+            ) : items.length === 0 ? (
+              <tr>
+                <td class="px-4 py-8 text-slate-500" colSpan={5}>
+                  No people found.
+                </td>
+              </tr>
+            ) : (
+              items.map((person) => (
+                <tr class="hover:bg-slate-50" key={person.id}>
+                  <td class="px-4 py-4 font-semibold text-slate-900">
+                    {person.firstName} {person.middleName && `${person.middleName} `}
+                    {person.lastName}
+                  </td>
+                  <td class="px-4 py-4 capitalize text-slate-700">
+                    {person.roles.join(" · ") || "Person"}
+                  </td>
+                  <td class="px-4 py-4 text-slate-700">{person.householdName || "—"}</td>
+                  <td class="px-4 py-4 text-slate-700">
+                    <div>{person.email || "—"}</div>
+                    <div class="text-xs text-slate-500">{person.phone}</div>
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    {canManagePeople && (
+                      <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>
+                        Manage
+                      </ActionLink>
+                    )}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </Table>
+        <PaginationControls
+          loading={loading}
+          hasPrevious={hasPrevious}
+          hasNext={hasNext}
+          onPrevious={previous}
+          onNext={next}
+          page={page}
+        />
+      </section>
+    </>
+  );
+}

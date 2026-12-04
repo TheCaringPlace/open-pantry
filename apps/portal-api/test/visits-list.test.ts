@@ -8,7 +8,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
-import { clientSchema, householdSchema, visitSchema } from "@thecaringplace/open-pantry-contracts";
+import { personSchema, householdSchema, visitSchema } from "@thecaringplace/open-pantry-contracts";
 import {
   applicationSchemaSql,
   type Persistence,
@@ -47,8 +47,9 @@ describe("visit list API", () => {
     });
     await db.insertInto("households").values(household).execute();
 
-    const client = clientSchema.parse({
+    const client = personSchema.parse({
       id: "client-1",
+      roles: ["client"],
       firstName: "First",
       middleName: "",
       lastName: "Client",
@@ -71,12 +72,12 @@ describe("visit list API", () => {
       updatedAt: now,
       customFields: {},
     });
-    await db.insertInto("clients").values(client).execute();
+    await db.insertInto("people").values(client).execute();
 
     const visits = Array.from({ length: 51 }, (_, index) =>
       visitSchema.parse({
         id: `visit-${String(index).padStart(3, "0")}`,
-        occurredAt: "2026-12-01T19:17:06.582Z",
+        occurredAt: new Date(Date.parse("2026-12-01T19:17:06.582Z") - index * 1_000).toISOString(),
         performedByVolunteerId: null,
         status: "completed",
         legacyId: "",

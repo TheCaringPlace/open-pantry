@@ -29,13 +29,13 @@ describe("Time Tracker API composition", () => {
       [
         "/api/time-tracking/facilities",
         "/api/time-tracking/setup",
-        "/api/time-tracking/volunteer-lookup",
+        "/api/time-tracking/person-lookup",
         "/api/time-tracking/clock-in",
         "/api/time-tracking/clock-out",
       ],
     );
     assert.equal(
-      paths.some((path) => path.startsWith("/api/clients")),
+      paths.some((path) => path.startsWith("/api/people")),
       false,
     );
     assert.equal(
@@ -46,7 +46,7 @@ describe("Time Tracker API composition", () => {
       paths.some((path) => path.startsWith("/api/auth")),
       false,
     );
-    assert.equal((await app.inject("/api/clients")).statusCode, 404);
+    assert.equal((await app.inject("/api/people")).statusCode, 404);
     assert.equal((await app.inject("/api/role-access")).statusCode, 404);
   });
 

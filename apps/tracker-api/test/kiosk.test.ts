@@ -10,10 +10,10 @@ import Fastify from "fastify";
 import {
   defaultFacilityHours,
   facilitySchema,
-  volunteerSchema,
+  personSchema,
 } from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
-import { Kysely } from "kysely";
+import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { registerTimeTrackerRoutes } from "@thecaringplace/open-pantry-tracker-api/time-tracking/routes.js";
@@ -39,13 +39,14 @@ void describe("time tracker kiosk API", () => {
       .addColumn("hours", "jsonb", (column) => column.notNull())
       .execute();
     await db.schema
-      .createTable("volunteers")
+      .createTable("people")
       .addColumn("id", "text", (column) => column.primaryKey())
       .addColumn("userId", "text")
       .addColumn("email", "text")
       .addColumn("firstName", "text")
       .addColumn("middleName", "text")
       .addColumn("lastName", "text")
+      .addColumn("roles", sql`text[]`, (column) => column.notNull())
       .addColumn("birthdayMonth", "integer", (column) => column.notNull())
       .addColumn("birthdayDay", "integer", (column) => column.notNull())
       .addColumn("status", "text", (column) => column.notNull())
@@ -53,7 +54,7 @@ void describe("time tracker kiosk API", () => {
     await db.schema
       .createTable("timeEntries")
       .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("volunteerId", "text", (column) => column.notNull())
+      .addColumn("personId", "text", (column) => column.notNull())
       .addColumn("clockedInAt", "text", (column) => column.notNull())
       .addColumn("clockedOutAt", "text")
       .addColumn("autoClockOutAt", "text")
@@ -77,8 +78,9 @@ void describe("time tracker kiosk API", () => {
       updatedBy: "admin-1",
       updatedAt: now,
     });
-    const volunteer = volunteerSchema.parse({
+    const volunteer = personSchema.parse({
       id: "volunteer-1",
+      roles: ["volunteer"],
       firstName: "Casey",
       middleName: "Morgan",
       lastName: "Volunteer",
@@ -114,10 +116,11 @@ void describe("time tracker kiosk API", () => {
       })
       .execute();
     await db
-      .insertInto("volunteers")
+      .insertInto("people")
       .values({
         id: volunteer.id,
         userId: volunteer.userId,
+        roles: volunteer.roles,
         email: volunteer.email,
         firstName: volunteer.firstName,
         middleName: volunteer.middleName,
@@ -176,7 +179,7 @@ void describe("time tracker kiosk API", () => {
 
     const lookup = await app.inject({
       method: "POST",
-      url: "/time-tracking/volunteer-lookup",
+      url: "/time-tracking/person-lookup",
       payload: {
         facilityId: "facility-1",
         lastName: "volunteer",
@@ -195,7 +198,7 @@ void describe("time tracker kiosk API", () => {
       payload: { sessionToken },
     });
     assert.equal(clockIn.statusCode, 200);
-    assert.equal(clockIn.json().timeEntry.volunteerId, "volunteer-1");
+    assert.equal(clockIn.json().timeEntry.personId, "volunteer-1");
     assert.equal(clockIn.json().timeEntry.clockedOutAt, null);
     assert.notEqual(clockIn.json().sessionToken, sessionToken);
 

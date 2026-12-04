@@ -85,8 +85,10 @@ export function registerVisitRoutes(
       const pattern = searchPattern(query.search ?? "");
       let baseQuery = db
         .selectFrom("visits as v")
-        .innerJoin("clients as client", "client.id", "v.clientId")
-        .leftJoin("volunteers as runner", "runner.id", "v.performedByVolunteerId");
+        .innerJoin("people as client", "client.id", "v.clientId")
+        .leftJoin("people as runner", "runner.id", "v.performedByVolunteerId")
+        .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`)
+        .where(sql<boolean>`(runner.id is null or runner.roles @> ARRAY['volunteer']::text[])`);
       if (query.search) {
         baseQuery = baseQuery.where((expression) =>
           expression.or([
@@ -168,9 +170,10 @@ export function registerVisitRoutes(
       }
 
       const client = await db
-        .selectFrom("clients")
+        .selectFrom("people")
         .select(["id", "householdId"])
         .where("id", "=", clientId)
+        .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
         .executeTakeFirst();
       if (!client) {
         return { ineligibleCategories: [] };
@@ -261,9 +264,10 @@ export function registerVisitRoutes(
       );
       if (householdCategories.length > 0) {
         const householdClients = await db
-          .selectFrom("clients")
+          .selectFrom("people")
           .select("id")
           .where("householdId", "=", client.householdId)
+          .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
           .execute();
         const householdClientIds = new Set(householdClients.map(({ id }) => id));
         for (const category of householdCategories) {
@@ -428,8 +432,10 @@ async function loadVisits(db: Database, visitIds: string[]): Promise<VisitListIt
   }
   const rows = await db
     .selectFrom("visits as v")
-    .innerJoin("clients as client", "client.id", "v.clientId")
-    .leftJoin("volunteers as runner", "runner.id", "v.performedByVolunteerId")
+    .innerJoin("people as client", "client.id", "v.clientId")
+    .leftJoin("people as runner", "runner.id", "v.performedByVolunteerId")
+    .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`)
+    .where(sql<boolean>`runner.id is null or runner.roles @> ARRAY['volunteer']::text[]`)
     .select([
       "v.id",
       "v.occurredAt",
@@ -558,15 +564,21 @@ async function saveVisit(
 async function referencesExist(db: Database, input: VisitInput): Promise<boolean> {
   const serviceIds = [...new Set(input.administrations.map(({ serviceId }) => serviceId))];
   const [client, services, runner] = await Promise.all([
-    db.selectFrom("clients").select("id").where("id", "=", input.clientId).executeTakeFirst(),
+    db
+      .selectFrom("people")
+      .select("id")
+      .where("id", "=", input.clientId)
+      .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
+      .executeTakeFirst(),
     serviceIds.length
       ? db.selectFrom("serviceDefinitions").select("id").where("id", "in", serviceIds).execute()
       : Promise.resolve([]),
     input.performedByVolunteerId
       ? db
-          .selectFrom("volunteers")
+          .selectFrom("people")
           .select("id")
           .where("id", "=", input.performedByVolunteerId)
+          .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
           .executeTakeFirst()
       : Promise.resolve(true),
   ]);

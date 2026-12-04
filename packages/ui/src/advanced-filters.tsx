@@ -20,6 +20,7 @@ export type AdvancedFilterValueRenderer = (
 
 export function AdvancedFilters({
   searchControl,
+  roleControl,
   fields,
   filters,
   onApply,
@@ -27,6 +28,7 @@ export function AdvancedFilters({
   renderValue,
 }: {
   searchControl: ComponentChildren;
+  roleControl?: ComponentChildren;
   fields: AdvancedFilterField[];
   filters: AdvancedFilter[];
   onApply: (filters: AdvancedFilter[]) => void;
@@ -67,22 +69,21 @@ export function AdvancedFilters({
 
   return (
     <section class="w-full">
-      <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-[24rem_minmax(0,1fr)]">
-        <div class="min-w-0">{searchControl}</div>
-        <div>
-          <Button
-            variant="secondary"
-            aria-expanded={expanded}
-            disabled={disabled}
-            onClick={() => setExpanded((current) => !current)}
-            type="button"
-          >
-            <ListFilter aria-hidden="true" size={17} />
-            Advanced filters{filters.length > 0 ? ` (${filters.length})` : ""}
-          </Button>
-        </div>
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <div class="min-w-[min(100%,16rem)] flex-1">{searchControl}</div>
+        {roleControl && <div class="shrink-0">{roleControl}</div>}
+        <Button
+          variant="secondary"
+          aria-expanded={expanded}
+          disabled={disabled}
+          onClick={() => setExpanded((current) => !current)}
+          type="button"
+        >
+          <ListFilter aria-hidden="true" size={16} />
+          Filter{filters.length > 0 ? ` (${filters.length})` : ""}
+        </Button>
         {expanded && (
-          <div class="col-span-full w-full space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
+          <div class="w-full space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
             <p class="text-sm text-slate-600">
               Add one or more field filters. All filters must match.
             </p>

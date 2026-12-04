@@ -1,17 +1,17 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { listClientsPage } = vi.hoisted(() => ({
-  listClientsPage: vi.fn(),
+const { listPeopleByRolePage } = vi.hoisted(() => ({
+  listPeopleByRolePage: vi.fn(),
 }));
 
-vi.mock("../src/clients/api.js", () => ({ listClientsPage }));
+vi.mock("../src/people/api.js", () => ({ listPeopleByRolePage }));
 vi.mock("../src/components/AdvancedFilters.js", () => ({ AdvancedFilters: () => null }));
 vi.mock("../src/components/useAdvancedFilterFields.js", () => ({
   useAdvancedFilterFields: () => ({ fields: [] }),
 }));
 
-import ClientsPage from "../src/clients/ClientsPage.js";
+import HouseholdPeopleList from "../src/clients/HouseholdPeopleList.js";
 
 function client(id: string, householdId: string) {
   return {
@@ -30,7 +30,7 @@ afterEach(cleanup);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  listClientsPage.mockImplementation(async ({ cursor }: { cursor: string | null }) => {
+  listPeopleByRolePage.mockImplementation(async ({ cursor }: { cursor: string | null }) => {
     if (cursor === "cursor-two") {
       return { items: [client("Second page", "household-b")], cursor: "cursor-three" };
     }
@@ -44,16 +44,21 @@ beforeEach(() => {
   });
 });
 
-describe("ClientsPage household labels", () => {
-  it("renders household names returned with each paginated client", async () => {
-    render(<ClientsPage />);
+describe("household people list", () => {
+  it("lists household people with pagination", async () => {
+    render(<HouseholdPeopleList householdId="household-a" />);
 
-    expect(await screen.findAllByText("Name for household-a")).toHaveLength(2);
+    expect(await screen.findByText(/First client Client/)).toBeTruthy();
+    expect(screen.getByText(/Second client Client/)).toBeTruthy();
+    expect(listPeopleByRolePage).toHaveBeenCalledWith(
+      expect.objectContaining({ householdId: "household-a" }),
+      "client",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    expect(await screen.findByText("Name for household-b")).toBeTruthy();
+    expect(await screen.findByText(/Second page Client/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    expect(await screen.findByText("Name for household-a")).toBeTruthy();
+    expect(await screen.findByText(/Third page Client/)).toBeTruthy();
   });
 });
