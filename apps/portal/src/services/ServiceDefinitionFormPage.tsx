@@ -22,6 +22,7 @@ import {
   listServiceCategoriesPage,
   updateServiceDefinition,
 } from "./api.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 const emptyService: Pick<
   ServiceDefinition,
@@ -39,6 +40,15 @@ export default function ServiceDefinitionFormPage({
 }: {
   serviceDefinitionId?: string;
 }) {
+  useRecentItem(
+    serviceDefinitionId
+      ? {
+          type: "service",
+          id: serviceDefinitionId,
+          link: `/portal/services/${encodeURIComponent(serviceDefinitionId)}`,
+        }
+      : null,
+  );
   const {
     fields,
     fieldsByKey,

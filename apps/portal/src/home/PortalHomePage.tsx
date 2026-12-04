@@ -4,13 +4,29 @@ import type {
   AccessPermission,
   DailyActivityResponse,
   PeopleSearchResponse,
+  RecentItem,
 } from "@thecaringplace/open-pantry-contracts";
 import { ActionLink, Notice, Button } from "@thecaringplace/open-pantry-ui";
-import { BarChart3, Landmark, Search, ShieldCheck, UserRound, UserStar } from "lucide-preact";
+import {
+  BarChart3,
+  Building2,
+  CalendarDays,
+  Clock3,
+  FileText,
+  Landmark,
+  Search,
+  Settings,
+  ShieldCheck,
+  Tags,
+  UserRound,
+  UserStar,
+  Wrench,
+} from "lucide-preact";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { searchPeople } from "../people/api.js";
 import { getDailyActivity } from "../reports/api.js";
+import { getRecentItems } from "./recent-items-api.js";
 
 export default function PortalHomePage({ access }: { access: AccessPermission[] }) {
   const canReadPeople =
@@ -33,6 +49,35 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
   const [results, setResults] = useState<PeopleSearchResponse | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [recentItems, setRecentItems] = useState<RecentItem[]>([]);
+  const [recentItemsLoading, setRecentItemsLoading] = useState(true);
+  const [recentItemsError, setRecentItemsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getRecentItems()
+      .then(({ items }) => {
+        if (active) {
+          setRecentItems(items);
+        }
+        return items;
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          setRecentItemsError(
+            reason instanceof Error ? reason.message : "Unable to load recent items.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setRecentItemsLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!canAccessReports) {
@@ -200,6 +245,45 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
         </div>
       </section>
 
+      {recentItemsError && (
+        <Notice role="alert" tone="warning">
+          {recentItemsError}
+        </Notice>
+      )}
+      {!recentItemsLoading && recentItems.length > 0 && (
+        <section aria-labelledby="recent-items-heading" class="space-y-4">
+          <div>
+            <h2 class="text-xl font-semibold text-slate-900" id="recent-items-heading">
+              Recently opened
+            </h2>
+          </div>
+          <ul
+            aria-label="Recently opened pages and records"
+            class="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2"
+          >
+            {recentItems.map((item) => (
+              <li class="w-28 shrink-0 snap-start" key={JSON.stringify(item)}>
+                <a
+                  aria-label={`Open ${item.label}`}
+                  class="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                  href={item.link}
+                >
+                  <span
+                    aria-hidden="true"
+                    class="flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-700"
+                  >
+                    <RecentItemIcon type={item.type} />
+                  </span>
+                  <span class="line-clamp-2 w-full break-words text-sm font-medium leading-5 text-slate-900">
+                    {item.label}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {canSearchPeople && (
         <section aria-labelledby="people-search-heading" class="space-y-4">
           <div>
@@ -261,6 +345,31 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
       )}
     </>
   );
+}
+
+function RecentItemIcon({ type }: { type: RecentItem["type"] }) {
+  switch (type) {
+    case "person":
+      return <UserRound size={20} />;
+    case "visit":
+      return <CalendarDays size={20} />;
+    case "facility":
+      return <Building2 size={20} />;
+    case "service":
+      return <Wrench size={20} />;
+    case "serviceCategory":
+      return <Tags size={20} />;
+    case "user":
+      return <UserStar size={20} />;
+    case "timeEntry":
+      return <Clock3 size={20} />;
+    case "report":
+      return <BarChart3 size={20} />;
+    case "page":
+      return <Settings size={20} />;
+    default:
+      return <FileText size={20} />;
+  }
 }
 
 function ActivityMetric({

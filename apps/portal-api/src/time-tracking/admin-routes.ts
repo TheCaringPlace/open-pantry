@@ -15,7 +15,11 @@ import {
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import { z } from "zod";
 import type { PantryAuth } from "../auth/auth.js";
-import { authenticatedPreHandler, contentAccessPreHandler } from "../auth/routes.js";
+import {
+  authenticatedPreHandler,
+  contentAccessPreHandler,
+  resourceAccessPreHandler,
+} from "../auth/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import {
   advancedFilterCondition,
@@ -193,16 +197,16 @@ export function registerTimeEntryAdminRoutes(
         params: idParams,
         response: { 200: timeEntrySchema, 404: problemDetailsSchema },
       },
-      preHandler: authenticate,
+      preHandler: resourceAccessPreHandler(auth, pool, settings, "myTimeEntry"),
     },
     async (request, reply) => {
-      const personId = await linkedVolunteerId(db, request.pantryAuthContext!.user.id);
-      const entry = await db
-        .selectFrom("timeEntries")
-        .selectAll()
-        .where("id", "=", request.params.id)
-        .where("personId", "=", personId ?? "")
-        .executeTakeFirst();
+      const entry = await getTimeEntryById(
+        db,
+        request.params.id,
+        request.pantryAuthContext!.user.id,
+        "self",
+        false,
+      );
       return entry ?? sendProblem(reply, 404, "The requested time entry was not found.");
     },
   );
@@ -420,15 +424,17 @@ export function registerTimeEntryAdminRoutes(
         params: idParams,
         response: { 200: timeEntrySchema, 404: problemDetailsSchema },
       },
-      preHandler: authorize,
+      preHandler: resourceAccessPreHandler(auth, pool, settings, "timeEntry"),
     },
     async (request, reply) => {
       const context = request.pantryAuthContext!;
-      let query = db.selectFrom("timeEntries").selectAll().where("id", "=", request.params.id);
-      if (!context.access.includes("manageUsers")) {
-        query = query.where("personId", "=", (await linkedVolunteerId(db, context.user.id)) ?? "");
-      }
-      const row = await query.executeTakeFirst();
+      const row = await getTimeEntryById(
+        db,
+        request.params.id,
+        context.user.id,
+        "admin",
+        context.access.includes("manageUsers"),
+      );
       return row ?? sendProblem(reply, 404, "The requested time entry was not found.");
     },
   );
@@ -556,4 +562,18 @@ async function linkedVolunteerId(
     .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
     .executeTakeFirst();
   return volunteer?.id;
+}
+
+export async function getTimeEntryById(
+  db: Persistence["db"],
+  id: string,
+  userId: string,
+  scope: "admin" | "self",
+  canManageUsers: boolean,
+) {
+  let query = db.selectFrom("timeEntries").selectAll().where("id", "=", id);
+  if (scope === "self" || !canManageUsers) {
+    query = query.where("personId", "=", (await linkedVolunteerId(db, userId)) ?? "");
+  }
+  return query.executeTakeFirst();
 }

@@ -1,0 +1,66 @@
+import type { AccessPermission, RecentItemType } from "@thecaringplace/open-pantry-contracts";
+
+const resourceAccess: Record<RecentItemType, Record<string, AccessPermission[]>> = {
+  page: { GET: [] },
+  person: {
+    GET: ["readContent", "manageOperations"],
+    POST: ["writeContent", "manageOperations"],
+    PATCH: ["writeContent", "manageOperations"],
+    DELETE: ["writeContent", "manageOperations"],
+  },
+  visit: {
+    GET: ["readContent"],
+    POST: ["writeContent"],
+    PATCH: ["writeContent"],
+    DELETE: ["writeContent"],
+  },
+  facility: {
+    GET: ["readContent", "manageOperations"],
+    POST: ["manageOperations"],
+    PATCH: ["manageOperations"],
+    DELETE: ["manageOperations"],
+  },
+  service: {
+    GET: ["readContent", "manageOperations"],
+    POST: ["manageOperations"],
+    PATCH: ["manageOperations"],
+    DELETE: ["manageOperations"],
+  },
+  serviceCategory: {
+    GET: ["readContent", "manageOperations"],
+    POST: ["manageOperations"],
+    PATCH: ["manageOperations"],
+    DELETE: ["manageOperations"],
+  },
+  user: {
+    GET: ["manageUsers"],
+    POST: ["manageUsers"],
+    PATCH: ["manageUsers"],
+    DELETE: ["manageUsers"],
+  },
+  timeEntry: {
+    GET: ["readContent"],
+    POST: ["writeContent"],
+    PATCH: ["writeContent"],
+    DELETE: ["writeContent"],
+  },
+  myTimeEntry: { GET: [] },
+  report: { GET: ["viewReports"] },
+};
+
+export function hasResourceAccess(
+  access: AccessPermission[],
+  type: RecentItemType,
+  method: string,
+): boolean {
+  const required = resourceAccess[type][method.toUpperCase()];
+  return (
+    required !== undefined &&
+    (required.length === 0 ||
+      required.some(
+        (permission) =>
+          access.includes(permission) ||
+          (permission === "readContent" && access.includes("writeContent")),
+      ))
+  );
+}

@@ -19,6 +19,7 @@ import { Table, TableHead } from "../components/Table.js";
 import { ReportChart } from "./ReportChart.js";
 import { createReportCsv } from "./reportCsv.js";
 import { getReport, getReportsCatalog } from "./api.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 const numberFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const currencyFormat = new Intl.NumberFormat("en-US", {
@@ -37,6 +38,15 @@ export default function ReportsPage({
   reportId?: string;
   access?: string[];
 }) {
+  useRecentItem(
+    reportId
+      ? {
+          type: "report",
+          id: reportId,
+          link: `/portal/reports/${encodeURIComponent(reportId)}`,
+        }
+      : null,
+  );
   const [catalog, setCatalog] = useState<ReportsCatalog | null>(null);
   const [result, setResult] = useState<ReportResult | null>(null);
   const [filters, setFilters] = useState<ReportQuery>(defaultFilters());

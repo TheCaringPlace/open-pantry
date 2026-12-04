@@ -25,6 +25,7 @@ import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { createVisit, deleteVisit, getVisit, getVisitEligibility, updateVisit } from "./api.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 const emptyVisit: Visit = {
   id: "",
@@ -51,6 +52,15 @@ export default function VisitFormPage({
   visitId?: string;
   canManageOperations?: boolean;
 }) {
+  useRecentItem(
+    visitId
+      ? {
+          type: "visit",
+          id: visitId,
+          link: `/portal/visits/${encodeURIComponent(visitId)}`,
+        }
+      : null,
+  );
   const {
     fields,
     fieldsByKey,

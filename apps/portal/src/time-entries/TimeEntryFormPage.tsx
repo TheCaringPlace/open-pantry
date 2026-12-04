@@ -29,6 +29,7 @@ import {
   toIsoDateTime as toIsoTimestamp,
   toLocalDateTimeInput as toLocalDateTime,
 } from "../shared/date-time.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 type TimeEntryFields = {
   personId: string;
@@ -56,6 +57,17 @@ export default function TimeEntryFormPage({
   onSaved?: () => void;
   timeEntryId?: string;
 }) {
+  useRecentItem(
+    onClose || onSaved
+      ? null
+      : timeEntryId
+        ? {
+            type: myTimeEntriesOnly ? "myTimeEntry" : "timeEntry",
+            id: timeEntryId,
+            link: `/portal/${myTimeEntriesOnly ? "my-time-entries" : "time-entries"}/${encodeURIComponent(timeEntryId)}`,
+          }
+        : null,
+  );
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("time_entry");
   const loadVolunteerPage = useCallback(
     (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),

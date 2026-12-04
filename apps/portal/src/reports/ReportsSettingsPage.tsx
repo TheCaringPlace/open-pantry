@@ -8,8 +8,10 @@ import {
   type ReportsConfigurationInput,
 } from "./api.js";
 import { AdminCard } from "../components/AdminCard.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 export default function ReportsSettingsPage() {
+  useRecentItem({ type: "page", link: "/portal/settings/reports" });
   const fileInput = useRef<HTMLInputElement>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);

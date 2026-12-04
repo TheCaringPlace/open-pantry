@@ -17,6 +17,7 @@ import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { associateUserWithPerson, getPersonForUser, listPeopleNames } from "../people/api.js";
 import { toLocalDateTimeInput } from "../shared/date-time.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 function profileFromUser(user: User): UserCreateInput {
   return {
@@ -44,6 +45,15 @@ export function AccountDetailsPage({
   currentUserId: string;
   onUpdated?: () => void;
 }) {
+  useRecentItem(
+    accountId === currentUserId
+      ? { type: "page", link: "/portal/profile" }
+      : {
+          type: "user",
+          id: accountId,
+          link: `/portal/users/${encodeURIComponent(accountId)}`,
+        },
+  );
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserCreateInput | null>(null);
   const [loading, setLoading] = useState(true);

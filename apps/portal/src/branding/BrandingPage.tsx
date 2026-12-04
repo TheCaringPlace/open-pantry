@@ -5,8 +5,10 @@ import { Notice, useBranding, Button, RequiredIndicator } from "@thecaringplace/
 import { PageHeading } from "../components/PageHeading.js";
 import { saveBranding } from "./api.js";
 import { AdminCard } from "../components/AdminCard.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 export default function BrandingPage() {
+  useRecentItem({ type: "page", link: "/portal/branding" });
   const { branding, refresh } = useBranding();
   const [form, setForm] = useState<Branding>(branding);
   const [saving, setSaving] = useState(false);

@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { FinancialBudgets, FinancialCategories } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { PageHeading } from "../components/PageHeading.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 import { getFinancialBudgets, getFinancialCategories } from "../reports/api.js";
 import { FinancialSummaryEditTab } from "./FinancialSummaryEditTab.js";
 import { FinancialSummaryImportTab } from "./FinancialSummaryImportTab.js";
@@ -10,6 +11,7 @@ import { FinancialSummaryViewTab } from "./FinancialSummaryViewTab.js";
 type FinancialTab = "view" | "edit" | "import";
 
 export default function FinancialSummariesPage() {
+  useRecentItem({ type: "page", link: "/portal/financials/summaries" });
   const [activeTab, setActiveTab] = useState<FinancialTab>("view");
   const [categories, setCategories] = useState<FinancialCategories | null>(null);
   const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);

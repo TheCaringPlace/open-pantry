@@ -3,6 +3,7 @@ import { paginate } from "./api.js";
 import { persistedObjectFields, text } from "./common.js";
 import { customFieldsSchema } from "./fields.js";
 import { accessPermissionSchema } from "./role-access.js";
+import { RECENT_ITEM_LIMIT, recentItemReferenceSchema } from "./recent-items.js";
 
 const userDetailsSchema = z.object({
   name: text().meta({
@@ -62,6 +63,7 @@ const userProfileSchema = userDetailsSchema.extend({
 
 export const userSchema = userProfileSchema.extend({
   ...persistedObjectFields,
+  recentItems: z.array(recentItemReferenceSchema).max(RECENT_ITEM_LIMIT).default([]),
   emailVerified: z.boolean().default(false),
   banned: z.boolean().default(false),
   banReason: z.string().nullable().default(null),

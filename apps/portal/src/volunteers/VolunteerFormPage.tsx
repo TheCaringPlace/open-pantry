@@ -15,6 +15,7 @@ import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { VolunteerTimeEntries } from "./VolunteerTimeEntries.js";
 import { createPerson } from "../people/api.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 const emptyVolunteer: PersonCreate = {
   roles: ["volunteer"],
@@ -88,6 +89,7 @@ export default function VolunteerFormPage({
   personId?: string;
   self?: boolean;
 }) {
+  useRecentItem(self ? { type: "page", link: "/portal/my-volunteer" } : null);
   const [values, setValues] = useState<PersonCreate>(emptyVolunteer);
   const [volunteer, setVolunteer] = useState<Person | null>(null);
   const [loading, setLoading] = useState(Boolean(personId) || self);

@@ -7,6 +7,7 @@ import {
   roleAccessSettingsSchema,
   sessionSchema,
   type AccessPermission,
+  type RecentItemType,
   type RoleAccessSettings,
   type User,
 } from "@thecaringplace/open-pantry-contracts";
@@ -20,6 +21,7 @@ import { registerIncomeBandRoutes } from "../settings/income-band-routes.js";
 import { registerConfigurationRoutes } from "../settings/configuration-routes.js";
 import { registerPersonalAccessTokenRoutes } from "./personal-access-token-routes.js";
 import { createHash } from "crypto";
+import { hasResourceAccess } from "./resource-access.js";
 
 export interface AuthenticatedContext {
   user: Pick<User, "id" | "name" | "email" | "emailVerified" | "role" | "colorMode">;
@@ -170,6 +172,26 @@ export function accessPreHandler(
           (item === "readContent" && context.access.includes("writeContent")),
       );
     if (!hasPermission) {
+      sendProblem(reply, 403, "Your account does not have permission to perform this action.");
+      return;
+    }
+    request.pantryAuthContext = context;
+  };
+}
+
+export function resourceAccessPreHandler(
+  auth: PantryAuth,
+  pool: Pool,
+  settings: SettingsStore,
+  type: RecentItemType,
+) {
+  return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    const context = await authenticatedContext(auth, pool, settings, request);
+    if (!context) {
+      sendProblem(reply, 401, "Sign-in is required.");
+      return;
+    }
+    if (!hasResourceAccess(context.access, type, request.method)) {
       sendProblem(reply, 403, "Your account does not have permission to perform this action.");
       return;
     }

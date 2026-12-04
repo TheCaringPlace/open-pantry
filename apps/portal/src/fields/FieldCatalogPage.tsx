@@ -15,6 +15,7 @@ import {
 import { Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-preact";
 import { PageHeading } from "../components/PageHeading.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 import { getFormsConfiguration, saveFormsConfiguration, type FormsConfiguration } from "./api.js";
 import type { FieldEntity } from "./api.js";
 
@@ -33,6 +34,7 @@ type ResolvedField = FormsResponse["forms"][FieldEntity]["fields"][number];
 type FieldOverride = FormsConfiguration["forms"][number]["overrides"][number];
 
 export default function FieldCatalogPage() {
+  useRecentItem({ type: "page", link: "/portal/fields" });
   const [entityType, setEntityType] = useState<FieldEntity>("person");
   const [configuration, setConfiguration] = useState<FormsConfiguration | null>(null);
   const [savedConfiguration, setSavedConfiguration] = useState<FormsConfiguration | null>(null);

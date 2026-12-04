@@ -18,12 +18,14 @@ import {
   setCurrentFinancialBudget,
 } from "../reports/api.js";
 import { Plus } from "lucide-preact";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 const currentYear = new Date().getFullYear();
 const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 type Definition = { type: "income" | "expense"; category: string; name: string };
 
 export default function FinancialBudgetsPage() {
+  useRecentItem({ type: "page", link: "/portal/financials/budget" });
   const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);
   const [categories, setCategories] = useState<FinancialCategories | null>(null);
   const [budget, setBudget] = useState<FinancialBudget | null>(null);

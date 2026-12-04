@@ -24,7 +24,7 @@ import type { Transaction } from "kysely";
 import type { PantryAuth } from "../auth/auth.js";
 import { sql } from "kysely";
 import { z } from "zod";
-import { contentAccessPreHandler } from "../auth/routes.js";
+import { contentAccessPreHandler, resourceAccessPreHandler } from "../auth/routes.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import {
@@ -342,7 +342,7 @@ export function registerVisitRoutes(
         params: visitIdParamsSchema,
         response: { 200: visitSchema, 404: problemDetailsSchema },
       },
-      preHandler: authorize,
+      preHandler: resourceAccessPreHandler(auth, persistence.pool, settings, "visit"),
     },
     async (request, reply) => {
       const visit = (await loadVisits(db, [request.params.visitId]))[0];
@@ -445,7 +445,7 @@ export function registerVisitRoutes(
   );
 }
 
-async function loadVisits(db: Database, visitIds: string[]): Promise<VisitListItem[]> {
+export async function loadVisits(db: Database, visitIds: string[]): Promise<VisitListItem[]> {
   if (visitIds.length === 0) {
     return [];
   }

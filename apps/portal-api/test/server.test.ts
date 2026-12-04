@@ -317,10 +317,16 @@ void describe("API server", () => {
       url: "/api/time-tracking/setup",
       payload: {},
     });
+    const recentItems = await app.inject({
+      method: "POST",
+      url: "/api/me/recent-items",
+      payload: { item: { type: "screen", id: "https://example.test" } },
+    });
 
     assert.equal(person.statusCode, 400);
     assert.equal(facility.statusCode, 400);
     assert.equal(setup.statusCode, 404);
+    assert.equal(recentItems.statusCode, 400);
     assert.equal(facility.headers["content-type"], "application/problem+json; charset=utf-8");
     assert.equal(facility.json().status, 400);
     assert.ok(

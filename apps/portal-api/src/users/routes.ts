@@ -3,6 +3,10 @@ import {
   DEFAULT_PAGE_SIZE,
   paginationQuerySchema,
   problemDetailsSchema,
+  RECENT_ITEM_LIMIT,
+  formatName,
+  recentItemsResponseSchema,
+  recordRecentItemRequestSchema,
   userCreateSchema,
   userDeleteRequestSchema,
   userDeleteResponseSchema,
@@ -12,11 +16,14 @@ import {
   userBanRequestSchema,
   userSchema,
   userUpdateSchema,
+  type AccessPermission,
   type User,
   type UserCreateInput,
   type UserUpdateInput,
+  type RecentItem,
+  type RecentItemReference,
 } from "@thecaringplace/open-pantry-contracts";
-import type { Persistence } from "@thecaringplace/open-pantry-persistence";
+import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
 import { z } from "zod";
 import type { PantryAuth } from "../auth/auth.js";
 import { accessPreHandler, authenticatedPreHandler } from "../auth/routes.js";
@@ -27,14 +34,176 @@ import {
 } from "@thecaringplace/open-pantry-api-common/http/pagination.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import { createUser } from "./service.js";
+import { getPersonById } from "../people/routes.js";
+import { getFacilityById } from "../facilities/routes.js";
+import { getServiceCategoryById, getServiceDefinitionById } from "../services/routes.js";
+import { getTimeEntryById } from "../time-tracking/admin-routes.js";
+import { loadVisits } from "../visits/routes.js";
+import { hasResourceAccess } from "../auth/resource-access.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 
-const USER_FILTER_FIELDS = new Set(Object.keys(userSchema.shape));
+const USER_FILTER_FIELDS = new Set(
+  Object.keys(userSchema.shape).filter((field) => field !== "recentItems"),
+);
 const idParams = z.object({ id: z.string().min(1) }).strict();
 const namesQuerySchema = z.object({
   ids: z.union([z.string().min(1), z.array(z.string().min(1))]),
 });
+
+function getUserById(db: Persistence["db"], id: string) {
+  return db.selectFrom("user").selectAll().where("id", "=", id).executeTakeFirst();
+}
+
+const recentPages: Record<
+  string,
+  { label: string; all?: AccessPermission[]; any?: AccessPermission[] }
+> = {
+  "/portal/branding": { label: "Branding settings", all: ["manageSettings"] },
+  "/portal/configuration": { label: "Configuration transfer", all: ["manageSettings"] },
+  "/portal/income-bands": { label: "Income bands", all: ["manageSettings"] },
+  "/portal/role-access": { label: "Role access", all: ["manageUsers"] },
+  "/portal/fields": { label: "Field catalog", all: ["manageSettings"] },
+  "/portal/settings/reports": {
+    label: "Report settings",
+    all: ["manageSettings", "viewReports"],
+  },
+  "/portal/financials/budget": { label: "Financial budgets", all: ["manageFinancials"] },
+  "/portal/financials/settings": { label: "Financial settings", all: ["manageFinancials"] },
+  "/portal/financials/summaries": { label: "Financial summaries", all: ["manageFinancials"] },
+  "/portal/access-tokens": { label: "Access tokens" },
+  "/portal/profile": { label: "My profile" },
+  "/portal/my-volunteer": { label: "My volunteer profile" },
+};
+
+async function resolveRecentItem(
+  db: Persistence["db"],
+  reference: RecentItemReference,
+  access: AccessPermission[],
+  userId: string,
+  settings: SettingsStore,
+): Promise<RecentItem | null> {
+  if (!reference.link.startsWith("/portal/") || /[\\?#]/.test(reference.link)) {
+    return null;
+  }
+
+  if (reference.type === "page") {
+    const page = reference.id === undefined ? recentPages[reference.link] : null;
+    return page && (page.all ?? []).every((permission) => access.includes(permission))
+      ? { ...reference, label: page.label }
+      : null;
+  }
+
+  if (reference.type === "person") {
+    const id = reference.id;
+    if (!id || !hasResourceAccess(access, reference.type, "GET")) {
+      return null;
+    }
+    const person = await getPersonById(db, id, access.includes("manageOperations"));
+    if (!person) {
+      return null;
+    }
+    return { ...reference, label: formatName(person) };
+  }
+
+  if (reference.type === "visit") {
+    const id = reference.id;
+    if (!id || !hasResourceAccess(access, reference.type, "GET")) {
+      return null;
+    }
+    const visit = (await loadVisits(db, [id]))[0];
+    if (!visit || reference.link !== `/portal/visits/${encodeURIComponent(id)}`) {
+      return null;
+    }
+    return {
+      ...reference,
+      label: `${visit.clientName} · Visit · ${visit.occurredAt.slice(0, 10)}`,
+    };
+  }
+
+  if (reference.type === "facility") {
+    const id = reference.id;
+    if (!id || !hasResourceAccess(access, reference.type, "GET")) {
+      return null;
+    }
+    const facility = await getFacilityById(db, id);
+    return facility ? { ...reference, label: facility.name } : null;
+  }
+
+  if (reference.type === "service") {
+    const id = reference.id;
+    if (!id || !hasResourceAccess(access, reference.type, "GET")) {
+      return null;
+    }
+    const service = await getServiceDefinitionById(db, id);
+    return service ? { ...reference, label: service.name } : null;
+  }
+
+  if (reference.type === "serviceCategory") {
+    const id = reference.id;
+    if (!id || !hasResourceAccess(access, reference.type, "GET")) {
+      return null;
+    }
+    const category = await getServiceCategoryById(db, id);
+    return category ? { ...reference, label: category.name } : null;
+  }
+
+  if (reference.type === "user") {
+    const id = reference.id;
+    if (!id || !hasResourceAccess(access, reference.type, "GET")) {
+      return null;
+    }
+    const user = await getUserById(db, id);
+    return user ? { ...reference, label: user.name || user.email || user.id } : null;
+  }
+
+  if (reference.type === "timeEntry" || reference.type === "myTimeEntry") {
+    const id = reference.id;
+    if (!id || !hasResourceAccess(access, reference.type, "GET")) {
+      return null;
+    }
+    const entry = await getTimeEntryById(
+      db,
+      id,
+      userId,
+      reference.type === "myTimeEntry" ? "self" : "admin",
+      access.includes("manageUsers"),
+    );
+    if (!entry) {
+      return null;
+    }
+    const date = new Date(entry.clockedInAt).toISOString().slice(0, 10);
+    return {
+      ...reference,
+      label: `Time entry · ${date}`,
+    };
+  }
+
+  if (reference.type === "report") {
+    const id = reference.id;
+    if (!id || !hasResourceAccess(access, reference.type, "GET")) {
+      return null;
+    }
+    const configuration = await settings.readReports();
+    const report = configuration.reports.find((candidate) => candidate.id === id);
+    return report ? { ...reference, label: report.title } : null;
+  }
+
+  return null;
+}
+
+async function resolveRecentItems(
+  db: Persistence["db"],
+  references: RecentItemReference[],
+  access: AccessPermission[],
+  userId: string,
+  settings: SettingsStore,
+): Promise<RecentItem[]> {
+  const resolved = await Promise.all(
+    references.map((reference) => resolveRecentItem(db, reference, access, userId, settings)),
+  );
+  return resolved.filter((item): item is RecentItem => item !== null);
+}
 
 function profileForCreate(input: UserCreateInput, id: string, actorId: string): User {
   const now = new Date().toISOString();
@@ -170,6 +339,101 @@ export function registerUserRoutes(
   );
 
   app.get(
+    "/me/recent-items",
+    {
+      schema: {
+        tags: ["users", "identity"],
+        response: { 200: recentItemsResponseSchema, 401: problemDetailsSchema },
+      },
+      preHandler: authorizeAuthenticated,
+    },
+    async (request) => {
+      const context = request.pantryAuthContext!;
+      const user = await db
+        .selectFrom("user")
+        .select("recentItems")
+        .where("id", "=", context.user.id)
+        .executeTakeFirst();
+      return {
+        items: await resolveRecentItems(
+          db,
+          user?.recentItems ?? [],
+          context.access,
+          context.user.id,
+          settings,
+        ),
+      };
+    },
+  );
+
+  app.post(
+    "/me/recent-items",
+    {
+      schema: {
+        tags: ["users", "identity"],
+        body: recordRecentItemRequestSchema,
+        response: {
+          200: recentItemsResponseSchema,
+          400: problemDetailsSchema,
+          401: problemDetailsSchema,
+          403: problemDetailsSchema,
+          404: problemDetailsSchema,
+        },
+      },
+      preHandler: authorizeAuthenticated,
+    },
+    async (request, reply) => {
+      const context = request.pantryAuthContext!;
+      const item = request.body.item;
+      if (!(await resolveRecentItem(db, item, context.access, context.user.id, settings))) {
+        return sendProblem(
+          reply,
+          404,
+          "The requested recent item was not found or is unavailable.",
+        );
+      }
+
+      const updatedItems = await db.transaction().execute(async (transaction) => {
+        const user = await transaction
+          .selectFrom("user")
+          .select("recentItems")
+          .where("id", "=", context.user.id)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!user) {
+          return null;
+        }
+        const nextItems = [
+          item,
+          ...user.recentItems.filter(
+            (recent) =>
+              recent.type !== item.type ||
+              (item.type === "page" ? recent.link !== item.link : recent.id !== item.id),
+          ),
+        ].slice(0, RECENT_ITEM_LIMIT);
+        await transaction
+          .updateTable("user")
+          .set({ recentItems: jsonb(nextItems) })
+          .where("id", "=", context.user.id)
+          .execute();
+        return nextItems;
+      });
+      if (!updatedItems) {
+        return sendProblem(reply, 404, "The user was not found.");
+      }
+      return {
+        items: await resolveRecentItems(
+          db,
+          updatedItems,
+          context.access,
+          context.user.id,
+          settings,
+        ),
+      };
+    },
+  );
+
+  app.get(
     "/users",
     {
       schema: {
@@ -283,7 +547,7 @@ export function registerUserRoutes(
       const profile = profileForCreate(input, user.id, actorId);
       const created = await db
         .updateTable("user")
-        .set(profile)
+        .set({ ...profile, recentItems: jsonb(profile.recentItems) })
         .where("id", "=", user.id)
         .returningAll()
         .executeTakeFirstOrThrow();
@@ -321,11 +585,7 @@ export function registerUserRoutes(
       if (request.params.id !== actor.user.id && !actor.access.includes("manageUsers")) {
         return sendProblem(reply, 403, "User management access is required.");
       }
-      const user = await db
-        .selectFrom("user")
-        .selectAll()
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
+      const user = await getUserById(db, request.params.id);
       return user
         ? { user: userSchema.parse(user) }
         : sendProblem(reply, 404, "The user was not found.");

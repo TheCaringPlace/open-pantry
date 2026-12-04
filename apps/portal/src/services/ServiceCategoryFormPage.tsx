@@ -17,6 +17,7 @@ import {
   getServiceCategory,
   updateServiceCategory,
 } from "./api.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 
 type CategoryFormValues = Pick<
   ServiceCategory,
@@ -33,6 +34,15 @@ const emptyCategory: CategoryFormValues = {
 };
 
 export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: string }) {
+  useRecentItem(
+    categoryId
+      ? {
+          type: "serviceCategory",
+          id: categoryId,
+          link: `/portal/service-categories/${encodeURIComponent(categoryId)}`,
+        }
+      : null,
+  );
   const isEditing = categoryId !== undefined;
   const [category, setCategory] = useState<CategoryFormValues>(emptyCategory);
   const [loadedCategory, setLoadedCategory] = useState<ServiceCategory | null>(null);

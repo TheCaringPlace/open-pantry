@@ -22,7 +22,11 @@ import { searchPattern } from "@thecaringplace/open-pantry-api-common/http/pagin
 import { advancedFilterCondition } from "@thecaringplace/open-pantry-api-common/http/pagination.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryAuth } from "../auth/auth.js";
-import { accessPreHandler, authenticatedPreHandler } from "../auth/routes.js";
+import {
+  accessPreHandler,
+  authenticatedPreHandler,
+  resourceAccessPreHandler,
+} from "../auth/routes.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { z } from "zod";
 import { sql } from "kysely";
@@ -188,20 +192,11 @@ export function registerPeopleRoutes(
         params: idParams,
         response: { 200: personSchema, 404: problemDetailsSchema },
       },
-      preHandler: authorizeRead,
+      preHandler: resourceAccessPreHandler(auth, pool, settings, "person"),
     },
     async (request, reply) => {
-      const person = await db
-        .selectFrom("people")
-        .selectAll()
-        .where("id", "=", request.params.id)
-        .$if(!hasOperationsAccess(request), (qb) =>
-          qb.where(sql<boolean>`people.roles @> ARRAY['client']::text[]`),
-        )
-        .executeTakeFirst();
-      return person
-        ? loadPerson(db, person)
-        : sendProblem(reply, 404, "The requested person was not found.");
+      const person = await getPersonById(db, request.params.id, hasOperationsAccess(request));
+      return person ? person : sendProblem(reply, 404, "The requested person was not found.");
     },
   );
 
@@ -556,6 +551,22 @@ async function loadPerson(db: Persistence["db"], row: { id: string }) {
     .orderBy("id")
     .execute();
   return personSchema.parse(normalizePersonRow({ ...row, householdMembers }));
+}
+
+export async function getPersonById(
+  db: Persistence["db"],
+  id: string,
+  canManageOperations: boolean,
+) {
+  const person = await db
+    .selectFrom("people")
+    .selectAll()
+    .where("id", "=", id)
+    .$if(!canManageOperations, (query) =>
+      query.where(sql<boolean>`people.roles @> ARRAY['client']::text[]`),
+    )
+    .executeTakeFirst();
+  return person ? loadPerson(db, person) : undefined;
 }
 
 async function loadPeople(db: Persistence["db"], rows: Array<{ id: string }>) {
