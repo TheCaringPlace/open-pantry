@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { brandingSchema, type Branding } from "@thecaringplace/open-pantry-contracts";
 import { Notice, useBranding, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
@@ -19,7 +19,7 @@ export default function BrandingPage() {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     setSaving(true);
     setError(null);

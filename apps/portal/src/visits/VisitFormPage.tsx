@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { Plus, Trash2 } from "lucide-preact";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
@@ -250,7 +250,7 @@ export default function VisitFormPage({
     }));
   }
 
-  async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     setBusy(true);
     setError(null);

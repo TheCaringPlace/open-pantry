@@ -1,4 +1,5 @@
-import type { JSX } from "preact";
+import { h } from "preact";
+import type { HTMLInputTypeAttribute, LooseInputHTMLAttributes, TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import {
@@ -150,7 +151,7 @@ export default function VolunteerFormPage({
     }));
   }
 
-  async function submit(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  async function submit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     setBusy(true);
     setError(null);
@@ -172,17 +173,25 @@ export default function VolunteerFormPage({
     }
   }
 
-  const textField = (key: VolunteerTextFieldKey, label: string, type = "text") => (
-    <label class="block space-y-1.5 text-sm font-medium" key={key}>
-      <span>{label}</span>
-      <input
-        class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-        type={type}
-        value={typeof values[key] === "string" ? values[key] : ""}
-        onInput={(event) => setTextField(key, event.currentTarget.value)}
-      />
-    </label>
-  );
+  const textField = (
+    key: VolunteerTextFieldKey,
+    label: string,
+    type: HTMLInputTypeAttribute = "text",
+  ) => {
+    const inputProps: LooseInputHTMLAttributes = {
+      class: "min-h-11 w-full rounded-lg border border-slate-300 px-3",
+      type,
+      value: typeof values[key] === "string" ? values[key] : "",
+      onInput: (event) => setTextField(key, event.currentTarget.value),
+    };
+
+    return (
+      <label class="block space-y-1.5 text-sm font-medium" key={key}>
+        <span>{label}</span>
+        {h("input", inputProps)}
+      </label>
+    );
+  };
 
   return (
     <>

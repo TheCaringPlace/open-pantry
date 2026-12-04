@@ -1,6 +1,6 @@
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, HTMLAttributes } from "preact";
 
-export type AdminCardProps = Omit<JSX.HTMLAttributes<HTMLElement>, "children" | "class"> & {
+export type AdminCardProps = Omit<HTMLAttributes<HTMLElement>, "children" | "class"> & {
   children: ComponentChildren;
   class?: string;
   padding?: "compact" | "responsive";

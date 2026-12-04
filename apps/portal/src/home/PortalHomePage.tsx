@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type {
   AccessPermission,
@@ -67,7 +67,7 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
     };
   }, [canAccessReports]);
 
-  async function searchDirectory(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  async function searchDirectory(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     const search = query.trim();
     if (!search) {

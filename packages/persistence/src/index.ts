@@ -9,7 +9,7 @@ import {
   userSchema,
 } from "@thecaringplace/open-pantry-contracts";
 import { Kysely, PostgresDialect, sql, type ColumnType, type RawBuilder } from "kysely";
-import pg from "pg";
+import { Pool, types } from "pg";
 import type { z } from "zod";
 import { applicationSchemaSql } from "./application-schema.js";
 
@@ -45,7 +45,7 @@ export function jsonb<T>(value: T): RawBuilder<T> {
 
 export interface Persistence {
   db: Kysely<PersistenceDatabase>;
-  pool: pg.Pool;
+  pool: Pool;
   checkConnection(): Promise<void>;
   ensureSchema(): Promise<void>;
   close(): Promise<void>;
@@ -53,11 +53,11 @@ export interface Persistence {
 
 export function createPersistence(databaseUrl: string): Persistence {
   // PostgreSQL DATE values map directly to the API's ISO date strings, not JavaScript Dates.
-  pg.types.setTypeParser(1082, (value) => value);
-  pg.types.setTypeParser(1184, (value) => new Date(value).toISOString());
+  types.setTypeParser(types.builtins.DATE, (value) => value);
+  types.setTypeParser(types.builtins.TIMESTAMPTZ, (value) => new Date(value).toISOString());
   // The API contracts model PostgreSQL numeric columns as JavaScript numbers.
-  pg.types.setTypeParser(1700, Number);
-  const pool = new pg.Pool({
+  types.setTypeParser(types.builtins.NUMERIC, Number);
+  const pool = new Pool({
     connectionString: databaseUrl,
     max: 10,
     idleTimeoutMillis: 30_000,

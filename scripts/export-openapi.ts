@@ -21,7 +21,7 @@ async function exportOpenApi(): Promise<void> {
     await settings.initialize();
     const persistence = {
       // OpenAPI generation registers routes but never reaches database-backed handlers.
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
       db: {} as Persistence["db"],
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       pool: { query: async () => ({ rows: [] }) } as unknown as Persistence["pool"],

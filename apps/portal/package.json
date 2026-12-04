@@ -34,7 +34,7 @@
     "@types/node": "catalog:",
     "@types/papaparse": "^5.5.2",
     "@vitest/coverage-v8": "catalog:",
-    "better-auth": "1.7.28",
+    "better-auth": "1.7.29",
     "jsdom": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
