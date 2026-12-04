@@ -28,7 +28,7 @@ services:
     security_opt: [no-new-privileges:true]
 
   init:
-    image: caring-place-pantry-portal:local
+    image: ghcr.io/thecaringplace/open-pantry-portal-api:${IMAGE_TAG:-latest}
     command: ["node", "apps/portal-api/dist/initialize.js"]
     restart: "no"
     logging: *default-logging
@@ -51,12 +51,7 @@ services:
     tmpfs: ["/tmp:size=32m,noexec,nosuid"]
 
   portal:
-    build:
-      context: .
-      dockerfile: apps/service-api.Dockerfile
-      args:
-        SERVICE: portal
-    image: caring-place-pantry-portal:local
+    image: ghcr.io/thecaringplace/open-pantry-portal-api:${IMAGE_TAG:-latest}
     command: ["node", "apps/portal-api/dist/start.js"]
     restart: unless-stopped
     logging: *default-logging
@@ -102,12 +97,7 @@ services:
     tmpfs: ["/tmp:size=32m,noexec,nosuid"]
 
   time-tracker:
-    build:
-      context: .
-      dockerfile: apps/service-api.Dockerfile
-      args:
-        SERVICE: tracker
-    image: caring-place-pantry-tracker:local
+    image: ghcr.io/thecaringplace/open-pantry-tracker-api:${IMAGE_TAG:-latest}
     command: ["node", "apps/tracker-api/dist/tracker-start.js"]
     restart: unless-stopped
     logging: *default-logging
@@ -144,8 +134,8 @@ services:
     tmpfs: ["/tmp:size=32m,noexec,nosuid"]
 
   auto-clockout-worker:
-    image: caring-place-pantry-tracker:local
-    command: ["node", "apps/tracker-api/dist/worker-start.js"]
+    image: ghcr.io/thecaringplace/open-pantry-auto-clockout-worker:${IMAGE_TAG:-latest}
+    command: ["node", "apps/auto-clockout-worker/dist/worker-start.js"]
     restart: unless-stopped
     logging: *default-logging
     environment:

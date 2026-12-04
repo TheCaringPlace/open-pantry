@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import type { Pool } from "pg";
-import { startAutoClockOutWorker } from "@thecaringplace/open-pantry-tracker-api/time-tracking/auto-clockout.js";
+import { startAutoClockOutWorker } from "../src/auto-clockout.js";
 
 describe("volunteer auto-clock-out worker", () => {
   it('updates expired entries in the quoted "timeEntries" table', async () => {

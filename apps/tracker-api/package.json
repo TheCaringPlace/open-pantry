@@ -3,6 +3,9 @@
   "version": "0.1.0-alpha.0",
   "private": true,
   "license": "Apache-2.0",
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": {
     ".": "./dist/tracker-server.js",
@@ -13,8 +16,7 @@
     "dev": "PORT=3001 node --env-file-if-exists=\"$INIT_CWD/.env\" --import tsx --watch src/tracker-start.ts",
     "typecheck": "tsc -p tsconfig.typecheck.json",
     "test": "vitest run --coverage",
-    "start": "node dist/tracker-start.js",
-    "worker": "node dist/worker-start.js"
+    "start": "node dist/tracker-start.js"
   },
   "dependencies": {
     "@thecaringplace/open-pantry-api-common": "workspace:*",
