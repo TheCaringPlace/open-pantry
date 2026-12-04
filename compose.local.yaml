@@ -30,7 +30,10 @@ services:
       DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
 
   auto-clockout-worker:
-    image: caring-place-pantry-tracker:local
+    build:
+      context: .
+      dockerfile: apps/auto-clockout-worker.Dockerfile
+    image: caring-place-pantry-worker:local
     environment:
       NODE_ENV: development
       DEV_DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry

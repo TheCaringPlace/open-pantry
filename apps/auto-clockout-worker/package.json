@@ -1,0 +1,27 @@
+{
+  "name": "@thecaringplace/open-pantry-auto-clockout-worker",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "node --env-file-if-exists=\"$INIT_CWD/.env\" --import tsx --watch src/worker-start.ts",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "test": "vitest run --coverage",
+    "start": "node dist/worker-start.js"
+  },
+  "dependencies": {
+    "@thecaringplace/open-pantry-persistence": "workspace:*"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "vitest": "catalog:"
+  }
+}

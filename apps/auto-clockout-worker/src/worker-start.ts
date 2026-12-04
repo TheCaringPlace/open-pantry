@@ -1,15 +1,28 @@
 import { createServer } from "node:http";
 import { createPersistence } from "@thecaringplace/open-pantry-persistence";
-import { config } from "@thecaringplace/open-pantry-api-common/config.js";
-import { startAutoClockOutWorker } from "./time-tracking/auto-clockout.js";
+import { startAutoClockOutWorker } from "./auto-clockout.js";
 
 const lockKey = 1_902_741_623;
 const intervalMs = 30_000;
-if (!config.databaseUrl) {
-  throw new Error("DATABASE_URL is required for the auto-clockout worker.");
+const isProduction = process.env.NODE_ENV === "production";
+let databaseUrl = isProduction
+  ? process.env.DATABASE_URL
+  : process.env.DEV_DATABASE_URL || process.env.DATABASE_URL;
+
+if (!isProduction && !process.env.DEV_DATABASE_URL?.trim() && databaseUrl) {
+  const url = new URL(databaseUrl);
+  if (url.hostname === "postgres" && url.port === "5432") {
+    url.hostname = "127.0.0.1";
+    url.port = "5433";
+    databaseUrl = url.toString();
+  }
 }
 
-const persistence = createPersistence(config.databaseUrl);
+if (!databaseUrl?.trim()) {
+  throw new Error("DATABASE_URL or DEV_DATABASE_URL is required for the auto-clockout worker.");
+}
+
+const persistence = createPersistence(databaseUrl);
 const lockConnection = await persistence.pool.connect();
 const lockResult = await lockConnection.query<{ locked: boolean }>(
   "SELECT pg_try_advisory_lock($1) AS locked",

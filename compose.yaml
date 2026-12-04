@@ -134,8 +134,8 @@ services:
     tmpfs: ["/tmp:size=32m,noexec,nosuid"]
 
   auto-clockout-worker:
-    image: ghcr.io/thecaringplace/open-pantry-tracker-api:${IMAGE_TAG:-latest}
-    command: ["node", "apps/tracker-api/dist/worker-start.js"]
+    image: ghcr.io/thecaringplace/open-pantry-auto-clockout-worker:${IMAGE_TAG:-latest}
+    command: ["node", "apps/auto-clockout-worker/dist/worker-start.js"]
     restart: unless-stopped
     logging: *default-logging
     environment:

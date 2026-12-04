@@ -46,6 +46,8 @@ jobs:
             dockerfile: apps/portal.Dockerfile
           - image: tracker-api
             dockerfile: apps/tracker.Dockerfile
+          - image: auto-clockout-worker
+            dockerfile: apps/auto-clockout-worker.Dockerfile
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: docker/setup-buildx-action@v4.4.1
