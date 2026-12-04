@@ -1,4 +1,4 @@
-FROM node:22.23.5-alpine3.23 AS build
+FROM node:26.13.1-alpine3.23 AS build
 WORKDIR /workspace
 RUN corepack enable
 COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
@@ -39,7 +39,7 @@ RUN pnpm build:packages \
   && cp packages/persistence/package.json /workspace/runtime-layout/packages/persistence/package.json \
   && cp -R packages/persistence/node_modules /workspace/runtime-layout/packages/persistence/node_modules
 
-FROM node:22.23.5-alpine3.23
+FROM node:26.13.1-alpine3.23
 ENV NODE_ENV=production
 WORKDIR /workspace
 COPY --from=build /workspace/node_modules ./node_modules
