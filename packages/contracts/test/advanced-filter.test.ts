@@ -22,6 +22,7 @@ describe("advancedFilterSchema comparisons", () => {
   it.each([
     { field: "amount", operator: "greaterThan", value: "10" },
     { field: "amount", operator: "greaterThan", value: "NaN", valueType: "number" },
+    { field: "amount", operator: "greaterThan", value: "Infinity", valueType: "number" },
     { field: "birthday", operator: "lessThan", value: "2025-02-30", valueType: "date" },
     {
       field: "createdAt",

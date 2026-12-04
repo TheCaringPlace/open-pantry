@@ -19,6 +19,7 @@ const comparisonOperators = new Set([
   "lessThan",
   "lessThanOrEqual",
 ]);
+const numericFilterValueSchema = z.coerce.number();
 
 export const advancedFilterSchema = z
   .object({
@@ -47,7 +48,7 @@ export const advancedFilterSchema = z
     }
     if (
       filter.valueType === "number" &&
-      !/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(filter.value)
+      !numericFilterValueSchema.safeParse(filter.value).success
     ) {
       context.addIssue({
         code: "custom",
