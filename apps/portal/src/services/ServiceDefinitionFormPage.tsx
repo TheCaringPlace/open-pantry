@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
@@ -94,7 +94,7 @@ export default function ServiceDefinitionFormPage({
     setService((current) => ({ ...current, [key]: value }));
   }
 
-  async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     setBusy(true);
     setError(null);

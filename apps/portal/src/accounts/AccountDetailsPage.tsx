@@ -1,5 +1,5 @@
 import { AdminCard } from "../components/AdminCard.js";
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { Notice, PasswordChangeForm, Button } from "@thecaringplace/open-pantry-ui";
@@ -113,7 +113,7 @@ export function AccountDetailsPage({
     setProfile((current) => (current ? { ...current, [key]: value } : current));
   }
 
-  async function handleSave(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  async function handleSave(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     if (!profile) {
       return;

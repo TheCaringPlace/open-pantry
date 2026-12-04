@@ -1,5 +1,5 @@
 import { AdminCard } from "../components/AdminCard.js";
-import type { JSX } from "preact";
+import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import { createUser, type UserCreateInput } from "./api.js";
@@ -24,7 +24,7 @@ export function CreateAccountPage() {
     setUser((current) => ({ ...current, [key]: value }));
   }
 
-  async function handleSubmit(event: JSX.TargetedEvent<HTMLFormElement, SubmitEvent>) {
+  async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     setBusy(true);
     setError(null);

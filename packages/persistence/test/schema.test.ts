@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import pg from "pg";
+import { types } from "pg";
 import { describe, expect, it } from "vitest";
 import { applicationSchemaSql, createPersistence } from "../src/index.js";
 
@@ -8,8 +8,8 @@ describe("PostgreSQL persistence schema", () => {
     const persistence = createPersistence("postgres://localhost:5432/pantry");
 
     try {
-      expect(pg.types.getTypeParser(1082)("2026-12-01")).toBe("2026-12-01");
-      expect(pg.types.getTypeParser(1700)("2.5")).toBe(2.5);
+      expect(types.getTypeParser(types.builtins.DATE)("2026-12-01")).toBe("2026-12-01");
+      expect(types.getTypeParser(types.builtins.NUMERIC)("2.5")).toBe(2.5);
     } finally {
       await persistence.close();
     }
