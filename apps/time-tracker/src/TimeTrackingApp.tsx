@@ -1,18 +1,33 @@
-import { useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { BrandLockup, Notice, Button } from "@thecaringplace/open-pantry-ui";
-import { MapPin, Settings2 } from "lucide-preact";
+import { Clock3, MapPin, Settings2 } from "lucide-preact";
 import {
   type TimeTrackerSetupResponse,
   timeTrackerSetupResponseSchema,
   type PersonLookupResponse,
 } from "@thecaringplace/open-pantry-contracts";
-import { clockIn, clockOut, initializeTimeTracker, lookupVolunteer } from "./api.js";
+import {
+  clockIn,
+  clockOut,
+  initializeTimeTracker,
+  lookupVolunteer,
+  lookupVolunteerByBadge,
+} from "./api.js";
 import { ShiftCard } from "./components/ShiftCard.js";
 import { TrackerSetupForm } from "./components/TrackerSetupForm.js";
 import { UserLookupForm } from "./components/UserLookupForm.js";
 import { formatLocalDateTime } from "./local-time.js";
+import { listenForVolunteerBadgeScans } from "./scanner-input.js";
 
 const trackerStorageKey = "pantry-time-tracker";
+const clockInConfirmationDurationMs = 5_000;
+const volunteerIdleTimeoutMs = 60_000;
+
+function formatIdleCountdown(secondsRemaining: number): string {
+  const minutes = Math.floor(secondsRemaining / 60);
+  const seconds = String(secondsRemaining % 60).padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
 
 function readTrackerConfig(): TimeTrackerSetupResponse | null {
   try {
@@ -33,6 +48,11 @@ export function TimeTrackingApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [idleSecondsRemaining, setIdleSecondsRemaining] = useState<number | null>(null);
+  const [scannerDebugInput, setScannerDebugInput] = useState("");
+  const badgeLookupRef = useRef<(badgeToken: string) => void>(() => undefined);
+  const scannerDebugEnabled =
+    new URLSearchParams(window.location.search).get("scannerDebug") === "1";
 
   async function handleLookup(lastName: string, birthday: string) {
     if (!tracker) {
@@ -56,6 +76,103 @@ export function TimeTrackingApp() {
       setBusy(false);
     }
   }
+
+  const handleBadgeLookup = useCallback(
+    async (badgeToken: string) => {
+      if (!tracker || busy) {
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      setNotice(null);
+      try {
+        setVolunteer(
+          await lookupVolunteerByBadge({
+            facilityId: tracker.facility.id,
+            badgeToken,
+            trackerToken: tracker.token,
+          }),
+        );
+      } catch (reason) {
+        setError(
+          reason instanceof Error ? reason.message : "Unable to verify that volunteer badge.",
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [tracker, busy],
+  );
+
+  useEffect(() => {
+    badgeLookupRef.current = handleBadgeLookup;
+  }, [handleBadgeLookup]);
+
+  useEffect(() => {
+    if (notice !== "Your volunteer time has started.") {
+      return undefined;
+    }
+    const timeoutId = window.setTimeout(() => {
+      setVolunteer(null);
+      setNotice(null);
+    }, clockInConfirmationDurationMs);
+    return () => window.clearTimeout(timeoutId);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!volunteer) {
+      setIdleSecondsRemaining(null);
+      return undefined;
+    }
+
+    const expireLookup = () => {
+      setIdleSecondsRemaining(null);
+      setVolunteer(null);
+      setNotice("For privacy, your lookup expired. Scan your badge to continue.");
+    };
+    let deadline = Date.now() + volunteerIdleTimeoutMs;
+    setIdleSecondsRemaining(Math.ceil(volunteerIdleTimeoutMs / 1000));
+    let timeoutId = window.setTimeout(expireLookup, volunteerIdleTimeoutMs);
+    const intervalId = window.setInterval(() => {
+      setIdleSecondsRemaining(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    }, 1_000);
+    const resetTimeout = () => {
+      deadline = Date.now() + volunteerIdleTimeoutMs;
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(expireLookup, volunteerIdleTimeoutMs);
+      setIdleSecondsRemaining(Math.ceil(volunteerIdleTimeoutMs / 1000));
+    };
+    const activityEvents = ["pointerdown", "keydown", "input"] as const;
+    for (const eventName of activityEvents) {
+      document.addEventListener(eventName, resetTimeout, true);
+    }
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+      for (const eventName of activityEvents) {
+        document.removeEventListener(eventName, resetTimeout, true);
+      }
+    };
+  }, [volunteer]);
+
+  useEffect(() => {
+    if (!tracker && !scannerDebugEnabled) {
+      return undefined;
+    }
+    return listenForVolunteerBadgeScans(
+      (badgeToken) => {
+        badgeLookupRef.current(badgeToken);
+      },
+      document,
+      scannerDebugEnabled
+        ? (key) => {
+            const visibleKey = key.length === 1 ? key : `[${key}]`;
+            setScannerDebugInput((current) => `${current}${visibleKey}`.slice(-256));
+          }
+        : undefined,
+    );
+  }, [tracker, scannerDebugEnabled]);
 
   async function handleInitialize(facilityId: string, setupCode: string) {
     setBusy(true);
@@ -85,9 +202,9 @@ export function TimeTrackingApp() {
       setVolunteer((current) =>
         current ? { ...current, currentEntry: timeEntry, sessionToken } : current,
       );
-      setNotice("You’re clocked in.");
+      setNotice("Your volunteer time has started.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to clock in.");
+      setError(reason instanceof Error ? reason.message : "Unable to start your volunteer time.");
     } finally {
       setBusy(false);
     }
@@ -103,9 +220,9 @@ export function TimeTrackingApp() {
     try {
       const { clockedOutAt } = await clockOut(volunteer.sessionToken);
       setVolunteer(null);
-      setNotice(`You’re clocked out as of ${formatLocalDateTime(clockedOutAt)}.`);
+      setNotice(`Your volunteer time ended at ${formatLocalDateTime(clockedOutAt)}.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to clock out.");
+      setError(reason instanceof Error ? reason.message : "Unable to finish your volunteer time.");
     } finally {
       setBusy(false);
     }
@@ -120,7 +237,7 @@ export function TimeTrackingApp() {
   function handleReconfigureTracker() {
     if (
       volunteer?.currentEntry &&
-      !window.confirm("You are clocked in. Reconfigure this tracker anyway?")
+      !window.confirm("Your volunteer time is active. Change this location anyway?")
     ) {
       return;
     }
@@ -136,6 +253,48 @@ export function TimeTrackingApp() {
       <header class="border-b border-slate-200 bg-white">
         <div class="mx-auto flex min-h-20 max-w-5xl items-center px-4 sm:px-6">
           <BrandLockup />
+          {tracker && (
+            <div class="ml-auto flex items-center gap-2">
+              {volunteer &&
+                notice !== "Your volunteer time has started." &&
+                idleSecondsRemaining !== null && (
+                  <div
+                    aria-label={`Returning to badge scan in ${formatIdleCountdown(idleSecondsRemaining)}`}
+                    class="flex items-center gap-2 rounded-full bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700"
+                    role="timer"
+                  >
+                    <Clock3 aria-hidden="true" size={16} />
+                    <span class="hidden sm:inline">Back to scan in</span>
+                    <span class="tabular-nums">{formatIdleCountdown(idleSecondsRemaining)}</span>
+                  </div>
+                )}
+              <details class="relative">
+                <summary
+                  aria-label="Kiosk settings"
+                  class="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                >
+                  <Settings2 aria-hidden="true" size={20} />
+                  <span class="sr-only">Kiosk settings</span>
+                </summary>
+                <div class="absolute right-0 top-full z-20 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-4 shadow-lg sm:w-80">
+                  <h2 class="font-semibold text-slate-900">Kiosk settings</h2>
+                  <p class="mt-2 text-sm leading-5 text-slate-600">
+                    Changing the location clears this kiosk’s saved setup. You’ll need to select a
+                    location and enter the setup code again before the kiosk can be used.
+                  </p>
+                  <Button
+                    class="mt-4"
+                    onClick={handleReconfigureTracker}
+                    size="full"
+                    type="button"
+                    variant="secondary"
+                  >
+                    Change location
+                  </Button>
+                </div>
+              </details>
+            </div>
+          )}
         </div>
       </header>
 
@@ -143,15 +302,11 @@ export function TimeTrackingApp() {
         <div class="mb-7">
           <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">Time Tracker</h1>
           {tracker && (
-            <div class="mt-2 flex items-center justify-between gap-3">
+            <div class="mt-2">
               <p class="flex items-center gap-2 text-sm font-medium text-slate-600">
                 <MapPin aria-hidden="true" size={16} />
                 Location: {tracker.facility.name}
               </p>
-              <Button variant="text" class="gap-1" onClick={handleReconfigureTracker} type="button">
-                <Settings2 aria-hidden="true" size={14} />
-                Change location
-              </Button>
             </div>
           )}
         </div>
@@ -186,10 +341,30 @@ export function TimeTrackingApp() {
         ) : (
           <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <h2 class="mb-5 text-xl font-semibold text-slate-900">Find your account</h2>
+            <p class="mb-5 text-sm text-slate-600">
+              Scan your volunteer badge, or enter your details below.
+            </p>
             <UserLookupForm
               busy={busy}
               onLookup={(name, birthday) => void handleLookup(name, birthday)}
             />
+          </section>
+        )}
+
+        {scannerDebugEnabled && (
+          <section class="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+            <div class="mb-3 flex items-center justify-between gap-3">
+              <h2 class="text-base font-semibold text-slate-900">Scanner input debug</h2>
+              <Button type="button" variant="text" onClick={() => setScannerDebugInput("")}>
+                Clear
+              </Button>
+            </div>
+            <p class="mb-3 text-sm text-slate-600">
+              Shows the last 256 keys received by this page. This can include the badge token.
+            </p>
+            <output class="block min-h-12 break-all rounded-lg bg-slate-100 p-3 font-mono text-sm text-slate-900">
+              {scannerDebugInput || "Waiting for keyboard input…"}
+            </output>
           </section>
         )}
       </main>

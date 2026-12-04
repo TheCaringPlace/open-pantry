@@ -302,6 +302,14 @@ export function registerPeopleRoutes(
             now,
           );
         }
+        if (row.status !== "active" || !row.roles.includes("volunteer")) {
+          await transaction
+            .updateTable("volunteerBadges")
+            .set({ revokedAt: now })
+            .where("personId", "=", row.id)
+            .where("revokedAt", "is", null)
+            .execute();
+        }
         return row;
       });
       return loadPerson(db, updated);

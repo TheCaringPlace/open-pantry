@@ -35,6 +35,13 @@ export type PersistenceDatabase = {
   serviceDefinitions: DatabaseRow<z.output<typeof serviceDefinitionSchema>>;
   timeEntries: DatabaseRow<z.output<typeof timeEntrySchema>>;
   user: DatabaseRow<z.output<typeof userSchema>>;
+  volunteerBadges: {
+    id: string;
+    personId: string;
+    tokenHash: string;
+    createdAt: ColumnType<string, string | undefined, string>;
+    revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
+  };
   visits: DatabaseRow<z.output<typeof visitSchema>>;
 };
 
