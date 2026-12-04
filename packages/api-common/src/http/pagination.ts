@@ -31,6 +31,37 @@ export function advancedFilterCondition(
       ? sql<string | null>`to_jsonb(${sql.ref(tableAlias)}) -> ${path[0]} ->> ${path[1]}`
       : sql<string | null>`to_jsonb(${sql.ref(tableAlias)}) ->> ${path[0]}`;
   const jsonValue = sql`to_jsonb(${sql.ref(tableAlias)}) -> ${path[0]}`;
+  if (
+    filter.operator === "notEquals" ||
+    filter.operator === "greaterThan" ||
+    filter.operator === "greaterThanOrEqual" ||
+    filter.operator === "lessThan" ||
+    filter.operator === "lessThanOrEqual"
+  ) {
+    if (!filter.valueType) {
+      return sql<boolean>`false`;
+    }
+    const comparableValue =
+      filter.valueType === "number"
+        ? sql<
+            number | null
+          >`case when ${value} ~ '^-?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$' then (${value})::numeric end`
+        : value;
+    const compareTo =
+      filter.valueType === "number" ? sql<number>`${filter.value}::numeric` : filter.value;
+    switch (filter.operator) {
+      case "notEquals":
+        return sql<boolean>`(${comparableValue}) <> ${compareTo}`;
+      case "greaterThan":
+        return sql<boolean>`(${comparableValue}) > ${compareTo}`;
+      case "greaterThanOrEqual":
+        return sql<boolean>`(${comparableValue}) >= ${compareTo}`;
+      case "lessThan":
+        return sql<boolean>`(${comparableValue}) < ${compareTo}`;
+      case "lessThanOrEqual":
+        return sql<boolean>`(${comparableValue}) <= ${compareTo}`;
+    }
+  }
   return filter.operator === "equals"
     ? sql<boolean>`((${value}) = ${filter.value} or ${jsonValue} @> to_jsonb(array[${filter.value}]))`
     : sql<boolean>`(${value}) ilike ${searchPattern(filter.value)}`;

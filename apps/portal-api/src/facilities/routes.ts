@@ -3,6 +3,7 @@ import {
   facilityDetailsSchema,
   facilityListResponseSchema,
   facilitySchema,
+  DEFAULT_PAGE_SIZE,
   paginationQuerySchema,
   problemDetailsSchema,
   timeTrackerSetupCodeResponseSchema,
@@ -24,7 +25,6 @@ import {
 import type { SettingsStore } from "../settings/settings-store.js";
 
 const facilityParams = z.object({ facilityId: z.string().min(1) }).strict();
-const PAGE_SIZE = 50;
 const FACILITY_FILTER_FIELDS = new Set(Object.keys(facilitySchema.shape));
 
 export function registerFacilityRoutes(
@@ -48,11 +48,12 @@ export function registerFacilityRoutes(
     },
     async (request) => {
       const { cursor, search } = request.query;
+      const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       let query = db
         .selectFrom("facilities")
         .selectAll()
         .orderBy("id")
-        .limit(PAGE_SIZE + 1);
+        .limit(pageSize + 1);
       if (cursor) {
         query = query.where("id", ">", cursor);
       }
@@ -63,10 +64,10 @@ export function registerFacilityRoutes(
         query = query.where(advancedFilterCondition("facilities", filter, FACILITY_FILTER_FIELDS));
       }
       const rows = await query.execute();
-      const items = rows.slice(0, PAGE_SIZE);
+      const items = rows.slice(0, pageSize);
       return {
         items,
-        ...(rows.length > PAGE_SIZE && items.length ? { cursor: items.at(-1)!.id } : {}),
+        ...(rows.length > pageSize && items.length ? { cursor: items.at(-1)!.id } : {}),
       };
     },
   );

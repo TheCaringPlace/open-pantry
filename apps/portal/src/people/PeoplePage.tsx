@@ -1,12 +1,14 @@
 import { useCallback, useState } from "preact/hooks";
 import { Plus } from "lucide-preact";
-import type { Person, PersonRole } from "@thecaringplace/open-pantry-contracts";
+import { personSchema, type Person, type PersonRole } from "@thecaringplace/open-pantry-contracts";
 import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
 import { Table, TableHead, TH } from "../components/Table.js";
+import { DataExportButton } from "../components/DataExportButton.js";
+import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listPeoplePage } from "./api.js";
@@ -70,6 +72,7 @@ function PeopleDirectory({
     loading,
     error,
     resetPage,
+    loadAll,
   } = usePagedData<Person>(loadPage);
   const canManagePeople = canWriteContent || canManageOperations;
   const roleControl = canManageOperations ? (
@@ -97,12 +100,20 @@ function PeopleDirectory({
       <PageHeading
         title="People"
         action={
-          canManagePeople && (
-            <PrimaryActionLink href="/portal/people/new">
-              <Plus aria-hidden="true" class="mr-2" size={18} />
-              Person
-            </PrimaryActionLink>
-          )
+          <div class="flex items-center gap-2">
+            {canManagePeople && (
+              <PrimaryActionLink href="/portal/people/new">
+                <Plus aria-hidden="true" class="mr-2" size={18} />
+                Person
+              </PrimaryActionLink>
+            )}
+            <DataExportButton
+              columns={getSchemaExportColumns<Person>(personSchema, filterFields)}
+              disabled={loading || items.length === 0}
+              filename="people"
+              loadRows={loadAll}
+            />
+          </div>
         }
       />
       <section aria-label="People list" class="space-y-5">

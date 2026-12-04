@@ -3,9 +3,11 @@ import { Plus } from "lucide-preact";
 import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import type { AdvancedFilterField } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
-import type { ServiceCategory } from "@thecaringplace/open-pantry-contracts";
+import { serviceCategorySchema, type ServiceCategory } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
+import { DataExportButton } from "../components/DataExportButton.js";
+import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { usePagedData } from "../components/usePagedData.js";
@@ -63,6 +65,7 @@ export default function ServiceCategoriesPage({
     page,
     loading,
     error,
+    loadAll,
   } = usePagedData<ServiceCategory>(loadPage);
 
   return (
@@ -70,12 +73,20 @@ export default function ServiceCategoriesPage({
       <PageHeading
         title="Service categories"
         action={
-          canManageOperations && (
-            <PrimaryActionLink href="/portal/service-categories/new">
-              <Plus aria-hidden="true" class="mr-2" size={18} />
-              Service category
-            </PrimaryActionLink>
-          )
+          <div class="flex items-center gap-2">
+            {canManageOperations && (
+              <PrimaryActionLink href="/portal/service-categories/new">
+                <Plus aria-hidden="true" class="mr-2" size={18} />
+                Service category
+              </PrimaryActionLink>
+            )}
+            <DataExportButton
+              columns={getSchemaExportColumns<ServiceCategory>(serviceCategorySchema)}
+              disabled={loading || categories.length === 0}
+              filename="service-categories"
+              loadRows={loadAll}
+            />
+          </div>
         }
       />
       <section aria-label="Service categories list" class="space-y-5">

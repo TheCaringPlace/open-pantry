@@ -2,11 +2,46 @@ import { useEffect, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { ListFilter, Plus, X } from "lucide-preact";
 import { Button } from "./primitives.js";
-import type { AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
+import {
+  advancedFilterOperatorSchema,
+  type AdvancedFilter,
+  type AdvancedFilterValueType,
+} from "@thecaringplace/open-pantry-contracts";
+
+const comparisonOperators = [
+  "notEquals",
+  "greaterThan",
+  "greaterThanOrEqual",
+  "lessThan",
+  "lessThanOrEqual",
+] as const;
+
+function isComparisonOperator(operator: AdvancedFilter["operator"]): boolean {
+  return comparisonOperators.some((candidate) => candidate === operator);
+}
+
+function toIsoDateTime(value: string): string {
+  if (!value) {
+    return "";
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toISOString();
+}
+
+function toLocalDateTime(value: string): string {
+  if (!value) {
+    return "";
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
 
 export interface AdvancedFilterField {
   key: string;
   label: string;
+  valueType?: AdvancedFilterValueType;
   options?: { label: string; value: string }[];
   referenceTarget?: string;
 }
@@ -55,7 +90,10 @@ export function AdvancedFilters({
       ...current,
       {
         field: firstField.key,
-        operator: firstField.options?.length || firstField.referenceTarget ? "equals" : "contains",
+        operator:
+          firstField.options?.length || firstField.referenceTarget || firstField.valueType
+            ? "equals"
+            : "contains",
         value: "",
       },
     ]);
@@ -110,8 +148,11 @@ export function AdvancedFilters({
                               operator:
                                 nextField?.options?.length || nextField?.referenceTarget
                                   ? "equals"
-                                  : "contains",
+                                  : nextField?.valueType
+                                    ? "equals"
+                                    : "contains",
                               value: "",
+                              valueType: undefined,
                             });
                           }}
                           value={filter.field}
@@ -134,16 +175,30 @@ export function AdvancedFilters({
                           <select
                             class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
                             disabled={disabled}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              const operator = advancedFilterOperatorSchema.parse(
+                                event.currentTarget.value,
+                              );
                               update(index, {
-                                operator:
-                                  event.currentTarget.value === "equals" ? "equals" : "contains",
-                              })
-                            }
+                                operator,
+                                valueType: isComparisonOperator(operator)
+                                  ? field?.valueType
+                                  : undefined,
+                              });
+                            }}
                             value={filter.operator}
                           >
-                            <option value="contains">Contains</option>
+                            {!field?.valueType && <option value="contains">Contains</option>}
                             <option value="equals">Is exactly</option>
+                            {field?.valueType && (
+                              <>
+                                <option value="notEquals">Is not</option>
+                                <option value="greaterThan">Greater than</option>
+                                <option value="greaterThanOrEqual">Greater than or equal to</option>
+                                <option value="lessThan">Less than</option>
+                                <option value="lessThanOrEqual">Less than or equal to</option>
+                              </>
+                            )}
                           </select>
                         </label>
                       )}
@@ -172,6 +227,37 @@ export function AdvancedFilters({
                                 </option>
                               ))}
                             </select>
+                          ) : field?.valueType === "number" ? (
+                            <input
+                              class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+                              disabled={disabled}
+                              onInput={(event) =>
+                                update(index, { value: event.currentTarget.value })
+                              }
+                              step="any"
+                              type="number"
+                              value={filter.value}
+                            />
+                          ) : field?.valueType === "date" ? (
+                            <input
+                              class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+                              disabled={disabled}
+                              onInput={(event) =>
+                                update(index, { value: event.currentTarget.value })
+                              }
+                              type="date"
+                              value={filter.value}
+                            />
+                          ) : field?.valueType === "datetime" ? (
+                            <input
+                              class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+                              disabled={disabled}
+                              onInput={(event) =>
+                                update(index, { value: toIsoDateTime(event.currentTarget.value) })
+                              }
+                              type="datetime-local"
+                              value={toLocalDateTime(filter.value)}
+                            />
                           ) : (
                             <input
                               class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
@@ -218,11 +304,20 @@ export function AdvancedFilters({
                 disabled={disabled || draft.some(({ value }) => !value.trim())}
                 onClick={() =>
                   onApply(
-                    draft.map((filter) =>
-                      fields.find(({ key }) => key === filter.field)?.referenceTarget
-                        ? { ...filter, operator: "equals" }
-                        : filter,
-                    ),
+                    draft.map((filter) => {
+                      const field = fields.find(({ key }) => key === filter.field);
+                      if (field?.referenceTarget) {
+                        return { field: filter.field, operator: "equals", value: filter.value };
+                      }
+                      return isComparisonOperator(filter.operator)
+                        ? {
+                            field: filter.field,
+                            operator: filter.operator,
+                            value: filter.value,
+                            valueType: field?.valueType,
+                          }
+                        : { field: filter.field, operator: filter.operator, value: filter.value };
+                    }),
                   )
                 }
                 type="button"

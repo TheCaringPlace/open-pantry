@@ -34,8 +34,9 @@ describe("advanced filters", () => {
     await sql`
       insert into people (id, "firstName", roles, languages, "customFields", requirements)
       values
-        ('client-a', 'Alice', '["client", "volunteer"]'::jsonb, '["en", "es"]'::jsonb, '{"preferred_name":"Allie"}'::jsonb, '{"photoId":true}'::jsonb),
-        ('client-b', 'Bob', '["client"]'::jsonb, '["fr"]'::jsonb, '{"preferred_name":"Robert"}'::jsonb, '{"photoId":false}'::jsonb)
+        ('client-a', 'Alice', '["client", "volunteer"]'::jsonb, '["en", "es"]'::jsonb, '{"preferred_name":"Allie","score":12,"joined":"2022-01-15","createdAt":"2023-01-15T00:00:00.000Z"}'::jsonb, '{"photoId":true}'::jsonb),
+        ('client-b', 'Bob', '["client"]'::jsonb, '["fr"]'::jsonb, '{"preferred_name":"Robert","score":4,"joined":"2024-06-30","createdAt":"2024-06-30T00:00:00.000Z"}'::jsonb, '{"photoId":false}'::jsonb),
+        ('client-c', 'Mallory', '["client"]'::jsonb, '["en"]'::jsonb, '{"preferred_name":"Mal","score":"not-a-number","joined":"2025-01-01","createdAt":"2025-01-01T00:00:00.000Z"}'::jsonb, '{"photoId":false}'::jsonb)
     `.execute(db);
   });
 
@@ -65,6 +66,52 @@ describe("advanced filters", () => {
     assert.deepEqual(custom, ["client-a"]);
     assert.deepEqual(nested, ["client-a"]);
     assert.deepEqual(unknown, []);
+  });
+
+  it("compares numeric and ISO date fields", async () => {
+    const notTwelve = await findIds({
+      field: "customFields.score",
+      operator: "notEquals",
+      value: "12",
+      valueType: "number",
+    });
+    const higherScore = await findIds({
+      field: "customFields.score",
+      operator: "greaterThan",
+      value: "10",
+      valueType: "number",
+    });
+    const atMostFour = await findIds({
+      field: "customFields.score",
+      operator: "lessThanOrEqual",
+      value: "4",
+      valueType: "number",
+    });
+    const afterDate = await findIds({
+      field: "customFields.joined",
+      operator: "greaterThan",
+      value: "2023-01-01",
+      valueType: "date",
+    });
+    const onOrBeforeDate = await findIds({
+      field: "customFields.joined",
+      operator: "lessThanOrEqual",
+      value: "2022-01-15",
+      valueType: "date",
+    });
+    const afterDateTime = await findIds({
+      field: "customFields.createdAt",
+      operator: "greaterThan",
+      value: "2023-12-31T23:59:59.999Z",
+      valueType: "datetime",
+    });
+
+    assert.deepEqual(notTwelve, ["client-b"]);
+    assert.deepEqual(higherScore, ["client-a"]);
+    assert.deepEqual(atMostFour, ["client-b"]);
+    assert.deepEqual(afterDate, ["client-b", "client-c"]);
+    assert.deepEqual(onOrBeforeDate, ["client-a"]);
+    assert.deepEqual(afterDateTime, ["client-b", "client-c"]);
   });
 
   async function findIds(filter: AdvancedFilter): Promise<string[]> {

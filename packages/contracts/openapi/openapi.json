@@ -7243,6 +7243,16 @@
           },
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -7256,13 +7266,26 @@
                     "type": "string",
                     "enum": [
                       "contains",
-                      "equals"
+                      "equals",
+                      "notEquals",
+                      "greaterThan",
+                      "greaterThanOrEqual",
+                      "lessThan",
+                      "lessThanOrEqual"
                     ]
                   },
                   "value": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "date",
+                      "datetime"
+                    ]
                   }
                 },
                 "required": [
@@ -14302,6 +14325,16 @@
           },
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -14315,13 +14348,26 @@
                     "type": "string",
                     "enum": [
                       "contains",
-                      "equals"
+                      "equals",
+                      "notEquals",
+                      "greaterThan",
+                      "greaterThanOrEqual",
+                      "lessThan",
+                      "lessThanOrEqual"
                     ]
                   },
                   "value": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "date",
+                      "datetime"
+                    ]
                   }
                 },
                 "required": [
@@ -16829,6 +16875,16 @@
           },
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -16842,13 +16898,26 @@
                     "type": "string",
                     "enum": [
                       "contains",
-                      "equals"
+                      "equals",
+                      "notEquals",
+                      "greaterThan",
+                      "greaterThanOrEqual",
+                      "lessThan",
+                      "lessThanOrEqual"
                     ]
                   },
                   "value": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "date",
+                      "datetime"
+                    ]
                   }
                 },
                 "required": [
@@ -21701,6 +21770,16 @@
           },
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -21714,13 +21793,26 @@
                     "type": "string",
                     "enum": [
                       "contains",
-                      "equals"
+                      "equals",
+                      "notEquals",
+                      "greaterThan",
+                      "greaterThanOrEqual",
+                      "lessThan",
+                      "lessThanOrEqual"
                     ]
                   },
                   "value": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "date",
+                      "datetime"
+                    ]
                   }
                 },
                 "required": [
@@ -34625,6 +34717,16 @@
           },
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -34638,13 +34740,26 @@
                     "type": "string",
                     "enum": [
                       "contains",
-                      "equals"
+                      "equals",
+                      "notEquals",
+                      "greaterThan",
+                      "greaterThanOrEqual",
+                      "lessThan",
+                      "lessThanOrEqual"
                     ]
                   },
                   "value": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "date",
+                      "datetime"
+                    ]
                   }
                 },
                 "required": [
@@ -49996,6 +50111,16 @@
           },
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -50009,13 +50134,26 @@
                     "type": "string",
                     "enum": [
                       "contains",
-                      "equals"
+                      "equals",
+                      "notEquals",
+                      "greaterThan",
+                      "greaterThanOrEqual",
+                      "lessThan",
+                      "lessThanOrEqual"
                     ]
                   },
                   "value": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "date",
+                      "datetime"
+                    ]
                   }
                 },
                 "required": [
@@ -52434,6 +52572,16 @@
           },
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -52447,13 +52595,26 @@
                     "type": "string",
                     "enum": [
                       "contains",
-                      "equals"
+                      "equals",
+                      "notEquals",
+                      "greaterThan",
+                      "greaterThanOrEqual",
+                      "lessThan",
+                      "lessThanOrEqual"
                     ]
                   },
                   "value": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "date",
+                      "datetime"
+                    ]
                   }
                 },
                 "required": [
@@ -55082,6 +55243,16 @@
           },
           {
             "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -55095,13 +55266,26 @@
                     "type": "string",
                     "enum": [
                       "contains",
-                      "equals"
+                      "equals",
+                      "notEquals",
+                      "greaterThan",
+                      "greaterThanOrEqual",
+                      "lessThan",
+                      "lessThanOrEqual"
                     ]
                   },
                   "value": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "date",
+                      "datetime"
+                    ]
                   }
                 },
                 "required": [

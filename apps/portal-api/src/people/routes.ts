@@ -12,6 +12,7 @@ import {
   personSelfUpdateSchema,
   personUpdateSchema,
   problemDetailsSchema,
+  DEFAULT_PAGE_SIZE,
   type Person,
   type HouseholdMemberDetails,
 } from "@thecaringplace/open-pantry-contracts";
@@ -29,7 +30,6 @@ import type { Transaction } from "kysely";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 
 const SEARCH_SIZE = 20;
-const PAGE_SIZE = 50;
 const idParams = z.object({ id: z.string().min(1) }).strict();
 const PEOPLE_FILTER_FIELDS = new Set(
   Object.keys(personSchema.shape).filter((key) => key !== "householdMembers"),
@@ -142,11 +142,12 @@ export function registerPeopleRoutes(
     },
     async (request) => {
       const { cursor, role, search } = request.query;
+      const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       let query = db
         .selectFrom("people")
         .selectAll("people")
         .orderBy("people.id")
-        .limit(PAGE_SIZE + 1);
+        .limit(pageSize + 1);
       if (cursor) {
         query = query.where("people.id", ">", cursor);
       }
@@ -171,10 +172,10 @@ export function registerPeopleRoutes(
         query = query.where(advancedFilterCondition("people", filter, PEOPLE_FILTER_FIELDS));
       }
       const rows = await query.execute();
-      const items = await loadPeople(db, rows.slice(0, PAGE_SIZE));
+      const items = await loadPeople(db, rows.slice(0, pageSize));
       return {
         items,
-        ...(rows.length > PAGE_SIZE && items.length ? { cursor: items.at(-1)!.id } : {}),
+        ...(rows.length > pageSize && items.length ? { cursor: items.at(-1)!.id } : {}),
       };
     },
   );

@@ -2,10 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { Plus, X } from "lucide-preact";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
-import type { TimeEntryListItem } from "@thecaringplace/open-pantry-contracts";
+import {
+  timeEntryListItemSchema,
+  type TimeEntryListItem,
+} from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
 import { Table, TableHead, TH } from "../components/Table.js";
+import { DataExportButton } from "../components/DataExportButton.js";
+import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listTimeEntries } from "../time-entries/api.js";
@@ -39,6 +44,7 @@ export function VolunteerTimeEntries({
     loading,
     error,
     reload,
+    loadAll,
   } = usePagedData<TimeEntryListItem>(loadPage);
   const [form, setForm] = useState<{ timeEntryId?: string } | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -63,13 +69,19 @@ export function VolunteerTimeEntries({
 
   return (
     <section aria-label="Time entries" class="space-y-5">
-      <div class="flex flex-wrap items-end justify-end gap-4">
+      <div class="flex flex-wrap items-center justify-end gap-2">
         {canWriteContent && (
           <Button onClick={() => setForm({})} type="button" variant="primary">
             <Plus aria-hidden="true" class="mr-2" size={18} />
             Time entry
           </Button>
         )}
+        <DataExportButton
+          columns={getSchemaExportColumns<TimeEntryListItem>(timeEntryListItemSchema, filterFields)}
+          disabled={loading || entries.length === 0}
+          filename="volunteer-time-entries"
+          loadRows={loadAll}
+        />
       </div>
       {error && (
         <Notice role="alert" tone="warning">

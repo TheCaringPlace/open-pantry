@@ -9,6 +9,13 @@ export function useAdvancedFilterFields(entityType: FieldEntity) {
     const configured = fields.map((field) => ({
       key: field.isCustom ? `customFields.${field.key}` : field.key,
       label: field.label,
+      ...(field.fieldType === "number"
+        ? { valueType: "number" as const }
+        : field.fieldType === "date"
+          ? { valueType: "date" as const }
+          : field.fieldType === "datetime"
+            ? { valueType: "datetime" as const }
+            : {}),
       ...(field.referenceTarget ? { referenceTarget: field.referenceTarget } : {}),
       ...(field.fieldType === "boolean"
         ? {
@@ -36,9 +43,9 @@ export function useAdvancedFilterFields(entityType: FieldEntity) {
           ]
         : []),
       { key: "id", label: "Record ID" },
-      { key: "createdAt", label: "Created at" },
+      { key: "createdAt", label: "Created at", valueType: "datetime" as const },
       { key: "createdBy", label: "Created by" },
-      { key: "updatedAt", label: "Updated at" },
+      { key: "updatedAt", label: "Updated at", valueType: "datetime" as const },
       { key: "updatedBy", label: "Updated by" },
     ].filter(({ key }) => !configuredKeys.has(key));
     return [...configured, ...persisted];

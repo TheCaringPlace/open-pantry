@@ -2,9 +2,15 @@ import { useCallback } from "preact/hooks";
 import { Copy, Plus } from "lucide-preact";
 import { ActionLink, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
-import type { Visit, VisitListItem } from "@thecaringplace/open-pantry-contracts";
+import {
+  visitListItemSchema,
+  type Visit,
+  type VisitListItem,
+} from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
+import { DataExportButton } from "../components/DataExportButton.js";
+import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
@@ -49,21 +55,42 @@ export default function VisitsPage({
     page,
     loading,
     error,
+    loadAll,
   } = usePagedData<VisitListItem>(loadPage);
   return (
     <>
-      {!clientId && <PageHeading title="Visits" />}
+      {!clientId && (
+        <PageHeading
+          title="Visits"
+          action={
+            <DataExportButton
+              columns={getSchemaExportColumns<VisitListItem>(visitListItemSchema, filterFields)}
+              disabled={loading || visits.length === 0}
+              filename="visits"
+              loadRows={loadAll}
+            />
+          }
+        />
+      )}
       <section aria-label={clientId ? "Client visits list" : "Visits list"} class="space-y-5">
-        {clientId && canWriteContent && onCreateVisit && (
-          <div class="flex justify-end">
-            <button
-              class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-white hover:bg-brand-primary/90"
-              onClick={onCreateVisit}
-              type="button"
-            >
-              <Plus aria-hidden="true" size={18} />
-              Add visit
-            </button>
+        {clientId && (
+          <div class="flex items-center justify-end gap-2">
+            {canWriteContent && onCreateVisit && (
+              <button
+                class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-white hover:bg-brand-primary/90"
+                onClick={onCreateVisit}
+                type="button"
+              >
+                <Plus aria-hidden="true" size={18} />
+                Add visit
+              </button>
+            )}
+            <DataExportButton
+              columns={getSchemaExportColumns<VisitListItem>(visitListItemSchema, filterFields)}
+              disabled={loading || visits.length === 0}
+              filename="visit-history"
+              loadRows={loadAll}
+            />
           </div>
         )}
         {error && (
