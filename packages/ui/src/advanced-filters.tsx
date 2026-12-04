@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { ListFilter, Plus, X } from "lucide-preact";
 import { Button } from "./primitives.js";
+import { toIsoDateTime, toLocalDateTimeInput } from "./date-time.js";
 import {
   advancedFilterOperatorSchema,
   type AdvancedFilter,
@@ -18,24 +19,6 @@ const comparisonOperators = [
 
 function isComparisonOperator(operator: AdvancedFilter["operator"]): boolean {
   return comparisonOperators.some((candidate) => candidate === operator);
-}
-
-function toIsoDateTime(value: string): string {
-  if (!value) {
-    return "";
-  }
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toISOString();
-}
-
-function toLocalDateTime(value: string): string {
-  if (!value) {
-    return "";
-  }
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 export interface AdvancedFilterField {
@@ -256,7 +239,7 @@ export function AdvancedFilters({
                                 update(index, { value: toIsoDateTime(event.currentTarget.value) })
                               }
                               type="datetime-local"
-                              value={toLocalDateTime(filter.value)}
+                              value={toLocalDateTimeInput(filter.value)}
                             />
                           ) : (
                             <input

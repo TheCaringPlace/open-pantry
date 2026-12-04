@@ -16,6 +16,7 @@ import {
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { associateUserWithPerson, getPersonForUser, listPeopleNames } from "../people/api.js";
+import { toLocalDateTimeInput } from "../shared/date-time.js";
 
 function profileFromUser(user: User): UserCreateInput {
   return {
@@ -30,16 +31,6 @@ function profileFromUser(user: User): UserCreateInput {
 
 function userName(user: User): string {
   return user.name || user.email || "Unnamed user";
-}
-
-function dateTimeLocalValue(value: string | null): string {
-  if (!value) {
-    return "";
-  }
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 export function AccountDetailsPage({
@@ -72,7 +63,7 @@ export function AccountDetailsPage({
       setUser(loaded);
       setProfile(profileFromUser(loaded));
       setBanReason(loaded.banReason ?? "");
-      setBanExpires(dateTimeLocalValue(loaded.banExpires));
+      setBanExpires(toLocalDateTimeInput(loaded.banExpires ?? ""));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to load this user.");
     } finally {

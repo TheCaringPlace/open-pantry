@@ -2,8 +2,26 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdvancedFilters } from "../src/advanced-filters.js";
 import { BirthdayField } from "../src/birthday-field.js";
+import { toIsoDateTime, toLocalDateTimeInput } from "../src/date-time.js";
 
 afterEach(cleanup);
+
+describe("date-time input conversions", () => {
+  it("converts between local input values and ISO timestamps", () => {
+    expect(toIsoDateTime("2025-03-04T12:30")).toBe(new Date("2025-03-04T12:30").toISOString());
+    expect(toIsoDateTime("")).toBe("");
+    expect(toIsoDateTime("invalid")).toBe("invalid");
+
+    const isoValue = "2025-03-04T12:30:00.000Z";
+    const date = new Date(isoValue);
+    const expectedLocalValue = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+      .toISOString()
+      .slice(0, 16);
+    expect(toLocalDateTimeInput(isoValue)).toBe(expectedLocalValue);
+    expect(toLocalDateTimeInput("")).toBe("");
+    expect(toLocalDateTimeInput("invalid")).toBe("");
+  });
+});
 
 describe("BirthdayField", () => {
   it("enables days for the selected month and reports the selected date", () => {
