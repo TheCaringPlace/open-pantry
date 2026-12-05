@@ -28,6 +28,7 @@ import {
 } from "../services/api.js";
 import { IncomeExpenseEditor } from "./PersonFieldEditors.js";
 import VisitsPage from "../visits/VisitsPage.js";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 import {
   createVisit,
   getVisit,
@@ -957,6 +958,7 @@ export function ClientVisitsEditor({
             </form>
           </AdminCard>
         ) : null}
+        {visit?.id && <EntityNotesPanel entityId={visit.id} entityType="visit" />}
       </section>
     </div>
   );
