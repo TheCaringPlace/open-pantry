@@ -167,5 +167,7 @@ export function PersonDetailsRoute({
 }
 
 function formatPersonName(person: Person) {
-  return [person.firstName, person.middleName, person.lastName].filter(Boolean).join(" ") || "Person";
+  return (
+    [person.firstName, person.middleName, person.lastName].filter(Boolean).join(" ") || "Person"
+  );
 }

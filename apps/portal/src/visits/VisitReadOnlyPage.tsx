@@ -39,7 +39,9 @@ export default function VisitReadOnlyPage({ visitId }: { visitId: string }) {
       <>
         <PageHeading title="Visit details" />
         {error ? (
-          <Notice role="alert" tone="warning">{error}</Notice>
+          <Notice role="alert" tone="warning">
+            {error}
+          </Notice>
         ) : (
           <output>Loading visit…</output>
         )}
@@ -56,8 +58,16 @@ export default function VisitReadOnlyPage({ visitId }: { visitId: string }) {
           <span class="font-medium">Client: </span>
           {client ? formatName(client) : visit.clientId}
         </p>
-        <p><span class="font-medium">Status: </span>{formatStatus(visit.status)}</p>
-        {visit.legacyId && <p><span class="font-medium">Legacy ID: </span>{visit.legacyId}</p>}
+        <p>
+          <span class="font-medium">Status: </span>
+          {formatStatus(visit.status)}
+        </p>
+        {visit.legacyId && (
+          <p>
+            <span class="font-medium">Legacy ID: </span>
+            {visit.legacyId}
+          </p>
+        )}
         <section class="space-y-2">
           <h3 class="font-medium">Services</h3>
           {visit.administrations.length === 0 ? (
@@ -66,7 +76,8 @@ export default function VisitReadOnlyPage({ visitId }: { visitId: string }) {
             <ul class="list-inside list-disc space-y-1">
               {visit.administrations.map((item, index) => (
                 <li key={`${item.serviceId}-${index}`}>
-                  {item.serviceName}{item.quantity > 1 ? ` × ${item.quantity}` : ""}
+                  {item.serviceName}
+                  {item.quantity > 1 ? ` × ${item.quantity}` : ""}
                   {item.comments && <p class="ml-5 whitespace-pre-wrap text-sm">{item.comments}</p>}
                 </li>
               ))}
