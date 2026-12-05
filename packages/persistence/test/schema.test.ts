@@ -21,6 +21,15 @@ describe("PostgreSQL persistence schema", () => {
     try {
       await database.exec(applicationSchemaSql);
       await database.exec(applicationSchemaSql);
+      await database.exec(`
+        alter table notes drop constraint notes_entity_association_check;
+        alter table notes drop column "campaignId";
+        alter table notes drop column "donationId";
+        alter table notes add constraint notes_check check (
+          ("personId" is not null)::int + ("visitId" is not null)::int = 1
+        );
+      `);
+      await database.exec(applicationSchemaSql);
 
       const tables = await database.query<{ table_name: string }>(
         `select table_name
@@ -29,6 +38,8 @@ describe("PostgreSQL persistence schema", () => {
          order by table_name`,
       );
       expect(tables.rows.map(({ table_name }) => table_name)).toEqual([
+        "campaigns",
+        "donations",
         "facilities",
         "financialSummaries",
         "householdMembers",
@@ -40,7 +51,17 @@ describe("PostgreSQL persistence schema", () => {
         "timeEntries",
         "user",
         "visits",
+        "volunteerBadges",
       ]);
+
+      const campaignColumns = await database.query<{ column_name: string }>(
+        `select column_name
+         from information_schema.columns
+         where table_schema = 'public' and table_name = 'campaigns'`,
+      );
+      expect(campaignColumns.rows.map(({ column_name }) => column_name)).not.toContain("ownerId");
+      expect(campaignColumns.rows.map(({ column_name }) => column_name)).not.toContain("channels");
+      expect(campaignColumns.rows.map(({ column_name }) => column_name)).not.toContain("audience");
 
       const views = await database.query<{ table_name: string }>(
         `select table_name
@@ -75,6 +96,10 @@ describe("PostgreSQL persistence schema", () => {
           values ('member-1', 'client-1', 'Sample household member');
         insert into people (id, roles, status)
           values ('volunteer-1', array['volunteer'], 'active');
+        insert into campaigns (id, name, "startDate", "endDate", target)
+          values ('campaign-1', 'Holiday drive', '2026-12-01', '2026-12-31', 100);
+        insert into donations (id, "personId", "campaignId", date, amount, type)
+          values ('donation-1', 'client-1', 'campaign-1', '2026-12-01', 25, 'cash');
         insert into "timeEntries" (id, "personId", "clockedInAt", "facilityId", "loggedTime")
           values ('time-entry-1', 'volunteer-1', now(), 'facility-1', 1.5);
         insert into visits (
@@ -84,6 +109,8 @@ describe("PostgreSQL persistence schema", () => {
         );
         insert into notes (id, note, "personId") values ('person-note-1', 'Person note', 'client-1');
         insert into notes (id, note, "visitId") values ('visit-note-1', 'Visit note', 'visit-1');
+        insert into notes (id, note, "campaignId") values ('campaign-note-1', 'Campaign note', 'campaign-1');
+        insert into notes (id, note, "donationId") values ('donation-note-1', 'Donation note', 'donation-1');
       `);
 
       const person = await database.query<{ roles: string[] }>(
@@ -135,6 +162,8 @@ describe("PostgreSQL persistence schema", () => {
         `select id, note from notes order by id`,
       );
       expect(notes.rows).toEqual([
+        { id: "campaign-note-1", note: "Campaign note" },
+        { id: "donation-note-1", note: "Donation note" },
         { id: "person-note-1", note: "Person note" },
         { id: "visit-note-1", note: "Visit note" },
       ]);
@@ -146,6 +175,16 @@ describe("PostgreSQL persistence schema", () => {
         `select count(*)::int as count from notes where "visitId" = 'visit-1'`,
       );
       expect(visitNotes.rows[0]?.count).toBe(0);
+      await database.exec(`delete from campaigns where id = 'campaign-1'`);
+      const campaignNotes = await database.query<{ count: number }>(
+        `select count(*)::int as count from notes where "campaignId" = 'campaign-1'`,
+      );
+      expect(campaignNotes.rows[0]?.count).toBe(0);
+      await database.exec(`delete from donations where id = 'donation-1'`);
+      const donationNotes = await database.query<{ count: number }>(
+        `select count(*)::int as count from notes where "donationId" = 'donation-1'`,
+      );
+      expect(donationNotes.rows[0]?.count).toBe(0);
     } finally {
       await database.close();
     }

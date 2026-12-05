@@ -242,7 +242,7 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 colorMode: "system" | "light" | "dark";
-                                access: ("readContent" | "writeContent" | "manageOperations" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
+                                access: ("readContent" | "writeContent" | "manageOperations" | "manageFundraising" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
                             };
                         };
                     };
@@ -644,7 +644,7 @@ export interface paths {
                             forms: {
                                 forms: {
                                     /** @enum {string} */
-                                    entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                    entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility" | "donation";
                                     /** @default [] */
                                     overrides: {
                                         key: string;
@@ -686,7 +686,7 @@ export interface paths {
                                 roles: {
                                     id: string;
                                     label: string;
-                                    permissions: ("readContent" | "writeContent" | "manageOperations" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
+                                    permissions: ("readContent" | "writeContent" | "manageOperations" | "manageFundraising" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
                                 }[];
                             };
                             financialCategories: {
@@ -836,7 +836,7 @@ export interface paths {
                         forms: {
                             forms: {
                                 /** @enum {string} */
-                                entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility" | "donation";
                                 /** @default [] */
                                 overrides?: {
                                     key: string;
@@ -878,7 +878,7 @@ export interface paths {
                             roles: {
                                 id: string;
                                 label: string;
-                                permissions: ("readContent" | "writeContent" | "manageOperations" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
+                                permissions: ("readContent" | "writeContent" | "manageOperations" | "manageFundraising" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
                             }[];
                         };
                         financialCategories: {
@@ -931,7 +931,7 @@ export interface paths {
                             forms: {
                                 forms: {
                                     /** @enum {string} */
-                                    entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                    entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility" | "donation";
                                     /** @default [] */
                                     overrides: {
                                         key: string;
@@ -973,7 +973,7 @@ export interface paths {
                                 roles: {
                                     id: string;
                                     label: string;
-                                    permissions: ("readContent" | "writeContent" | "manageOperations" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
+                                    permissions: ("readContent" | "writeContent" | "manageOperations" | "manageFundraising" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
                                 }[];
                             };
                             financialCategories: {
@@ -1906,7 +1906,7 @@ export interface paths {
                             roles: {
                                 id: string;
                                 label: string;
-                                permissions: ("readContent" | "writeContent" | "manageOperations" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
+                                permissions: ("readContent" | "writeContent" | "manageOperations" | "manageFundraising" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
                             }[];
                         };
                     };
@@ -2018,7 +2018,7 @@ export interface paths {
                         roles: {
                             id: string;
                             label: string;
-                            permissions: ("readContent" | "writeContent" | "manageOperations" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
+                            permissions: ("readContent" | "writeContent" | "manageOperations" | "manageFundraising" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
                         }[];
                     };
                 };
@@ -2034,7 +2034,7 @@ export interface paths {
                             roles: {
                                 id: string;
                                 label: string;
-                                permissions: ("readContent" | "writeContent" | "manageOperations" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
+                                permissions: ("readContent" | "writeContent" | "manageOperations" | "manageFundraising" | "manageUsers" | "manageSettings" | "viewReports" | "manageFinancials")[];
                             }[];
                         };
                     };
@@ -2220,7 +2220,7 @@ export interface paths {
                                 /** @default [] */
                                 recentItems: {
                                     /** @enum {string} */
-                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                     id?: string;
                                     link: string;
                                 }[];
@@ -2429,7 +2429,7 @@ export interface paths {
                                 /** @default [] */
                                 recentItems: {
                                     /** @enum {string} */
-                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                     id?: string;
                                     link: string;
                                 }[];
@@ -2640,7 +2640,7 @@ export interface paths {
                         "application/json": {
                             items: {
                                 /** @enum {string} */
-                                type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                 id?: string;
                                 link: string;
                                 label: string;
@@ -2755,7 +2755,7 @@ export interface paths {
                     "application/json": {
                         item: {
                             /** @enum {string} */
-                            type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                            type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                             id?: string;
                             link: string;
                         };
@@ -2772,7 +2772,7 @@ export interface paths {
                         "application/json": {
                             items: {
                                 /** @enum {string} */
-                                type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                 id?: string;
                                 link: string;
                                 label: string;
@@ -2995,7 +2995,7 @@ export interface paths {
                                 /** @default [] */
                                 recentItems: {
                                     /** @enum {string} */
-                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                     id?: string;
                                     link: string;
                                 }[];
@@ -3206,7 +3206,7 @@ export interface paths {
                                 /** @default [] */
                                 recentItems: {
                                     /** @enum {string} */
-                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                     id?: string;
                                     link: string;
                                 }[];
@@ -3749,7 +3749,7 @@ export interface paths {
                                 /** @default [] */
                                 recentItems: {
                                     /** @enum {string} */
-                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                     id?: string;
                                     link: string;
                                 }[];
@@ -3988,7 +3988,7 @@ export interface paths {
                                 /** @default [] */
                                 recentItems: {
                                     /** @enum {string} */
-                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                     id?: string;
                                     link: string;
                                 }[];
@@ -4237,7 +4237,7 @@ export interface paths {
                                 /** @default [] */
                                 recentItems: {
                                     /** @enum {string} */
-                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                     id?: string;
                                     link: string;
                                 }[];
@@ -4445,7 +4445,7 @@ export interface paths {
                                 /** @default [] */
                                 recentItems: {
                                     /** @enum {string} */
-                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report";
+                                    type: "page" | "person" | "visit" | "facility" | "service" | "serviceCategory" | "user" | "timeEntry" | "myTimeEntry" | "report" | "campaign" | "donation";
                                     id?: string;
                                     link: string;
                                 }[];
@@ -4814,6 +4814,29 @@ export interface paths {
                                         isCustom: boolean;
                                     }[];
                                 };
+                                donation: {
+                                    fields: {
+                                        label: string;
+                                        /** @enum {string} */
+                                        fieldType: "income_expense" | "text" | "long_text" | "number" | "date" | "datetime" | "boolean" | "select" | "relationship" | "array" | "hours";
+                                        isRequired: boolean;
+                                        isNullable: boolean;
+                                        isProtected: boolean;
+                                        options: {
+                                            value: string;
+                                            label: string;
+                                        }[];
+                                        min?: number;
+                                        max?: number;
+                                        step?: number;
+                                        referenceTarget?: string;
+                                        /** @enum {string} */
+                                        inputType?: "text" | "email" | "tel";
+                                        key: string;
+                                        isVisible: boolean;
+                                        isCustom: boolean;
+                                    }[];
+                                };
                             };
                         };
                     };
@@ -4945,7 +4968,7 @@ export interface paths {
                         "application/json": {
                             forms: {
                                 /** @enum {string} */
-                                entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility" | "donation";
                                 /** @default [] */
                                 overrides: {
                                     key: string;
@@ -5077,7 +5100,7 @@ export interface paths {
                     "application/json": {
                         forms: {
                             /** @enum {string} */
-                            entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                            entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility" | "donation";
                             /** @default [] */
                             overrides?: {
                                 key: string;
@@ -5113,7 +5136,7 @@ export interface paths {
                         "application/json": {
                             forms: {
                                 /** @enum {string} */
-                                entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility";
+                                entityType: "person" | "household_member" | "visit" | "service" | "service_administration" | "user" | "time_entry" | "facility" | "donation";
                                 /** @default [] */
                                 overrides: {
                                     key: string;
@@ -11275,6 +11298,2397 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string | null;
+                    search?: string | null;
+                    pageSize?: number;
+                    filters?: {
+                        field: string;
+                        /** @enum {string} */
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
+                        value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
+                    }[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Name */
+                                name: string;
+                                /**
+                                 * Description
+                                 * @default
+                                 */
+                                description: string;
+                                /**
+                                 * Start date
+                                 * Format: date
+                                 */
+                                startDate: string;
+                                /**
+                                 * End date
+                                 * Format: date
+                                 */
+                                endDate: string;
+                                /** Target */
+                                target: number;
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                            }[];
+                            cursor?: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Name */
+                        name: string;
+                        /**
+                         * Description
+                         * @default
+                         */
+                        description?: string;
+                        /**
+                         * Start date
+                         * Format: date
+                         */
+                        startDate: string;
+                        /**
+                         * End date
+                         * Format: date
+                         */
+                        endDate: string;
+                        /** Target */
+                        target: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Name */
+                            name: string;
+                            /**
+                             * Description
+                             * @default
+                             */
+                            description: string;
+                            /**
+                             * Start date
+                             * Format: date
+                             */
+                            startDate: string;
+                            /**
+                             * End date
+                             * Format: date
+                             */
+                            endDate: string;
+                            /** Target */
+                            target: number;
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaignId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Name */
+                            name: string;
+                            /**
+                             * Description
+                             * @default
+                             */
+                            description: string;
+                            /**
+                             * Start date
+                             * Format: date
+                             */
+                            startDate: string;
+                            /**
+                             * End date
+                             * Format: date
+                             */
+                            endDate: string;
+                            /** Target */
+                            target: number;
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    campaignId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Name */
+                        name?: string;
+                        /**
+                         * Description
+                         * @default
+                         */
+                        description?: string;
+                        /**
+                         * Start date
+                         * Format: date
+                         */
+                        startDate?: string;
+                        /**
+                         * End date
+                         * Format: date
+                         */
+                        endDate?: string;
+                        /** Target */
+                        target?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Name */
+                            name: string;
+                            /**
+                             * Description
+                             * @default
+                             */
+                            description: string;
+                            /**
+                             * Start date
+                             * Format: date
+                             */
+                            startDate: string;
+                            /**
+                             * End date
+                             * Format: date
+                             */
+                            endDate: string;
+                            /** Target */
+                            target: number;
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/donations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string | null;
+                    search?: string | null;
+                    pageSize?: number;
+                    filters?: {
+                        field: string;
+                        /** @enum {string} */
+                        operator: "contains" | "equals" | "notEquals" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual";
+                        value: string;
+                        /** @enum {string} */
+                        valueType?: "number" | "date" | "datetime";
+                    }[];
+                    campaignId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Person */
+                                personId: string;
+                                /**
+                                 * Campaign
+                                 * @default null
+                                 */
+                                campaignId: string | null;
+                                /**
+                                 * Date
+                                 * Format: date
+                                 */
+                                date: string;
+                                /** Amount */
+                                amount: number;
+                                /** Type */
+                                type: string;
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                personName: string;
+                                campaignName: string | null;
+                            }[];
+                            cursor?: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Person */
+                        personId: string;
+                        /**
+                         * Campaign
+                         * @default null
+                         */
+                        campaignId?: string | null;
+                        /**
+                         * Date
+                         * Format: date
+                         */
+                        date: string;
+                        /** Amount */
+                        amount: number;
+                        /** Type */
+                        type: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Person */
+                            personId: string;
+                            /**
+                             * Campaign
+                             * @default null
+                             */
+                            campaignId: string | null;
+                            /**
+                             * Date
+                             * Format: date
+                             */
+                            date: string;
+                            /** Amount */
+                            amount: number;
+                            /** Type */
+                            type: string;
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/donations/{donationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    donationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Person */
+                            personId: string;
+                            /**
+                             * Campaign
+                             * @default null
+                             */
+                            campaignId: string | null;
+                            /**
+                             * Date
+                             * Format: date
+                             */
+                            date: string;
+                            /** Amount */
+                            amount: number;
+                            /** Type */
+                            type: string;
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    donationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    donationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Person */
+                        personId?: string;
+                        /**
+                         * Campaign
+                         * @default null
+                         */
+                        campaignId?: string | null;
+                        /**
+                         * Date
+                         * Format: date
+                         */
+                        date?: string;
+                        /** Amount */
+                        amount?: number;
+                        /** Type */
+                        type?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Person */
+                            personId: string;
+                            /**
+                             * Campaign
+                             * @default null
+                             */
+                            campaignId: string | null;
+                            /**
+                             * Date
+                             * Format: date
+                             */
+                            date: string;
+                            /** Amount */
+                            amount: number;
+                            /** Type */
+                            type: string;
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/people/{id}/badge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            active: boolean;
+                            createdAt: string | null;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            token: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/facilities": {
         parameters: {
             query?: never;
@@ -16734,7 +19148,7 @@ export interface paths {
                             updatedAt: string;
                             note: string;
                             /** @enum {string} */
-                            entityType: "person" | "visit";
+                            entityType: "person" | "visit" | "campaign" | "donation";
                             entityId: string;
                             canModify: boolean;
                         }[];
@@ -16916,7 +19330,7 @@ export interface paths {
                             updatedAt: string;
                             note: string;
                             /** @enum {string} */
-                            entityType: "person" | "visit";
+                            entityType: "person" | "visit" | "campaign" | "donation";
                             entityId: string;
                             canModify: boolean;
                         };
@@ -17104,7 +19518,7 @@ export interface paths {
                             updatedAt: string;
                             note: string;
                             /** @enum {string} */
-                            entityType: "person" | "visit";
+                            entityType: "person" | "visit" | "campaign" | "donation";
                             entityId: string;
                             canModify: boolean;
                         }[];
@@ -17286,7 +19700,747 @@ export interface paths {
                             updatedAt: string;
                             note: string;
                             /** @enum {string} */
-                            entityType: "person" | "visit";
+                            entityType: "person" | "visit" | "campaign" | "donation";
+                            entityId: string;
+                            canModify: boolean;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{entityId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entityId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            note: string;
+                            /** @enum {string} */
+                            entityType: "person" | "visit" | "campaign" | "donation";
+                            entityId: string;
+                            canModify: boolean;
+                        }[];
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entityId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            note: string;
+                            /** @enum {string} */
+                            entityType: "person" | "visit" | "campaign" | "donation";
+                            entityId: string;
+                            canModify: boolean;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/donations/{entityId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entityId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            note: string;
+                            /** @enum {string} */
+                            entityType: "person" | "visit" | "campaign" | "donation";
+                            entityId: string;
+                            canModify: boolean;
+                        }[];
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The request failed with status 404. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entityId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            /** @default null */
+                            createdBy: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** @default null */
+                            updatedBy: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            note: string;
+                            /** @enum {string} */
+                            entityType: "person" | "visit" | "campaign" | "donation";
                             entityId: string;
                             canModify: boolean;
                         };
@@ -17643,7 +20797,7 @@ export interface paths {
                             updatedAt: string;
                             note: string;
                             /** @enum {string} */
-                            entityType: "person" | "visit";
+                            entityType: "person" | "visit" | "campaign" | "donation";
                             entityId: string;
                             canModify: boolean;
                         };

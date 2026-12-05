@@ -31,7 +31,31 @@ describe("notes API", () => {
     database = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(database) });
     await database.exec(applicationSchemaSql);
-    await db.insertInto("people").values({ id: "person-1", roles: ["client"] }).execute();
+    await db
+      .insertInto("people")
+      .values({ id: "person-1", roles: ["client"] })
+      .execute();
+    await db
+      .insertInto("campaigns")
+      .values({
+        id: "campaign-1",
+        name: "Campaign 1",
+        startDate: "2026-12-01",
+        endDate: "2026-12-31",
+        target: 100,
+      })
+      .execute();
+    await db
+      .insertInto("donations")
+      .values({
+        id: "donation-1",
+        personId: "person-1",
+        campaignId: "campaign-1",
+        date: "2026-12-01",
+        amount: 25,
+        type: "cash",
+      })
+      .execute();
     await db
       .insertInto("visits")
       .values({
@@ -81,6 +105,7 @@ describe("notes API", () => {
     await settings.writeRoleAccess({
       roles: [
         { id: "reader", label: "Reader", permissions: ["readContent"] },
+        { id: "fundraiser", label: "Fundraiser", permissions: ["manageFundraising"] },
         { id: "no_access", label: "No access", permissions: [] },
       ],
     });
@@ -141,10 +166,21 @@ describe("notes API", () => {
   it("limits editing and deletion to the author or an administrator", async () => {
     actorId = "reader-2";
     actorRole = "reader";
-    const noteId = (await db.selectFrom("notes").select("id").where("personId", "=", "person-1").executeTakeFirstOrThrow()).id;
+    const noteId = (
+      await db
+        .selectFrom("notes")
+        .select("id")
+        .where("personId", "=", "person-1")
+        .executeTakeFirstOrThrow()
+    ).id;
     assert.equal(
-      (await app.inject({ method: "PATCH", url: `/notes/${noteId}`, payload: { note: "Intrusion" } }))
-        .statusCode,
+      (
+        await app.inject({
+          method: "PATCH",
+          url: `/notes/${noteId}`,
+          payload: { note: "Intrusion" },
+        })
+      ).statusCode,
       403,
     );
     assert.equal((await app.inject({ method: "DELETE", url: `/notes/${noteId}` })).statusCode, 403);
@@ -178,5 +214,37 @@ describe("notes API", () => {
       403,
     );
     assert.equal((await app.inject("/visits/visit-1/notes")).statusCode, 403);
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/campaigns/campaign-1/notes",
+          payload: { note: "No" },
+        })
+      ).statusCode,
+      403,
+    );
+    assert.equal((await app.inject("/donations/donation-1/notes")).statusCode, 403);
+  });
+
+  it("lets fundraising users add and view notes on campaigns and donations", async () => {
+    actorId = "fundraiser-1";
+    actorRole = "fundraiser";
+    const campaignNote = await app.inject({
+      method: "POST",
+      url: "/campaigns/campaign-1/notes",
+      payload: { note: "Campaign note" },
+    });
+    const donationNote = await app.inject({
+      method: "POST",
+      url: "/donations/donation-1/notes",
+      payload: { note: "Donation note" },
+    });
+    assert.equal(campaignNote.statusCode, 201, campaignNote.body);
+    assert.equal(campaignNote.json().entityType, "campaign");
+    assert.equal(donationNote.statusCode, 201, donationNote.body);
+    assert.equal(donationNote.json().entityType, "donation");
+    assert.equal((await app.inject("/campaigns/campaign-1/notes")).statusCode, 200);
+    assert.equal((await app.inject("/donations/donation-1/notes")).statusCode, 200);
   });
 });

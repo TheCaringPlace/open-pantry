@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { persistedObjectFields, text } from "./common.js";
 
-export const noteEntityTypeSchema = z.enum(["person", "visit"]);
+export const noteEntityTypeSchema = z.enum(["person", "visit", "campaign", "donation"]);
 
 export const noteSchema = z.object({
   ...persistedObjectFields,

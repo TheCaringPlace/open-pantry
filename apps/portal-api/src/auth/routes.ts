@@ -241,6 +241,10 @@ export function operationsAccessPreHandler(auth: PantryAuth, pool: Pool, setting
   };
 }
 
+export function fundraisingAccessPreHandler(auth: PantryAuth, pool: Pool, settings: SettingsStore) {
+  return accessPreHandler(auth, pool, settings, "manageFundraising");
+}
+
 export function authenticatedPreHandler(auth: PantryAuth, pool: Pool, settings: SettingsStore) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const context = await authenticatedContext(auth, pool, settings, request);

@@ -13,7 +13,9 @@ import {
   CalendarDays,
   Clock3,
   FileText,
+  HandCoins,
   Landmark,
+  Megaphone,
   Search,
   Settings,
   ShieldCheck,
@@ -365,6 +367,10 @@ function RecentItemIcon({ type }: { type: RecentItem["type"] }) {
       return <Clock3 size={20} />;
     case "report":
       return <BarChart3 size={20} />;
+    case "campaign":
+      return <Megaphone size={20} />;
+    case "donation":
+      return <HandCoins size={20} />;
     case "page":
       return <Settings size={20} />;
     default:

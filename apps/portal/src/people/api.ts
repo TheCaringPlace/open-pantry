@@ -6,72 +6,79 @@ import type {
   PersonRole,
   PersonSelfUpdate,
   PersonUpdate,
+  VolunteerBadgeIssueResponse,
+  VolunteerBadgeStatusResponse,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
 
 export type { PersonSelfUpdate } from "@thecaringplace/open-pantry-contracts";
 
-function personListApiParams(query: PersonListQuery) {
-  return {
-    ...paginationApiParams(query),
-    ...(query.role ? { role: query.role } : {}),
-  };
-}
+const personListApiParams = (query: PersonListQuery) => ({
+  ...paginationApiParams(query),
+  ...(query.role ? { role: query.role } : {}),
+});
 
-export function listPeoplePage(query: PersonListQuery): Promise<PagedResult<Person>> {
-  return pantryApiClient
+export const listPeoplePage = (query: PersonListQuery): Promise<PagedResult<Person>> =>
+  pantryApiClient
     .GET("/api/people", {
       params: { query: personListApiParams(query) },
     })
     .then(unwrapApiResponse);
-}
 
-export function listPeopleByRolePage(
+export const listPeopleByRolePage = (
   query: PersonListQuery,
   role: PersonRole,
-): Promise<PagedResult<Person>> {
-  return pantryApiClient
+): Promise<PagedResult<Person>> =>
+  pantryApiClient
     .GET("/api/people", {
       params: { query: { ...personListApiParams(query), role } },
     })
     .then(unwrapApiResponse);
-}
 
-export function getPerson(id: string): Promise<Person> {
-  return pantryApiClient
-    .GET("/api/people/{id}", { params: { path: { id } } })
-    .then(unwrapApiResponse);
-}
+export const getPerson = (id: string): Promise<Person> =>
+  pantryApiClient.GET("/api/people/{id}", { params: { path: { id } } }).then(unwrapApiResponse);
 
-export function searchPeople(search: string): Promise<PeopleSearchResponse> {
-  return pantryApiClient
+export const searchPeople = (search: string): Promise<PeopleSearchResponse> =>
+  pantryApiClient
     .GET("/api/people/search", { params: { query: { search } } })
     .then(unwrapApiResponse);
-}
 
-export function createPerson(input: PersonCreate): Promise<Person> {
-  return pantryApiClient.POST("/api/people", { body: input }).then(unwrapApiResponse);
-}
+export const createPerson = (input: PersonCreate): Promise<Person> =>
+  pantryApiClient.POST("/api/people", { body: input }).then(unwrapApiResponse);
 
-export function updatePerson(id: string, input: PersonUpdate): Promise<Person> {
-  return pantryApiClient
+export const updatePerson = (id: string, input: PersonUpdate): Promise<Person> =>
+  pantryApiClient
     .PATCH("/api/people/{id}", { params: { path: { id } }, body: input })
     .then(unwrapApiResponse);
-}
 
-export async function deletePerson(id: string): Promise<void> {
-  await pantryApiClient
-    .DELETE("/api/people/{id}", { params: { path: { id } } })
+export const getVolunteerBadge = (id: string): Promise<VolunteerBadgeStatusResponse> =>
+  pantryApiClient
+    .GET("/api/people/{id}/badge", { params: { path: { id } } })
     .then(unwrapApiResponse);
-}
 
-export async function getCurrentPerson(): Promise<Person | null> {
-  return pantryApiClient
+export const issueVolunteerBadge = (id: string): Promise<VolunteerBadgeIssueResponse> =>
+  pantryApiClient
+    .POST("/api/people/{id}/badge", { params: { path: { id } } })
+    .then(unwrapApiResponse);
+
+export const revokeVolunteerBadge = (id: string): Promise<void> =>
+  pantryApiClient
+    .DELETE("/api/people/{id}/badge", { params: { path: { id } } })
+    .then(unwrapApiResponse)
+    .then(() => undefined);
+
+export const deletePerson = (id: string): Promise<void> =>
+  pantryApiClient
+    .DELETE("/api/people/{id}", { params: { path: { id } } })
+    .then(unwrapApiResponse)
+    .then(() => undefined);
+
+export const getCurrentPerson = (): Promise<Person | null> =>
+  pantryApiClient
     .GET("/api/me/person")
     .then(unwrapApiResponse)
     .then(({ person }) => person);
-}
 
 export async function updateCurrentPerson(input: PersonSelfUpdate): Promise<Person> {
   const { person } = await pantryApiClient
@@ -83,22 +90,20 @@ export async function updateCurrentPerson(input: PersonSelfUpdate): Promise<Pers
   return person;
 }
 
-export async function getPersonForUser(userId: string): Promise<Person | null> {
-  return pantryApiClient
+export const getPersonForUser = (userId: string): Promise<Person | null> =>
+  pantryApiClient
     .GET("/api/users/{id}/person", { params: { path: { id: userId } } })
     .then(unwrapApiResponse)
     .then(({ person }) => person);
-}
 
-export async function associateUserWithPerson(
+export const associateUserWithPerson = (
   userId: string,
   personId: string | null,
-): Promise<Person | null> {
-  return pantryApiClient
+): Promise<Person | null> =>
+  pantryApiClient
     .PUT("/api/users/{id}/person", { params: { path: { id: userId } }, body: { personId } })
     .then(unwrapApiResponse)
     .then(({ person }) => person);
-}
 
 export async function listPeopleNames(
   role: PersonRole = "volunteer",

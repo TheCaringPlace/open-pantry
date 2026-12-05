@@ -26,6 +26,8 @@ type NoteRow = {
   note: string;
   personId: string | null;
   visitId: string | null;
+  campaignId: string | null;
+  donationId: string | null;
   createdBy: string | null;
   createdAt: string;
   updatedBy: string | null;
@@ -40,14 +42,21 @@ export function registerNoteRoutes(
 ): void {
   const { db, pool } = persistence;
   const authenticate = authenticatedPreHandler(auth, pool, settings);
-  const readPeople = accessPreHandler(auth, pool, settings, ["readContent", "manageOperations"]);
+  const readPeople = accessPreHandler(auth, pool, settings, [
+    "readContent",
+    "manageOperations",
+    "manageFundraising",
+  ]);
   const readVisits = accessPreHandler(auth, pool, settings, "readContent");
+  const readCampaigns = accessPreHandler(auth, pool, settings, "manageFundraising");
+  const readDonations = accessPreHandler(auth, pool, settings, "manageFundraising");
 
-  for (const [entityType, entityPath, preHandler] of [
-    ["person", "people", readPeople],
-    ["visit", "visits", readVisits],
+  for (const [entityType, entityPath, entityColumn, preHandler] of [
+    ["person", "people", "personId", readPeople],
+    ["visit", "visits", "visitId", readVisits],
+    ["campaign", "campaigns", "campaignId", readCampaigns],
+    ["donation", "donations", "donationId", readDonations],
   ] as const) {
-    const entityColumn = entityType === "person" ? "personId" : "visitId";
     app.get(
       `/${entityPath}/:entityId/notes`,
       {
@@ -99,6 +108,8 @@ export function registerNoteRoutes(
             note: request.body.note,
             personId: entityType === "person" ? request.params.entityId : null,
             visitId: entityType === "visit" ? request.params.entityId : null,
+            campaignId: entityType === "campaign" ? request.params.entityId : null,
+            donationId: entityType === "donation" ? request.params.entityId : null,
             createdBy: actorId,
             createdAt: now,
             updatedBy: actorId,
@@ -137,14 +148,22 @@ export function registerNoteRoutes(
       if (!current) {
         return sendProblem(reply, 404, "The requested note was not found.");
       }
-      const entityType = current.personId ? "person" : "visit";
+      const entityType = getEntityType(current);
       const actor = request.pantryAuthContext!;
       if (!canAccessNote(actor, current, entityType)) {
-        return sendProblem(reply, 403, "Only the note author or an administrator can edit this note.");
+        return sendProblem(
+          reply,
+          403,
+          "Only the note author or an administrator can edit this note.",
+        );
       }
       const row = await db
         .updateTable("notes")
-        .set({ note: request.body.note, updatedBy: actor.user.id, updatedAt: new Date().toISOString() })
+        .set({
+          note: request.body.note,
+          updatedBy: actor.user.id,
+          updatedAt: new Date().toISOString(),
+        })
         .where("id", "=", request.params.noteId)
         .returningAll()
         .executeTakeFirstOrThrow();
@@ -171,7 +190,7 @@ export function registerNoteRoutes(
       if (!current) {
         return sendProblem(reply, 404, "The requested note was not found.");
       }
-      const entityType = current.personId ? "person" : "visit";
+      const entityType = getEntityType(current);
       if (!canAccessNote(request.pantryAuthContext!, current, entityType)) {
         return sendProblem(
           reply,
@@ -190,32 +209,58 @@ async function entityExists(
   entityType: NoteEntityType,
   entityId: string,
 ): Promise<boolean> {
-  const table = entityType === "person" ? "people" : "visits";
-  const result = await db.selectFrom(table).select("id").where("id", "=", entityId).executeTakeFirst();
-  return Boolean(result);
+  switch (entityType) {
+    case "person":
+      return Boolean(
+        await db.selectFrom("people").select("id").where("id", "=", entityId).executeTakeFirst(),
+      );
+    case "visit":
+      return Boolean(
+        await db.selectFrom("visits").select("id").where("id", "=", entityId).executeTakeFirst(),
+      );
+    case "campaign":
+      return Boolean(
+        await db.selectFrom("campaigns").select("id").where("id", "=", entityId).executeTakeFirst(),
+      );
+    case "donation":
+      return Boolean(
+        await db.selectFrom("donations").select("id").where("id", "=", entityId).executeTakeFirst(),
+      );
+  }
+  return false;
 }
 
-function canAccessNote(
-  actor: AuthenticatedContext,
-  note: NoteRow,
-  entityType: NoteEntityType,
-) {
+function getEntityType(note: NoteRow): NoteEntityType {
+  if (note.personId) {
+    return "person";
+  }
+  if (note.visitId) {
+    return "visit";
+  }
+  if (note.campaignId) {
+    return "campaign";
+  }
+  return "donation";
+}
+
+function canAccessNote(actor: AuthenticatedContext, note: NoteRow, entityType: NoteEntityType) {
   return (
-    actor.roles.includes("admin") || note.createdBy === actor.user.id
-  ) && hasResourceAccess(actor.access, entityType, "GET");
+    (actor.roles.includes("admin") || note.createdBy === actor.user.id) &&
+    hasResourceAccess(actor.access, entityType, "GET")
+  );
 }
 
-function serializeNote(
-  row: NoteRow,
-  entityType: NoteEntityType,
-  actorId: string,
-  roles: string[],
-) {
+function serializeNote(row: NoteRow, entityType: NoteEntityType, actorId: string, roles: string[]) {
   return noteSchema.parse({
     id: row.id,
     note: row.note,
     entityType,
-    entityId: entityType === "person" ? row.personId : row.visitId,
+    entityId: {
+      person: row.personId,
+      visit: row.visitId,
+      campaign: row.campaignId,
+      donation: row.donationId,
+    }[entityType],
     createdBy: row.createdBy,
     createdAt: new Date(row.createdAt).toISOString(),
     updatedBy: row.updatedBy,

@@ -105,6 +105,42 @@ create table if not exists people (
   check (roles <@ array['client', 'volunteer']::text[])
 );
 
+create table if not exists campaigns (
+  id text primary key,
+  name text not null,
+  description text not null default '',
+  "startDate" date not null,
+  "endDate" date not null,
+  target integer not null check (target >= 0),
+  "createdBy" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedBy" text,
+  "updatedAt" timestamptz not null default now(),
+  check ("endDate" >= "startDate")
+);
+
+alter table campaigns
+  drop column if exists channels,
+  drop column if exists audience,
+  drop column if exists "ownerId";
+
+create table if not exists donations (
+  id text primary key,
+  "personId" text not null references people (id) on delete restrict,
+  "campaignId" text references campaigns (id) on delete set null,
+  date date not null,
+  amount numeric not null check (amount >= 0),
+  type text not null,
+  "createdBy" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedBy" text,
+  "updatedAt" timestamptz not null default now()
+);
+
+create index if not exists donations_personId_idx on donations ("personId");
+create index if not exists donations_campaignId_idx on donations ("campaignId");
+create index if not exists donations_date_idx on donations (date);
+
 create table if not exists "householdMembers" (
   id text primary key,
   "personId" text not null references people (id) on delete cascade,
@@ -119,6 +155,20 @@ create table if not exists "householdMembers" (
   "updatedBy" text,
   "updatedAt" timestamptz not null default now()
 );
+
+create table if not exists "volunteerBadges" (
+  id text primary key,
+  "personId" text not null references people (id) on delete cascade,
+  "tokenHash" text not null unique,
+  "createdAt" timestamptz not null default now(),
+  "revokedAt" timestamptz
+);
+
+create unique index if not exists "volunteerBadges_active_person_unique"
+  on "volunteerBadges" ("personId") where "revokedAt" is null;
+
+create index if not exists "volunteerBadges_personId_idx"
+  on "volunteerBadges" ("personId");
 
 create index if not exists "householdMembers_personId_idx"
   on "householdMembers" ("personId");
@@ -161,17 +211,34 @@ create table if not exists notes (
   note text not null,
   "personId" text references people (id) on delete cascade,
   "visitId" text references visits (id) on delete cascade,
+  "campaignId" text references campaigns (id) on delete cascade,
+  "donationId" text references donations (id) on delete cascade,
   "createdBy" text,
   "createdAt" timestamptz not null default now(),
   "updatedBy" text,
-  "updatedAt" timestamptz not null default now(),
-  check (("personId" is not null)::int + ("visitId" is not null)::int = 1)
+  "updatedAt" timestamptz not null default now()
 );
+
+alter table notes
+  add column if not exists "campaignId" text references campaigns (id) on delete cascade,
+  add column if not exists "donationId" text references donations (id) on delete cascade,
+  drop constraint if exists notes_check,
+  drop constraint if exists notes_entity_association_check,
+  add constraint notes_entity_association_check check (
+    ("personId" is not null)::int +
+    ("visitId" is not null)::int +
+    ("campaignId" is not null)::int +
+    ("donationId" is not null)::int = 1
+  );
 
 create index if not exists notes_personId_createdAt_idx
   on notes ("personId", "createdAt" desc);
 create index if not exists notes_visitId_createdAt_idx
   on notes ("visitId", "createdAt" desc);
+create index if not exists notes_campaignId_createdAt_idx
+  on notes ("campaignId", "createdAt" desc);
+create index if not exists notes_donationId_createdAt_idx
+  on notes ("donationId", "createdAt" desc);
 
 create table if not exists "personalAccessTokens" (
   id text primary key,

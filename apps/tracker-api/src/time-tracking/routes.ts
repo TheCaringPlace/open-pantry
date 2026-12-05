@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   clockInRequestSchema,
   clockInResponseSchema,
@@ -10,6 +10,7 @@ import {
   timeTrackerSetupResponseSchema,
   personLookupRequestSchema,
   personLookupResponseSchema,
+  volunteerBadgeLookupRequestSchema,
   type TimeTrackerFacility,
 } from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
@@ -145,6 +146,91 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
       }
 
       const volunteer = volunteers[0]!;
+      const currentEntry = await db
+        .selectFrom("timeEntries")
+        .selectAll()
+        .where("personId", "=", volunteer.id)
+        .where("clockedOutAt", "is", null)
+        .orderBy("clockedInAt", "desc")
+        .executeTakeFirst();
+      const sessionToken = signTimeTrackerToken(
+        currentEntry
+          ? {
+              purpose: "person-session",
+              facilityId: facility.id,
+              personId: volunteer.id,
+              action: "clock-out",
+              entryId: currentEntry.id,
+            }
+          : {
+              purpose: "person-session",
+              facilityId: facility.id,
+              personId: volunteer.id,
+              action: "clock-in",
+            },
+        currentEntry ? clockOutTokenLifetimeSeconds : clockInTokenLifetimeSeconds,
+      );
+
+      return reply.header("cache-control", "no-store").send({
+        facilityId: facility.id,
+        sessionToken,
+        displayName: `${volunteer.firstName} ${volunteer.lastName}`,
+        personId: volunteer.id,
+        currentEntry: currentEntry ?? null,
+      });
+    },
+  );
+
+  app.post(
+    "/time-tracking/badge-lookup",
+    {
+      schema: {
+        tags: ["people"],
+        body: volunteerBadgeLookupRequestSchema,
+        response: { 200: personLookupResponseSchema, 401: problemDetailsSchema },
+      },
+    },
+    async (request, reply) => {
+      const trackerToken = verifyTimeTrackerToken(request.body.trackerToken, "tracker");
+      const facility =
+        trackerToken && trackerToken.facilityId === request.body.facilityId
+          ? await db
+              .selectFrom("facilities")
+              .selectAll()
+              .where("id", "=", trackerToken.facilityId)
+              .where("active", "=", true)
+              .executeTakeFirst()
+          : undefined;
+      if (!trackerToken || !facility) {
+        return sendProblem(
+          reply.header("cache-control", "no-store"),
+          401,
+          "The tracker credentials are invalid.",
+        );
+      }
+
+      const tokenHash = createHash("sha256").update(request.body.badgeToken).digest("hex");
+      const volunteer = await db
+        .selectFrom("volunteerBadges")
+        .innerJoin("people", "people.id", "volunteerBadges.personId")
+        .select([
+          "people.id",
+          "people.firstName",
+          "people.lastName",
+          "people.status",
+          "people.roles",
+        ])
+        .where("volunteerBadges.tokenHash", "=", tokenHash)
+        .where("volunteerBadges.revokedAt", "is", null)
+        .executeTakeFirst();
+      if (!volunteer || volunteer.status !== "active" || !volunteer.roles.includes("volunteer")) {
+        return sendProblem(
+          reply.header("cache-control", "no-store"),
+          401,
+          "That volunteer badge could not be verified.",
+        );
+      }
+
       const currentEntry = await db
         .selectFrom("timeEntries")
         .selectAll()

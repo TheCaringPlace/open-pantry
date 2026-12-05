@@ -76,7 +76,11 @@ export function registerPeopleRoutes(
     "writeContent",
     "manageOperations",
   ]);
-  const authorizeRead = accessPreHandler(auth, pool, settings, ["readContent", "manageOperations"]);
+  const authorizeRead = accessPreHandler(auth, pool, settings, [
+    "readContent",
+    "manageOperations",
+    "manageFundraising",
+  ]);
   const authenticate = authenticatedPreHandler(auth, pool, settings);
   const authorizeUsers = accessPreHandler(auth, pool, settings, "manageUsers");
 
@@ -301,6 +305,14 @@ export function registerPeopleRoutes(
             actorId,
             now,
           );
+        }
+        if (row.status !== "active" || !row.roles.includes("volunteer")) {
+          await transaction
+            .updateTable("volunteerBadges")
+            .set({ revokedAt: now })
+            .where("personId", "=", row.id)
+            .where("revokedAt", "is", null)
+            .execute();
         }
         return row;
       });

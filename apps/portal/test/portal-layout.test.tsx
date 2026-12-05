@@ -40,6 +40,22 @@ describe("PortalLayout user menu", () => {
   });
 });
 
+describe("PortalLayout main navigation", () => {
+  it("uses one navigation landmark and toggles the mobile menu", () => {
+    render(
+      <PortalLayout activePath="/portal/reports" access={["viewReports"]} displayName="Alex King">
+        <div>Portal content</div>
+      </PortalLayout>,
+    );
+
+    expect(screen.getAllByRole("navigation", { name: "Main navigation" })).toHaveLength(1);
+    const menuButton = screen.getByRole("button", { name: "Open main navigation" });
+    fireEvent.click(menuButton);
+    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link", { name: "Reports" })).toBeTruthy();
+  });
+});
+
 describe("PortalLayout section navigation", () => {
   it("gives people pages the full-width content area without a section sidebar", () => {
     const { container } = render(

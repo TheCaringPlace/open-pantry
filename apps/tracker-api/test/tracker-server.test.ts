@@ -21,7 +21,7 @@ describe("Time Tracker API composition", () => {
 
   afterEach(async () => app.close());
 
-  it("registers the five kiosk operations and excludes Portal workflows", async () => {
+  it("registers the kiosk operations and excludes Portal workflows", async () => {
     await app.ready();
     const paths = Object.keys(app.swagger().paths ?? {});
     assert.deepEqual(
@@ -30,6 +30,7 @@ describe("Time Tracker API composition", () => {
         "/api/time-tracking/facilities",
         "/api/time-tracking/setup",
         "/api/time-tracking/person-lookup",
+        "/api/time-tracking/badge-lookup",
         "/api/time-tracking/clock-in",
         "/api/time-tracking/clock-out",
       ],

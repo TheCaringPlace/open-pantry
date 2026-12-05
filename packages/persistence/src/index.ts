@@ -1,5 +1,7 @@
 import {
   facilitySchema,
+  donationSchema,
+  campaignSchema,
   householdMemberSchema,
   personSchema,
   visitSchema,
@@ -20,6 +22,8 @@ type DatabaseRow<T extends object> = {
 };
 
 export type PersistenceDatabase = {
+  campaigns: DatabaseRow<z.output<typeof campaignSchema>>;
+  donations: DatabaseRow<z.output<typeof donationSchema>>;
   facilities: DatabaseRow<z.output<typeof facilitySchema>>;
   financialSummaries: {
     year: number;
@@ -35,6 +39,8 @@ export type PersistenceDatabase = {
     note: string;
     personId: string | null;
     visitId: string | null;
+    campaignId: string | null;
+    donationId: string | null;
     createdBy: ColumnType<string | null, string | null | undefined, string | null>;
     createdAt: ColumnType<string, string | undefined, string>;
     updatedBy: ColumnType<string | null, string | null | undefined, string | null>;
@@ -45,6 +51,13 @@ export type PersistenceDatabase = {
   serviceDefinitions: DatabaseRow<z.output<typeof serviceDefinitionSchema>>;
   timeEntries: DatabaseRow<z.output<typeof timeEntrySchema>>;
   user: DatabaseRow<z.output<typeof userSchema>>;
+  volunteerBadges: {
+    id: string;
+    personId: string;
+    tokenHash: string;
+    createdAt: ColumnType<string, string | undefined, string>;
+    revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
+  };
   visits: DatabaseRow<z.output<typeof visitSchema>>;
 };
 

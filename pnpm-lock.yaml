@@ -139,6 +139,9 @@ importers:
       '@thecaringplace/open-pantry-ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      bwip-js:
+        specifier: ^4.11.4
+        version: 4.11.4
       chart.js:
         specifier: ^4.6.2
         version: 4.6.2
@@ -2020,6 +2023,10 @@ packages:
   browserslist@4.29.6:
     resolution: {integrity: sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
+    hasBin: true
+
+  bwip-js@4.11.4:
+    resolution: {integrity: sha512-FOXnOQkinxog8FwxdnPB+8k2wRqwPnqXwxX37KcXOtMNW+9CinOkGv9MtIoRC4HX/UyogT0/9lIp6FDm2DcquQ==}
     hasBin: true
 
   caniuse-lite@1.0.30001828:
@@ -4150,6 +4157,8 @@ snapshots:
       electron-to-chromium: 1.5.494
       node-releases: 2.0.65
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
+
+  bwip-js@4.11.4: {}
 
   caniuse-lite@1.0.30001828: {}
 

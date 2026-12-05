@@ -4,6 +4,7 @@ export const accessPermissionSchema = z.enum([
   "readContent",
   "writeContent",
   "manageOperations",
+  "manageFundraising",
   "manageUsers",
   "manageSettings",
   "viewReports",
@@ -48,7 +49,7 @@ export const defaultRoleAccessSettings = roleAccessSettingsSchema.parse({
     {
       id: "manager",
       label: "Manager",
-      permissions: ["readContent", "writeContent", "manageOperations"],
+      permissions: ["readContent", "writeContent", "manageOperations", "manageFundraising"],
     },
   ],
 });
