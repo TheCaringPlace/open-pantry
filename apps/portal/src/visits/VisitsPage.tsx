@@ -170,17 +170,13 @@ export default function VisitsPage({
                           >
                             {new Date(visit.occurredAt).toLocaleDateString()}
                           </button>
-                        ) : canWriteContent ? (
+                        ) : (
                           <a
                             class="text-brand-primary underline-offset-2 hover:underline"
                             href={`/portal/visits/${encodeURIComponent(visit.id)}`}
                           >
                             {new Date(visit.occurredAt).toLocaleDateString()}
                           </a>
-                        ) : (
-                          <span class="text-slate-900">
-                            {new Date(visit.occurredAt).toLocaleDateString()}
-                          </span>
                         )}
                         {canWriteContent && onCopyVisit && (
                           <Button
@@ -201,30 +197,20 @@ export default function VisitsPage({
                   ) : (
                     <>
                       <td class="px-4 py-4 font-medium">
-                        {canWriteContent ? (
-                          <a
-                            class="text-brand-primary underline-offset-2 hover:underline"
-                            href={`/portal/visits/${encodeURIComponent(visit.id)}`}
-                          >
-                            {new Date(visit.occurredAt).toLocaleString()}
-                          </a>
-                        ) : (
-                          <span class="text-slate-900">
-                            {new Date(visit.occurredAt).toLocaleString()}
-                          </span>
-                        )}
+                        <a
+                          class="text-brand-primary underline-offset-2 hover:underline"
+                          href={`/portal/visits/${encodeURIComponent(visit.id)}`}
+                        >
+                          {new Date(visit.occurredAt).toLocaleString()}
+                        </a>
                       </td>
                       <td class="px-4 py-4 text-slate-700">
-                        {canWriteContent ? (
-                          <a
-                            class="text-brand-primary underline-offset-2 hover:underline"
-                            href={`/portal/people/${encodeURIComponent(visit.clientId)}`}
-                          >
-                            {visit.clientName}
-                          </a>
-                        ) : (
-                          visit.clientName
-                        )}
+                        <a
+                          class="text-brand-primary underline-offset-2 hover:underline"
+                          href={`/portal/people/${encodeURIComponent(visit.clientId)}`}
+                        >
+                          {visit.clientName}
+                        </a>
                       </td>
                       <td class="px-4 py-4 text-slate-700">
                         {visit.performedByName ?? "Unassigned"}
@@ -254,11 +240,9 @@ export default function VisitsPage({
                       </td>
                       <td class="px-4 py-4 text-slate-700">{formatStatus(visit.status)}</td>
                       <td class="px-4 py-4 text-right">
-                        {canWriteContent && (
-                          <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
-                            Manage
-                          </ActionLink>
-                        )}
+                        <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
+                          {canWriteContent ? "Manage" : "View"}
+                        </ActionLink>
                       </td>
                     </>
                   )}

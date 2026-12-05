@@ -14,6 +14,7 @@ export * from "./form-fields.js";
 export * from "./household-members.js";
 export * from "./income-bands.js";
 export * from "./personal-access-tokens.js";
+export * from "./notes.js";
 export * from "./people.js";
 export * from "./role-access.js";
 export * from "./reports.js";

@@ -301,6 +301,8 @@ export function registerUserRoutes(
     "readContent",
     "writeContent",
     "manageUsers",
+    "manageOperations",
+    "manageFundraising",
   ]);
 
   app.get(

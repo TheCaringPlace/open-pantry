@@ -26,6 +26,8 @@ import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/Confi
 import { useFormFields } from "../fields/useFormFields.js";
 import { createVisit, deleteVisit, getVisit, getVisitEligibility, updateVisit } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
+import VisitReadOnlyPage from "./VisitReadOnlyPage.js";
 
 const emptyVisit: Visit = {
   id: "",
@@ -45,7 +47,18 @@ const emptyVisit: Visit = {
 
 type VisitClient = Person;
 
-export default function VisitFormPage({
+export default function VisitFormPage(props: {
+  visitId?: string;
+  canManageOperations?: boolean;
+  readOnly?: boolean;
+}) {
+  if (props.readOnly && props.visitId) {
+    return <VisitReadOnlyPage visitId={props.visitId} />;
+  }
+  return <VisitEditorPage {...props} />;
+}
+
+function VisitEditorPage({
   visitId,
   canManageOperations = false,
 }: {
@@ -610,6 +623,9 @@ export default function VisitFormPage({
           disabled={busy}
           onDelete={() => void handleDelete()}
         />
+      )}
+      {visitId && loadedVisit && !loading && (
+        <EntityNotesPanel entityId={visitId} entityType="visit" />
       )}
     </>
   );
