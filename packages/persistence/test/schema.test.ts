@@ -21,15 +21,6 @@ describe("PostgreSQL persistence schema", () => {
     try {
       await database.exec(applicationSchemaSql);
       await database.exec(applicationSchemaSql);
-      await database.exec(`
-        alter table notes drop constraint notes_entity_association_check;
-        alter table notes drop column "campaignId";
-        alter table notes drop column "donationId";
-        alter table notes add constraint notes_check check (
-          ("personId" is not null)::int + ("visitId" is not null)::int = 1
-        );
-      `);
-      await database.exec(applicationSchemaSql);
 
       const tables = await database.query<{ table_name: string }>(
         `select table_name

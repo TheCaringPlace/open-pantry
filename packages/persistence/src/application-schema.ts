@@ -216,20 +216,14 @@ create table if not exists notes (
   "createdBy" text,
   "createdAt" timestamptz not null default now(),
   "updatedBy" text,
-  "updatedAt" timestamptz not null default now()
-);
-
-alter table notes
-  add column if not exists "campaignId" text references campaigns (id) on delete cascade,
-  add column if not exists "donationId" text references donations (id) on delete cascade,
-  drop constraint if exists notes_check,
-  drop constraint if exists notes_entity_association_check,
-  add constraint notes_entity_association_check check (
+  "updatedAt" timestamptz not null default now(),
+  constraint notes_entity_association_check check (
     ("personId" is not null)::int +
     ("visitId" is not null)::int +
     ("campaignId" is not null)::int +
     ("donationId" is not null)::int = 1
-  );
+  )
+);
 
 create index if not exists notes_personId_createdAt_idx
   on notes ("personId", "createdAt" desc);
