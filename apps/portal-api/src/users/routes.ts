@@ -51,6 +51,15 @@ const namesQuerySchema = z.object({
   ids: z.union([z.string().min(1), z.array(z.string().min(1))]),
 });
 
+function formatRecentItemDate(value: string | Date): string {
+  return value instanceof Date ? value.toISOString().slice(0, 10) : value;
+}
+
+function formatRecentItemAmount(value: number | string): string {
+  const amount = typeof value === "number" ? value : Number(value);
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+}
+
 function getUserById(db: Persistence["db"], id: string) {
   return db.selectFrom("user").selectAll().where("id", "=", id).executeTakeFirst();
 }
@@ -74,6 +83,8 @@ const recentPages: Record<
   "/portal/access-tokens": { label: "Access tokens" },
   "/portal/profile": { label: "My profile" },
   "/portal/my-volunteer": { label: "My volunteer profile" },
+  "/portal/campaigns": { label: "Campaigns", all: ["manageFundraising"] },
+  "/portal/donations": { label: "Donations", all: ["manageFundraising"] },
 };
 
 async function resolveRecentItem(
@@ -187,6 +198,55 @@ async function resolveRecentItem(
     const configuration = await settings.readReports();
     const report = configuration.reports.find((candidate) => candidate.id === id);
     return report ? { ...reference, label: report.title } : null;
+  }
+
+  if (reference.type === "campaign") {
+    const id = reference.id;
+    if (
+      !id ||
+      !hasResourceAccess(access, reference.type, "GET") ||
+      reference.link !== `/portal/campaigns/${encodeURIComponent(id)}`
+    ) {
+      return null;
+    }
+    const campaign = await db
+      .selectFrom("campaigns")
+      .select(["id", "name"])
+      .where("id", "=", id)
+      .executeTakeFirst();
+    return campaign ? { ...reference, label: campaign.name } : null;
+  }
+
+  if (reference.type === "donation") {
+    const id = reference.id;
+    if (
+      !id ||
+      !hasResourceAccess(access, reference.type, "GET") ||
+      reference.link !== `/portal/donations/${encodeURIComponent(id)}`
+    ) {
+      return null;
+    }
+    const donation = await db
+      .selectFrom("donations")
+      .innerJoin("people", "people.id", "donations.personId")
+      .select([
+        "donations.date",
+        "donations.amount",
+        "people.firstName",
+        "people.middleName",
+        "people.lastName",
+      ])
+      .where("donations.id", "=", id)
+      .executeTakeFirst();
+    if (!donation) {
+      return null;
+    }
+    const date = formatRecentItemDate(donation.date);
+    const amount = formatRecentItemAmount(donation.amount);
+    return {
+      ...reference,
+      label: `${formatName(donation)} · Donation · ${amount} · ${date}`,
+    };
   }
 
   return null;

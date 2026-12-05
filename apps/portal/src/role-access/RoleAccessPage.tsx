@@ -31,6 +31,11 @@ const permissions: { id: AccessPermission; label: string; description: string }[
       "Create and edit facilities, service types, and service categories; generate facility time-tracker setup codes.",
   },
   {
+    id: "manageFundraising",
+    label: "Fundraising",
+    description: "Manage fundraising campaigns, donations, and donation type settings.",
+  },
+  {
     id: "manageUsers",
     label: "User management",
     description: "View and modify user profiles and roles.",

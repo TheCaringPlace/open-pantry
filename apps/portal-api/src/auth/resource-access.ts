@@ -3,7 +3,7 @@ import type { AccessPermission, RecentItemType } from "@thecaringplace/open-pant
 const resourceAccess: Record<RecentItemType, Record<string, AccessPermission[]>> = {
   page: { GET: [] },
   person: {
-    GET: ["readContent", "manageOperations"],
+    GET: ["readContent", "manageOperations", "manageFundraising"],
     POST: ["writeContent", "manageOperations"],
     PATCH: ["writeContent", "manageOperations"],
     DELETE: ["writeContent", "manageOperations"],
@@ -46,6 +46,8 @@ const resourceAccess: Record<RecentItemType, Record<string, AccessPermission[]>>
   },
   myTimeEntry: { GET: [] },
   report: { GET: ["viewReports"] },
+  campaign: { GET: ["manageFundraising"] },
+  donation: { GET: ["manageFundraising"] },
 };
 
 export function hasResourceAccess(

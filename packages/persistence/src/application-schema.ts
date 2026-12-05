@@ -105,6 +105,42 @@ create table if not exists people (
   check (roles <@ array['client', 'volunteer']::text[])
 );
 
+create table if not exists campaigns (
+  id text primary key,
+  name text not null,
+  description text not null default '',
+  "startDate" date not null,
+  "endDate" date not null,
+  target integer not null check (target >= 0),
+  "createdBy" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedBy" text,
+  "updatedAt" timestamptz not null default now(),
+  check ("endDate" >= "startDate")
+);
+
+alter table campaigns
+  drop column if exists channels,
+  drop column if exists audience,
+  drop column if exists "ownerId";
+
+create table if not exists donations (
+  id text primary key,
+  "personId" text not null references people (id) on delete restrict,
+  "campaignId" text references campaigns (id) on delete set null,
+  date date not null,
+  amount numeric not null check (amount >= 0),
+  type text not null,
+  "createdBy" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedBy" text,
+  "updatedAt" timestamptz not null default now()
+);
+
+create index if not exists donations_personId_idx on donations ("personId");
+create index if not exists donations_campaignId_idx on donations ("campaignId");
+create index if not exists donations_date_idx on donations (date);
+
 create table if not exists "householdMembers" (
   id text primary key,
   "personId" text not null references people (id) on delete cascade,

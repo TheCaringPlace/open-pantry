@@ -14,6 +14,8 @@ export const recentItemTypeSchema = z.enum([
   "timeEntry",
   "myTimeEntry",
   "report",
+  "campaign",
+  "donation",
 ]);
 
 export const recentItemReferenceSchema = z

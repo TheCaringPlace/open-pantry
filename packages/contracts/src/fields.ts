@@ -31,6 +31,7 @@ export const fieldEntitySchema = z.enum([
   "user",
   "time_entry",
   "facility",
+  "donation",
 ]);
 
 export const fieldOptionSchema = z
@@ -143,6 +144,7 @@ export const formsResponseSchema = z.object({
     user: formFieldsSchema,
     time_entry: formFieldsSchema,
     facility: formFieldsSchema,
+    donation: formFieldsSchema,
   }),
 });
 

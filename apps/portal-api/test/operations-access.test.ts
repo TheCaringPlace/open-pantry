@@ -18,6 +18,9 @@ import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-comm
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerFacilityRoutes } from "@thecaringplace/open-pantry-portal-api/facilities/routes.js";
 import { registerServiceDefinitionRoutes } from "@thecaringplace/open-pantry-portal-api/services/routes.js";
+import { registerCampaignRoutes } from "@thecaringplace/open-pantry-portal-api/campaigns/routes.js";
+import { registerDonationRoutes } from "@thecaringplace/open-pantry-portal-api/donations/routes.js";
+import { registerFieldDefinitionRoutes } from "@thecaringplace/open-pantry-portal-api/forms/routes.js";
 
 const now = "2026-12-01T10:00:00.000Z";
 const facilityHours = {
@@ -58,6 +61,13 @@ const categoryBody = {
   periodUnit: "week" as const,
   requirements: {},
   customFields: {},
+};
+const campaignBody = {
+  name: "Community food drive",
+  description: "A seasonal campaign.",
+  startDate: "2026-12-01",
+  endDate: "2026-12-31",
+  target: 250,
 };
 
 describe("operations API access", () => {
@@ -119,6 +129,40 @@ describe("operations API access", () => {
       .addColumn("updatedBy", "text")
       .addColumn("updatedAt", "text", (column) => column.notNull())
       .execute();
+    await db.schema
+      .createTable("campaigns")
+      .addColumn("id", "text", (column) => column.primaryKey())
+      .addColumn("name", "text", (column) => column.notNull())
+      .addColumn("description", "text", (column) => column.notNull())
+      .addColumn("startDate", "date", (column) => column.notNull())
+      .addColumn("endDate", "date", (column) => column.notNull())
+      .addColumn("target", "integer", (column) => column.notNull())
+      .addColumn("createdBy", "text")
+      .addColumn("createdAt", "timestamptz", (column) => column.notNull())
+      .addColumn("updatedBy", "text")
+      .addColumn("updatedAt", "timestamptz", (column) => column.notNull())
+      .execute();
+    await pglite.exec(`
+      create table people (
+        id text primary key,
+        "firstName" text,
+        "middleName" text,
+        "lastName" text
+      );
+      create table donations (
+        id text primary key,
+        "personId" text not null references people(id) on delete restrict,
+        "campaignId" text references campaigns(id) on delete set null,
+        date date not null,
+        amount numeric not null check (amount >= 0),
+        type text not null,
+        "createdBy" text,
+        "createdAt" timestamptz not null,
+        "updatedBy" text,
+        "updatedAt" timestamptz not null
+      );
+      insert into people (id, "firstName", "lastName") values ('person-1', 'Avery', 'Donor');
+    `);
 
     await db
       .insertInto("facilities")
@@ -186,6 +230,7 @@ describe("operations API access", () => {
         { id: "viewer", label: "Viewer", permissions: ["readContent"] },
         { id: "writer", label: "Writer", permissions: ["writeContent"] },
         { id: "operator", label: "Operator", permissions: ["manageOperations"] },
+        { id: "fundraiser", label: "Fundraiser", permissions: ["manageFundraising"] },
       ],
     });
 
@@ -194,6 +239,9 @@ describe("operations API access", () => {
     app.setSerializerCompiler(serializerCompiler);
     registerFacilityRoutes(app, auth, persistence, settings);
     registerServiceDefinitionRoutes(app, auth, persistence, settings);
+    registerCampaignRoutes(app, auth, persistence, settings);
+    registerDonationRoutes(app, auth, persistence, settings);
+    registerFieldDefinitionRoutes(app, auth, persistence, settings);
     await app.ready();
   });
 
@@ -251,6 +299,233 @@ describe("operations API access", () => {
         );
       }
     }
+  });
+
+  it("requires fundraising access for campaign and donation resources", async () => {
+    const mutations = [
+      { method: "POST", url: "/campaigns", payload: campaignBody },
+      { method: "PATCH", url: "/campaigns/campaign-1", payload: { name: "Updated" } },
+      { method: "DELETE", url: "/campaigns/campaign-1" },
+      {
+        method: "POST",
+        url: "/donations",
+        payload: {
+          personId: "person-1",
+          campaignId: null,
+          date: "2026-12-02",
+          amount: 0,
+          type: "General",
+        },
+      },
+    ] as const;
+
+    for (const role of ["viewer", "writer", "operator", "volunteer"]) {
+      currentRole = role;
+      for (const url of ["/campaigns", "/donations"]) {
+        assert.equal((await app.inject({ url })).statusCode, 403, `${role} GET ${url}`);
+      }
+      for (const mutation of mutations) {
+        const response = await app.inject({ ...mutation });
+        assert.equal(
+          response.statusCode,
+          403,
+          `${role} ${mutation.method} ${mutation.url}: ${response.body}`,
+        );
+      }
+    }
+  });
+
+  it("allows fundraising users to manage campaigns and donations using standard field options", async () => {
+    currentRole = "fundraiser";
+
+    const forms = await app.inject({ url: "/forms" });
+    assert.equal(forms.statusCode, 200, forms.body);
+    assert.deepEqual(
+      forms
+        .json<{
+          forms: {
+            donation: { fields: { key: string; options: { label: string; value: string }[] }[] };
+          };
+        }>()
+        .forms.donation.fields.find(({ key }) => key === "type")?.options,
+      [
+        { label: "General", value: "General" },
+        { label: "Pledge", value: "Pledge" },
+        { label: "Grant", value: "Grant" },
+      ],
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "PUT",
+          url: "/forms/configuration",
+          payload: { forms: [] },
+        })
+      ).statusCode,
+      403,
+    );
+
+    const campaign = await app.inject({ method: "POST", url: "/campaigns", payload: campaignBody });
+    assert.equal(campaign.statusCode, 201, campaign.body);
+    const campaignId = campaign.json<{ id: string }>().id;
+
+    const donationBody = {
+      personId: "person-1",
+      campaignId,
+      date: "2026-12-02",
+      amount: 0,
+      type: "General",
+    };
+    const donation = await app.inject({ method: "POST", url: "/donations", payload: donationBody });
+    assert.equal(donation.statusCode, 201, donation.body);
+    const donationId = donation.json<{ id: string }>().id;
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/donations",
+          payload: { ...donationBody, campaignId: null },
+        })
+      ).statusCode,
+      201,
+    );
+    const list = await app.inject({ url: "/donations" });
+    assert.equal(list.statusCode, 200, list.body);
+    assert.equal(list.json<{ items: unknown[] }>().items.length, 2);
+    const campaignDonations = await app.inject({ url: `/donations?campaignId=${campaignId}` });
+    assert.equal(campaignDonations.statusCode, 200, campaignDonations.body);
+    const linkedDonations = campaignDonations.json<{
+      items: { id: string; campaignName: string | null }[];
+    }>().items;
+    assert.equal(linkedDonations.length, 1);
+    assert.equal(linkedDonations[0]?.id, donationId);
+    assert.equal(linkedDonations[0]?.campaignName, campaignBody.name);
+    assert.equal(
+      list.json<{ items: { personName: string; campaignName: string | null }[] }>().items[0]
+        ?.personName,
+      "Avery Donor",
+    );
+
+    const updated = await app.inject({
+      method: "PATCH",
+      url: `/donations/${donationId}`,
+      payload: { amount: 25.5 },
+    });
+    assert.equal(updated.statusCode, 200, updated.body);
+    assert.equal(updated.json<{ amount: number }>().amount, 25.5);
+    const amountFilters = encodeURIComponent(
+      JSON.stringify([
+        { field: "amount", operator: "greaterThan", value: "1", valueType: "number" },
+      ]),
+    );
+    const amountFilteredDonations = await app.inject({
+      url: `/donations?filters=${amountFilters}`,
+    });
+    assert.equal(amountFilteredDonations.statusCode, 200, amountFilteredDonations.body);
+    assert.deepEqual(
+      amountFilteredDonations.json<{ items: { id: string }[] }>().items.map(({ id }) => id),
+      [donationId],
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/donations",
+          payload: { ...donationBody, type: "Inactive" },
+        })
+      ).statusCode,
+      400,
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/donations",
+          payload: { ...donationBody, personId: "missing-person" },
+        })
+      ).statusCode,
+      400,
+    );
+    currentRole = "admin";
+    assert.equal((await app.inject({ url: "/forms/configuration" })).statusCode, 200);
+    const emptyTypeOptions = await app.inject({
+      method: "PUT",
+      url: "/forms/configuration",
+      payload: {
+        forms: [
+          {
+            entityType: "donation",
+            overrides: [{ key: "type", options: [] }],
+            customFields: [],
+          },
+        ],
+      },
+    });
+    assert.equal(emptyTypeOptions.statusCode, 400, emptyTypeOptions.body);
+    assert.equal(
+      (
+        await app.inject({
+          method: "PUT",
+          url: "/forms/configuration",
+          payload: {
+            forms: [
+              {
+                entityType: "donation",
+                overrides: [
+                  { key: "type", options: [{ label: "Monthly gift", value: "monthly_gift" }] },
+                ],
+                customFields: [],
+              },
+            ],
+          },
+        })
+      ).statusCode,
+      200,
+    );
+    currentRole = "fundraiser";
+    const configuredForms = await app.inject({ url: "/forms" });
+    assert.equal(configuredForms.statusCode, 200, configuredForms.body);
+    assert.deepEqual(
+      configuredForms
+        .json<{
+          forms: {
+            donation: { fields: { key: string; options: { label: string; value: string }[] }[] };
+          };
+        }>()
+        .forms.donation.fields.find(({ key }) => key === "type")?.options,
+      [{ label: "Monthly gift", value: "monthly_gift" }],
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/donations",
+          payload: { ...donationBody, type: "monthly_gift" },
+        })
+      ).statusCode,
+      201,
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/donations",
+          payload: donationBody,
+        })
+      ).statusCode,
+      400,
+    );
+    const historicalDonationUpdate = await app.inject({
+      method: "PATCH",
+      url: `/donations/${donationId}`,
+      payload: { amount: 30 },
+    });
+    assert.equal(historicalDonationUpdate.statusCode, 200, historicalDonationUpdate.body);
+    assert.equal(historicalDonationUpdate.json<{ type: string }>().type, "General");
+    assert.equal(
+      (await app.inject({ method: "DELETE", url: `/donations/${donationId}` })).statusCode,
+      204,
+    );
   });
 
   it("allows manageOperations to create, update, delete, and generate setup codes", async () => {

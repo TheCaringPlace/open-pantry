@@ -1,13 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { faker } from "@faker-js/faker";
-import type { ClientVisitSnapshot, PersonRole } from "@thecaringplace/open-pantry-contracts";
+import {
+  resolveForms,
+  type ClientVisitSnapshot,
+  type PersonRole,
+} from "@thecaringplace/open-pantry-contracts";
 import {
   createPersistence,
   jsonb,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
+import { SettingsStore } from "../settings/settings-store.js";
 import { Kysely, type InsertObject } from "kysely";
 
 const DEFAULTS = {
@@ -15,6 +20,8 @@ const DEFAULTS = {
   volunteers: 1_000,
   visits: 100_000,
   timeEntries: 50_000,
+  campaigns: 10,
+  donations: 1_000,
   batchSize: 500,
   seed: 42,
 };
@@ -24,6 +31,8 @@ const LIMITS = {
   volunteers: 500_000,
   visits: 5_000_000,
   timeEntries: 5_000_000,
+  campaigns: 10_000,
+  donations: 5_000_000,
   batchSize: 2_000,
   seed: 2_147_483_647,
 };
@@ -63,6 +72,8 @@ function parseArgs(args: string[]): Counts | "help" {
     volunteers: "volunteers",
     visits: "visits",
     "time-entries": "timeEntries",
+    campaigns: "campaigns",
+    donations: "donations",
     "batch-size": "batchSize",
     seed: "seed",
   };
@@ -74,9 +85,10 @@ function parseArgs(args: string[]): Counts | "help" {
     if (arg === "--help" || arg === "-h") {
       return "help";
     }
-    const match = /^--(clients|volunteers|visits|time-entries|batch-size|seed)(?:=(.*))?$/.exec(
-      arg,
-    );
+    const match =
+      /^--(clients|volunteers|visits|time-entries|campaigns|donations|batch-size|seed)(?:=(.*))?$/.exec(
+        arg,
+      );
     if (!match) {
       throw new Error(`Unknown option: ${arg}`);
     }
@@ -103,6 +115,9 @@ function parseArgs(args: string[]): Counts | "help" {
   }
   if (counts.visits > 0 && counts.clients === 0) {
     throw new Error("At least one client is required when generating visits.");
+  }
+  if (counts.donations > 0 && counts.clients === 0) {
+    throw new Error("At least one client is required when generating donations.");
   }
   if ((counts.visits > 0 || counts.timeEntries > 0) && counts.volunteers === 0) {
     throw new Error("At least one volunteer is required when generating visits or time entries.");
@@ -152,6 +167,8 @@ function helpText(): string {
     `  --volunteers N     Volunteers to add (default ${DEFAULTS.volunteers}; max ${LIMITS.volunteers})`,
     `  --visits N         Visits to add (default ${DEFAULTS.visits}; max ${LIMITS.visits})`,
     `  --time-entries N   Time entries to add (default ${DEFAULTS.timeEntries}; max ${LIMITS.timeEntries})`,
+    `  --campaigns N      Campaigns to add (default ${DEFAULTS.campaigns}; max ${LIMITS.campaigns})`,
+    `  --donations N      Donations to add (default ${DEFAULTS.donations}; max ${LIMITS.donations})`,
     `  --batch-size N     Rows per insert batch (default ${DEFAULTS.batchSize}; max ${LIMITS.batchSize})`,
     `  --seed N           Faker seed (default ${DEFAULTS.seed})`,
     "  -h, --help         Show this help",
@@ -229,6 +246,13 @@ async function seedUsingPersistence(
 ): Promise<void> {
   faker.seed(counts.seed);
   const db = persistence.db;
+  const donationTypeField = resolveForms(
+    await new SettingsStore(config.settingsDirectory).readForms(),
+  ).forms.donation.fields.find(({ key }) => key === "type");
+  const donationTypes = donationTypeField?.options.map(({ value }) => value) ?? [];
+  if (counts.donations > 0 && donationTypes.length === 0) {
+    throw new Error("Configure at least one Donation type in Fields before seeding donations.");
+  }
   const actor = await db.selectFrom("user").select("id").orderBy("id").executeTakeFirst();
   const actorId = actor?.id ?? null;
   let nextId = 0;
@@ -238,6 +262,7 @@ async function seedUsingPersistence(
   const serviceIds = Array.from({ length: 24 }, () => id("service"));
   const personIds = Array.from({ length: counts.volunteers }, () => id("volunteer"));
   const clientIds = Array.from({ length: counts.clients }, () => id("client"));
+  const campaignIds = Array.from({ length: counts.campaigns }, () => id("campaign"));
   const clientSnapshots = new Map<string, ClientVisitSnapshot>();
   const facilityNames = facilityIds.map(
     (_, index) => `${faker.location.city()} Pantry ${index + 1}`,
@@ -290,6 +315,21 @@ async function seedUsingPersistence(
   console.log(
     `Created ${facilities.length} facilities, ${categories.length} categories, and ${services.length} services (${elapsed(started)}).`,
   );
+
+  started = performance.now();
+  await insertGeneratedBatches(db, "campaigns", counts.campaigns, counts.batchSize, (index) => {
+    const start = faker.date.between({ from: seedFrom, to: now });
+    const end = new Date(start.getTime() + faker.number.int({ min: 14, max: 180 }) * dayMs);
+    return {
+      ...persistedFields(campaignIds[index]!, actorId),
+      name: `${faker.commerce.productAdjective()} ${faker.commerce.productMaterial()} Drive`,
+      description: faker.lorem.sentence(),
+      startDate: start.toISOString().slice(0, 10),
+      endDate: end.toISOString().slice(0, 10),
+      target: faker.number.int({ min: 0, max: 50_000 }),
+    };
+  });
+  console.log(`Created ${counts.campaigns} campaigns (${elapsed(started)}).`);
 
   started = performance.now();
   await insertGeneratedBatches(db, "people", counts.volunteers, counts.batchSize, (index) => {
@@ -439,6 +479,20 @@ async function seedUsingPersistence(
   console.log(
     `Created ${counts.clients} clients and ${householdMemberCount} household members (${elapsed(started)}).`,
   );
+
+  started = performance.now();
+  await insertGeneratedBatches(db, "donations", counts.donations, counts.batchSize, () => ({
+    ...persistedFields(id("donation"), actorId),
+    personId: faker.helpers.arrayElement(clientIds),
+    campaignId:
+      campaignIds.length > 0 && faker.datatype.boolean({ probability: 0.7 })
+        ? faker.helpers.arrayElement(campaignIds)
+        : null,
+    date: faker.date.between({ from: seedFrom, to: now }).toISOString().slice(0, 10),
+    amount: faker.number.int({ min: 0, max: 10_000_000 }) / 100,
+    type: faker.helpers.arrayElement(donationTypes),
+  }));
+  console.log(`Created ${counts.donations} donations (${elapsed(started)}).`);
 
   const visitsPerBatch = counts.batchSize;
   const visitStarted = performance.now();

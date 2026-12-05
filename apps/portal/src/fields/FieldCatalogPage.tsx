@@ -28,6 +28,7 @@ const entityLabels: Record<FieldEntity, string> = {
   user: "User",
   time_entry: "Time entry",
   facility: "Facility",
+  donation: "Donation",
 };
 
 type ResolvedField = FormsResponse["forms"][FieldEntity]["fields"][number];
@@ -68,7 +69,9 @@ export default function FieldCatalogPage() {
     };
   }, []);
 
-  const currentConfig = configuration?.forms.find((form) => form.entityType === entityType);
+  const currentConfig =
+    configuration?.forms.find((form) => form.entityType === entityType) ??
+    (configuration ? { entityType, overrides: [], customFields: [] } : undefined);
   const currentResolved = configuration ? resolveForms(configuration).forms[entityType] : undefined;
   const customKeys = new Set(currentConfig?.customFields.map((field) => field.key) ?? []);
   const isDirty =
@@ -83,10 +86,13 @@ export default function FieldCatalogPage() {
       if (!current) {
         return current;
       }
+      const existing = current.forms.find((form) => form.entityType === entityType);
+      const form = existing ?? { entityType, overrides: [], customFields: [] };
+      const updated = update(form) ?? form;
       return {
-        forms: current.forms.map((form) =>
-          form.entityType === entityType ? (update(form) ?? form) : form,
-        ),
+        forms: existing
+          ? current.forms.map((item) => (item.entityType === entityType ? updated : item))
+          : [...current.forms, updated],
       };
     });
     setSuccess(null);

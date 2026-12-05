@@ -50,6 +50,14 @@ describe("recent items API", () => {
       'INSERT INTO visits (id, "occurredAt", status, "legacyId", "clientId", administrations) VALUES ($1, $2, $3, $4, $5, $6)',
       ["visit-1", "2025-08-03T00:00:00.000Z", "completed", "legacy-visit-1", "person-1", "[]"],
     );
+    await database.query(
+      'INSERT INTO campaigns (id, name, "startDate", "endDate", target) VALUES ($1, $2, $3, $4, $5)',
+      ["campaign-1", "Fall Food Drive", "2025-09-01", "2025-09-30", 5000],
+    );
+    await database.query(
+      'INSERT INTO donations (id, "personId", "campaignId", date, amount, type) VALUES ($1, $2, $3, $4, $5, $6)',
+      ["donation-1", "person-1", "campaign-1", "2025-09-12", 25, "General"],
+    );
 
     const fakeAuth = {
       api: {
@@ -163,6 +171,84 @@ describe("recent items API", () => {
     const resolved = await app.inject("/me/recent-items");
     assert.equal(resolved.statusCode, 200, resolved.body);
     assert.equal(resolved.json().items[0].label, "Riley Example");
+
+    const campaign = await app.inject({
+      method: "POST",
+      url: "/me/recent-items",
+      payload: {
+        item: {
+          type: "campaign",
+          id: "campaign-1",
+          link: "/portal/campaigns/campaign-1",
+        },
+      },
+    });
+    assert.equal(campaign.statusCode, 200, campaign.body);
+    assert.deepEqual(campaign.json().items[0], {
+      type: "campaign",
+      id: "campaign-1",
+      link: "/portal/campaigns/campaign-1",
+      label: "Fall Food Drive",
+    });
+
+    const wrongCampaignLink = await app.inject({
+      method: "POST",
+      url: "/me/recent-items",
+      payload: {
+        item: {
+          type: "campaign",
+          id: "campaign-1",
+          link: "/portal/campaigns/not-campaign-1",
+        },
+      },
+    });
+    assert.equal(wrongCampaignLink.statusCode, 404);
+    const campaignsPage = await app.inject({
+      method: "POST",
+      url: "/me/recent-items",
+      payload: { item: { type: "page", link: "/portal/campaigns" } },
+    });
+    assert.equal(campaignsPage.statusCode, 200, campaignsPage.body);
+    assert.equal(campaignsPage.json().items[0].label, "Campaigns");
+
+    const donation = await app.inject({
+      method: "POST",
+      url: "/me/recent-items",
+      payload: {
+        item: {
+          type: "donation",
+          id: "donation-1",
+          link: "/portal/donations/donation-1",
+        },
+      },
+    });
+    assert.equal(donation.statusCode, 200, donation.body);
+    assert.deepEqual(donation.json().items[0], {
+      type: "donation",
+      id: "donation-1",
+      link: "/portal/donations/donation-1",
+      label: "Riley Example · Donation · $25.00 · 2025-09-12",
+    });
+
+    const wrongDonationLink = await app.inject({
+      method: "POST",
+      url: "/me/recent-items",
+      payload: {
+        item: {
+          type: "donation",
+          id: "donation-1",
+          link: "/portal/donations/not-donation-1",
+        },
+      },
+    });
+    assert.equal(wrongDonationLink.statusCode, 404);
+    const donationsPage = await app.inject({
+      method: "POST",
+      url: "/me/recent-items",
+      payload: { item: { type: "page", link: "/portal/donations" } },
+    });
+    assert.equal(donationsPage.statusCode, 200, donationsPage.body);
+    assert.equal(donationsPage.json().items[0].label, "Donations");
 
     const personVisits = await app.inject({
       method: "POST",

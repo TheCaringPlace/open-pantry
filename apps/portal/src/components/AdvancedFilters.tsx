@@ -16,6 +16,7 @@ import {
   listServiceDefinitionsPage,
 } from "../services/api.js";
 import { getUser, listUsersPage } from "../accounts/api.js";
+import { getCampaign, listCampaignsPage } from "../campaigns/api.js";
 
 interface ReferenceEntity {
   id: string;
@@ -64,6 +65,11 @@ const referenceDefinitions: Record<string, ReferenceDefinition> = {
     listServiceDefinitionsPage,
     getServiceDefinition,
     (service) => service.name || service.id,
+  ),
+  campaigns: referenceDefinition(
+    listCampaignsPage,
+    getCampaign,
+    (campaign) => campaign.name || campaign.id,
   ),
   user: referenceDefinition(listUsersPage, getUser, (user) => user.name || user.email || user.id),
 };

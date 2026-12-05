@@ -1,5 +1,7 @@
 import {
   facilitySchema,
+  donationSchema,
+  campaignSchema,
   householdMemberSchema,
   personSchema,
   visitSchema,
@@ -20,6 +22,8 @@ type DatabaseRow<T extends object> = {
 };
 
 export type PersistenceDatabase = {
+  campaigns: DatabaseRow<z.output<typeof campaignSchema>>;
+  donations: DatabaseRow<z.output<typeof donationSchema>>;
   facilities: DatabaseRow<z.output<typeof facilitySchema>>;
   financialSummaries: {
     year: number;
