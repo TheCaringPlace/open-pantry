@@ -385,7 +385,7 @@ function AuthenticatedPortalApp() {
             path="/portal/people/:personId/time-entries"
           />
         )}
-        {(canWriteContent || canManageOperations) && (
+        {(canReadContent || canWriteContent || canManageOperations) && (
           <Route
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
@@ -405,10 +405,11 @@ function AuthenticatedPortalApp() {
           />
         )}
         {canWriteContent && <Route component={VisitsPage} path="/portal/visits/new" />}
-        {canWriteContent && (
+        {canReadContent && (
           <Route
             component={VisitFormPage}
             canManageOperations={canManageOperations}
+            readOnly={!canWriteContent}
             path="/portal/visits/:visitId"
           />
         )}

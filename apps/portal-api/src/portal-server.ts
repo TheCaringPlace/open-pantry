@@ -10,6 +10,7 @@ import { registerReportRoutes } from "./reports/routes.js";
 import { registerTimeEntryAdminRoutes } from "./time-tracking/admin-routes.js";
 import { registerUserRoutes } from "./users/routes.js";
 import { registerPeopleRoutes } from "./people/routes.js";
+import { registerNoteRoutes } from "./notes/routes.js";
 import { SettingsStore } from "./settings/settings-store.js";
 import { createCommonServer } from "@thecaringplace/open-pantry-api-common/server/common.js";
 
@@ -73,6 +74,10 @@ function createPortalServer(persistence: Persistence, auth: PantryAuth, settings
   );
   app.register(
     async (visitRoutes) => registerVisitRoutes(visitRoutes, auth, persistence, settings),
+    { prefix: "/api" },
+  );
+  app.register(
+    async (noteRoutes) => registerNoteRoutes(noteRoutes, auth, persistence, settings),
     { prefix: "/api" },
   );
   app.register(

@@ -16,6 +16,7 @@ import { AuditMetadata } from "../components/AuditMetadata.js";
 import { VolunteerTimeEntries } from "./VolunteerTimeEntries.js";
 import { createPerson } from "../people/api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 
 const emptyVolunteer: PersonCreate = {
   roles: ["volunteer"],
@@ -331,6 +332,7 @@ export default function VolunteerFormPage({
           {volunteer && <AuditMetadata audit={volunteer} />}
         </AdminCard>
       </div>
+      {personId && volunteer && <EntityNotesPanel entityId={personId} entityType="person" />}
       {canViewTimeEntries && (
         <div
           aria-labelledby="volunteer-time-entries-tab"
