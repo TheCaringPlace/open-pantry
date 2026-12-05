@@ -16,7 +16,10 @@ import {
   type AuthenticatedContext,
 } from "../auth/routes.js";
 import { hasResourceAccess } from "../auth/resource-access.js";
+import { getCampaignById, getDonationByIdWithDonor } from "../entities/lookups.js";
+import { getPersonById } from "../people/routes.js";
 import type { SettingsStore } from "../settings/settings-store.js";
+import { loadVisits } from "../visits/routes.js";
 
 const entityParamsSchema = z.object({ entityId: z.string().min(1) }).strict();
 const noteParamsSchema = z.object({ noteId: z.string().min(1) }).strict();
@@ -68,7 +71,8 @@ export function registerNoteRoutes(
         preHandler,
       },
       async (request, reply) => {
-        if (!(await entityExists(db, entityType, request.params.entityId))) {
+        const actor = request.pantryAuthContext!;
+        if (!(await entityExists(db, entityType, request.params.entityId, actor.access))) {
           return sendProblem(reply, 404, `The requested ${entityType} was not found.`);
         }
         const rows = await db
@@ -78,7 +82,6 @@ export function registerNoteRoutes(
           .orderBy("createdAt", "desc")
           .orderBy("id", "desc")
           .execute();
-        const actor = request.pantryAuthContext!;
         return rows.map((row) => serializeNote(row, entityType, actor.user.id, actor.roles));
       },
     );
@@ -96,10 +99,11 @@ export function registerNoteRoutes(
         preHandler,
       },
       async (request, reply) => {
-        if (!(await entityExists(db, entityType, request.params.entityId))) {
+        const actor = request.pantryAuthContext!;
+        if (!(await entityExists(db, entityType, request.params.entityId, actor.access))) {
           return sendProblem(reply, 404, `The requested ${entityType} was not found.`);
         }
-        const actorId = request.pantryAuthContext!.user.id;
+        const actorId = actor.user.id;
         const now = new Date().toISOString();
         const row = await db
           .insertInto("notes")
@@ -117,9 +121,7 @@ export function registerNoteRoutes(
           })
           .returningAll()
           .executeTakeFirstOrThrow();
-        return reply
-          .code(201)
-          .send(serializeNote(row, entityType, actorId, request.pantryAuthContext!.roles));
+        return reply.code(201).send(serializeNote(row, entityType, actorId, actor.roles));
       },
     );
   }
@@ -150,7 +152,7 @@ export function registerNoteRoutes(
       }
       const entityType = getEntityType(current);
       const actor = request.pantryAuthContext!;
-      if (!canAccessNote(actor, current, entityType)) {
+      if (!(await canAccessNote(db, actor, current, entityType))) {
         return sendProblem(
           reply,
           403,
@@ -191,7 +193,7 @@ export function registerNoteRoutes(
         return sendProblem(reply, 404, "The requested note was not found.");
       }
       const entityType = getEntityType(current);
-      if (!canAccessNote(request.pantryAuthContext!, current, entityType)) {
+      if (!(await canAccessNote(db, request.pantryAuthContext!, current, entityType))) {
         return sendProblem(
           reply,
           403,
@@ -208,24 +210,17 @@ async function entityExists(
   db: Persistence["db"],
   entityType: NoteEntityType,
   entityId: string,
+  access: AuthenticatedContext["access"],
 ): Promise<boolean> {
   switch (entityType) {
     case "person":
-      return Boolean(
-        await db.selectFrom("people").select("id").where("id", "=", entityId).executeTakeFirst(),
-      );
+      return Boolean(await getPersonById(db, entityId, access.includes("manageOperations")));
     case "visit":
-      return Boolean(
-        await db.selectFrom("visits").select("id").where("id", "=", entityId).executeTakeFirst(),
-      );
+      return (await loadVisits(db, [entityId])).length > 0;
     case "campaign":
-      return Boolean(
-        await db.selectFrom("campaigns").select("id").where("id", "=", entityId).executeTakeFirst(),
-      );
+      return Boolean(await getCampaignById(db, entityId));
     case "donation":
-      return Boolean(
-        await db.selectFrom("donations").select("id").where("id", "=", entityId).executeTakeFirst(),
-      );
+      return Boolean(await getDonationByIdWithDonor(db, entityId));
   }
   return false;
 }
@@ -243,11 +238,26 @@ function getEntityType(note: NoteRow): NoteEntityType {
   return "donation";
 }
 
-function canAccessNote(actor: AuthenticatedContext, note: NoteRow, entityType: NoteEntityType) {
+async function canAccessNote(
+  db: Persistence["db"],
+  actor: AuthenticatedContext,
+  note: NoteRow,
+  entityType: NoteEntityType,
+) {
   return (
     (actor.roles.includes("admin") || note.createdBy === actor.user.id) &&
-    hasResourceAccess(actor.access, entityType, "GET")
+    hasResourceAccess(actor.access, entityType, "GET") &&
+    (await entityExists(db, entityType, getEntityId(note, entityType), actor.access))
   );
+}
+
+function getEntityId(note: NoteRow, entityType: NoteEntityType): string {
+  return {
+    person: note.personId,
+    visit: note.visitId,
+    campaign: note.campaignId,
+    donation: note.donationId,
+  }[entityType]!;
 }
 
 function serializeNote(row: NoteRow, entityType: NoteEntityType, actorId: string, roles: string[]) {

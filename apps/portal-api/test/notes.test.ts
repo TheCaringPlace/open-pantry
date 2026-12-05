@@ -36,6 +36,10 @@ describe("notes API", () => {
       .values({ id: "person-1", roles: ["client"] })
       .execute();
     await db
+      .insertInto("people")
+      .values({ id: "person-2", roles: ["volunteer"] })
+      .execute();
+    await db
       .insertInto("campaigns")
       .values({
         id: "campaign-1",
@@ -105,6 +109,7 @@ describe("notes API", () => {
     await settings.writeRoleAccess({
       roles: [
         { id: "reader", label: "Reader", permissions: ["readContent"] },
+        { id: "operations", label: "Operations", permissions: ["manageOperations"] },
         { id: "fundraiser", label: "Fundraiser", permissions: ["manageFundraising"] },
         { id: "no_access", label: "No access", permissions: [] },
       ],
@@ -225,6 +230,32 @@ describe("notes API", () => {
       403,
     );
     assert.equal((await app.inject("/donations/donation-1/notes")).statusCode, 403);
+  });
+
+  it("checks that the reader can access the linked person", async () => {
+    actorRole = "reader";
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/people/person-2/notes",
+          payload: { note: "Not visible to a content reader" },
+        })
+      ).statusCode,
+      404,
+    );
+
+    actorRole = "operations";
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/people/person-2/notes",
+          payload: { note: "Visible to operations" },
+        })
+      ).statusCode,
+      201,
+    );
   });
 
   it("lets fundraising users add and view notes on campaigns and donations", async () => {
