@@ -646,7 +646,7 @@ export function ClientVisitsEditor({
           selectedVisitId={selectedVisitId}
         />
       </aside>
-      <section aria-label="Visit editor" class="min-w-0">
+      <section aria-label="Visit editor" class="min-w-0 space-y-4">
         {!visit && !loadingVisit ? (
           error ? (
             <Notice role="alert" tone="warning">

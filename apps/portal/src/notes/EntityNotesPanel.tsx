@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { Pencil, Trash2 } from "lucide-preact";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import type { Note, NoteEntityType } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
+import { resolveAuditActorNames } from "../components/audit-api.js";
 import { createNote, deleteNote, listNotes, updateNote } from "./api.js";
 
 export function EntityNotesPanel({
@@ -18,10 +20,35 @@ export function EntityNotesPanel({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const actorIds = useMemo(
+    () => [...new Set(notes.flatMap(({ createdBy }) => (createdBy ? [createdBy] : [])))],
+    [notes],
+  );
+  const [actorNames, setActorNames] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
     setNotes(await listNotes(entityType, entityId));
   }, [entityId, entityType]);
+
+  useEffect(() => {
+    let active = true;
+    void resolveAuditActorNames(actorIds)
+      .then((names) => {
+        if (active) {
+          setActorNames(names);
+        }
+        return names;
+      })
+      .catch(() => {
+        if (active) {
+          setActorNames({});
+        }
+        return {};
+      });
+    return () => {
+      active = false;
+    };
+  }, [actorIds]);
 
   useEffect(() => {
     let active = true;
@@ -106,7 +133,11 @@ export function EntityNotesPanel({
         <h2 class="text-lg font-semibold text-slate-900" id={`${entityType}-notes-heading`}>
           Notes
         </h2>
-        {error && <Notice role="alert" tone="warning">{error}</Notice>}
+        {error && (
+          <Notice role="alert" tone="warning">
+            {error}
+          </Notice>
+        )}
         <form class="space-y-3" onSubmit={(event) => void addNote(event)}>
           <label class="block space-y-1.5">
             <span class="text-sm font-semibold text-slate-700">Add a note</span>
@@ -130,12 +161,6 @@ export function EntityNotesPanel({
           ) : (
             notes.map((note) => (
               <article class="space-y-3 rounded-lg border border-slate-200 p-4" key={note.id}>
-                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                  <time dateTime={note.createdAt}>Added {formatDate(note.createdAt)}</time>
-                  {note.updatedAt !== note.createdAt && (
-                    <time dateTime={note.updatedAt}>Updated {formatDate(note.updatedAt)}</time>
-                  )}
-                </div>
                 {editingId === note.id ? (
                   <div class="space-y-3">
                     <textarea
@@ -146,10 +171,20 @@ export function EntityNotesPanel({
                       value={editDraft}
                     />
                     <div class="flex gap-2">
-                      <Button disabled={busy || !editDraft.trim()} onClick={() => void saveEdit(note.id)} type="button" variant="primary">
+                      <Button
+                        disabled={busy || !editDraft.trim()}
+                        onClick={() => void saveEdit(note.id)}
+                        type="button"
+                        variant="primary"
+                      >
                         Save
                       </Button>
-                      <Button disabled={busy} onClick={() => setEditingId(null)} type="button" variant="secondary">
+                      <Button
+                        disabled={busy}
+                        onClick={() => setEditingId(null)}
+                        type="button"
+                        variant="secondary"
+                      >
                         Cancel
                       </Button>
                     </div>
@@ -157,24 +192,48 @@ export function EntityNotesPanel({
                 ) : (
                   <p class="whitespace-pre-wrap break-words text-sm text-slate-800">{note.note}</p>
                 )}
-                {note.canModify && editingId !== note.id && (
-                  <div class="flex gap-2">
-                    <Button
-                      disabled={busy}
-                      onClick={() => {
-                        setEditingId(note.id);
-                        setEditDraft(note.note);
-                      }}
-                      type="button"
-                      variant="secondary"
-                    >
-                      Edit
-                    </Button>
-                    <Button disabled={busy} onClick={() => void removeNote(note)} type="button" variant="secondary">
-                      Delete
-                    </Button>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <span>
+                      by {formatActor(note.createdBy, actorNames)} on{" "}
+                      <time dateTime={note.createdAt}>{formatDate(note.createdAt)}</time>
+                    </span>
+                    {note.updatedAt !== note.createdAt && (
+                      <time class="text-slate-400" dateTime={note.updatedAt}>
+                        Updated {formatDate(note.updatedAt)}
+                      </time>
+                    )}
                   </div>
-                )}
+                  {note.canModify && editingId !== note.id && (
+                    <div class="flex items-center gap-1">
+                      <Button
+                        aria-label="Edit note"
+                        disabled={busy}
+                        onClick={() => {
+                          setEditingId(note.id);
+                          setEditDraft(note.note);
+                        }}
+                        size="icon"
+                        title="Edit note"
+                        type="button"
+                        variant="secondary"
+                      >
+                        <Pencil aria-hidden="true" size={16} />
+                      </Button>
+                      <Button
+                        aria-label="Delete note"
+                        disabled={busy}
+                        onClick={() => void removeNote(note)}
+                        size="icon"
+                        title="Delete note"
+                        type="button"
+                        variant="secondary"
+                      >
+                        <Trash2 aria-hidden="true" size={16} />
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </article>
             ))
           )}
@@ -185,5 +244,9 @@ export function EntityNotesPanel({
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleString();
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "short" }).format(new Date(value));
+}
+
+function formatActor(createdBy: string | null, names: Record<string, string>) {
+  return createdBy ? (names[createdBy] ?? "Unknown user") : "System / legacy";
 }
