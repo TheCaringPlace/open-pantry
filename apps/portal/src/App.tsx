@@ -26,6 +26,12 @@ const FinancialCategoriesPage = lazyPage(() => import("./financials/FinancialCat
 const FinancialSummariesPage = lazyPage(() => import("./financials/FinancialSummariesPage.js"));
 const FacilitiesPage = lazyPage(() => import("./facilities/FacilitiesPage.js"));
 const FacilityFormPage = lazyPage(() => import("./facilities/FacilityFormPage.js"));
+const CampaignsPage = lazyPage(() => import("./campaigns/CampaignsPage.js"));
+const CampaignFormPage = lazyPage(() => import("./campaigns/CampaignFormPage.js"));
+const DonationsPage = lazyPage<{ campaignId?: string }>(
+  () => import("./donations/DonationsPage.js"),
+);
+const DonationFormPage = lazyPage(() => import("./donations/DonationFormPage.js"));
 const ServicesPage = lazyPage(() => import("./services/ServicesPage.js"));
 const ServiceDefinitionFormPage = lazyPage(() => import("./services/ServiceDefinitionFormPage.js"));
 const ServiceCategoriesPage = lazyPage(() => import("./services/ServiceCategoriesPage.js"));
@@ -176,6 +182,7 @@ function AuthenticatedPortalApp() {
     user.access.includes("readContent") || user.access.includes("writeContent");
   const canWriteContent = user.access.includes("writeContent");
   const canManageOperations = user.access.includes("manageOperations");
+  const canManageFundraising = user.access.includes("manageFundraising");
   const canManageUsers = user.access.includes("manageUsers");
   const canManageSettings = user.access.includes("manageSettings");
   const canAccessAdmin = canManageOperations || canManageUsers || canManageSettings;
@@ -278,6 +285,20 @@ function AuthenticatedPortalApp() {
             path="/portal/users/:userId"
           />
         )}
+        {canManageFundraising && <Route component={CampaignsPage} path="/portal/campaigns" />}
+        {canManageFundraising && (
+          <Route component={CampaignFormPage} path="/portal/campaigns/new" />
+        )}
+        {canManageFundraising && (
+          <Route component={CampaignFormPage} path="/portal/campaigns/:campaignId" />
+        )}
+        {canManageFundraising && <Route component={DonationsPage} path="/portal/donations" />}
+        {canManageFundraising && (
+          <Route component={DonationFormPage} path="/portal/donations/new" />
+        )}
+        {canManageFundraising && (
+          <Route component={DonationFormPage} path="/portal/donations/:donationId" />
+        )}
         {canManageOperations && (
           <Route
             component={FacilitiesPage}
@@ -323,7 +344,7 @@ function AuthenticatedPortalApp() {
             path="/portal/service-categories/:categoryId"
           />
         )}
-        {(canReadContent || canManageOperations) && (
+        {(canReadContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PeoplePage}
             canManageOperations={canManageOperations}
@@ -341,7 +362,7 @@ function AuthenticatedPortalApp() {
             path="/portal/people/new"
           />
         )}
-        {(canWriteContent || canManageOperations) && (
+        {(canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
@@ -385,12 +406,12 @@ function AuthenticatedPortalApp() {
             path="/portal/people/:personId/time-entries"
           />
         )}
-        {(canWriteContent || canManageOperations) && (
+        {(canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
-            canReadContent={canReadContent}
+            canReadContent={canReadContent || canManageFundraising}
             canWriteContent={canWriteContent}
             path="/portal/people/:personId"
           />

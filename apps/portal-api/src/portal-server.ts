@@ -4,6 +4,8 @@ import { registerAuthManagementRoutes, registerAuthRoutes } from "./auth/routes.
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import { registerFieldDefinitionRoutes } from "./forms/routes.js";
 import { registerFacilityRoutes } from "./facilities/routes.js";
+import { registerCampaignRoutes } from "./campaigns/routes.js";
+import { registerDonationRoutes } from "./donations/routes.js";
 import { registerServiceDefinitionRoutes } from "./services/routes.js";
 import { registerVisitRoutes } from "./visits/routes.js";
 import { registerReportRoutes } from "./reports/routes.js";
@@ -60,6 +62,14 @@ function createPortalServer(persistence: Persistence, auth: PantryAuth, settings
   );
   app.register(
     async (peopleRoutes) => registerPeopleRoutes(peopleRoutes, auth, persistence, settings),
+    { prefix: "/api" },
+  );
+  app.register(
+    async (campaignRoutes) => registerCampaignRoutes(campaignRoutes, auth, persistence, settings),
+    { prefix: "/api" },
+  );
+  app.register(
+    async (donationRoutes) => registerDonationRoutes(donationRoutes, auth, persistence, settings),
     { prefix: "/api" },
   );
   app.register(

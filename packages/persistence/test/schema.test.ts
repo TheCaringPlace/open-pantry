@@ -29,6 +29,8 @@ describe("PostgreSQL persistence schema", () => {
          order by table_name`,
       );
       expect(tables.rows.map(({ table_name }) => table_name)).toEqual([
+        "campaigns",
+        "donations",
         "facilities",
         "financialSummaries",
         "householdMembers",
@@ -40,6 +42,15 @@ describe("PostgreSQL persistence schema", () => {
         "user",
         "visits",
       ]);
+
+      const campaignColumns = await database.query<{ column_name: string }>(
+        `select column_name
+         from information_schema.columns
+         where table_schema = 'public' and table_name = 'campaigns'`,
+      );
+      expect(campaignColumns.rows.map(({ column_name }) => column_name)).not.toContain("ownerId");
+      expect(campaignColumns.rows.map(({ column_name }) => column_name)).not.toContain("channels");
+      expect(campaignColumns.rows.map(({ column_name }) => column_name)).not.toContain("audience");
 
       const views = await database.query<{ table_name: string }>(
         `select table_name
@@ -74,6 +85,8 @@ describe("PostgreSQL persistence schema", () => {
           values ('member-1', 'client-1', 'Sample household member');
         insert into people (id, roles, status)
           values ('volunteer-1', array['volunteer'], 'active');
+        insert into campaigns (id, name, "startDate", "endDate", target)
+          values ('campaign-1', 'Holiday drive', '2026-12-01', '2026-12-31', 100);
         insert into "timeEntries" (id, "personId", "clockedInAt", "facilityId", "loggedTime")
           values ('time-entry-1', 'volunteer-1', now(), 'facility-1', 1.5);
         insert into visits (

@@ -6,6 +6,7 @@ import { timeEntryDetailSchema } from "./time-entry.js";
 import { userSchema } from "./users.js";
 import { personProfileSchema } from "./people.js";
 import { visitAdministrationSchema, visitSchema } from "./visits.js";
+import { donationFieldsSchema } from "./donations.js";
 import {
   fieldEntitySchema,
   fieldOptionSchema,
@@ -26,6 +27,7 @@ export const entitySchemas = {
   user: userSchema,
   time_entry: timeEntryDetailSchema,
   facility: facilitySchema,
+  donation: donationFieldsSchema,
 } as const;
 
 export function supportsCustomFields(entityType: FieldEntity): boolean {
@@ -129,6 +131,13 @@ export function validateFormsConfiguration(configuration: FormsConfiguration): v
         throw new FormConfigurationError(
           `Field does not support options: ${form.entityType}.${override.key}`,
         );
+      }
+      if (
+        form.entityType === "donation" &&
+        override.key === "type" &&
+        override.options?.length === 0
+      ) {
+        throw new FormConfigurationError("Donation type must have at least one configured option.");
       }
     }
     for (const customField of form.customFields) {

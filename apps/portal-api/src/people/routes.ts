@@ -76,7 +76,11 @@ export function registerPeopleRoutes(
     "writeContent",
     "manageOperations",
   ]);
-  const authorizeRead = accessPreHandler(auth, pool, settings, ["readContent", "manageOperations"]);
+  const authorizeRead = accessPreHandler(auth, pool, settings, [
+    "readContent",
+    "manageOperations",
+    "manageFundraising",
+  ]);
   const authenticate = authenticatedPreHandler(auth, pool, settings);
   const authorizeUsers = accessPreHandler(auth, pool, settings, "manageUsers");
 
