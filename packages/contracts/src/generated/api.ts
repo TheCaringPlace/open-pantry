@@ -7381,7 +7381,7 @@ export interface paths {
                         /** @enum {string} */
                         valueType?: "number" | "date" | "datetime";
                     }[];
-                    role?: "client" | "volunteer";
+                    role?: "client" | "volunteer" | "donor";
                 };
                 header?: never;
                 path?: never;
@@ -7452,7 +7452,7 @@ export interface paths {
                                  */
                                 alternatePhone: string | null;
                                 /** @default [] */
-                                roles: ("client" | "volunteer")[];
+                                roles: ("client" | "volunteer" | "donor")[];
                                 /**
                                  * Gender
                                  * @default null
@@ -7808,7 +7808,7 @@ export interface paths {
                          * @default null
                          */
                         alternatePhone?: string | null;
-                        roles: ("client" | "volunteer")[];
+                        roles: ("client" | "volunteer" | "donor")[];
                         /**
                          * Gender
                          * @default null
@@ -8015,7 +8015,7 @@ export interface paths {
                              */
                             alternatePhone: string | null;
                             /** @default [] */
-                            roles: ("client" | "volunteer")[];
+                            roles: ("client" | "volunteer" | "donor")[];
                             /**
                              * Gender
                              * @default null
@@ -8390,7 +8390,7 @@ export interface paths {
                              */
                             alternatePhone: string | null;
                             /** @default [] */
-                            roles: ("client" | "volunteer")[];
+                            roles: ("client" | "volunteer" | "donor")[];
                             /**
                              * Gender
                              * @default null
@@ -8930,7 +8930,7 @@ export interface paths {
                          * @default null
                          */
                         alternatePhone?: string | null;
-                        roles?: ("client" | "volunteer")[];
+                        roles?: ("client" | "volunteer" | "donor")[];
                         /**
                          * Gender
                          * @default null
@@ -9136,7 +9136,7 @@ export interface paths {
                              */
                             alternatePhone: string | null;
                             /** @default [] */
-                            roles: ("client" | "volunteer")[];
+                            roles: ("client" | "volunteer" | "donor")[];
                             /**
                              * Gender
                              * @default null
@@ -9400,6 +9400,29 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The request failed with status 409. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
                 /** @description An unexpected server error occurred. */
                 500: {
                     headers: {
@@ -9481,7 +9504,7 @@ export interface paths {
                                 middleName: string | null;
                                 lastName: string | null;
                                 /** @default [] */
-                                roles: ("client" | "volunteer")[];
+                                roles: ("client" | "volunteer" | "donor")[];
                             }[];
                             hasMore: boolean;
                         };
@@ -9691,7 +9714,7 @@ export interface paths {
                                  */
                                 alternatePhone: string | null;
                                 /** @default [] */
-                                roles: ("client" | "volunteer")[];
+                                roles: ("client" | "volunteer" | "donor")[];
                                 /**
                                  * Gender
                                  * @default null
@@ -10189,7 +10212,7 @@ export interface paths {
                                  */
                                 alternatePhone: string | null;
                                 /** @default [] */
-                                roles: ("client" | "volunteer")[];
+                                roles: ("client" | "volunteer" | "donor")[];
                                 /**
                                  * Gender
                                  * @default null
@@ -10585,7 +10608,7 @@ export interface paths {
                                  */
                                 alternatePhone: string | null;
                                 /** @default [] */
-                                roles: ("client" | "volunteer")[];
+                                roles: ("client" | "volunteer" | "donor")[];
                                 /**
                                  * Gender
                                  * @default null
@@ -10955,7 +10978,7 @@ export interface paths {
                                  */
                                 alternatePhone: string | null;
                                 /** @default [] */
-                                roles: ("client" | "volunteer")[];
+                                roles: ("client" | "volunteer" | "donor")[];
                                 /**
                                  * Gender
                                  * @default null
@@ -12274,6 +12297,7 @@ export interface paths {
                         valueType?: "number" | "date" | "datetime";
                     }[];
                     campaignId?: string;
+                    personId?: string;
                 };
                 header?: never;
                 path?: never;

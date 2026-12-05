@@ -158,7 +158,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
           <form class="space-y-5" onSubmit={(event) => void handleSubmit(event)}>
             <EntityPicker<Person>
               label="Person"
-              loadPage={listPeoplePage}
+              loadPage={(query) => listPeoplePage({ ...query, role: "donor" })}
               loadById={getPerson}
               getId={(person) => person.id}
               getLabel={(person) =>

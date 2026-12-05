@@ -24,6 +24,7 @@ import type { SettingsStore } from "../settings/settings-store.js";
 const donationParams = z.object({ donationId: z.string().min(1) }).strict();
 const donationListQuerySchema = paginationQuerySchema.extend({
   campaignId: z.string().min(1).optional(),
+  personId: z.string().min(1).optional(),
 });
 const DONATION_FILTER_FIELDS = new Set(Object.keys(donationSchema.shape));
 
@@ -85,7 +86,7 @@ export function registerDonationRoutes(
       preHandler: authorize,
     },
     async (request) => {
-      const { campaignId, cursor, search } = request.query;
+      const { campaignId, cursor, personId, search } = request.query;
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       let query = db
         .selectFrom("donations")
@@ -105,6 +106,9 @@ export function registerDonationRoutes(
       }
       if (campaignId) {
         query = query.where("donations.campaignId", "=", campaignId);
+      }
+      if (personId) {
+        query = query.where("donations.personId", "=", personId);
       }
       if (search) {
         const pattern = searchPattern(search);
@@ -147,11 +151,20 @@ export function registerDonationRoutes(
       if (
         !(await db
           .selectFrom("people")
-          .select("id")
+          .select(["id", "roles"])
           .where("id", "=", request.body.personId)
           .executeTakeFirst())
       ) {
         return sendProblem(reply, 400, "Choose an existing person for this donation.");
+      }
+      const donor = await db
+        .selectFrom("people")
+        .select("id")
+        .where("id", "=", request.body.personId)
+        .where(sql<boolean>`roles @> ARRAY['donor']::text[]`)
+        .executeTakeFirst();
+      if (!donor) {
+        return sendProblem(reply, 400, "Choose a person with the donor role for this donation.");
       }
       if (
         request.body.campaignId &&
@@ -251,6 +264,17 @@ export function registerDonationRoutes(
           .executeTakeFirst())
       ) {
         return sendProblem(reply, 400, "Choose an existing person for this donation.");
+      }
+      if (request.body.personId !== undefined) {
+        const donor = await db
+          .selectFrom("people")
+          .select("id")
+          .where("id", "=", request.body.personId)
+          .where(sql<boolean>`roles @> ARRAY['donor']::text[]`)
+          .executeTakeFirst();
+        if (!donor) {
+          return sendProblem(reply, 400, "Choose a person with the donor role for this donation.");
+        }
       }
       if (
         request.body.campaignId &&

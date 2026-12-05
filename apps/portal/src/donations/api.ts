@@ -19,11 +19,16 @@ type DonationUpdateInput = NonNullable<
 export function listDonationsPage(
   query: PaginationQuery,
   campaignId?: string,
+  personId?: string,
 ): Promise<PagedResult<DonationListItem>> {
   return pantryApiClient
     .GET("/api/donations", {
       params: {
-        query: { ...paginationApiParams(query), ...(campaignId ? { campaignId } : {}) },
+        query: {
+          ...paginationApiParams(query),
+          ...(campaignId ? { campaignId } : {}),
+          ...(personId ? { personId } : {}),
+        },
       },
     })
     .then(unwrapApiResponse);

@@ -12,8 +12,11 @@ import { usePagedData } from "../components/usePagedData.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { listDonationsPage } from "./api.js";
 
-export default function DonationsPage({ campaignId }: { campaignId?: string } = {}) {
-  useRecentItem(campaignId ? null : { type: "page", link: "/portal/donations" });
+export default function DonationsPage({
+  campaignId,
+  personId,
+}: { campaignId?: string; personId?: string } = {}) {
+  useRecentItem(campaignId || personId ? null : { type: "page", link: "/portal/donations" });
   const { fields: filterFields } = useAdvancedFilterFields("donation");
   const typeLabels = Object.fromEntries(
     filterFields
@@ -21,8 +24,9 @@ export default function DonationsPage({ campaignId }: { campaignId?: string } = 
       ?.options?.map(({ value, label }) => [value, label]) ?? [],
   );
   const loadPage = useCallback(
-    (query: Parameters<typeof listDonationsPage>[0]) => listDonationsPage(query, campaignId),
-    [campaignId],
+    (query: Parameters<typeof listDonationsPage>[0]) =>
+      listDonationsPage(query, campaignId, personId),
+    [campaignId, personId],
   );
   const {
     items: donations,
@@ -41,7 +45,7 @@ export default function DonationsPage({ campaignId }: { campaignId?: string } = 
 
   return (
     <>
-      {!campaignId && (
+      {!campaignId && !personId && (
         <PageHeading
           title="Donations"
           action={
@@ -52,7 +56,12 @@ export default function DonationsPage({ campaignId }: { campaignId?: string } = 
           }
         />
       )}
-      <section aria-label={campaignId ? "Campaign donations" : "Donations list"} class="space-y-5">
+      <section
+        aria-label={
+          campaignId ? "Campaign donations" : personId ? "Person donations" : "Donations list"
+        }
+        class="space-y-5"
+      >
         {error && (
           <Notice role="alert" tone="warning">
             {error}
@@ -89,7 +98,9 @@ export default function DonationsPage({ campaignId }: { campaignId?: string } = 
                 <td class="px-4 py-8 text-slate-500" colSpan={campaignId ? 5 : 6}>
                   {campaignId
                     ? "No donations have been recorded for this campaign yet."
-                    : "No donations have been added yet."}
+                    : personId
+                      ? "No donations have been recorded for this person yet."
+                      : "No donations have been added yet."}
                 </td>
               </tr>
             ) : (

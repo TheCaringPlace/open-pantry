@@ -1,6 +1,6 @@
 import { h } from "preact";
 import type { HTMLInputTypeAttribute, LooseInputHTMLAttributes, TargetedEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useState } from "preact/hooks";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import {
   formatName,
@@ -26,6 +26,12 @@ import { VolunteerTimeEntries } from "./VolunteerTimeEntries.js";
 import { createPerson } from "../people/api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { VolunteerBadgePrint } from "./VolunteerBadgePrint.js";
+import { PersonRoleControl } from "../people/PersonRoleControl.js";
+import {
+  clearPersonFormDraft,
+  getPersonFormDraft,
+  savePersonFormDraft,
+} from "../people/personFormDrafts.js";
 
 const emptyVolunteer: PersonCreate = {
   roles: ["volunteer"],
@@ -86,37 +92,68 @@ function volunteerSelfUpdatePayload(values: PersonCreate): PersonSelfUpdate {
 
 export default function VolunteerFormPage({
   canManageOperations = false,
+  canManageFundraising = false,
   canManageUsers = false,
   canReadContent = false,
   canWriteContent = false,
   personId,
+  initialTab = "profile",
   self = false,
+  onPersonUpdated,
 }: {
   canManageOperations?: boolean;
+  canManageFundraising?: boolean;
   canManageUsers?: boolean;
   canReadContent?: boolean;
   canWriteContent?: boolean;
   personId?: string;
+  initialTab?: "profile" | "time-entries";
   self?: boolean;
+  onPersonUpdated?: (person: Person) => void;
 }) {
   useRecentItem(self ? { type: "page", link: "/portal/my-volunteer" } : null);
-  const [values, setValues] = useState<PersonCreate>(emptyVolunteer);
+  const [values, setValuesState] = useState<PersonCreate>(emptyVolunteer);
   const [volunteer, setVolunteer] = useState<Person | null>(null);
   const [loading, setLoading] = useState(Boolean(personId) || self);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"profile" | "time-entries">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "time-entries">(initialTab);
   const [badgeStatus, setBadgeStatus] = useState<VolunteerBadgeStatusResponse | null>(null);
   const [badgeToken, setBadgeToken] = useState<string | null>(null);
   const [badgeLoading, setBadgeLoading] = useState(false);
   const [badgeError, setBadgeError] = useState<string | null>(null);
   const canViewTimeEntries = Boolean(
-    personId && canManageUsers && canReadContent && canWriteContent,
+    personId &&
+    volunteer?.roles.includes("volunteer") &&
+    canManageUsers &&
+    canReadContent &&
+    canWriteContent,
+  );
+  const visibleActiveTab =
+    canViewTimeEntries && activeTab === "time-entries" ? "time-entries" : "profile";
+
+  const updateValues = useCallback(
+    (next: PersonCreate | ((current: PersonCreate) => PersonCreate)) => {
+      setValuesState((current) => {
+        const updated = typeof next === "function" ? next(current) : next;
+        if (personId) {
+          savePersonFormDraft(personId, updated);
+        }
+        return updated;
+      });
+    },
+    [personId],
   );
 
+  function handlePersonUpdated(updated: Person) {
+    setVolunteer(updated);
+    updateValues((current) => ({ ...current, roles: updated.roles }));
+    onPersonUpdated?.(updated);
+  }
+
   useEffect(() => {
-    setActiveTab("profile");
-  }, [personId]);
+    setActiveTab(initialTab);
+  }, [initialTab, personId]);
 
   useEffect(() => {
     let active = true;
@@ -175,7 +212,13 @@ export default function VolunteerFormPage({
               birthdayDay: _day,
               ...profile
             } = record;
-            setValues({ ...profile, roles: record.roles, status: profile.status ?? "active" });
+            const draft = personId ? getPersonFormDraft(personId) : null;
+            updateValues({
+              ...profile,
+              ...draft,
+              roles: record.roles,
+              status: draft?.status ?? profile.status ?? "active",
+            });
           }
         } catch (reason) {
           if (active) {
@@ -191,10 +234,10 @@ export default function VolunteerFormPage({
     return () => {
       active = false;
     };
-  }, [self, personId]);
+  }, [self, personId, updateValues]);
 
   function setTextField(key: VolunteerTextFieldKey, value: string) {
-    setValues((current) => ({
+    updateValues((current) => ({
       ...current,
       [key]: key === "middleName" ? value : value || null,
     }));
@@ -214,6 +257,9 @@ export default function VolunteerFormPage({
         window.location.assign(`/portal/people/${encodeURIComponent(saved.id)}`);
       } else {
         setVolunteer(saved);
+        if (personId) {
+          clearPersonFormDraft(personId);
+        }
         if (!self && personId && canManageOperations) {
           if (saved.status !== "active" || !saved.roles.includes("volunteer")) {
             setBadgeToken(null);
@@ -313,6 +359,21 @@ export default function VolunteerFormPage({
         </a>
       )}
       <PageHeading
+        action={
+          personId &&
+          volunteer &&
+          !self &&
+          onPersonUpdated &&
+          (canManageOperations || canWriteContent || canManageFundraising) ? (
+            <PersonRoleControl
+              canManageFundraising={canManageFundraising}
+              canManageOperations={canManageOperations}
+              canWriteContent={canWriteContent}
+              onPersonUpdated={handlePersonUpdated}
+              person={volunteer}
+            />
+          ) : undefined
+        }
         title={
           self
             ? "My volunteer profile"
@@ -326,7 +387,7 @@ export default function VolunteerFormPage({
           <Button
             variant="tab"
             aria-controls="volunteer-profile-panel"
-            aria-selected={activeTab === "profile"}
+            aria-selected={visibleActiveTab === "profile"}
             id="volunteer-profile-tab"
             onClick={() => setActiveTab("profile")}
             role="tab"
@@ -337,7 +398,7 @@ export default function VolunteerFormPage({
           <Button
             variant="tab"
             aria-controls="volunteer-time-entries-panel"
-            aria-selected={activeTab === "time-entries"}
+            aria-selected={visibleActiveTab === "time-entries"}
             id="volunteer-time-entries-tab"
             onClick={() => setActiveTab("time-entries")}
             role="tab"
@@ -350,7 +411,7 @@ export default function VolunteerFormPage({
       <div
         aria-labelledby={canViewTimeEntries ? "volunteer-profile-tab" : undefined}
         class={canViewTimeEntries ? "space-y-6" : ""}
-        hidden={canViewTimeEntries && activeTab !== "profile"}
+        hidden={canViewTimeEntries && visibleActiveTab !== "profile"}
         id={canViewTimeEntries ? "volunteer-profile-panel" : undefined}
         role={canViewTimeEntries ? "tabpanel" : undefined}
       >
@@ -384,7 +445,10 @@ export default function VolunteerFormPage({
                       class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
                       value={values.status ?? "active"}
                       onChange={(event) =>
-                        setValues((current) => ({ ...current, status: event.currentTarget.value }))
+                        updateValues((current) => ({
+                          ...current,
+                          status: event.currentTarget.value,
+                        }))
                       }
                     >
                       <option value="active">Active</option>
@@ -416,7 +480,7 @@ export default function VolunteerFormPage({
                       checked={values.roles.includes("client")}
                       type="checkbox"
                       onChange={(event) =>
-                        setValues((current) => ({
+                        updateValues((current) => ({
                           ...current,
                           roles: event.currentTarget.checked
                             ? [...new Set([...current.roles, "client" as const])]
@@ -498,11 +562,11 @@ export default function VolunteerFormPage({
       {canViewTimeEntries && (
         <div
           aria-labelledby="volunteer-time-entries-tab"
-          hidden={activeTab !== "time-entries"}
+          hidden={visibleActiveTab !== "time-entries"}
           id="volunteer-time-entries-panel"
           role="tabpanel"
         >
-          {activeTab === "time-entries" && personId && (
+          {visibleActiveTab === "time-entries" && personId && (
             <VolunteerTimeEntries
               canManageOperations={canManageOperations}
               canWriteContent={canWriteContent}

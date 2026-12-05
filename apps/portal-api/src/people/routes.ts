@@ -39,12 +39,50 @@ const PEOPLE_FILTER_FIELDS = new Set(
   Object.keys(personSchema.shape).filter((key) => key !== "householdMembers"),
 );
 const OPERATIONS_ACCESS = "manageOperations";
+const CONTENT_READ_ACCESS = ["readContent", "writeContent"];
+const FUNDRAISING_ACCESS = "manageFundraising";
+const DONOR_PROFILE_FIELDS = new Set([
+  "firstName",
+  "middleName",
+  "lastName",
+  "birthday",
+  "address1",
+  "address2",
+  "city",
+  "region",
+  "postalCode",
+  "email",
+  "phone",
+  "alternatePhone",
+  "roles",
+]);
+const personPatchBodyKeys = new WeakMap<object, Set<string>>();
 
 function hasOperationsAccess(request: {
   pantryAuthContext: { roles: string[]; access: string[] } | null;
 }) {
   const context = request.pantryAuthContext;
   return Boolean(context?.roles.includes("admin") || context?.access.includes(OPERATIONS_ACCESS));
+}
+
+function hasAccess(
+  request: { pantryAuthContext: { roles: string[]; access: string[] } | null },
+  permission: string,
+) {
+  const context = request.pantryAuthContext;
+  return Boolean(context?.roles.includes("admin") || context?.access.includes(permission));
+}
+
+function canReadContent(request: {
+  pantryAuthContext: { roles: string[]; access: string[] } | null;
+}) {
+  return CONTENT_READ_ACCESS.some((permission) => hasAccess(request, permission));
+}
+
+function canWriteContent(request: {
+  pantryAuthContext: { roles: string[]; access: string[] } | null;
+}) {
+  return hasAccess(request, "writeContent");
 }
 
 function birthdayParts(birthday: string | null | undefined) {
@@ -75,6 +113,11 @@ export function registerPeopleRoutes(
   const authorizeCreate = accessPreHandler(auth, pool, settings, [
     "writeContent",
     "manageOperations",
+    "manageFundraising",
+  ]);
+  const authorizeDelete = accessPreHandler(auth, pool, settings, [
+    "writeContent",
+    "manageOperations",
   ]);
   const authorizeRead = accessPreHandler(auth, pool, settings, [
     "readContent",
@@ -100,6 +143,20 @@ export function registerPeopleRoutes(
       const { householdMembers, ...input } = request.body;
       if (input.roles?.includes("volunteer") && !hasOperationsAccess(request)) {
         return sendProblem(reply, 403, "Operations access is required to manage volunteer roles.");
+      }
+      if (
+        input.roles?.includes("client") &&
+        !canWriteContent(request) &&
+        !hasOperationsAccess(request)
+      ) {
+        return sendProblem(reply, 403, "Content access is required to manage client roles.");
+      }
+      if (
+        input.roles?.includes("donor") &&
+        !hasAccess(request, FUNDRAISING_ACCESS) &&
+        !hasOperationsAccess(request)
+      ) {
+        return sendProblem(reply, 403, "Fundraising access is required to manage donor roles.");
       }
 
       const incomeBandSettings = await settings.readIncomeBands();
@@ -159,9 +216,30 @@ export function registerPeopleRoutes(
       if (cursor) {
         query = query.where("people.id", ">", cursor);
       }
-      const visibleRole = hasOperationsAccess(request) ? role : "client";
-      if (visibleRole) {
-        query = query.where(sql<boolean>`people.roles @> ARRAY[${visibleRole}]::text[]`);
+      const visibleRoles = hasOperationsAccess(request)
+        ? role
+          ? [role]
+          : null
+        : [
+            ...(canReadContent(request) ? ["client" as const] : []),
+            ...(hasAccess(request, FUNDRAISING_ACCESS) ? ["donor" as const] : []),
+          ];
+      if (visibleRoles) {
+        if (role && !visibleRoles.includes(role)) {
+          query = query.where(sql<boolean>`false`);
+        } else if (role) {
+          query = query.where(sql<boolean>`people.roles @> ARRAY[${role}]::text[]`);
+        } else if (visibleRoles.length) {
+          query = query.where((eb) =>
+            eb.or(
+              visibleRoles.map(
+                (visibleRole) => sql<boolean>`people.roles @> ARRAY[${visibleRole}]::text[]`,
+              ),
+            ),
+          );
+        } else {
+          query = query.where(sql<boolean>`false`);
+        }
       }
       if (search) {
         const pattern = searchPattern(search);
@@ -180,7 +258,9 @@ export function registerPeopleRoutes(
         query = query.where(advancedFilterCondition("people", filter, PEOPLE_FILTER_FIELDS));
       }
       const rows = await query.execute();
-      const items = await loadPeople(db, rows.slice(0, pageSize));
+      const items = await Promise.all(
+        rows.slice(0, pageSize).map((row) => loadVisiblePerson(db, row, request)),
+      );
       return {
         items,
         ...(rows.length > pageSize && items.length ? { cursor: items.at(-1)!.id } : {}),
@@ -199,8 +279,16 @@ export function registerPeopleRoutes(
       preHandler: resourceAccessPreHandler(auth, pool, settings, "person"),
     },
     async (request, reply) => {
-      const person = await getPersonById(db, request.params.id, hasOperationsAccess(request));
-      return person ? person : sendProblem(reply, 404, "The requested person was not found.");
+      const person = await getPersonById(
+        db,
+        request.params.id,
+        hasOperationsAccess(request),
+        canReadContent(request),
+        hasAccess(request, FUNDRAISING_ACCESS),
+      );
+      return person
+        ? loadVisiblePerson(db, person, request)
+        : sendProblem(reply, 404, "The requested person was not found.");
     },
   );
 
@@ -214,12 +302,25 @@ export function registerPeopleRoutes(
         response: {
           200: personSchema,
           400: problemDetailsSchema,
+          409: problemDetailsSchema,
           404: problemDetailsSchema,
         },
+      },
+      async preValidation(request) {
+        personPatchBodyKeys.set(request, new Set(Object.keys(request.body)));
       },
       preHandler: authorizeCreate,
     },
     async (request, reply) => {
+      const providedBodyKeys = personPatchBodyKeys.get(request);
+      if (providedBodyKeys) {
+        for (const key of Object.keys(request.body)) {
+          if (!providedBodyKeys.has(key)) {
+            Reflect.deleteProperty(request.body, key);
+          }
+        }
+      }
+
       const current = await db
         .selectFrom("people")
         .selectAll()
@@ -229,10 +330,11 @@ export function registerPeopleRoutes(
         return sendProblem(reply, 404, "The requested person was not found.");
       }
 
-      if (
-        !hasOperationsAccess(request) &&
-        (!current.roles.includes("client") || request.body.roles?.includes("volunteer"))
-      ) {
+      const canAccessCurrent =
+        hasOperationsAccess(request) ||
+        (canReadContent(request) && current.roles.includes("client")) ||
+        (hasAccess(request, FUNDRAISING_ACCESS) && current.roles.includes("donor"));
+      if (!canAccessCurrent) {
         return sendProblem(reply, 404, "The requested person was not found.");
       }
 
@@ -242,8 +344,7 @@ export function registerPeopleRoutes(
         .where("personId", "=", current.id)
         .execute();
       const validated = personCreateSchema.safeParse({
-        ...current,
-        householdMembers: currentMembers,
+        ...normalizePersonRow({ ...current, householdMembers: currentMembers }),
         ...request.body,
       });
       if (!validated.success) {
@@ -252,6 +353,87 @@ export function registerPeopleRoutes(
           400,
           validated.error.issues[0]?.message ?? "The person's participation roles are incomplete.",
         );
+      }
+
+      const nextRoles = validated.data.roles;
+      const changedRoles = new Set([...current.roles, ...nextRoles]);
+      for (const role of changedRoles) {
+        if (current.roles.includes(role) === nextRoles.includes(role)) {
+          continue;
+        }
+        if (role === "volunteer" && !hasOperationsAccess(request)) {
+          return sendProblem(
+            reply,
+            403,
+            "Operations access is required to manage volunteer roles.",
+          );
+        }
+        if (role === "client" && !canWriteContent(request) && !hasOperationsAccess(request)) {
+          return sendProblem(reply, 403, "Content access is required to manage client roles.");
+        }
+        if (
+          role === "donor" &&
+          !hasAccess(request, FUNDRAISING_ACCESS) &&
+          !hasOperationsAccess(request)
+        ) {
+          return sendProblem(reply, 403, "Fundraising access is required to manage donor roles.");
+        }
+      }
+      if (
+        hasAccess(request, FUNDRAISING_ACCESS) &&
+        !canWriteContent(request) &&
+        !hasOperationsAccess(request) &&
+        Object.keys(request.body).some((key) => !DONOR_PROFILE_FIELDS.has(key))
+      ) {
+        return sendProblem(reply, 403, "Fundraising access can only update donor profile details.");
+      }
+      if (
+        request.body.roles !== undefined &&
+        (current.roles.includes("volunteer") || nextRoles.includes("volunteer")) &&
+        !hasOperationsAccess(request)
+      ) {
+        return sendProblem(reply, 403, "Operations access is required to manage volunteer roles.");
+      }
+      if (current.roles.includes("client") && !nextRoles.includes("client")) {
+        const visit = await db
+          .selectFrom("visits")
+          .select("id")
+          .where("clientId", "=", current.id)
+          .executeTakeFirst();
+        if (visit) {
+          return sendProblem(reply, 409, "The client role cannot be removed while visits exist.");
+        }
+      }
+      if (current.roles.includes("volunteer") && !nextRoles.includes("volunteer")) {
+        const timeEntry = await db
+          .selectFrom("timeEntries")
+          .select("id")
+          .where("personId", "=", current.id)
+          .executeTakeFirst();
+        if (timeEntry) {
+          return sendProblem(
+            reply,
+            409,
+            "The volunteer role cannot be removed while time entries exist.",
+          );
+        }
+        if (current.userId) {
+          return sendProblem(
+            reply,
+            409,
+            "The volunteer role cannot be removed while an account is associated with this person.",
+          );
+        }
+      }
+      if (current.roles.includes("donor") && !nextRoles.includes("donor")) {
+        const donation = await db
+          .selectFrom("donations")
+          .select("id")
+          .where("personId", "=", current.id)
+          .executeTakeFirst();
+        if (donation) {
+          return sendProblem(reply, 409, "The donor role cannot be removed while donations exist.");
+        }
       }
 
       const actorId = request.pantryAuthContext!.user.id;
@@ -287,9 +469,6 @@ export function registerPeopleRoutes(
         updatedBy: actorId,
         updatedAt: now,
       };
-      if (patch.roles?.includes("volunteer") && !hasOperationsAccess(request)) {
-        return sendProblem(reply, 403, "Operations access is required to manage volunteer roles.");
-      }
       const updated = await db.transaction().execute(async (transaction) => {
         const row = await transaction
           .updateTable("people")
@@ -316,7 +495,7 @@ export function registerPeopleRoutes(
         }
         return row;
       });
-      return loadPerson(db, updated);
+      return loadVisiblePerson(db, updated, request);
     },
   );
 
@@ -328,7 +507,7 @@ export function registerPeopleRoutes(
         params: idParams,
         response: { 204: z.null(), 404: problemDetailsSchema },
       },
-      preHandler: authorizeCreate,
+      preHandler: authorizeDelete,
     },
     async (request, reply) => {
       if (!hasOperationsAccess(request)) {
@@ -363,6 +542,7 @@ export function registerPeopleRoutes(
       preHandler: accessPreHandler(auth, persistence.pool, settings, [
         "readContent",
         "manageOperations",
+        "manageFundraising",
       ]),
     },
     async (request) => {
@@ -388,11 +568,29 @@ export function registerPeopleRoutes(
         );
       }
       if (!hasOperationsAccess(request)) {
-        query = query.where(sql<boolean>`roles @> ARRAY['client']::text[]`);
+        const visibleRoles = [
+          ...(canReadContent(request) ? ["client" as const] : []),
+          ...(hasAccess(request, FUNDRAISING_ACCESS) ? ["donor" as const] : []),
+        ];
+        query = visibleRoles.length
+          ? query.where((eb) =>
+              eb.or(
+                visibleRoles.map(
+                  (visibleRole) => sql<boolean>`roles @> ARRAY[${visibleRole}]::text[]`,
+                ),
+              ),
+            )
+          : query.where(sql<boolean>`false`);
       }
       const rows = await query.execute();
       return {
-        people: rows.slice(0, SEARCH_SIZE),
+        people: rows
+          .slice(0, SEARCH_SIZE)
+          .map((person) =>
+            !hasOperationsAccess(request) && !canReadContent(request)
+              ? { ...person, roles: ["donor" as const] }
+              : person,
+          ),
         hasMore: rows.length > SEARCH_SIZE,
       };
     },
@@ -565,48 +763,68 @@ async function loadPerson(db: Persistence["db"], row: { id: string }) {
   return personSchema.parse(normalizePersonRow({ ...row, householdMembers }));
 }
 
+async function loadVisiblePerson(
+  db: Persistence["db"],
+  row: { id: string },
+  request: {
+    pantryAuthContext: { roles: string[]; access: string[] } | null;
+  },
+) {
+  const person = await loadPerson(db, row);
+  if (
+    hasOperationsAccess(request) ||
+    canReadContent(request) ||
+    !hasAccess(request, FUNDRAISING_ACCESS)
+  ) {
+    return person;
+  }
+
+  return personSchema.parse({
+    id: person.id,
+    createdBy: person.createdBy,
+    createdAt: person.createdAt,
+    updatedBy: person.updatedBy,
+    updatedAt: person.updatedAt,
+    firstName: person.firstName,
+    middleName: person.middleName,
+    lastName: person.lastName,
+    birthday: person.birthday,
+    address1: person.address1,
+    address2: person.address2,
+    city: person.city,
+    region: person.region,
+    postalCode: person.postalCode,
+    email: person.email,
+    phone: person.phone,
+    alternatePhone: person.alternatePhone,
+    roles: person.roles.filter((role) => role === "donor"),
+  });
+}
+
 export async function getPersonById(
   db: Persistence["db"],
   id: string,
   canManageOperations: boolean,
+  canReadContentPermission = false,
+  canManageFundraising = false,
 ) {
   const person = await db
     .selectFrom("people")
     .selectAll()
     .where("id", "=", id)
-    .$if(!canManageOperations, (query) =>
-      query.where(sql<boolean>`people.roles @> ARRAY['client']::text[]`),
-    )
+    .$if(!canManageOperations, (query) => {
+      const visibleRoles = [
+        ...(canReadContentPermission ? ["client" as const] : []),
+        ...(canManageFundraising ? ["donor" as const] : []),
+      ];
+      return visibleRoles.length
+        ? query.where((eb) =>
+            eb.or(visibleRoles.map((role) => sql<boolean>`people.roles @> ARRAY[${role}]::text[]`)),
+          )
+        : query.where(sql<boolean>`false`);
+    })
     .executeTakeFirst();
   return person ? loadPerson(db, person) : undefined;
-}
-
-async function loadPeople(db: Persistence["db"], rows: Array<{ id: string }>) {
-  if (!rows.length) {
-    return [];
-  }
-  const memberRows = await db
-    .selectFrom("householdMembers")
-    .selectAll()
-    .where(
-      "personId",
-      "in",
-      rows.map(({ id }) => id),
-    )
-    .orderBy("createdAt")
-    .orderBy("id")
-    .execute();
-  const membersByPerson = new Map<string, typeof memberRows>();
-  for (const member of memberRows) {
-    const members = membersByPerson.get(member.personId) ?? [];
-    members.push(member);
-    membersByPerson.set(member.personId, members);
-  }
-  return rows.map((row) =>
-    personSchema.parse(
-      normalizePersonRow({ ...row, householdMembers: membersByPerson.get(row.id) ?? [] }),
-    ),
-  );
 }
 
 function normalizePersonRow(

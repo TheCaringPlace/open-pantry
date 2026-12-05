@@ -44,7 +44,7 @@ const PersonDetailsRoute = lazyPage<
   {
     personId: string;
     visitId?: string;
-    initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries";
+    initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries" | "donations";
   } & PersonRoutePermissions
 >(() =>
   import("./people/PersonRoutes.js").then(({ PersonDetailsRoute: Page }) => ({ default: Page })),
@@ -92,6 +92,7 @@ const SetPasswordPage = lazyPage(() => import("./pages/SetPasswordPage.js"));
 type PersonRoutePermissions = {
   canManageOperations: boolean;
   canManageUsers: boolean;
+  canManageFundraising: boolean;
   canReadContent: boolean;
   canWriteContent: boolean;
 };
@@ -348,15 +349,17 @@ function AuthenticatedPortalApp() {
           <Route
             component={PeoplePage}
             canManageOperations={canManageOperations}
+            canManageFundraising={canManageFundraising}
             canWriteContent={canWriteContent}
             path="/portal/people"
           />
         )}
-        {(canWriteContent || canManageOperations) && (
+        {(canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonCreateRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             path="/portal/people/new"
@@ -367,28 +370,31 @@ function AuthenticatedPortalApp() {
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             initialTab="visits"
             path="/portal/people/:personId/visits/:visitId"
           />
         )}
-        {(canWriteContent || canManageOperations) && (
+        {(canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             initialTab="visits"
             path="/portal/people/:personId/visits"
           />
         )}
-        {(canWriteContent || canManageOperations) && (
+        {(canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             initialTab="history-eligibility"
@@ -400,10 +406,23 @@ function AuthenticatedPortalApp() {
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             initialTab="time-entries"
             path="/portal/people/:personId/time-entries"
+          />
+        )}
+        {canManageFundraising && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            initialTab="donations"
+            path="/portal/people/:personId/donations"
           />
         )}
         {(canWriteContent || canManageOperations || canManageFundraising) && (
@@ -411,7 +430,8 @@ function AuthenticatedPortalApp() {
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
-            canReadContent={canReadContent || canManageFundraising}
+            canManageFundraising={canManageFundraising}
+            canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             path="/portal/people/:personId"
           />

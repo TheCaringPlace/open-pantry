@@ -4,8 +4,8 @@ const resourceAccess: Record<RecentItemType, Record<string, AccessPermission[]>>
   page: { GET: [] },
   person: {
     GET: ["readContent", "manageOperations", "manageFundraising"],
-    POST: ["writeContent", "manageOperations"],
-    PATCH: ["writeContent", "manageOperations"],
+    POST: ["writeContent", "manageOperations", "manageFundraising"],
+    PATCH: ["writeContent", "manageOperations", "manageFundraising"],
     DELETE: ["writeContent", "manageOperations"],
   },
   visit: {

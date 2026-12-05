@@ -1,0 +1,218 @@
+import { useEffect, useState } from "preact/hooks";
+import type { Person, PersonRole } from "@thecaringplace/open-pantry-contracts";
+import { updatePerson } from "./api.js";
+import { listTimeEntries } from "../time-entries/api.js";
+import { listVisits } from "../visits/api.js";
+import { listDonationsPage } from "../donations/api.js";
+import { Button } from "@thecaringplace/open-pantry-ui";
+import { Plus, X } from "lucide-preact";
+
+type RoleAvailability = Partial<Record<PersonRole, boolean>>;
+
+export function PersonRoleControl({
+  person,
+  canManageOperations,
+  canManageFundraising,
+  canWriteContent,
+  onPersonUpdated,
+}: {
+  person: Person;
+  canManageOperations: boolean;
+  canManageFundraising: boolean;
+  canWriteContent: boolean;
+  onPersonUpdated: (person: Person) => void;
+}) {
+  const [roleAvailability, setRoleAvailability] = useState<RoleAvailability>({});
+  const [checking, setChecking] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showAddOptions, setShowAddOptions] = useState(false);
+  const manageableRoles: PersonRole[] = [
+    ...(canWriteContent || canManageOperations ? (["client"] as const) : []),
+    ...(canManageOperations ? (["volunteer"] as const) : []),
+    ...(canManageFundraising || canManageOperations ? (["donor"] as const) : []),
+  ];
+  const hasClientRole = person.roles.includes("client") && manageableRoles.includes("client");
+  const hasVolunteerRole =
+    person.roles.includes("volunteer") && manageableRoles.includes("volunteer");
+  const hasDonorRole = person.roles.includes("donor") && manageableRoles.includes("donor");
+  const roleLabels: Record<PersonRole, string> = {
+    client: "Client",
+    volunteer: "Volunteer",
+    donor: "Donor",
+  };
+
+  useEffect(() => {
+    let active = true;
+    setChecking(true);
+    setRoleAvailability({});
+    setError(null);
+    const checks: Array<Promise<[PersonRole, boolean]>> = [];
+    if (hasClientRole) {
+      checks.push(
+        listVisits({ clientId: person.id, cursor: null, search: null, pageSize: 1 }).then(
+          ({ items }): [PersonRole, boolean] => ["client", items.length === 0],
+        ),
+      );
+    }
+    if (hasVolunteerRole) {
+      checks.push(
+        listTimeEntries({ personId: person.id, cursor: null, search: null, pageSize: 1 }).then(
+          ({ items }): [PersonRole, boolean] => ["volunteer", items.length === 0],
+        ),
+      );
+    }
+    if (hasDonorRole) {
+      checks.push(
+        listDonationsPage({ cursor: null, search: null, pageSize: 1 }, undefined, person.id).then(
+          ({ items }): [PersonRole, boolean] => ["donor", items.length === 0],
+        ),
+      );
+    }
+    void Promise.all(checks)
+      .then((availability) => {
+        if (active) {
+          setRoleAvailability(Object.fromEntries(availability));
+        }
+        return availability;
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : "Unable to check role history.");
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setChecking(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [person.id, hasClientRole, hasVolunteerRole, hasDonorRole]);
+
+  const allRoles: PersonRole[] = ["client", "volunteer", "donor"];
+  const addableRoles = allRoles.filter(
+    (role) => !person.roles.includes(role) && manageableRoles.includes(role),
+  );
+
+  async function changeRole(role: PersonRole, add: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      const roles = add
+        ? [...new Set([...person.roles, role])]
+        : person.roles.filter((currentRole) => currentRole !== role);
+      const updated = await updatePerson(person.id, {
+        roles,
+        ...(add && role === "volunteer" && !person.status ? { status: "active" } : {}),
+      });
+      onPersonUpdated(updated);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update participation roles.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function removalReason(role: PersonRole) {
+    if (!manageableRoles.includes(role)) {
+      return role === "client"
+        ? "Content write access is required to manage the client role."
+        : role === "volunteer"
+          ? "Operations access is required to manage the volunteer role."
+          : "Fundraising access is required to manage the donor role.";
+    }
+    if (person.roles.length === 1) {
+      return "A person must have at least one role.";
+    }
+    if (checking) {
+      return "Checking for related entries…";
+    }
+    if (roleAvailability[role] === undefined) {
+      return error ?? "Unable to verify related entries; try again later.";
+    }
+    if (!roleAvailability[role]) {
+      return role === "client"
+        ? "This client has visits and the role cannot be removed."
+        : role === "volunteer"
+          ? "This volunteer has time entries and the role cannot be removed."
+          : "This donor has donations and the role cannot be removed.";
+    }
+    if (role === "volunteer" && person.userId) {
+      return "Unlink the associated account before removing the volunteer role.";
+    }
+    return null;
+  }
+
+  return (
+    <section aria-label="Participation roles" class="space-y-2">
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <span class="text-sm font-medium text-slate-700">Roles</span>
+        {person.roles.map((role) => {
+          const reason = removalReason(role);
+          return (
+            <span
+              class="inline-flex items-center gap-1 rounded-full bg-brand-primary/10 pl-2.5 pr-0.5 text-xs font-medium leading-none text-brand-primary"
+              key={role}
+            >
+              {roleLabels[role]}
+              <Button
+                aria-label={
+                  reason ? `${roleLabels[role]} role: ${reason}` : `Remove ${roleLabels[role]} role`
+                }
+                disabled={busy || reason !== null}
+                onClick={() => void changeRole(role, false)}
+                size="compact-icon"
+                title={reason ?? `Remove ${roleLabels[role]} role`}
+                type="button"
+                variant="plain"
+              >
+                <X aria-hidden="true" size={18} />
+              </Button>
+            </span>
+          );
+        })}
+        {addableRoles.length > 0 && (
+          <div class="relative">
+            <Button
+              aria-expanded={showAddOptions}
+              aria-label="Add role"
+              disabled={busy}
+              onClick={() => setShowAddOptions((visible) => !visible)}
+              size="compact-icon"
+              title="Add role"
+              type="button"
+              variant="secondary"
+            >
+              <Plus aria-hidden="true" size={18} />
+            </Button>
+            {showAddOptions && (
+              <div class="absolute left-0 top-full z-10 mt-1 min-w-36 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                {addableRoles.map((role) => (
+                  <Button
+                    class="w-full justify-start"
+                    key={role}
+                    onClick={() => {
+                      setShowAddOptions(false);
+                      void changeRole(role, true);
+                    }}
+                    type="button"
+                    variant="quiet"
+                  >
+                    {roleLabels[role]}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {error && (
+        <p class="text-sm text-red-700" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}

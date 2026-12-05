@@ -102,8 +102,12 @@ create table if not exists people (
   "updatedAt" timestamptz not null default now(),
   "birthdayMonth" integer,
   "birthdayDay" integer,
-  check (roles <@ array['client', 'volunteer']::text[])
+  check (roles <@ array['client', 'volunteer', 'donor']::text[])
 );
+
+alter table people drop constraint if exists people_roles_check;
+alter table people add constraint people_roles_check
+  check (roles <@ array['client', 'volunteer', 'donor']::text[]);
 
 create table if not exists campaigns (
   id text primary key,
@@ -140,6 +144,11 @@ create table if not exists donations (
 create index if not exists donations_personId_idx on donations ("personId");
 create index if not exists donations_campaignId_idx on donations ("campaignId");
 create index if not exists donations_date_idx on donations (date);
+
+update people
+set roles = array_append(roles, 'donor')
+where exists (select 1 from donations where donations."personId" = people.id)
+  and not ('donor' = any(roles));
 
 create table if not exists "householdMembers" (
   id text primary key,
