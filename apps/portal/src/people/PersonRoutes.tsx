@@ -7,6 +7,7 @@ import ClientFormPage from "../clients/ClientFormPage.js";
 import VolunteerFormPage from "../volunteers/VolunteerFormPage.js";
 import { getPerson } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 
 type PersonPermissions = {
   canManageOperations: boolean;
@@ -134,6 +135,21 @@ export function PersonDetailsRoute({
 
   const hasClientRole = person.roles.includes("client");
 
+  if (!permissions.canWriteContent && !permissions.canManageOperations) {
+    return (
+      <>
+        <PageHeading title={formatPersonName(person)} />
+        <AdminCard class="max-w-7xl space-y-3">
+          <h2 class="text-lg font-semibold">Person details</h2>
+          <p>{person.roles.join(" · ") || "Person"}</p>
+          {person.email && <p>{person.email}</p>}
+          {person.phone && <p>{person.phone}</p>}
+        </AdminCard>
+        <EntityNotesPanel entityId={personId} entityType="person" />
+      </>
+    );
+  }
+
   return (
     <>
       {hasClientRole ? (
@@ -147,5 +163,11 @@ export function PersonDetailsRoute({
         <VolunteerFormPage {...permissions} personId={personId} />
       )}
     </>
+  );
+}
+
+function formatPersonName(person: Person) {
+  return (
+    [person.firstName, person.middleName, person.lastName].filter(Boolean).join(" ") || "Person"
   );
 }

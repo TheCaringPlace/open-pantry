@@ -25,6 +25,7 @@ import { AuditMetadata } from "../components/AuditMetadata.js";
 import { VolunteerTimeEntries } from "./VolunteerTimeEntries.js";
 import { createPerson } from "../people/api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 import { VolunteerBadgePrint } from "./VolunteerBadgePrint.js";
 
 const emptyVolunteer: PersonCreate = {
@@ -495,6 +496,7 @@ export default function VolunteerFormPage({
             </AdminCard>
           )}
       </div>
+      {personId && volunteer && <EntityNotesPanel entityId={personId} entityType="person" />}
       {canViewTimeEntries && (
         <div
           aria-labelledby="volunteer-time-entries-tab"

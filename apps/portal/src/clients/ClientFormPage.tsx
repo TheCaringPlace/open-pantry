@@ -17,6 +17,7 @@ import { ClientVisitHistory } from "./ClientVisitHistory.js";
 import { ClientVisitsEditor } from "./ClientVisitsEditor.js";
 import { HouseholdMembersEditor, IncomeExpenseEditor } from "./PersonFieldEditors.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 
 const clientFieldGroups = [
   {
@@ -501,6 +502,7 @@ export default function ClientFormPage({
                   onDelete={() => void remove()}
                 />
               )}
+              {!loading && <EntityNotesPanel entityId={clientId} entityType="person" />}
             </div>
             <div
               aria-labelledby="client-visits-tab"

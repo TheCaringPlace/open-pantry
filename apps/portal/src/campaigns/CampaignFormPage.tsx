@@ -9,6 +9,7 @@ import { DangerZone } from "../components/DangerZone.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import DonationsPage from "../donations/DonationsPage.js";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 import { createCampaign, deleteCampaign, getCampaign, updateCampaign } from "./api.js";
 
 type CampaignFormValues = Pick<
@@ -226,6 +227,9 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
           <div class="max-w-3xl">
             <AuditMetadata audit={loadedCampaign} />
           </div>
+        )}
+        {campaignId && loadedCampaign && (
+          <EntityNotesPanel entityId={loadedCampaign.id} entityType="campaign" />
         )}
         {campaignId && loadedCampaign && (
           <DangerZone
