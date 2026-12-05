@@ -41,6 +41,7 @@ describe("PostgreSQL persistence schema", () => {
         "timeEntries",
         "user",
         "visits",
+        "volunteerBadges",
       ]);
 
       const campaignColumns = await database.query<{ column_name: string }>(

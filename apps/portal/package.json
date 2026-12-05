@@ -14,6 +14,7 @@
     "@thecaringplace/open-pantry-api-client": "workspace:*",
     "@thecaringplace/open-pantry-contracts": "workspace:*",
     "@thecaringplace/open-pantry-ui": "workspace:*",
+    "bwip-js": "^4.11.4",
     "chart.js": "^4.6.2",
     "fastest-levenshtein": "^1.0.16",
     "lucide-preact": "catalog:",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personSchema } from "../src/index.js";
+import { personSchema, volunteerBadgeTokenSchema } from "../src/index.js";
 
 const person = {
   id: "person-1",
@@ -21,5 +21,14 @@ describe("person participation roles", () => {
     expect(personSchema.parse({ ...person, roles: ["volunteer"] }).roles).toEqual(["volunteer"]);
     const roles = ["client", "volunteer"];
     expect(personSchema.parse({ ...person, roles }).roles).toEqual(roles);
+  });
+});
+
+describe("volunteer badge tokens", () => {
+  it("accepts only 24-digit numeric tokens", () => {
+    expect(volunteerBadgeTokenSchema.safeParse("1".repeat(24)).success).toBe(true);
+    expect(volunteerBadgeTokenSchema.safeParse("1".repeat(23)).success).toBe(false);
+    expect(volunteerBadgeTokenSchema.safeParse("1".repeat(39)).success).toBe(false);
+    expect(volunteerBadgeTokenSchema.safeParse("A".repeat(43)).success).toBe(false);
   });
 });

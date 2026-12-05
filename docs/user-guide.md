@@ -25,6 +25,10 @@ Before staff can record visits, an administrator should:
 
 An administrator opens **Admin → Facilities**, generates a setup code for the facility, and enters it on the kiosk. Copy the code when it appears; generating another code invalidates the previous one. At the kiosk, an active volunteer enters their last name and birthday month/day to clock in or out. Volunteers do not need Portal logins for kiosk use.
 
+Operations managers can issue a volunteer badge from that volunteer's profile in the Portal. The Portal generates a printable Code 128 barcode containing a private random code; it does not encode the volunteer's name or other personal details. Replacing a badge disables the old barcode immediately, and revoking a badge disables it without issuing a replacement. Badges are automatically revoked when a volunteer is made inactive or loses the volunteer role.
+
+Configure the USB keyboard-wedge scanner to type the prefix `~OP1:` before the barcode and send Enter after it. Keep the Time Tracker page open in the foreground; scans are captured without selecting the name or birthday fields. If the kiosk has been suspended, wake it first and scan again if needed.
+
 <details>
 <summary>Page screenshots</summary>
 
