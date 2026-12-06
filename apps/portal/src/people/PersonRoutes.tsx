@@ -5,6 +5,7 @@ import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import ClientFormPage from "../clients/ClientFormPage.js";
 import VolunteerFormPage from "../volunteers/VolunteerFormPage.js";
+import DonorFormPage from "./DonorFormPage.js";
 import { getPerson } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
@@ -12,6 +13,7 @@ import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 type PersonPermissions = {
   canManageOperations: boolean;
   canManageUsers: boolean;
+  canManageFundraising: boolean;
   canReadContent: boolean;
   canWriteContent: boolean;
 };
@@ -20,6 +22,9 @@ export function PersonCreateRoute(permissions: PersonPermissions) {
   const initialRole = new URLSearchParams(window.location.search).get("role");
   if (initialRole === "volunteer" && permissions.canManageOperations) {
     return <VolunteerFormPage {...permissions} />;
+  }
+  if (initialRole === "donor" && permissions.canManageFundraising) {
+    return <DonorFormPage {...permissions} />;
   }
   if (
     initialRole === "client" &&
@@ -40,7 +45,7 @@ export function PersonCreateRoute(permissions: PersonPermissions) {
   return (
     <>
       <PageHeading title="Add a person" />
-      <section aria-label="Choose a person role" class="grid gap-4 md:grid-cols-2">
+      <section aria-label="Choose a person role" class="grid gap-4 md:grid-cols-3">
         {(permissions.canWriteContent || permissions.canManageOperations) && (
           <AdminCard class="space-y-4">
             <h2 class="text-lg font-semibold">Client</h2>
@@ -59,6 +64,15 @@ export function PersonCreateRoute(permissions: PersonPermissions) {
             <PrimaryActionLink href="/portal/people/new?role=volunteer">Continue</PrimaryActionLink>
           </AdminCard>
         )}
+        {permissions.canManageFundraising && (
+          <AdminCard class="space-y-4">
+            <h2 class="text-lg font-semibold">Donor</h2>
+            <p class="text-sm text-slate-600">
+              Add donor contact details before recording a donation.
+            </p>
+            <PrimaryActionLink href="/portal/people/new?role=donor">Continue</PrimaryActionLink>
+          </AdminCard>
+        )}
       </section>
     </>
   );
@@ -72,7 +86,7 @@ export function PersonDetailsRoute({
 }: PersonPermissions & {
   personId: string;
   visitId?: string;
-  initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries";
+  initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries" | "donations";
 }) {
   const personPath = `/portal/people/${encodeURIComponent(personId)}`;
   useRecentItem({
@@ -133,7 +147,23 @@ export function PersonDetailsRoute({
     );
   }
 
-  const hasClientRole = person.roles.includes("client");
+  const canManageClientProfile = permissions.canReadContent || permissions.canManageOperations;
+  const hasClientRole = person.roles.includes("client") && canManageClientProfile;
+  const hasDonorRole = person.roles.includes("donor") && permissions.canManageFundraising;
+
+  if (!hasClientRole && !hasDonorRole && !permissions.canManageOperations) {
+    return (
+      <>
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+          ← All People
+        </a>
+        <PageHeading title="Manage person" />
+        <output class="block rounded-lg border border-sky-200 bg-sky-50 p-4 text-sky-900">
+          This person no longer has a role you can manage.
+        </output>
+      </>
+    );
+  }
 
   if (!permissions.canWriteContent && !permissions.canManageOperations) {
     return (
@@ -157,10 +187,25 @@ export function PersonDetailsRoute({
           {...permissions}
           clientId={personId}
           initialTab={initialTab}
+          onPersonUpdated={setPerson}
           {...(visitId ? { initialVisitId: visitId } : {})}
         />
+      ) : hasDonorRole ? (
+        <DonorFormPage
+          {...permissions}
+          initialTab={
+            initialTab === "donations" || initialTab === "time-entries" ? initialTab : "profile"
+          }
+          onPersonUpdated={setPerson}
+          personId={personId}
+        />
       ) : (
-        <VolunteerFormPage {...permissions} personId={personId} />
+        <VolunteerFormPage
+          {...permissions}
+          initialTab={initialTab === "time-entries" ? "time-entries" : "profile"}
+          onPersonUpdated={setPerson}
+          personId={personId}
+        />
       )}
     </>
   );

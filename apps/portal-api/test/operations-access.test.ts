@@ -147,7 +147,8 @@ describe("operations API access", () => {
         id text primary key,
         "firstName" text,
         "middleName" text,
-        "lastName" text
+        "lastName" text,
+        roles text[] not null default '{}'
       );
       create table donations (
         id text primary key,
@@ -161,7 +162,8 @@ describe("operations API access", () => {
         "updatedBy" text,
         "updatedAt" timestamptz not null
       );
-      insert into people (id, "firstName", "lastName") values ('person-1', 'Avery', 'Donor');
+      insert into people (id, "firstName", "lastName", roles)
+      values ('person-1', 'Avery', 'Donor', array['donor']::text[]);
     `);
 
     await db
@@ -400,6 +402,9 @@ describe("operations API access", () => {
     assert.equal(linkedDonations.length, 1);
     assert.equal(linkedDonations[0]?.id, donationId);
     assert.equal(linkedDonations[0]?.campaignName, campaignBody.name);
+    const personDonations = await app.inject({ url: "/donations?personId=person-1" });
+    assert.equal(personDonations.statusCode, 200, personDonations.body);
+    assert.equal(personDonations.json<{ items: unknown[] }>().items.length, 2);
     assert.equal(
       list.json<{ items: { personName: string; campaignName: string | null }[] }>().items[0]
         ?.personName,
@@ -442,6 +447,16 @@ describe("operations API access", () => {
           method: "POST",
           url: "/donations",
           payload: { ...donationBody, personId: "missing-person" },
+        })
+      ).statusCode,
+      400,
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/donations",
+          payload: { ...donationBody, personId: "facility-1" },
         })
       ).statusCode,
       400,

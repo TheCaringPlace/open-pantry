@@ -5,6 +5,7 @@ import type {
   DailyActivityResponse,
   PeopleSearchResponse,
   RecentItem,
+  PersonRole,
 } from "@thecaringplace/open-pantry-contracts";
 import { ActionLink, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
@@ -31,11 +32,13 @@ import { getDailyActivity } from "../reports/api.js";
 import { getRecentItems } from "./recent-items-api.js";
 
 export default function PortalHomePage({ access }: { access: AccessPermission[] }) {
+  const canManageFundraising = access.includes("manageFundraising");
   const canReadPeople =
     access.includes("readContent") ||
     access.includes("writeContent") ||
-    access.includes("manageOperations");
-  const canWritePeople = access.includes("writeContent");
+    access.includes("manageOperations") ||
+    canManageFundraising;
+  const canWritePeople = access.includes("writeContent") || canManageFundraising;
   const canSearchPeople = canReadPeople;
   const canAccessAdmin =
     access.includes("manageOperations") ||
@@ -409,7 +412,7 @@ function SearchResults({
   query,
 }: {
   canManagePeople: boolean;
-  people: { id: string; name: string; roles: Array<"client" | "volunteer"> }[];
+  people: { id: string; name: string; roles: PersonRole[] }[];
   hasMore: boolean;
   query: string;
 }) {
@@ -431,6 +434,7 @@ function SearchResults({
                 >
                   {person.roles.includes("client") && <UserRound size={18} />}
                   {person.roles.includes("volunteer") && <UserStar size={18} />}
+                  {person.roles.includes("donor") && <HandCoins size={18} />}
                   {person.roles.length === 0 && <UserRound size={18} />}
                 </span>
                 <div class="min-w-0">

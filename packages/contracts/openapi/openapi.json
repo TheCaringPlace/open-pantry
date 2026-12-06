@@ -20764,7 +20764,8 @@
                       "type": "string",
                       "enum": [
                         "client",
-                        "volunteer"
+                        "volunteer",
+                        "donor"
                       ]
                     }
                   },
@@ -21740,7 +21741,8 @@
                         "type": "string",
                         "enum": [
                           "client",
-                          "volunteer"
+                          "volunteer",
+                          "donor"
                         ]
                       }
                     },
@@ -23055,7 +23057,8 @@
               "type": "string",
               "enum": [
                 "client",
-                "volunteer"
+                "volunteer",
+                "donor"
               ]
             },
             "in": "query",
@@ -23284,7 +23287,8 @@
                               "type": "string",
                               "enum": [
                                 "client",
-                                "volunteer"
+                                "volunteer",
+                                "donor"
                               ]
                             }
                           },
@@ -24739,7 +24743,8 @@
                         "type": "string",
                         "enum": [
                           "client",
-                          "volunteer"
+                          "volunteer",
+                          "donor"
                         ]
                       }
                     },
@@ -26215,7 +26220,8 @@
                       "type": "string",
                       "enum": [
                         "client",
-                        "volunteer"
+                        "volunteer",
+                        "donor"
                       ]
                     }
                   },
@@ -27199,7 +27205,8 @@
                         "type": "string",
                         "enum": [
                           "client",
-                          "volunteer"
+                          "volunteer",
+                          "donor"
                         ]
                       }
                     },
@@ -28353,6 +28360,62 @@
               }
             }
           },
+          "409": {
+            "description": "The request failed with status 409.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "default": "about:blank",
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "500": {
             "description": "An unexpected server error occurred.",
             "content": {
@@ -28906,7 +28969,8 @@
                               "type": "string",
                               "enum": [
                                 "client",
-                                "volunteer"
+                                "volunteer",
+                                "donor"
                               ]
                             }
                           }
@@ -29443,7 +29507,8 @@
                                 "type": "string",
                                 "enum": [
                                   "client",
-                                  "volunteer"
+                                  "volunteer",
+                                  "donor"
                                 ]
                               }
                             },
@@ -31557,7 +31622,8 @@
                                 "type": "string",
                                 "enum": [
                                   "client",
-                                  "volunteer"
+                                  "volunteer",
+                                  "donor"
                                 ]
                               }
                             },
@@ -33075,7 +33141,8 @@
                                 "type": "string",
                                 "enum": [
                                   "client",
-                                  "volunteer"
+                                  "volunteer",
+                                  "donor"
                                 ]
                               }
                             },
@@ -34562,7 +34629,8 @@
                                 "type": "string",
                                 "enum": [
                                   "client",
-                                  "volunteer"
+                                  "volunteer",
+                                  "donor"
                                 ]
                               }
                             },
@@ -38428,6 +38496,15 @@
             },
             "in": "query",
             "name": "campaignId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "personId",
             "required": false
           }
         ],

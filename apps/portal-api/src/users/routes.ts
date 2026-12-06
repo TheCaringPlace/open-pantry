@@ -111,7 +111,13 @@ async function resolveRecentItem(
     if (!id || !hasResourceAccess(access, reference.type, "GET")) {
       return null;
     }
-    const person = await getPersonById(db, id, access.includes("manageOperations"));
+    const person = await getPersonById(
+      db,
+      id,
+      access.includes("manageOperations"),
+      access.includes("readContent") || access.includes("writeContent"),
+      access.includes("manageFundraising"),
+    );
     if (!person) {
       return null;
     }

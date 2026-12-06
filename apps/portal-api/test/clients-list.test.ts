@@ -30,6 +30,9 @@ describe("people list API", () => {
     database = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(database) });
     await database.exec(applicationSchemaSql);
+    await database.exec(
+      `insert into facilities (id, name, services, hours) values ('facility-1', 'Test facility', '[]', '{}')`,
+    );
 
     const now = new Date().toISOString();
     for (const [id, firstName] of [
@@ -140,7 +143,9 @@ describe("people list API", () => {
     await settings.writeRoleAccess({
       roles: [
         { id: "viewer", label: "Viewer", permissions: ["readContent"] },
+        { id: "writer", label: "Writer", permissions: ["readContent", "writeContent"] },
         { id: "user-manager", label: "User manager", permissions: ["manageUsers"] },
+        { id: "fundraiser", label: "Fundraiser", permissions: ["manageFundraising"] },
       ],
     });
     await app.ready();
@@ -171,10 +176,7 @@ describe("people list API", () => {
 
     const listResponse = await app.inject("/people?role=volunteer");
     assert.equal(listResponse.statusCode, 200, listResponse.body);
-    assert.deepEqual(
-      listResponse.json().items.map((person: { id: string }) => person.id),
-      ["client-1", "client-2", "person-both"],
-    );
+    assert.deepEqual(listResponse.json().items, []);
 
     const volunteerResponse = await app.inject("/people/volunteer-only");
     assert.equal(volunteerResponse.statusCode, 404, volunteerResponse.body);
@@ -253,5 +255,191 @@ describe("people list API", () => {
     assert.ok(
       await db.selectFrom("people").select("id").where("id", "=", person.id).executeTakeFirst(),
     );
+  });
+
+  it("lets fundraising users create and manage donor profiles without exposing client records", async () => {
+    await db
+      .insertInto("people")
+      .values(
+        (({ householdMembers: _householdMembers, ...person }) => person)(
+          personSchema.parse({
+            id: "client-donor",
+            firstName: "Casey",
+            lastName: "Shared",
+            roles: ["client", "donor"],
+            incomeTotal: 950,
+            referralSource: "agency",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }),
+        ),
+      )
+      .execute();
+    currentRole = "fundraiser";
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/people",
+      payload: { firstName: "Dana", lastName: "Donor", roles: ["donor"] },
+    });
+    assert.equal(createResponse.statusCode, 201, createResponse.body);
+    const donor = createResponse.json<{ id: string; roles: string[] }>();
+    assert.deepEqual(donor.roles, ["donor"]);
+
+    const listResponse = await app.inject("/people");
+    assert.equal(listResponse.statusCode, 200, listResponse.body);
+    assert.deepEqual(
+      listResponse
+        .json()
+        .items.map((person: { id: string }) => person.id)
+        .toSorted(),
+      [donor.id, "client-donor"].toSorted(),
+    );
+    assert.equal((await app.inject("/people/client-1")).statusCode, 404);
+    assert.equal((await app.inject(`/people/${donor.id}`)).statusCode, 200);
+    const sharedPersonResponse = await app.inject("/people/client-donor");
+    assert.equal(sharedPersonResponse.statusCode, 200, sharedPersonResponse.body);
+    assert.deepEqual(sharedPersonResponse.json().roles, ["donor"]);
+    assert.equal(sharedPersonResponse.json().incomeTotal, 0);
+    assert.equal(sharedPersonResponse.json().referralSource, null);
+    assert.equal(
+      (await app.inject({ method: "DELETE", url: "/people/client-donor" })).statusCode,
+      403,
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "PATCH",
+          url: `/people/${donor.id}`,
+          payload: { facilityId: "facility-1" },
+        })
+      ).statusCode,
+      403,
+    );
+
+    const removeDonorRoleResponse = await app.inject({
+      method: "PATCH",
+      url: "/people/client-donor",
+      payload: { roles: ["client"] },
+    });
+    assert.equal(removeDonorRoleResponse.statusCode, 200, removeDonorRoleResponse.body);
+    assert.deepEqual(removeDonorRoleResponse.json().roles, []);
+    assert.equal((await app.inject("/people/client-donor")).statusCode, 404);
+  });
+
+  it("prevents removing a client role while visits exist", async () => {
+    currentRole = "admin";
+    await db
+      .insertInto("visits")
+      .values({
+        id: "visit-for-client-1",
+        occurredAt: new Date().toISOString(),
+        performedByVolunteerId: null,
+        status: "completed",
+        legacyId: "visit-legacy-1",
+        clientId: "client-1",
+        administrations: [],
+      })
+      .execute();
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/people/client-1",
+      payload: { roles: ["volunteer"], status: "active" },
+    });
+
+    assert.equal(response.statusCode, 409, response.body);
+    assert.match(response.json().detail, /visits exist/);
+  });
+
+  it("prevents removing a volunteer role while time entries exist", async () => {
+    currentRole = "admin";
+    await db
+      .insertInto("timeEntries")
+      .values({
+        id: "time-entry-for-volunteer",
+        personId: "person-both",
+        clockedInAt: new Date().toISOString(),
+        clockedOutAt: null,
+        autoClockOutAt: null,
+        facilityId: "facility-1",
+        loggedTime: 1,
+      })
+      .execute();
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/people/person-both",
+      payload: { roles: ["client"] },
+    });
+
+    assert.equal(response.statusCode, 409, response.body);
+    assert.match(response.json().detail, /time entries exist/);
+  });
+
+  it("requires operations access to remove a volunteer role", async () => {
+    currentRole = "writer";
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/people/person-both",
+      payload: { roles: ["client"] },
+    });
+
+    assert.equal(response.statusCode, 403, response.body);
+  });
+
+  it("allows removing a role when it has no related entries", async () => {
+    currentRole = "admin";
+    const addRoleResponse = await app.inject({
+      method: "PATCH",
+      url: "/people/client-2",
+      payload: { roles: ["client", "volunteer"], status: "active" },
+    });
+    assert.equal(addRoleResponse.statusCode, 200, addRoleResponse.body);
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/people/client-2",
+      payload: { roles: ["client"] },
+    });
+
+    assert.equal(response.statusCode, 200, response.body);
+    assert.deepEqual(response.json().roles, ["client"]);
+  });
+
+  it("prevents removing a donor role while donations exist", async () => {
+    currentRole = "admin";
+    await db
+      .insertInto("people")
+      .values(
+        (({ householdMembers: _householdMembers, ...person }) => person)(
+          personSchema.parse({
+            id: "donor-with-donation",
+            firstName: "Taylor",
+            lastName: "Donor",
+            roles: ["donor"],
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }),
+        ),
+      )
+      .execute();
+    await db
+      .insertInto("donations")
+      .values({
+        id: "donation-for-role-check",
+        personId: "donor-with-donation",
+        date: "2026-12-01",
+        amount: 25,
+        type: "General",
+      })
+      .execute();
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/people/donor-with-donation",
+      payload: { roles: ["client"] },
+    });
+    assert.equal(response.statusCode, 409, response.body);
+    assert.match(response.json().detail, /donations exist/);
   });
 });

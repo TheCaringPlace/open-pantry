@@ -214,7 +214,15 @@ async function entityExists(
 ): Promise<boolean> {
   switch (entityType) {
     case "person":
-      return Boolean(await getPersonById(db, entityId, access.includes("manageOperations")));
+      return Boolean(
+        await getPersonById(
+          db,
+          entityId,
+          access.includes("manageOperations"),
+          access.includes("readContent"),
+          access.includes("manageFundraising"),
+        ),
+      );
     case "visit":
       return (await loadVisits(db, [entityId])).length > 0;
     case "campaign":

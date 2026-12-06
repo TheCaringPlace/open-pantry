@@ -12,7 +12,7 @@ import { customFieldsSchema } from "./fields.js";
 import { clientVisitDataFieldsSchema } from "./client-visit-data.js";
 import { householdMemberDetailsSchema, householdMemberSchema } from "./household-members.js";
 
-export const personRoleSchema = z.enum(["client", "volunteer"]);
+export const personRoleSchema = z.enum(["client", "volunteer", "donor"]);
 export const personRolesSchema = z.array(personRoleSchema).default([]);
 export const volunteerBadgeTokenSchema = z.string().regex(/^\d{24}$/);
 export const volunteerBadgeStatusResponseSchema = z.object({
