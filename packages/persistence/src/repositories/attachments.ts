@@ -1,8 +1,6 @@
 import type { AttachmentEntityType } from "@thecaringplace/open-pantry-contracts";
-import type { Insertable, Kysely, Selectable, Updateable } from "kysely";
+import type { Insertable, Kysely, Updateable } from "kysely";
 import type { PersistenceDatabase } from "../index.js";
-
-export type AttachmentRecord = Selectable<PersistenceDatabase["attachments"]>;
 
 const entityColumns: Record<AttachmentEntityType, "personId" | "visitId"> = {
   person: "personId",
