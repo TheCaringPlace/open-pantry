@@ -8,6 +8,8 @@ import type {
   PersonUpdate,
   VolunteerBadgeIssueResponse,
   VolunteerBadgeStatusResponse,
+  ClientBadgeIssueResponse,
+  ClientBadgeStatusResponse,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
@@ -65,6 +67,22 @@ export const issueVolunteerBadge = (id: string): Promise<VolunteerBadgeIssueResp
 export const revokeVolunteerBadge = (id: string): Promise<void> =>
   pantryApiClient
     .DELETE("/api/people/{id}/badge", { params: { path: { id } } })
+    .then(unwrapApiResponse)
+    .then(() => undefined);
+
+export const getClientBadge = (id: string): Promise<ClientBadgeStatusResponse> =>
+  pantryApiClient
+    .GET("/api/people/{id}/client-badge", { params: { path: { id } } })
+    .then(unwrapApiResponse);
+
+export const issueClientBadge = (id: string): Promise<ClientBadgeIssueResponse> =>
+  pantryApiClient
+    .POST("/api/people/{id}/client-badge", { params: { path: { id } } })
+    .then(unwrapApiResponse);
+
+export const revokeClientBadge = (id: string): Promise<void> =>
+  pantryApiClient
+    .DELETE("/api/people/{id}/client-badge", { params: { path: { id } } })
     .then(unwrapApiResponse)
     .then(() => undefined);
 

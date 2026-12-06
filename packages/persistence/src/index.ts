@@ -46,6 +46,13 @@ export type PersistenceDatabase = {
     createdAt: ColumnType<string, string | undefined, string>;
     revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
   };
+  clientBadges: {
+    id: string;
+    personId: string;
+    tokenHash: string;
+    createdAt: ColumnType<string, string | undefined, string>;
+    revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
+  };
   visits: DatabaseRow<z.output<typeof visitSchema>>;
 };
 

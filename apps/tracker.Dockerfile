@@ -9,13 +9,16 @@ RUN pnpm install --frozen-lockfile \
     --filter '@thecaringplace/open-pantry' \
     --filter '@thecaringplace/open-pantry-tracker-api...' \
     --filter '@thecaringplace/open-pantry-time-tracker...' \
+    --filter '@thecaringplace/open-pantry-client-kiosk...' \
   && pnpm --recursive \
     --filter='@thecaringplace/open-pantry-tracker-api...' \
     --filter='@thecaringplace/open-pantry-time-tracker...' \
+    --filter='@thecaringplace/open-pantry-client-kiosk...' \
     run build \
-  && mkdir -p /workspace/runtime/apps/tracker-api /workspace/runtime/static/time-tracker \
+  && mkdir -p /workspace/runtime/apps/tracker-api /workspace/runtime/static/time-tracker /workspace/runtime/static/client-kiosk \
   && pnpm deploy --filter @thecaringplace/open-pantry-tracker-api --prod /workspace/runtime/apps/tracker-api \
-  && cp -R apps/time-tracker/dist/. /workspace/runtime/static/time-tracker/
+  && cp -R apps/time-tracker/dist/. /workspace/runtime/static/time-tracker/ \
+  && cp -R apps/client-kiosk/dist/. /workspace/runtime/static/client-kiosk/
 
 FROM node:26.14.0-trixie-slim
 ENV NODE_ENV=production

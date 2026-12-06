@@ -18,6 +18,7 @@ import { z } from "zod";
 export function createCommonServer(options: {
   persistence: Persistence;
   frontend: { basePath: "/portal" | "/time-tracker"; directory: string };
+  additionalFrontends?: Array<{ basePath: "/client-kiosk"; directory: string }>;
   onClose?: () => void | Promise<void>;
 }) {
   const { persistence } = options;
@@ -188,6 +189,9 @@ export function createCommonServer(options: {
   );
 
   registerFrontend(app, options.frontend);
+  for (const frontend of options.additionalFrontends ?? []) {
+    registerFrontend(app, { ...frontend, redirectRoot: false });
+  }
 
   app.addHook("onClose", async () => {
     await options.onClose?.();

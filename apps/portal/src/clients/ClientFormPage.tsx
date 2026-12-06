@@ -15,6 +15,7 @@ import { VolunteerTimeEntries } from "../volunteers/VolunteerTimeEntries.js";
 import { ClientServiceEligibility } from "./ClientServiceEligibility.js";
 import { ClientVisitHistory } from "./ClientVisitHistory.js";
 import { ClientVisitsEditor } from "./ClientVisitsEditor.js";
+import { ClientBadgePanel } from "./ClientBadgePanel.js";
 import { HouseholdMembersEditor, IncomeExpenseEditor } from "./PersonFieldEditors.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
 
@@ -492,6 +493,9 @@ export default function ClientFormPage({
                   additionalDetails={[{ label: "Legacy ID", value: loadedClient.legacyId }]}
                   audit={loadedClient}
                 />
+              )}
+              {canManageOperations && !loading && (
+                <ClientBadgePanel clientId={clientId} displayName={formatName(loadedClient)} />
               )}
               {!loading && (
                 <DangerZone
