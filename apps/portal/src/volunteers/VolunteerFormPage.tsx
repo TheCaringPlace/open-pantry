@@ -25,7 +25,7 @@ import { AuditMetadata } from "../components/AuditMetadata.js";
 import { VolunteerTimeEntries } from "./VolunteerTimeEntries.js";
 import { createPerson } from "../people/api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
-import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import { VolunteerBadgePrint } from "./VolunteerBadgePrint.js";
 import { PersonRoleControl } from "../people/PersonRoleControl.js";
 import {
@@ -108,7 +108,7 @@ export default function VolunteerFormPage({
   canReadContent?: boolean;
   canWriteContent?: boolean;
   personId?: string;
-  initialTab?: "profile" | "time-entries";
+  initialTab?: "profile" | "notes-files" | "time-entries";
   self?: boolean;
   onPersonUpdated?: (person: Person) => void;
 }) {
@@ -118,7 +118,9 @@ export default function VolunteerFormPage({
   const [loading, setLoading] = useState(Boolean(personId) || self);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"profile" | "time-entries">(initialTab);
+  const [activeTab, setActiveTab] = useState<"profile" | "notes-files" | "time-entries">(
+    initialTab,
+  );
   const [badgeStatus, setBadgeStatus] = useState<VolunteerBadgeStatusResponse | null>(null);
   const [badgeToken, setBadgeToken] = useState<string | null>(null);
   const [badgeLoading, setBadgeLoading] = useState(false);
@@ -130,8 +132,13 @@ export default function VolunteerFormPage({
     canReadContent &&
     canWriteContent,
   );
+  const canViewNotesFiles = Boolean(personId && volunteer && !self);
   const visibleActiveTab =
-    canViewTimeEntries && activeTab === "time-entries" ? "time-entries" : "profile";
+    canViewNotesFiles && activeTab === "notes-files"
+      ? "notes-files"
+      : canViewTimeEntries && activeTab === "time-entries"
+        ? "time-entries"
+        : "profile";
 
   const updateValues = useCallback(
     (next: PersonCreate | ((current: PersonCreate) => PersonCreate)) => {
@@ -150,6 +157,17 @@ export default function VolunteerFormPage({
     setVolunteer(updated);
     updateValues((current) => ({ ...current, roles: updated.roles }));
     onPersonUpdated?.(updated);
+  }
+
+  function navigateToTab(tab: "profile" | "notes-files" | "time-entries") {
+    setActiveTab(tab);
+    if (!personId) {
+      return;
+    }
+    const path = `/portal/people/${encodeURIComponent(personId)}${tab === "profile" ? "" : `/${tab}`}`;
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, "", path);
+    }
   }
 
   useEffect(() => {
@@ -383,38 +401,51 @@ export default function VolunteerFormPage({
               : "Add person"
         }
       />
-      {canViewTimeEntries && (
+      {personId && volunteer && !self && (
         <div aria-label="Volunteer sections" class="border-b border-slate-200" role="tablist">
           <Button
             variant="tab"
             aria-controls="volunteer-profile-panel"
             aria-selected={visibleActiveTab === "profile"}
             id="volunteer-profile-tab"
-            onClick={() => setActiveTab("profile")}
+            onClick={() => navigateToTab("profile")}
             role="tab"
             type="button"
           >
-            Volunteer profile
+            Profile
           </Button>
           <Button
             variant="tab"
-            aria-controls="volunteer-time-entries-panel"
-            aria-selected={visibleActiveTab === "time-entries"}
-            id="volunteer-time-entries-tab"
-            onClick={() => setActiveTab("time-entries")}
+            aria-controls="volunteer-notes-files-panel"
+            aria-selected={visibleActiveTab === "notes-files"}
+            id="volunteer-notes-files-tab"
+            onClick={() => navigateToTab("notes-files")}
             role="tab"
             type="button"
           >
-            Time entries
+            Notes &amp; files
           </Button>
+          {canViewTimeEntries && (
+            <Button
+              variant="tab"
+              aria-controls="volunteer-time-entries-panel"
+              aria-selected={activeTab === "time-entries"}
+              id="volunteer-time-entries-tab"
+              onClick={() => navigateToTab("time-entries")}
+              role="tab"
+              type="button"
+            >
+              Time entries
+            </Button>
+          )}
         </div>
       )}
       <div
-        aria-labelledby={canViewTimeEntries ? "volunteer-profile-tab" : undefined}
-        class={canViewTimeEntries ? "space-y-6" : ""}
-        hidden={canViewTimeEntries && visibleActiveTab !== "profile"}
-        id={canViewTimeEntries ? "volunteer-profile-panel" : undefined}
-        role={canViewTimeEntries ? "tabpanel" : undefined}
+        aria-labelledby={canViewNotesFiles ? "volunteer-profile-tab" : undefined}
+        class={canViewNotesFiles ? "space-y-6" : ""}
+        hidden={canViewNotesFiles && visibleActiveTab !== "profile"}
+        id={canViewNotesFiles ? "volunteer-profile-panel" : undefined}
+        role={canViewNotesFiles ? "tabpanel" : undefined}
       >
         <AdminCard class="max-w-4xl space-y-5">
           {error && (
@@ -560,7 +591,18 @@ export default function VolunteerFormPage({
             </AdminCard>
           )}
       </div>
-      {personId && volunteer && <EntityNotesPanel entityId={personId} entityType="person" />}
+      {canViewNotesFiles && (
+        <div
+          aria-labelledby="volunteer-notes-files-tab"
+          hidden={visibleActiveTab !== "notes-files"}
+          id="volunteer-notes-files-panel"
+          role="tabpanel"
+        >
+          {visibleActiveTab === "notes-files" && personId && (
+            <EntityNotesAndFilesPanel entityId={personId} entityType="person" />
+          )}
+        </div>
+      )}
       {canViewTimeEntries && (
         <div
           aria-labelledby="volunteer-time-entries-tab"

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Person } from "@thecaringplace/open-pantry-contracts";
-import { Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { Button, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import ClientFormPage from "../clients/ClientFormPage.js";
@@ -8,7 +8,7 @@ import VolunteerFormPage from "../volunteers/VolunteerFormPage.js";
 import DonorFormPage from "./DonorFormPage.js";
 import { getPerson } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
-import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 
 type PersonPermissions = {
   canManageOperations: boolean;
@@ -86,7 +86,13 @@ export function PersonDetailsRoute({
 }: PersonPermissions & {
   personId: string;
   visitId?: string;
-  initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries" | "donations";
+  initialTab?:
+    | "profile"
+    | "visits"
+    | "history-eligibility"
+    | "notes-files"
+    | "time-entries"
+    | "donations";
 }) {
   const personPath = `/portal/people/${encodeURIComponent(personId)}`;
   useRecentItem({
@@ -97,6 +103,9 @@ export function PersonDetailsRoute({
   const [person, setPerson] = useState<Person | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [readOnlyTab, setReadOnlyTab] = useState<"details" | "notes-files">(
+    initialTab === "notes-files" ? "notes-files" : "details",
+  );
 
   useEffect(() => {
     let active = true;
@@ -169,13 +178,59 @@ export function PersonDetailsRoute({
     return (
       <>
         <PageHeading title={formatPersonName(person)} />
-        <AdminCard class="max-w-7xl space-y-3">
-          <h2 class="text-lg font-semibold">Person details</h2>
-          <p>{person.roles.join(" · ") || "Person"}</p>
-          {person.email && <p>{person.email}</p>}
-          {person.phone && <p>{person.phone}</p>}
-        </AdminCard>
-        <EntityNotesPanel entityId={personId} entityType="person" />
+        <div class="space-y-6">
+          <div
+            aria-label="Person sections"
+            class="flex flex-wrap border-b border-slate-200"
+            role="tablist"
+          >
+            <Button
+              aria-controls="person-readonly-details-panel"
+              aria-selected={readOnlyTab === "details"}
+              id="person-readonly-details-tab"
+              onClick={() => setReadOnlyTab("details")}
+              role="tab"
+              type="button"
+              variant="tab"
+            >
+              Details
+            </Button>
+            <Button
+              aria-controls="person-readonly-notes-files-panel"
+              aria-selected={readOnlyTab === "notes-files"}
+              id="person-readonly-notes-files-tab"
+              onClick={() => setReadOnlyTab("notes-files")}
+              role="tab"
+              type="button"
+              variant="tab"
+            >
+              Notes &amp; files
+            </Button>
+          </div>
+          <div
+            aria-labelledby="person-readonly-details-tab"
+            hidden={readOnlyTab !== "details"}
+            id="person-readonly-details-panel"
+            role="tabpanel"
+          >
+            <AdminCard class="max-w-7xl space-y-3">
+              <h2 class="text-lg font-semibold">Person details</h2>
+              <p>{person.roles.join(" · ") || "Person"}</p>
+              {person.email && <p>{person.email}</p>}
+              {person.phone && <p>{person.phone}</p>}
+            </AdminCard>
+          </div>
+          <div
+            aria-labelledby="person-readonly-notes-files-tab"
+            hidden={readOnlyTab !== "notes-files"}
+            id="person-readonly-notes-files-panel"
+            role="tabpanel"
+          >
+            {readOnlyTab === "notes-files" && (
+              <EntityNotesAndFilesPanel entityId={personId} entityType="person" />
+            )}
+          </div>
+        </div>
       </>
     );
   }
@@ -194,7 +249,11 @@ export function PersonDetailsRoute({
         <DonorFormPage
           {...permissions}
           initialTab={
-            initialTab === "donations" || initialTab === "time-entries" ? initialTab : "profile"
+            initialTab === "notes-files" ||
+            initialTab === "donations" ||
+            initialTab === "time-entries"
+              ? initialTab
+              : "profile"
           }
           onPersonUpdated={setPerson}
           personId={personId}
@@ -202,7 +261,9 @@ export function PersonDetailsRoute({
       ) : (
         <VolunteerFormPage
           {...permissions}
-          initialTab={initialTab === "time-entries" ? "time-entries" : "profile"}
+          initialTab={
+            initialTab === "notes-files" || initialTab === "time-entries" ? initialTab : "profile"
+          }
           onPersonUpdated={setPerson}
           personId={personId}
         />

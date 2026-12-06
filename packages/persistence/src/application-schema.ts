@@ -239,6 +239,30 @@ create index if not exists notes_campaignId_createdAt_idx
 create index if not exists notes_donationId_createdAt_idx
   on notes ("donationId", "createdAt" desc);
 
+create table if not exists attachments (
+  id text primary key,
+  "originalName" text not null,
+  "storageName" text not null unique,
+  "contentType" text not null,
+  "sizeBytes" integer not null check ("sizeBytes" > 0),
+  description text not null default '',
+  tags text[] not null default '{}',
+  "personId" text references people (id) on delete cascade,
+  "visitId" text references visits (id) on delete cascade,
+  "createdBy" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedBy" text,
+  "updatedAt" timestamptz not null default now(),
+  constraint attachments_entity_association_check check (
+    ("personId" is not null)::int + ("visitId" is not null)::int = 1
+  )
+);
+
+create index if not exists attachments_personId_createdAt_idx
+  on attachments ("personId", "createdAt" desc);
+create index if not exists attachments_visitId_createdAt_idx
+  on attachments ("visitId", "createdAt" desc);
+
 create table if not exists "personalAccessTokens" (
   id text primary key,
   "userId" text not null references "user" (id) on delete cascade,

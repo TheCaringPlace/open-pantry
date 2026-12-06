@@ -1,6 +1,7 @@
 import type { Person } from "./people.js";
 
 export * from "./api.js";
+export * from "./attachments.js";
 export * from "./branding.js";
 export * from "./common.js";
 export * from "./client-visit-data.js";

@@ -8,6 +8,7 @@ import { createPerson, getPerson, updatePerson } from "./api.js";
 import { PersonRoleControl } from "./PersonRoleControl.js";
 import DonationsPage from "../donations/DonationsPage.js";
 import { VolunteerTimeEntries } from "../volunteers/VolunteerTimeEntries.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import {
   clearPersonFormDraft,
   getPersonFormDraft,
@@ -59,7 +60,7 @@ export default function DonorFormPage({
   canReadContent: boolean;
   canWriteContent: boolean;
   personId?: string;
-  initialTab?: "profile" | "time-entries" | "donations";
+  initialTab?: "profile" | "notes-files" | "time-entries" | "donations";
   onPersonUpdated?: (person: Person) => void;
 }) {
   const [person, setPerson] = useState<Person | null>(null);
@@ -81,6 +82,7 @@ export default function DonorFormPage({
   );
   const availableTabs = [
     { id: "profile" as const, label: "Basic demographics" },
+    ...(personId && person ? [{ id: "notes-files" as const, label: "Notes & files" }] : []),
     ...(canViewTimeEntries ? [{ id: "time-entries" as const, label: "Time entries" }] : []),
     ...(canViewDonations ? [{ id: "donations" as const, label: "Donations" }] : []),
   ];
@@ -145,6 +147,7 @@ export default function DonorFormPage({
     setActiveTab(visibleActiveTab);
     const tabPath = {
       profile: "",
+      "notes-files": "/notes-files",
       "time-entries": "/time-entries",
       donations: "/donations",
     }[visibleActiveTab];
@@ -154,7 +157,7 @@ export default function DonorFormPage({
     }
   }, [activeTab, person, personId, visibleActiveTab]);
 
-  function navigateToTab(tab: "profile" | "time-entries" | "donations") {
+  function navigateToTab(tab: "profile" | "notes-files" | "time-entries" | "donations") {
     if (visibleActiveTab === tab) {
       return;
     }
@@ -164,6 +167,7 @@ export default function DonorFormPage({
     }
     const tabPath = {
       profile: "",
+      "notes-files": "/notes-files",
       "time-entries": "/time-entries",
       donations: "/donations",
     }[tab];
@@ -345,6 +349,18 @@ export default function DonorFormPage({
           role="tabpanel"
         >
           {visibleActiveTab === "donations" && <DonationsPage personId={personId} />}
+        </div>
+      )}
+      {personId && person && (
+        <div
+          aria-labelledby="donor-notes-files-tab"
+          hidden={visibleActiveTab !== "notes-files"}
+          id="donor-notes-files-panel"
+          role="tabpanel"
+        >
+          {visibleActiveTab === "notes-files" && (
+            <EntityNotesAndFilesPanel entityId={personId} entityType="person" />
+          )}
         </div>
       )}
     </>

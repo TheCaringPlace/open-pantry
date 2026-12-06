@@ -46,6 +46,21 @@ export type PersistenceDatabase = {
     updatedBy: ColumnType<string | null, string | null | undefined, string | null>;
     updatedAt: ColumnType<string, string | undefined, string>;
   };
+  attachments: {
+    id: string;
+    originalName: string;
+    storageName: string;
+    contentType: string;
+    sizeBytes: number;
+    description: string;
+    tags: string[];
+    personId: string | null;
+    visitId: string | null;
+    createdBy: ColumnType<string | null, string | null | undefined, string | null>;
+    createdAt: ColumnType<string, string | undefined, string>;
+    updatedBy: ColumnType<string | null, string | null | undefined, string | null>;
+    updatedAt: ColumnType<string, string | undefined, string>;
+  };
   people: DatabaseRow<Omit<z.output<typeof personSchema>, "householdMembers">>;
   serviceCategories: DatabaseRow<z.output<typeof serviceCategorySchema>>;
   serviceDefinitions: DatabaseRow<z.output<typeof serviceDefinitionSchema>>;

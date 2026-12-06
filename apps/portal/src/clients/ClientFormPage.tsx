@@ -24,7 +24,7 @@ import {
   getPersonFormDraft,
   savePersonFormDraft,
 } from "../people/personFormDrafts.js";
-import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 
 const clientFieldGroups = [
   {
@@ -74,7 +74,14 @@ const clientRoleTabs = [
   { id: "visits", label: "Visits" },
   { id: "history-eligibility", label: "Visit history" },
 ] as const;
-type PersonTab = "profile" | "visits" | "history-eligibility" | "time-entries" | "donations";
+const notesFilesTab = { id: "notes-files", label: "Notes & files" } as const;
+type PersonTab =
+  | "profile"
+  | "visits"
+  | "history-eligibility"
+  | "notes-files"
+  | "time-entries"
+  | "donations";
 
 const emptyClient: PersonCreate = {
   roles: ["client"],
@@ -124,7 +131,7 @@ export default function ClientFormPage({
   canReadContent?: boolean;
   canWriteContent?: boolean;
   clientId?: string;
-  initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries" | "donations";
+  initialTab?: PersonTab;
   initialVisitId?: string;
   onPersonUpdated?: (person: Person) => void;
 }) {
@@ -176,6 +183,7 @@ export default function ClientFormPage({
   const availablePersonTabs: Array<{ id: PersonTab; label: string }> = [
     { id: "profile", label: "Basic demographics" },
     ...(loadedClient?.roles.includes("client") ? clientRoleTabs : []),
+    ...(clientId && loadedClient ? [notesFilesTab] : []),
     ...(canViewTimeEntries ? [{ id: "time-entries" as const, label: "Time entries" }] : []),
     ...(canViewDonations ? [{ id: "donations" as const, label: "Donations" }] : []),
   ];
@@ -300,6 +308,7 @@ export default function ClientFormPage({
       profile: "",
       visits: "/visits",
       "history-eligibility": "/visit-history",
+      "notes-files": "/notes-files",
       "time-entries": "/time-entries",
       donations: "/donations",
     }[tab];
@@ -318,6 +327,7 @@ export default function ClientFormPage({
       profile: "",
       visits: "/visits",
       "history-eligibility": "/visit-history",
+      "notes-files": "/notes-files",
       "time-entries": "/time-entries",
       donations: "/donations",
     }[visibleActiveTab];
@@ -585,7 +595,6 @@ export default function ClientFormPage({
                   onDelete={() => void remove()}
                 />
               )}
-              {!loading && <EntityNotesPanel entityId={clientId} entityType="person" />}
             </div>
             {loadedClient.roles.includes("client") && (
               <div
@@ -689,6 +698,18 @@ export default function ClientFormPage({
             role="tabpanel"
           >
             {visibleActiveTab === "donations" && <DonationsPage personId={clientId} />}
+          </div>
+        )}
+        {clientId && loadedClient && (
+          <div
+            aria-labelledby="client-notes-files-tab"
+            hidden={visibleActiveTab !== "notes-files"}
+            id="client-notes-files-panel"
+            role="tabpanel"
+          >
+            {visibleActiveTab === "notes-files" && (
+              <EntityNotesAndFilesPanel entityId={clientId} entityType="person" />
+            )}
           </div>
         )}
       </div>
