@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { listenForVolunteerBadgeScans } from "../src/scanner-input.js";
+import { listenForBadgeScans } from "../src/scanner-input.js";
 
 function sendKey(target: EventTarget, key: string): KeyboardEvent {
   const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
@@ -7,15 +7,15 @@ function sendKey(target: EventTarget, key: string): KeyboardEvent {
   return event;
 }
 
-describe("volunteer badge scanner input", () => {
-  it("captures barcode-framed scans without focus or a configured scanner prefix", () => {
+describe("badge scanner input", () => {
+  it.each(["~OP1:", "~OP2:"])("captures %s barcode-framed scans", (prefix) => {
     const onScan = vi.fn();
     const input = document.createElement("input");
     document.body.append(input);
-    const stopListening = listenForVolunteerBadgeScans(onScan, document);
+    const stopListening = listenForBadgeScans({ prefix, onScan, target: document });
     const badgeToken = "1".repeat(24);
 
-    for (const key of `~OP1:${badgeToken}`) {
+    for (const key of `${prefix}${badgeToken}`) {
       expect(sendKey(input, key).defaultPrevented).toBe(true);
     }
     expect(sendKey(input, "Enter").defaultPrevented).toBe(true);
@@ -30,7 +30,7 @@ describe("volunteer badge scanner input", () => {
 
   it("leaves ordinary keyboard input alone and ignores incomplete scans", () => {
     const onScan = vi.fn();
-    const stopListening = listenForVolunteerBadgeScans(onScan, document);
+    const stopListening = listenForBadgeScans({ prefix: "~OP1:", onScan, target: document });
 
     expect(sendKey(document, "A").defaultPrevented).toBe(false);
     for (const key of "~OP1:short") {
@@ -43,9 +43,14 @@ describe("volunteer badge scanner input", () => {
     expect(sendKey(document, "~").defaultPrevented).toBe(false);
   });
 
-  it("reports every received key to the optional debug callback", () => {
+  it("reports received keys to the optional callback", () => {
     const onKey = vi.fn();
-    const stopListening = listenForVolunteerBadgeScans(vi.fn(), document, onKey);
+    const stopListening = listenForBadgeScans({
+      prefix: "~OP1:",
+      onScan: vi.fn(),
+      onKey,
+      target: document,
+    });
     const keys = ["a", "~", "O", "P", "1", ":", "Enter"];
 
     for (const key of keys) {

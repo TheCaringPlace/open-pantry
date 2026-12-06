@@ -3,6 +3,7 @@ export { BrandLockup, BrandingProvider, useBranding } from "./branding.js";
 export { applyColorMode } from "./color-mode.js";
 export { BirthdayField } from "./birthday-field.js";
 export { toIsoDateTime, toLocalDateTimeInput } from "./date-time.js";
+export { listenForBadgeScans } from "./scanner-input.js";
 export { ConfiguredCustomFields, ConfiguredFieldRenderer } from "./configured-fields.js";
 export type { FormField } from "./configured-fields.js";
 export { VisitEntryFields } from "./visit-entry-fields.js";

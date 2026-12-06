@@ -11,6 +11,7 @@ import {
 import {
   BrandLockup,
   Button,
+  listenForBadgeScans,
   Notice,
   VisitEntryFields,
   type VisitEntryValues,
@@ -24,7 +25,6 @@ import {
   setupKiosk,
   startVisit,
 } from "./api.js";
-import { listenForClientBadgeScans } from "./scanner-input.js";
 
 const trackerStorageKey = "pantry-client-kiosk";
 const clientIdleTimeoutMs = 5 * 60 * 1000;
@@ -145,7 +145,15 @@ export function ClientKioskApp() {
     };
   }, [tracker]);
 
-  useEffect(() => listenForClientBadgeScans((token) => scanRef.current(token), document), []);
+  useEffect(
+    () =>
+      listenForBadgeScans({
+        prefix: "~OP2:",
+        onScan: (token) => scanRef.current(token),
+        target: document,
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!client) {

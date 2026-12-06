@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import { BrandLockup, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { BrandLockup, Button, listenForBadgeScans, Notice } from "@thecaringplace/open-pantry-ui";
 import { Clock3, MapPin, Settings2 } from "lucide-preact";
 import {
   type TimeTrackerSetupResponse,
@@ -17,7 +17,6 @@ import { ShiftCard } from "./components/ShiftCard.js";
 import { TrackerSetupForm } from "./components/TrackerSetupForm.js";
 import { UserLookupForm } from "./components/UserLookupForm.js";
 import { formatLocalDateTime } from "./local-time.js";
-import { listenForVolunteerBadgeScans } from "./scanner-input.js";
 
 const trackerStorageKey = "pantry-time-tracker";
 const clockInConfirmationDurationMs = 5_000;
@@ -160,18 +159,21 @@ export function TimeTrackingApp() {
     if (!tracker && !scannerDebugEnabled) {
       return undefined;
     }
-    return listenForVolunteerBadgeScans(
-      (badgeToken) => {
+    return listenForBadgeScans({
+      prefix: "~OP1:",
+      onScan: (badgeToken) => {
         badgeLookupRef.current(badgeToken);
       },
-      document,
-      scannerDebugEnabled
-        ? (key) => {
-            const visibleKey = key.length === 1 ? key : `[${key}]`;
-            setScannerDebugInput((current) => `${current}${visibleKey}`.slice(-256));
+      target: document,
+      ...(scannerDebugEnabled
+        ? {
+            onKey: (key: string) => {
+              const visibleKey = key.length === 1 ? key : `[${key}]`;
+              setScannerDebugInput((current) => `${current}${visibleKey}`.slice(-256));
+            },
           }
-        : undefined,
-    );
+        : {}),
+    });
   }, [tracker, scannerDebugEnabled]);
 
   async function handleInitialize(facilityId: string, setupCode: string) {
