@@ -11,6 +11,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
+import { toISOString } from "../date-time.js";
 
 const MAX_ACTIVE_TOKENS = 10;
 const tokenIdParamsSchema = z.object({ id: z.uuid() });
@@ -141,8 +142,4 @@ export function registerPersonalAccessTokenRoutes(
       return { deleted: true as const };
     },
   );
-}
-
-function toISOString(value: Date | string): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }

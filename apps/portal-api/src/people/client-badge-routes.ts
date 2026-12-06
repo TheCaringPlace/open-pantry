@@ -10,6 +10,7 @@ import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem
 import { z } from "zod";
 import type { PantryAuth } from "../auth/auth.js";
 import { accessPreHandler } from "../auth/routes.js";
+import { toISOString } from "../date-time.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 
 const idParams = z.object({ id: z.string().min(1) }).strict();
@@ -144,8 +145,4 @@ export function registerClientBadgeRoutes(
       return reply.header("cache-control", "no-store").code(204).send(null);
     },
   );
-}
-
-function toISOString(value: string | Date): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
