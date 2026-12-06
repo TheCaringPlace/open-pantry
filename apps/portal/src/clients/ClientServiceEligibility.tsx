@@ -17,7 +17,7 @@ export function ClientServiceEligibility({ clientId }: { clientId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     setLoading(true);
     setError(null);
 
@@ -32,25 +32,25 @@ export function ClientServiceEligibility({ clientId }: { clientId: string }) {
             })
           : { ineligibleCategories: [] };
 
-        if (active) {
+        if (request.active) {
           setServices(activeServices);
           setIneligibleCategories(eligibility.ineligibleCategories);
         }
       } catch (reason) {
-        if (active) {
+        if (request.active) {
           setError(
             reason instanceof Error ? reason.message : "Unable to check service eligibility.",
           );
         }
       } finally {
-        if (active) {
+        if (request.active) {
           setLoading(false);
         }
       }
     })();
 
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [clientId]);
 
@@ -69,18 +69,21 @@ export function ClientServiceEligibility({ clientId }: { clientId: string }) {
           documentation, may also apply.
         </p>
 
-        {loading ? (
+        {loading && (
           <output class="mt-4 block text-sm text-slate-600">Checking service eligibility…</output>
-        ) : error ? (
+        )}
+        {!loading && error && (
           <p
             class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
             role="alert"
           >
             Unable to check service eligibility. {error}
           </p>
-        ) : services.length === 0 ? (
+        )}
+        {!loading && !error && services.length === 0 && (
           <p class="mt-4 text-sm text-slate-600">There are no active services to display.</p>
-        ) : (
+        )}
+        {!loading && !error && services.length > 0 && (
           <ul class="mt-4 divide-y divide-slate-200">
             {services.map((service) => {
               const ineligibleCategory = ineligibleByCategory.get(service.categoryId);

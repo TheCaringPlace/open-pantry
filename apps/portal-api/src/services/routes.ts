@@ -1,34 +1,27 @@
-import { randomUUID } from "node:crypto";
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import {
   DEFAULT_PAGE_SIZE,
   paginationQuerySchema,
   problemDetailsSchema,
   serviceCategoryListResponseSchema,
+  serviceCategoryCreateSchema,
   serviceCategorySchema,
+  serviceCategoryUpdateSchema,
   serviceDefinitionListResponseSchema,
+  serviceDefinitionFieldsSchema,
   serviceDefinitionSchema,
+  serviceDefinitionUpdateSchema,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "../auth/auth.js";
 import { z } from "zod";
 import { operationsAccessPreHandler, resourceAccessPreHandler } from "../auth/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import {
-  advancedFilterCondition,
-  searchPattern,
-} from "@thecaringplace/open-pantry-api-common/http/pagination.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { SettingsStore } from "../settings/settings-store.js";
+import { createAuditedRecord } from "../shared/audited-record.js";
 
 const idParams = z.object({ id: z.string().min(1) }).strict();
-const SERVICE_FILTER_FIELDS = new Set(Object.keys(serviceDefinitionSchema.shape));
-const SERVICE_CATEGORY_FILTER_FIELDS = new Set(Object.keys(serviceCategorySchema.shape));
-
-export const getServiceDefinitionById = (db: Persistence["db"], id: string) =>
-  db.selectFrom("serviceDefinitions").selectAll().where("id", "=", id).executeTakeFirst();
-
-export const getServiceCategoryById = (db: Persistence["db"], id: string) =>
-  db.selectFrom("serviceCategories").selectAll().where("id", "=", id).executeTakeFirst();
 
 export function registerServiceDefinitionRoutes(
   app: PantryFastifyInstance,
@@ -36,8 +29,7 @@ export function registerServiceDefinitionRoutes(
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const { pool, db } = persistence;
-  const authorize = operationsAccessPreHandler(auth, pool, settings);
+  const authorize = operationsAccessPreHandler(auth, persistence, settings);
 
   app.get(
     "/services",
@@ -52,26 +44,17 @@ export function registerServiceDefinitionRoutes(
     async (request) => {
       const { cursor, search } = request.query;
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
-      let query = db
-        .selectFrom("serviceDefinitions")
-        .selectAll()
-        .orderBy("id")
-        .limit(pageSize + 1);
-      if (cursor) {
-        query = query.where("id", ">", cursor);
-      }
-      if (search) {
-        query = query.where("name", "ilike", searchPattern(search));
-      }
-      for (const filter of request.query.filters ?? []) {
-        query = query.where(
-          advancedFilterCondition("serviceDefinitions", filter, SERVICE_FILTER_FIELDS),
-        );
-      }
-      const rows = await query.execute();
+      const rows = await persistence.serviceDefinitionRepository.list({
+        cursor,
+        search,
+        pageSize,
+        filters: request.query.filters,
+      });
+      const items = rows.slice(0, pageSize);
+      const lastItem = items.at(-1);
       return {
-        items: rows.slice(0, pageSize),
-        ...(rows.length > pageSize ? { cursor: rows[pageSize - 1]!.id } : {}),
+        items,
+        ...(rows.length > pageSize && lastItem ? { cursor: lastItem.id } : {}),
       };
     },
   );
@@ -81,13 +64,7 @@ export function registerServiceDefinitionRoutes(
     {
       schema: {
         tags: ["services"],
-        body: serviceDefinitionSchema.omit({
-          id: true,
-          createdAt: true,
-          createdBy: true,
-          updatedAt: true,
-          updatedBy: true,
-        }),
+        body: serviceDefinitionFieldsSchema,
         response: {
           201: serviceDefinitionSchema,
           400: problemDetailsSchema,
@@ -96,17 +73,9 @@ export function registerServiceDefinitionRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const actor = request.pantryAuthContext!.user.id;
-      const now = new Date().toISOString();
-      const row = {
-        ...request.body,
-        id: randomUUID(),
-        createdBy: actor,
-        createdAt: now,
-        updatedBy: actor,
-        updatedAt: now,
-      };
-      await db.insertInto("serviceDefinitions").values(row).execute();
+      const actor = requirePantryAuthContext(request).user.id;
+      const row = createAuditedRecord(request.body, actor);
+      await persistence.serviceDefinitionRepository.create(row);
       return reply.code(201).send(row);
     },
   );
@@ -122,10 +91,10 @@ export function registerServiceDefinitionRoutes(
           404: problemDetailsSchema,
         },
       },
-      preHandler: resourceAccessPreHandler(auth, pool, settings, "service"),
+      preHandler: resourceAccessPreHandler(auth, persistence, settings, "service"),
     },
     async (request, reply) => {
-      const row = await getServiceDefinitionById(db, request.params.id);
+      const row = await persistence.serviceDefinitionRepository.getById(request.params.id);
       return row ?? sendProblem(reply, 404, "The requested service was not found.");
     },
   );
@@ -136,9 +105,7 @@ export function registerServiceDefinitionRoutes(
       schema: {
         tags: ["services"],
         params: idParams,
-        body: serviceDefinitionSchema
-          .omit({ id: true, createdAt: true, createdBy: true, updatedAt: true, updatedBy: true })
-          .partial(),
+        body: serviceDefinitionUpdateSchema,
         response: {
           200: serviceDefinitionSchema,
           404: problemDetailsSchema,
@@ -147,16 +114,11 @@ export function registerServiceDefinitionRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const row = await db
-        .updateTable("serviceDefinitions")
-        .set({
-          ...request.body,
-          updatedBy: request.pantryAuthContext!.user.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where("id", "=", request.params.id)
-        .returningAll()
-        .executeTakeFirst();
+      const row = await persistence.serviceDefinitionRepository.update(request.params.id, {
+        ...request.body,
+        updatedBy: requirePantryAuthContext(request).user.id,
+        updatedAt: new Date().toISOString(),
+      });
       return row ?? sendProblem(reply, 404, "The requested service was not found.");
     },
   );
@@ -172,10 +134,7 @@ export function registerServiceDefinitionRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const result = await db
-        .deleteFrom("serviceDefinitions")
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
+      const result = await persistence.serviceDefinitionRepository.delete(request.params.id);
       return Number(result.numDeletedRows)
         ? reply.code(204).send(null)
         : sendProblem(reply, 404, "The requested service was not found.");
@@ -195,26 +154,17 @@ export function registerServiceDefinitionRoutes(
     async (request) => {
       const { cursor, search } = request.query;
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
-      let query = db
-        .selectFrom("serviceCategories")
-        .selectAll()
-        .orderBy("id")
-        .limit(pageSize + 1);
-      if (cursor) {
-        query = query.where("id", ">", cursor);
-      }
-      if (search) {
-        query = query.where("name", "ilike", searchPattern(search));
-      }
-      for (const filter of request.query.filters ?? []) {
-        query = query.where(
-          advancedFilterCondition("serviceCategories", filter, SERVICE_CATEGORY_FILTER_FIELDS),
-        );
-      }
-      const rows = await query.execute();
+      const rows = await persistence.serviceCategoryRepository.list({
+        cursor,
+        search,
+        pageSize,
+        filters: request.query.filters,
+      });
+      const items = rows.slice(0, pageSize).map((row) => serviceCategorySchema.parse(row));
+      const lastItem = items.at(-1);
       return {
-        items: rows.slice(0, pageSize).map((row) => serviceCategorySchema.parse(row)),
-        ...(rows.length > pageSize ? { cursor: rows[pageSize - 1]!.id } : {}),
+        items,
+        ...(rows.length > pageSize && lastItem ? { cursor: lastItem.id } : {}),
       };
     },
   );
@@ -224,29 +174,15 @@ export function registerServiceDefinitionRoutes(
     {
       schema: {
         tags: ["services"],
-        body: serviceCategorySchema.omit({
-          id: true,
-          createdAt: true,
-          createdBy: true,
-          updatedAt: true,
-          updatedBy: true,
-        }),
+        body: serviceCategoryCreateSchema,
         response: { 201: serviceCategorySchema },
       },
       preHandler: authorize,
     },
     async (request, reply) => {
-      const actor = request.pantryAuthContext!.user.id;
-      const now = new Date().toISOString();
-      const row = {
-        ...request.body,
-        id: randomUUID(),
-        createdBy: actor,
-        createdAt: now,
-        updatedBy: actor,
-        updatedAt: now,
-      };
-      await db.insertInto("serviceCategories").values(row).execute();
+      const actor = requirePantryAuthContext(request).user.id;
+      const row = createAuditedRecord(request.body, actor);
+      await persistence.serviceCategoryRepository.create(row);
       return reply.code(201).send(row);
     },
   );
@@ -257,9 +193,7 @@ export function registerServiceDefinitionRoutes(
       schema: {
         tags: ["services"],
         params: idParams,
-        body: serviceCategorySchema
-          .omit({ id: true, createdAt: true, createdBy: true, updatedAt: true, updatedBy: true })
-          .partial(),
+        body: serviceCategoryUpdateSchema,
         response: {
           200: serviceCategorySchema,
           404: problemDetailsSchema,
@@ -268,16 +202,11 @@ export function registerServiceDefinitionRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const row = await db
-        .updateTable("serviceCategories")
-        .set({
-          ...request.body,
-          updatedBy: request.pantryAuthContext!.user.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where("id", "=", request.params.id)
-        .returningAll()
-        .executeTakeFirst();
+      const row = await persistence.serviceCategoryRepository.update(request.params.id, {
+        ...request.body,
+        updatedBy: requirePantryAuthContext(request).user.id,
+        updatedAt: new Date().toISOString(),
+      });
       return row
         ? serviceCategorySchema.parse(row)
         : sendProblem(reply, 404, "The requested service category was not found.");
@@ -295,10 +224,7 @@ export function registerServiceDefinitionRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const result = await db
-        .deleteFrom("serviceCategories")
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
+      const result = await persistence.serviceCategoryRepository.delete(request.params.id);
       return Number(result.numDeletedRows)
         ? reply.code(204).send(null)
         : sendProblem(reply, 404, "The requested service category was not found.");

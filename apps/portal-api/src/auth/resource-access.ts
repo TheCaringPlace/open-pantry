@@ -1,4 +1,5 @@
 import type { AccessPermission, RecentItemType } from "@thecaringplace/open-pantry-contracts";
+import { hasAnyPermission } from "./permissions.js";
 
 const resourceAccess: Record<RecentItemType, Record<string, AccessPermission[]>> = {
   page: { GET: [] },
@@ -58,11 +59,6 @@ export function hasResourceAccess(
   const required = resourceAccess[type][method.toUpperCase()];
   return (
     required !== undefined &&
-    (required.length === 0 ||
-      required.some(
-        (permission) =>
-          access.includes(permission) ||
-          (permission === "readContent" && access.includes("writeContent")),
-      ))
+    (required.length === 0 || hasAnyPermission({ roles: [], access }, required))
   );
 }

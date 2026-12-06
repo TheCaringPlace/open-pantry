@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ExactOptionalProperties } from "./common.js";
 import { brandingSchema } from "./branding.js";
 import { formsConfigurationSchema } from "./fields.js";
 import { financialBudgetsSchema, financialCategoriesSchema } from "./financial-reports.js";
@@ -31,5 +32,7 @@ export const systemConfigurationSchema = z
   .strict();
 
 export type SystemConfiguration = z.infer<typeof systemConfigurationSchema>;
-export type SystemConfigurationInput = z.input<typeof systemConfigurationSchema>;
 export type AttachmentConfiguration = z.infer<typeof attachmentConfigurationSchema>;
+export type SystemConfigurationInput = ExactOptionalProperties<
+  z.input<typeof systemConfigurationSchema>
+>;

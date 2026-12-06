@@ -246,7 +246,15 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
               </p>
             )}
             <Button variant="primary" disabled={busy} type="submit">
-              {busy ? "Saving…" : isEditing ? "Save changes" : "Add donation"}
+              {(() => {
+                if (busy) {
+                  return "Saving…";
+                }
+                if (isEditing) {
+                  return "Save changes";
+                }
+                return "Add donation";
+              })()}
             </Button>
           </form>
         )}

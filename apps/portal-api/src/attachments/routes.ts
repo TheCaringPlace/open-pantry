@@ -18,9 +18,7 @@ import {
   type AuthenticatedContext,
 } from "../auth/routes.js";
 import { hasResourceAccess } from "../auth/resource-access.js";
-import { getPersonById } from "../people/routes.js";
 import type { SettingsStore } from "../settings/settings-store.js";
-import { loadVisits } from "../visits/routes.js";
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const entityParamsSchema = z.object({ entityId: z.string().min(1) }).strict();
@@ -32,6 +30,9 @@ const uploadHeadersSchema = z
     "x-attachment-tags": z.string().max(24000).optional().default("[]"),
   })
   .passthrough();
+type AttachmentRow = NonNullable<
+  Awaited<ReturnType<Persistence["attachmentRepository"]["getById"]>>
+>;
 
 const acceptedTypes: Record<
   string,
@@ -70,22 +71,6 @@ const acceptedTypes: Record<
   ".heif": { contentType: "image/heif", family: "heif" },
 };
 
-type AttachmentRow = {
-  id: string;
-  originalName: string;
-  storageName: string;
-  contentType: string;
-  sizeBytes: number;
-  description: string;
-  tags: string[];
-  personId: string | null;
-  visitId: string | null;
-  createdBy: string | null;
-  createdAt: string;
-  updatedBy: string | null;
-  updatedAt: string;
-};
-
 export function registerAttachmentRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
@@ -100,14 +85,14 @@ export function registerAttachmentRoutes(
       (_request, body, done) => done(null, body),
     );
   }
-  const { db, pool } = persistence;
-  const authenticate = authenticatedPreHandler(auth, pool, settings);
-  const readPeople = accessPreHandler(auth, pool, settings, [
+  const attachments = persistence.attachmentRepository;
+  const authenticate = authenticatedPreHandler(auth, persistence, settings);
+  const readPeople = accessPreHandler(auth, persistence, settings, [
     "readContent",
     "manageOperations",
     "manageFundraising",
   ]);
-  const readVisits = accessPreHandler(auth, pool, settings, "readContent");
+  const readVisits = accessPreHandler(auth, persistence, settings, "readContent");
 
   app.get(
     "/attachment-tags",
@@ -121,9 +106,9 @@ export function registerAttachmentRoutes(
     async () => (await settings.readAttachmentConfiguration()).tags,
   );
 
-  for (const [entityType, entityPath, entityColumn, preHandler] of [
-    ["person", "people", "personId", readPeople],
-    ["visit", "visits", "visitId", readVisits],
+  for (const [entityType, entityPath, preHandler] of [
+    ["person", "people", readPeople],
+    ["visit", "visits", readVisits],
   ] as const) {
     app.get(
       `/${entityPath}/:entityId/attachments`,
@@ -136,17 +121,14 @@ export function registerAttachmentRoutes(
         preHandler,
       },
       async (request, reply) => {
-        const actor = request.pantryAuthContext!;
-        if (!(await entityExists(db, entityType, request.params.entityId, actor.access))) {
+        const actor = request.pantryAuthContext;
+        if (!actor) {
+          return sendProblem(reply, 401, "Sign-in is required.");
+        }
+        if (!(await entityExists(persistence, entityType, request.params.entityId, actor.access))) {
           return sendProblem(reply, 404, `The requested ${entityType} was not found.`);
         }
-        const rows = await db
-          .selectFrom("attachments")
-          .selectAll()
-          .where(entityColumn, "=", request.params.entityId)
-          .orderBy("createdAt", "desc")
-          .orderBy("id", "desc")
-          .execute();
+        const rows = await attachments.listByEntity(entityType, request.params.entityId);
         return rows.map((row) => serializeAttachment(row, entityType, actor.user.id, actor.roles));
       },
     );
@@ -170,8 +152,11 @@ export function registerAttachmentRoutes(
         preHandler,
       },
       async (request, reply) => {
-        const actor = request.pantryAuthContext!;
-        if (!(await entityExists(db, entityType, request.params.entityId, actor.access))) {
+        const actor = request.pantryAuthContext;
+        if (!actor) {
+          return sendProblem(reply, 401, "Sign-in is required.");
+        }
+        if (!(await entityExists(persistence, entityType, request.params.entityId, actor.access))) {
           return sendProblem(reply, 404, `The requested ${entityType} was not found.`);
         }
         if (!Buffer.isBuffer(request.body) || request.body.length === 0) {
@@ -232,25 +217,21 @@ export function registerAttachmentRoutes(
         });
         try {
           const now = new Date().toISOString();
-          const row = await db
-            .insertInto("attachments")
-            .values({
-              id,
-              originalName,
-              storageName,
-              contentType: fileType.contentType,
-              sizeBytes: request.body.length,
-              description: description.trim(),
-              tags,
-              personId: entityType === "person" ? request.params.entityId : null,
-              visitId: entityType === "visit" ? request.params.entityId : null,
-              createdBy: actor.user.id,
-              createdAt: now,
-              updatedBy: actor.user.id,
-              updatedAt: now,
-            })
-            .returningAll()
-            .executeTakeFirstOrThrow();
+          const row = await attachments.create({
+            id,
+            originalName,
+            storageName,
+            contentType: fileType.contentType,
+            sizeBytes: request.body.length,
+            description: description.trim(),
+            tags,
+            personId: entityType === "person" ? request.params.entityId : null,
+            visitId: entityType === "visit" ? request.params.entityId : null,
+            createdBy: actor.user.id,
+            createdAt: now,
+            updatedBy: actor.user.id,
+            updatedAt: now,
+          });
           return reply
             .code(201)
             .send(serializeAttachment(row, entityType, actor.user.id, actor.roles));
@@ -266,19 +247,20 @@ export function registerAttachmentRoutes(
     "/attachments/:attachmentId/download",
     { schema: { tags: ["attachments"], params: attachmentParamsSchema }, preHandler: authenticate },
     async (request, reply) => {
-      const row = await db
-        .selectFrom("attachments")
-        .selectAll()
-        .where("id", "=", request.params.attachmentId)
-        .executeTakeFirst();
+      const row = await attachments.getById(request.params.attachmentId);
       if (!row) {
         return sendProblem(reply, 404, "The requested attachment was not found.");
       }
       const entityType = row.personId ? "person" : "visit";
-      const actor = request.pantryAuthContext!;
+      const actor = request.pantryAuthContext;
+      if (!actor) {
+        return sendProblem(reply, 401, "Sign-in is required.");
+      }
+      const entityId = row.personId ?? row.visitId;
       if (
+        !entityId ||
         !hasResourceAccess(actor.access, entityType, "GET") ||
-        !(await entityExists(db, entityType, row.personId ?? row.visitId!, actor.access))
+        !(await entityExists(persistence, entityType, entityId, actor.access))
       ) {
         return sendProblem(reply, 404, "The requested attachment was not found.");
       }
@@ -316,17 +298,16 @@ export function registerAttachmentRoutes(
       preHandler: authenticate,
     },
     async (request, reply) => {
-      const current = await db
-        .selectFrom("attachments")
-        .selectAll()
-        .where("id", "=", request.params.attachmentId)
-        .executeTakeFirst();
+      const current = await attachments.getById(request.params.attachmentId);
       if (!current) {
         return sendProblem(reply, 404, "The requested attachment was not found.");
       }
       const entityType = current.personId ? "person" : "visit";
-      const actor = request.pantryAuthContext!;
-      if (!(await canModifyAttachment(db, actor, current, entityType))) {
+      const actor = request.pantryAuthContext;
+      if (!actor) {
+        return sendProblem(reply, 401, "Sign-in is required.");
+      }
+      if (!(await canModifyAttachment(persistence, actor, current, entityType))) {
         return sendProblem(
           reply,
           403,
@@ -338,17 +319,12 @@ export function registerAttachmentRoutes(
       if (tags.some((tag) => !configuredTags.includes(tag) && !current.tags.includes(tag))) {
         return sendProblem(reply, 400, "Choose tags from the configured attachment options.");
       }
-      const row = await db
-        .updateTable("attachments")
-        .set({
-          description: request.body.description,
-          tags,
-          updatedBy: actor.user.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where("id", "=", request.params.attachmentId)
-        .returningAll()
-        .executeTakeFirstOrThrow();
+      const row = await attachments.updateMetadata(request.params.attachmentId, {
+        description: request.body.description,
+        tags,
+        updatedBy: actor.user.id,
+        updatedAt: new Date().toISOString(),
+      });
       return serializeAttachment(row, entityType, actor.user.id, actor.roles);
     },
   );
@@ -359,28 +335,33 @@ export function registerAttachmentRoutes(
       schema: {
         tags: ["attachments"],
         params: attachmentParamsSchema,
-        response: { 204: z.null(), 403: problemDetailsSchema, 404: problemDetailsSchema },
+        response: {
+          204: z.null(),
+          401: problemDetailsSchema,
+          403: problemDetailsSchema,
+          404: problemDetailsSchema,
+        },
       },
       preHandler: authenticate,
     },
     async (request, reply) => {
-      const current = await db
-        .selectFrom("attachments")
-        .selectAll()
-        .where("id", "=", request.params.attachmentId)
-        .executeTakeFirst();
+      const current = await attachments.getById(request.params.attachmentId);
       if (!current) {
         return sendProblem(reply, 404, "The requested attachment was not found.");
       }
       const entityType = current.personId ? "person" : "visit";
-      if (!(await canModifyAttachment(db, request.pantryAuthContext!, current, entityType))) {
+      const actor = request.pantryAuthContext;
+      if (!actor) {
+        return sendProblem(reply, 401, "Sign-in is required.");
+      }
+      if (!(await canModifyAttachment(persistence, actor, current, entityType))) {
         return sendProblem(
           reply,
           403,
           "Only the attachment author or an administrator can delete this attachment.",
         );
       }
-      await db.deleteFrom("attachments").where("id", "=", current.id).execute();
+      await attachments.delete(current.id);
       await rm(join(storageDirectory, current.storageName), { force: true });
       return reply.code(204).send(null);
     },
@@ -388,35 +369,35 @@ export function registerAttachmentRoutes(
 }
 
 async function entityExists(
-  db: Persistence["db"],
+  persistence: Persistence,
   entityType: AttachmentEntityType,
   entityId: string,
   access: AuthenticatedContext["access"],
 ): Promise<boolean> {
-  return entityType === "person"
-    ? Boolean(
-        await getPersonById(
-          db,
-          entityId,
-          access.includes("manageOperations"),
-          access.includes("readContent"),
-          access.includes("manageFundraising"),
-        ),
-      )
-    : (await loadVisits(db, [entityId])).length > 0;
+  if (entityType === "person") {
+    const visibleRoles = access.includes("manageOperations")
+      ? null
+      : [
+          ...(access.includes("readContent") ? (["client"] as const) : []),
+          ...(access.includes("manageFundraising") ? (["donor"] as const) : []),
+        ];
+    return Boolean(await persistence.peopleRepository.getById(entityId, visibleRoles));
+  }
+  return (await persistence.visitRepository.loadRows([entityId])).length > 0;
 }
 
 async function canModifyAttachment(
-  db: Persistence["db"],
+  persistence: Persistence,
   actor: AuthenticatedContext,
   attachment: AttachmentRow,
   entityType: AttachmentEntityType,
 ) {
-  const entityId = attachment.personId ?? attachment.visitId!;
+  const entityId = entityType === "person" ? attachment.personId : attachment.visitId;
   return (
+    entityId !== null &&
     (actor.roles.includes("admin") || attachment.createdBy === actor.user.id) &&
     hasResourceAccess(actor.access, entityType, "GET") &&
-    (await entityExists(db, entityType, entityId, actor.access))
+    (await entityExists(persistence, entityType, entityId, actor.access))
   );
 }
 
@@ -426,6 +407,10 @@ function serializeAttachment(
   actorId: string,
   roles: string[],
 ) {
+  const entityId = entityType === "person" ? row.personId : row.visitId;
+  if (!entityId) {
+    throw new Error("An attachment must belong to a person or visit.");
+  }
   return attachmentSchema.parse({
     id: row.id,
     originalName: row.originalName,
@@ -434,7 +419,7 @@ function serializeAttachment(
     description: row.description,
     tags: row.tags,
     entityType,
-    entityId: row.personId ?? row.visitId,
+    entityId,
     createdBy: row.createdBy,
     createdAt: new Date(row.createdAt).toISOString(),
     updatedBy: row.updatedBy,

@@ -14,11 +14,12 @@ import Fastify from "fastify";
 import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { volunteerBadgeIssueResponseSchema } from "@thecaringplace/open-pantry-contracts";
-import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
 import { registerVolunteerBadgeRoutes } from "@thecaringplace/open-pantry-portal-api/people/badge-routes.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
+import { connectTestPersistence } from "./support/persistence.js";
 
 describe("volunteer badge API", () => {
   let pglite: PGlite;
@@ -26,6 +27,7 @@ describe("volunteer badge API", () => {
   let app: PantryFastifyInstance;
   let settings: SettingsStore;
   let settingsDirectory: string;
+  let closePersistence: (() => Promise<void>) | undefined;
 
   before(async () => {
     pglite = new PGlite();
@@ -61,20 +63,9 @@ describe("volunteer badge API", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = {
-      query: async () => ({
-        rows: [{ role: "admin", colorMode: "system", emailVerified: true, status: "active" }],
-      }),
-    };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(pglite);
+    const { persistence } = connected;
+    closePersistence = connected.close;
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-volunteer-badge-test-"));
     settings = new SettingsStore(settingsDirectory);
     await settings.initialize();
@@ -89,6 +80,7 @@ describe("volunteer badge API", () => {
   after(async () => {
     await app.close();
     settings.close();
+    await closePersistence?.();
     await db.destroy();
     await rm(settingsDirectory, { recursive: true, force: true });
   });

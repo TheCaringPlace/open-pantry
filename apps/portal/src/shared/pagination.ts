@@ -7,23 +7,6 @@ export interface PagedResult<T> {
 
 export type PageLoader<T> = (query: PaginationQuery) => Promise<PagedResult<T>>;
 
-export function paginationSearchParams(query: PaginationQuery): string {
-  const params = new URLSearchParams();
-  if (query.cursor) {
-    params.set("cursor", query.cursor);
-  }
-  if (query.search) {
-    params.set("search", query.search);
-  }
-  if (query.pageSize !== undefined) {
-    params.set("pageSize", String(query.pageSize));
-  }
-  if (query.filters?.length) {
-    params.set("filters", JSON.stringify(query.filters));
-  }
-  return params.toString();
-}
-
 export function paginationApiParams(query: PaginationQuery) {
   const filters = query.filters?.map(({ valueType, ...filter }) =>
     valueType === undefined ? filter : { ...filter, valueType },

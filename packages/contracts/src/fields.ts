@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { text } from "./common.js";
+import { text, type ExactOptionalProperties } from "./common.js";
 
 export const fieldTypeSchema = z.enum([
   "income_expense",
@@ -152,6 +152,11 @@ export type FieldForm = z.infer<typeof formsResponseSchema>["forms"][FieldEntity
 export type FormsResponse = z.infer<typeof formsResponseSchema>;
 export type FormConfiguration = z.infer<typeof formConfigurationSchema>;
 export type FormsConfiguration = z.infer<typeof formsConfigurationSchema>;
+export type FormsConfigurationResponse = ExactOptionalProperties<FormsConfiguration>;
+export type FormsConfigurationRequest = z.input<typeof formsConfigurationSchema>;
+export type FormsConfigurationInput = ExactOptionalProperties<
+  z.input<typeof formsConfigurationSchema>
+>;
 export type FieldEntity = z.infer<typeof fieldEntitySchema>;
 
 export const customFieldValueSchema = z.union([

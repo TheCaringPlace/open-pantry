@@ -118,19 +118,21 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && services.length === 0 ? (
+            {loading && services.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   Loading service types…
                 </td>
               </tr>
-            ) : services.length === 0 ? (
+            )}
+            {!loading && services.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   No service types have been added yet.
                 </td>
               </tr>
-            ) : (
+            )}
+            {services.length > 0 &&
               services.map((service) => (
                 <tr class="hover:bg-slate-50" key={service.id}>
                   <td class="px-4 py-4">
@@ -146,18 +148,22 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
                     )}
                   </td>
                   <td class="px-4 py-4 text-slate-700">
-                    {categories === null ? (
-                      "Loading categories…"
-                    ) : canManageOperations && categoryNames.has(service.categoryId) ? (
-                      <a
-                        class="text-brand-primary underline-offset-2 hover:underline"
-                        href={`/portal/service-categories/${encodeURIComponent(service.categoryId)}`}
-                      >
-                        {categoryNames.get(service.categoryId)}
-                      </a>
-                    ) : (
-                      (categoryNames.get(service.categoryId) ?? "Unavailable category")
-                    )}
+                    {(() => {
+                      if (categories === null) {
+                        return "Loading categories…";
+                      }
+                      if (canManageOperations && categoryNames.has(service.categoryId)) {
+                        return (
+                          <a
+                            class="text-brand-primary underline-offset-2 hover:underline"
+                            href={`/portal/service-categories/${encodeURIComponent(service.categoryId)}`}
+                          >
+                            {categoryNames.get(service.categoryId)}
+                          </a>
+                        );
+                      }
+                      return categoryNames.get(service.categoryId) ?? "Unavailable category";
+                    })()}
                   </td>
                   <td class="px-4 py-4">
                     <span
@@ -178,8 +184,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
                     )}
                   </td>
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

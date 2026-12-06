@@ -108,19 +108,21 @@ export function VolunteerTimeEntries({
           </tr>
         </TableHead>
         <tbody class="divide-y divide-slate-200">
-          {loading && entries.length === 0 ? (
+          {loading && entries.length === 0 && (
             <tr>
               <td class="px-4 py-8 text-slate-500" colSpan={canWriteContent ? 6 : 5}>
                 Loading time entries…
               </td>
             </tr>
-          ) : entries.length === 0 ? (
+          )}
+          {!loading && entries.length === 0 && (
             <tr>
               <td class="px-4 py-8 text-slate-500" colSpan={canWriteContent ? 6 : 5}>
                 No time entries.
               </td>
             </tr>
-          ) : (
+          )}
+          {entries.length > 0 &&
             entries.map((entry) => (
               <tr class="hover:bg-slate-50" key={entry.id}>
                 <td class="px-4 py-4 font-semibold">
@@ -171,8 +173,7 @@ export function VolunteerTimeEntries({
                   </td>
                 )}
               </tr>
-            ))
-          )}
+            ))}
         </tbody>
       </Table>
       <PaginationControls

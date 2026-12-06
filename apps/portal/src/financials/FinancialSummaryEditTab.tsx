@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import {
   financialSummaryQuerySchema,
   financialSummaryRowsSchema,
@@ -9,6 +9,7 @@ import {
 import { Button } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { getFinancialSummaries, importFinancialSummaries } from "../reports/api.js";
+import { useFinancialSummaryRows } from "./useFinancialSummaryRows.js";
 import {
   financialAmountKey,
   financialMonthLabel,
@@ -50,13 +51,17 @@ export function FinancialSummaryEditTab({
 }: Props) {
   const [yearText, setYearText] = useState(String(currentYear));
   const [month, setMonth] = useState(currentMonth);
-  const [summaries, setSummaries] = useState<FinancialSummaryRow[]>([]);
   const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const year = Number(yearText);
   const query = financialSummaryQuerySchema.safeParse({ year, type: "income" });
   const queryYear = query.success ? query.data.year : null;
+  const { summaries, setSummaries, loading } = useFinancialSummaryRows({
+    active,
+    queryYear,
+    onError,
+    finishLoadingWhenInactive: true,
+  });
   const definitions = getFinancialDefinitions(year, month, categories, budgets);
 
   function amountFor(definition: FinancialDefinition): string {
@@ -101,41 +106,6 @@ export function FinancialSummaryEditTab({
   });
   const invalidAmounts = entries.filter((entry) => entry.invalid);
   const parsedRows = entries.flatMap((entry) => (entry.row ? [entry.row] : []));
-
-  useEffect(() => {
-    if (!active) {
-      setLoading(false);
-      return () => {};
-    }
-    if (queryYear === null) {
-      setLoading(false);
-      setSummaries([]);
-      return () => {};
-    }
-    let activeRequest = true;
-    setLoading(true);
-    void Promise.all(financialTypes.map((type) => getFinancialSummaries({ year: queryYear, type })))
-      .then((loadedRows) => {
-        if (activeRequest) {
-          setSummaries(loadedRows.flat());
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (activeRequest) {
-          onError(reason instanceof Error ? reason.message : "Unable to load income and expenses.");
-          setSummaries([]);
-        }
-      })
-      .finally(() => {
-        if (activeRequest) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      activeRequest = false;
-    };
-  }, [active, onError, queryYear]);
 
   function updateAmount(definition: FinancialDefinition, value: string) {
     setAmountDrafts((current) => ({
@@ -247,11 +217,13 @@ export function FinancialSummaryEditTab({
           </div>
         </div>
 
-        {loading || settingsLoading ? (
+        {(loading || settingsLoading) && (
           <p class="text-sm text-slate-500">Loading financial records and budget categories…</p>
-        ) : !query.success ? (
+        )}
+        {!loading && !settingsLoading && !query.success && (
           <p class="text-sm text-amber-800">Enter a year from 1900 to 9999 to edit records.</p>
-        ) : (
+        )}
+        {!loading && !settingsLoading && query.success && (
           <div class="grid gap-5 md:grid-cols-2">
             {financialTypes.map((type) => {
               const groups = groupFinancialDefinitions(definitions, type);

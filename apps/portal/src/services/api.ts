@@ -2,23 +2,13 @@ import {
   type PaginationQuery,
   type ServiceDefinition,
   type ServiceCategory,
+  type ServiceCategoryCreateInput,
+  type ServiceCategoryUpdateInput,
+  type ServiceDefinitionCreateInput,
+  type ServiceDefinitionUpdateInput,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
 import { fetchAllPages, paginationApiParams, type PagedResult } from "../shared/pagination.js";
-
-export type ServiceCategoryInput = NonNullable<
-  paths["/api/service-categories"]["post"]["requestBody"]
->["content"]["application/json"];
-export type ServiceCategoryUpdateInput = NonNullable<
-  paths["/api/service-categories/{id}"]["patch"]["requestBody"]
->["content"]["application/json"];
-export type ServiceDefinitionInput = NonNullable<
-  paths["/api/services"]["post"]["requestBody"]
->["content"]["application/json"];
-export type ServiceDefinitionUpdateInput = NonNullable<
-  paths["/api/services/{id}"]["patch"]["requestBody"]
->["content"]["application/json"];
 
 export function listServiceDefinitions(): Promise<ServiceDefinition[]> {
   return fetchAllPages(listServiceDefinitionsPage);
@@ -52,7 +42,7 @@ export async function getServiceCategory(id: string): Promise<ServiceCategory> {
   return category;
 }
 
-export function createServiceCategory(input: ServiceCategoryInput): Promise<ServiceCategory> {
+export function createServiceCategory(input: ServiceCategoryCreateInput): Promise<ServiceCategory> {
   return pantryApiClient.POST("/api/service-categories", { body: input }).then(unwrapApiResponse);
 }
 
@@ -80,7 +70,9 @@ export function getServiceDefinition(id: string): Promise<ServiceDefinition> {
     .then(unwrapApiResponse);
 }
 
-export function createServiceDefinition(input: ServiceDefinitionInput): Promise<ServiceDefinition> {
+export function createServiceDefinition(
+  input: ServiceDefinitionCreateInput,
+): Promise<ServiceDefinition> {
   return pantryApiClient.POST("/api/services", { body: input }).then(unwrapApiResponse);
 }
 

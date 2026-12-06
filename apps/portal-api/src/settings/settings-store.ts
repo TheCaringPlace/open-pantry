@@ -13,11 +13,13 @@ import {
   type SystemConfiguration,
   type IncomeBandSettings,
   type FormsConfiguration,
+  type FormsConfigurationRequest,
   type RoleAccessSettings,
   roleAccessSettingsSchema,
   validateFormsConfiguration,
   reportsConfigurationSchema,
   type ReportsConfiguration,
+  type ReportsConfigurationRequest,
   financialBudgetSchema,
   financialBudgetsSchema,
   financialBudgetYearForDate,
@@ -86,7 +88,7 @@ export class SettingsStore {
     return this.read("forms.json", { forms: [] }, formsConfigurationSchema);
   }
 
-  async writeForms(value: FormsConfiguration): Promise<FormsConfiguration> {
+  async writeForms(value: FormsConfigurationRequest): Promise<FormsConfiguration> {
     const validated = formsConfigurationSchema.parse(value);
     validateFormsConfiguration(validated);
     return this.write("forms.json", validated, formsConfigurationSchema);
@@ -97,7 +99,7 @@ export class SettingsStore {
     return this.read("reports.json", validatedDefault, reportsConfigurationSchema);
   }
 
-  async writeReports(value: ReportsConfiguration): Promise<ReportsConfiguration> {
+  async writeReports(value: ReportsConfigurationRequest): Promise<ReportsConfiguration> {
     return this.write("reports.json", value, reportsConfigurationSchema);
   }
 
@@ -261,7 +263,11 @@ export class SettingsStore {
     return structuredClone(value);
   }
 
-  private async write<T>(filename: string, value: T, schema: { parse(value: unknown): T }) {
+  private async write<Output>(
+    filename: string,
+    value: unknown,
+    schema: { parse(value: unknown): Output },
+  ): Promise<Output> {
     const validated = schema.parse(value);
     await this.initialize();
     const target = join(this.directory, filename);

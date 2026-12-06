@@ -19,7 +19,7 @@ export function registerFieldDefinitionRoutes(
     "/forms",
     {
       schema: { tags: ["forms"], response: { 200: formsResponseSchema } },
-      preHandler: authenticatedPreHandler(auth, persistence.pool, settings),
+      preHandler: authenticatedPreHandler(auth, persistence, settings),
     },
     async () => resolveForms(await settings.readForms()),
   );
@@ -28,7 +28,7 @@ export function registerFieldDefinitionRoutes(
     "/forms/configuration",
     {
       schema: { tags: ["forms"], response: { 200: formsConfigurationSchema } },
-      preHandler: administratorPreHandler(auth, persistence.pool, settings),
+      preHandler: administratorPreHandler(auth, persistence, settings),
     },
     () => settings.readForms(),
   );
@@ -41,7 +41,7 @@ export function registerFieldDefinitionRoutes(
         body: formsConfigurationSchema,
         response: { 200: formsConfigurationSchema },
       },
-      preHandler: administratorPreHandler(auth, persistence.pool, settings),
+      preHandler: administratorPreHandler(auth, persistence, settings),
     },
     (request) => settings.writeForms(request.body),
   );

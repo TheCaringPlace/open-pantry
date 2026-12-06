@@ -12,7 +12,7 @@ import {
 import Fastify from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
-import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
@@ -21,6 +21,7 @@ import { registerServiceDefinitionRoutes } from "@thecaringplace/open-pantry-por
 import { registerCampaignRoutes } from "@thecaringplace/open-pantry-portal-api/campaigns/routes.js";
 import { registerDonationRoutes } from "@thecaringplace/open-pantry-portal-api/donations/routes.js";
 import { registerFieldDefinitionRoutes } from "@thecaringplace/open-pantry-portal-api/forms/routes.js";
+import { connectTestPersistence } from "./support/persistence.js";
 
 const now = "2026-12-01T10:00:00.000Z";
 const facilityHours = {
@@ -77,6 +78,7 @@ describe("operations API access", () => {
   let settings: SettingsStore;
   let settingsDirectory: string;
   let currentRole = "viewer";
+  let closePersistence: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
     pglite = new PGlite();
@@ -210,18 +212,14 @@ describe("operations API access", () => {
     // The test auth only implements the admin-session surface used by these routes.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = {
-      query: async () => ({ rows: [{ role: currentRole }] }),
-    };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(pglite, async () => ({
+      role: currentRole,
+      colorMode: "system",
+      emailVerified: true,
+      status: "active",
+    }));
+    const { persistence } = connected;
+    closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-operations-access-test-"));
     settings = new SettingsStore(settingsDirectory);
@@ -249,6 +247,7 @@ describe("operations API access", () => {
 
   afterAll(async () => {
     await app.close();
+    await closePersistence?.();
     await db.destroy();
     await rm(settingsDirectory, { recursive: true, force: true });
   });

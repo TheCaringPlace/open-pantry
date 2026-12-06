@@ -79,19 +79,21 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && facilities.length === 0 ? (
+            {loading && facilities.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={3}>
                   Loading facilities…
                 </td>
               </tr>
-            ) : facilities.length === 0 ? (
+            )}
+            {!loading && facilities.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={3}>
                   No facilities have been added yet.
                 </td>
               </tr>
-            ) : (
+            )}
+            {facilities.length > 0 &&
               facilities.map((facility) => (
                 <tr class="hover:bg-slate-50" key={facility.id}>
                   <td class="px-4 py-4 font-semibold">
@@ -125,8 +127,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
                     )}
                   </td>
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

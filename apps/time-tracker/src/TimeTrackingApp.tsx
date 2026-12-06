@@ -324,12 +324,13 @@ export function TimeTrackingApp() {
           </div>
         )}
 
-        {!tracker ? (
+        {!tracker && (
           <TrackerSetupForm
             busy={busy}
             onSetup={(facilityId, code) => void handleInitialize(facilityId, code)}
           />
-        ) : volunteer ? (
+        )}
+        {tracker && volunteer && (
           <ShiftCard
             busy={busy}
             currentEntry={volunteer.currentEntry}
@@ -338,7 +339,8 @@ export function TimeTrackingApp() {
             onClockOut={() => void handleClockOut()}
             onStartOver={handleStartOver}
           />
-        ) : (
+        )}
+        {tracker && !volunteer && (
           <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <h2 class="mb-5 text-xl font-semibold text-slate-900">Find your account</h2>
             <p class="mb-5 text-sm text-slate-600">

@@ -19,7 +19,7 @@ describe("createPantryApiClient", () => {
     await createPantryApiClient("http://localhost").GET("/api/me");
 
     expect(fetchMock).toHaveBeenCalledOnce();
-    const firstCall = fetchMock.mock.calls[0];
+    const firstCall = fetchMock.mock.calls.at(0);
     if (!firstCall) {
       throw new Error("Expected fetch to be called.");
     }
@@ -45,7 +45,7 @@ describe("createPantryApiClient", () => {
       params: { query: { filters, search: "north pantry" } },
     });
 
-    const firstCall = fetchMock.mock.calls[0];
+    const firstCall = fetchMock.mock.calls.at(0);
     if (!firstCall) {
       throw new Error("Expected fetch to be called.");
     }

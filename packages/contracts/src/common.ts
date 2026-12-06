@@ -1,6 +1,13 @@
 import { z } from "zod";
 import ISO6391 from "iso-639-1";
 
+/** Preserve Zod's nested shapes while aligning optional properties with JSON object semantics. */
+export type ExactOptionalProperties<T> = T extends readonly (infer Item)[]
+  ? ExactOptionalProperties<Item>[]
+  : T extends object
+    ? { [Key in keyof T]: ExactOptionalProperties<Exclude<T[Key], undefined>> }
+    : T;
+
 export const languageSchema = z
   .string()
   .trim()

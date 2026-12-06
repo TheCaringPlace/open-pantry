@@ -16,28 +16,28 @@ export function useIdentity(): IdentityState {
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     const loadSession = async () => {
       try {
         const { data, error: responseError } = await api.GET("/api/me");
-        if (!active) {
+        if (!request.active) {
           return;
         }
         if (responseError) {
           setError("Sign-in status is temporarily unavailable.");
-        } else if (data) {
+        } else {
           setSession(data);
           setError(null);
         }
       } catch {
-        if (active) {
+        if (request.active) {
           setError("The shared API is unavailable. Try again later.");
         }
       }
     };
     void loadSession();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [refreshVersion]);
 

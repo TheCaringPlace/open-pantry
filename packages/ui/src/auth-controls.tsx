@@ -147,7 +147,15 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
           </Button>
         )}
         <Button variant="primary" disabled={busy} type="submit">
-          {busy ? "Please wait…" : mode === "sign-in" ? "Sign in" : "Send reset link"}
+          {(() => {
+            if (busy) {
+              return "Please wait…";
+            }
+            if (mode === "sign-in") {
+              return "Sign in";
+            }
+            return "Send reset link";
+          })()}
         </Button>
       </div>
     </form>

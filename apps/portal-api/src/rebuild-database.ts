@@ -23,7 +23,7 @@ if (
 
 const persistence = createPersistence(config.databaseUrl);
 try {
-  const auth = createPantryAuth(persistence.pool);
+  const auth = createPantryAuth(persistence.betterAuthPool);
   await persistence.ensureSchema();
   const migrations = await getMigrations(auth.options);
   await migrations.runMigrations();

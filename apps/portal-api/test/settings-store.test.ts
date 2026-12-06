@@ -332,26 +332,26 @@ void describe("SettingsStore", () => {
     assert.deepEqual(forms, { forms: [] });
 
     const clientFields = resolveForms(forms).forms.person.fields;
-    assert.equal(clientFields?.find(({ key }) => key === "gender")?.options.length, 5);
-    assert.equal(clientFields?.find(({ key }) => key === "firstName")?.isRequired, false);
-    assert.equal(clientFields?.find(({ key }) => key === "middleName")?.isRequired, false);
-    assert.equal(clientFields?.find(({ key }) => key === "idType")?.isRequired, false);
-    assert.equal(clientFields?.find(({ key }) => key === "middleName")?.label, "Middle initial");
-    assert.equal(clientFields?.find(({ key }) => key === "birthday")?.isNullable, true);
-    assert.equal(clientFields?.find(({ key }) => key === "email")?.inputType, "email");
-    assert.equal(clientFields?.find(({ key }) => key === "phone")?.inputType, "tel");
+    assert.equal(clientFields.find(({ key }) => key === "gender")?.options.length, 5);
+    assert.equal(clientFields.find(({ key }) => key === "firstName")?.isRequired, false);
+    assert.equal(clientFields.find(({ key }) => key === "middleName")?.isRequired, false);
+    assert.equal(clientFields.find(({ key }) => key === "idType")?.isRequired, false);
+    assert.equal(clientFields.find(({ key }) => key === "middleName")?.label, "Middle initial");
+    assert.equal(clientFields.find(({ key }) => key === "birthday")?.isNullable, true);
+    assert.equal(clientFields.find(({ key }) => key === "email")?.inputType, "email");
+    assert.equal(clientFields.find(({ key }) => key === "phone")?.inputType, "tel");
   });
 
   it("protects every time-entry field from configuration changes", async () => {
     const timeEntryFields = resolveForms(await settings.readForms()).forms.time_entry.fields;
 
     assert.deepEqual(
-      timeEntryFields?.map(({ key }) => key),
+      timeEntryFields.map(({ key }) => key),
       ["personId", "clockedInAt", "clockedOutAt", "autoClockOutAt", "facilityId"],
     );
-    assert.ok(timeEntryFields?.every((field) => field.isProtected && field.isVisible));
+    assert.ok(timeEntryFields.every((field) => field.isProtected && field.isVisible));
 
-    for (const field of timeEntryFields ?? []) {
+    for (const field of timeEntryFields) {
       await assert.rejects(
         () =>
           settings.writeForms({
@@ -373,9 +373,10 @@ void describe("SettingsStore", () => {
       ({ key }) => key === "categoryId",
     );
 
-    assert.equal(categoryField?.fieldType, "relationship");
-    assert.equal(categoryField?.referenceTarget, "serviceCategories");
-    assert.equal(categoryField?.isProtected, true);
+    assert.ok(categoryField);
+    assert.equal(categoryField.fieldType, "relationship");
+    assert.equal(categoryField.referenceTarget, "serviceCategories");
+    assert.equal(categoryField.isProtected, true);
   });
 
   it("persists built-in overrides and custom field definitions separately", async () => {
@@ -415,14 +416,14 @@ void describe("SettingsStore", () => {
     assert.equal(stored.forms.length, forms.forms.length);
 
     const resolved = resolveForms(stored).forms.person;
-    assert.equal(resolved?.fields.find(({ key }) => key === "birthday")?.isVisible, false);
-    assert.equal(resolved?.fields.find(({ key }) => key === "birthday")?.label, "Birth date");
-    assert.deepEqual(resolved?.fields.find(({ key }) => key === "gender")?.options, [
+    assert.equal(resolved.fields.find(({ key }) => key === "birthday")?.isVisible, false);
+    assert.equal(resolved.fields.find(({ key }) => key === "birthday")?.label, "Birth date");
+    assert.deepEqual(resolved.fields.find(({ key }) => key === "gender")?.options, [
       { value: "woman", label: "Woman" },
     ]);
-    assert.equal(resolved?.fields.find(({ key }) => key === "preferred_name")?.isProtected, false);
-    assert.equal(resolved?.fields.find(({ key }) => key === "preferred_name")?.isRequired, false);
-    assert.equal(resolved?.fields.find(({ key }) => key === "preferred_name")?.isNullable, false);
+    assert.equal(resolved.fields.find(({ key }) => key === "preferred_name")?.isProtected, false);
+    assert.equal(resolved.fields.find(({ key }) => key === "preferred_name")?.isRequired, false);
+    assert.equal(resolved.fields.find(({ key }) => key === "preferred_name")?.isNullable, false);
   });
 
   it("rejects invalid branding, income bands, and protected field overrides", async () => {

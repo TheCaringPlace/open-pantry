@@ -69,8 +69,8 @@ describe("AdvancedFilters", () => {
       target: { value: "12.5" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
-    const dateField = screen.getAllByRole("combobox", { name: "Field" })[1];
-    const dateMatch = screen.getAllByRole("combobox", { name: "Match" })[1];
+    const dateField = screen.getAllByRole("combobox", { name: "Field" }).at(1);
+    const dateMatch = screen.getAllByRole("combobox", { name: "Match" }).at(1);
     if (!dateField || !dateMatch) {
       throw new Error("Expected the second date filter to be rendered.");
     }
@@ -80,7 +80,7 @@ describe("AdvancedFilters", () => {
     fireEvent.change(dateMatch, {
       target: { value: "lessThan" },
     });
-    const dateValue = screen.getAllByLabelText("Value")[1];
+    const dateValue = screen.getAllByLabelText("Value").at(1);
     if (!dateValue) {
       throw new Error("Expected the second date filter value to be rendered.");
     }

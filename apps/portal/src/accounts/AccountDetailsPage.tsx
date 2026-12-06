@@ -3,16 +3,9 @@ import type { TargetedEvent } from "preact";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { Notice, PasswordChangeForm, Button } from "@thecaringplace/open-pantry-ui";
-import type { User } from "@thecaringplace/open-pantry-contracts";
+import type { User, UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 import { AccountProfileFields } from "./AccountProfileFields.js";
-import {
-  banUser,
-  deleteUsers,
-  getUser,
-  unbanUser,
-  updateUser,
-  type UserCreateInput,
-} from "./api.js";
+import { banUser, deleteUsers, getUser, unbanUser, updateUser } from "./api.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { associateUserWithPerson, getPersonForUser, listPeopleNames } from "../people/api.js";
@@ -234,16 +227,31 @@ export function AccountDetailsPage({
         </Notice>
       )}
       {notice && <Notice>{notice}</Notice>}
-      {loading ? (
-        <p class="text-slate-500">Loading user…</p>
-      ) : user && profile ? (
+      {loading && <p class="text-slate-500">Loading user…</p>}
+      {!loading && user && profile && (
         <>
           <div class="flex flex-wrap items-start justify-between gap-4">
             <h1 class="text-xl font-semibold text-slate-900">{userName(user)}</h1>
             <span
-              class={`rounded-full px-2.5 py-1 text-xs font-semibold ${user.banned ? "bg-red-100 text-red-800" : user.status === "active" ? "bg-green-50 text-green-800" : "bg-slate-100 text-slate-700"}`}
+              class={`rounded-full px-2.5 py-1 text-xs font-semibold ${(() => {
+                if (user.banned) {
+                  return "bg-red-100 text-red-800";
+                }
+                if (user.status === "active") {
+                  return "bg-green-50 text-green-800";
+                }
+                return "bg-slate-100 text-slate-700";
+              })()}`}
             >
-              {user.banned ? "Banned" : user.status === "active" ? "Active" : "Inactive"}
+              {(() => {
+                if (user.banned) {
+                  return "Banned";
+                }
+                if (user.status === "active") {
+                  return "Active";
+                }
+                return "Inactive";
+              })()}
             </span>
           </div>
           <p class="-mt-4 text-sm text-slate-600">
@@ -386,7 +394,7 @@ export function AccountDetailsPage({
             )}
           </div>
         </>
-      ) : null}
+      )}
     </section>
   );
 }

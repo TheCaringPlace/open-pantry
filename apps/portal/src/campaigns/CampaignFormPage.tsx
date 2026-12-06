@@ -216,7 +216,15 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
                 />
               </label>
               <Button variant="primary" disabled={busy} type="submit">
-                {busy ? "Saving…" : isEditing ? "Save changes" : "Add campaign"}
+                {(() => {
+                  if (busy) {
+                    return "Saving…";
+                  }
+                  if (isEditing) {
+                    return "Save changes";
+                  }
+                  return "Add campaign";
+                })()}
               </Button>
             </form>
           )}

@@ -1,3 +1,4 @@
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import { randomUUID } from "node:crypto";
 import {
   noteInputSchema,
@@ -15,8 +16,8 @@ import {
   authenticatedPreHandler,
   type AuthenticatedContext,
 } from "../auth/routes.js";
+import { hasPermission, type PermissionContext } from "../auth/permissions.js";
 import { hasResourceAccess } from "../auth/resource-access.js";
-import { getCampaignById, getDonationByIdWithDonor } from "../entities/lookups.js";
 import { getPersonById } from "../people/routes.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { loadVisits } from "../visits/routes.js";
@@ -43,22 +44,21 @@ export function registerNoteRoutes(
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const { db, pool } = persistence;
-  const authenticate = authenticatedPreHandler(auth, pool, settings);
-  const readPeople = accessPreHandler(auth, pool, settings, [
+  const authenticate = authenticatedPreHandler(auth, persistence, settings);
+  const readPeople = accessPreHandler(auth, persistence, settings, [
     "readContent",
     "manageOperations",
     "manageFundraising",
   ]);
-  const readVisits = accessPreHandler(auth, pool, settings, "readContent");
-  const readCampaigns = accessPreHandler(auth, pool, settings, "manageFundraising");
-  const readDonations = accessPreHandler(auth, pool, settings, "manageFundraising");
+  const readVisits = accessPreHandler(auth, persistence, settings, "readContent");
+  const readCampaigns = accessPreHandler(auth, persistence, settings, "manageFundraising");
+  const readDonations = accessPreHandler(auth, persistence, settings, "manageFundraising");
 
-  for (const [entityType, entityPath, entityColumn, preHandler] of [
-    ["person", "people", "personId", readPeople],
-    ["visit", "visits", "visitId", readVisits],
-    ["campaign", "campaigns", "campaignId", readCampaigns],
-    ["donation", "donations", "donationId", readDonations],
+  for (const [entityType, entityPath, preHandler] of [
+    ["person", "people", readPeople],
+    ["visit", "visits", readVisits],
+    ["campaign", "campaigns", readCampaigns],
+    ["donation", "donations", readDonations],
   ] as const) {
     app.get(
       `/${entityPath}/:entityId/notes`,
@@ -71,17 +71,14 @@ export function registerNoteRoutes(
         preHandler,
       },
       async (request, reply) => {
-        const actor = request.pantryAuthContext!;
-        if (!(await entityExists(db, entityType, request.params.entityId, actor.access))) {
+        const actor = requirePantryAuthContext(request);
+        if (!(await entityExists(persistence, entityType, request.params.entityId, actor))) {
           return sendProblem(reply, 404, `The requested ${entityType} was not found.`);
         }
-        const rows = await db
-          .selectFrom("notes")
-          .selectAll()
-          .where(entityColumn, "=", request.params.entityId)
-          .orderBy("createdAt", "desc")
-          .orderBy("id", "desc")
-          .execute();
+        const rows = await persistence.noteRepository.listByEntity(
+          entityType,
+          request.params.entityId,
+        );
         return rows.map((row) => serializeNote(row, entityType, actor.user.id, actor.roles));
       },
     );
@@ -99,28 +96,24 @@ export function registerNoteRoutes(
         preHandler,
       },
       async (request, reply) => {
-        const actor = request.pantryAuthContext!;
-        if (!(await entityExists(db, entityType, request.params.entityId, actor.access))) {
+        const actor = requirePantryAuthContext(request);
+        if (!(await entityExists(persistence, entityType, request.params.entityId, actor))) {
           return sendProblem(reply, 404, `The requested ${entityType} was not found.`);
         }
         const actorId = actor.user.id;
         const now = new Date().toISOString();
-        const row = await db
-          .insertInto("notes")
-          .values({
-            id: randomUUID(),
-            note: request.body.note,
-            personId: entityType === "person" ? request.params.entityId : null,
-            visitId: entityType === "visit" ? request.params.entityId : null,
-            campaignId: entityType === "campaign" ? request.params.entityId : null,
-            donationId: entityType === "donation" ? request.params.entityId : null,
-            createdBy: actorId,
-            createdAt: now,
-            updatedBy: actorId,
-            updatedAt: now,
-          })
-          .returningAll()
-          .executeTakeFirstOrThrow();
+        const row = await persistence.noteRepository.create({
+          id: randomUUID(),
+          note: request.body.note,
+          personId: entityType === "person" ? request.params.entityId : null,
+          visitId: entityType === "visit" ? request.params.entityId : null,
+          campaignId: entityType === "campaign" ? request.params.entityId : null,
+          donationId: entityType === "donation" ? request.params.entityId : null,
+          createdBy: actorId,
+          createdAt: now,
+          updatedBy: actorId,
+          updatedAt: now,
+        });
         return reply.code(201).send(serializeNote(row, entityType, actorId, actor.roles));
       },
     );
@@ -142,33 +135,24 @@ export function registerNoteRoutes(
       preHandler: authenticate,
     },
     async (request, reply) => {
-      const current = await db
-        .selectFrom("notes")
-        .selectAll()
-        .where("id", "=", request.params.noteId)
-        .executeTakeFirst();
+      const current = await persistence.noteRepository.getById(request.params.noteId);
       if (!current) {
         return sendProblem(reply, 404, "The requested note was not found.");
       }
       const entityType = getEntityType(current);
-      const actor = request.pantryAuthContext!;
-      if (!(await canAccessNote(db, actor, current, entityType))) {
+      const actor = requirePantryAuthContext(request);
+      if (!(await canAccessNote(persistence, actor, current, entityType))) {
         return sendProblem(
           reply,
           403,
           "Only the note author or an administrator can edit this note.",
         );
       }
-      const row = await db
-        .updateTable("notes")
-        .set({
-          note: request.body.note,
-          updatedBy: actor.user.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where("id", "=", request.params.noteId)
-        .returningAll()
-        .executeTakeFirstOrThrow();
+      const row = await persistence.noteRepository.update(request.params.noteId, {
+        note: request.body.note,
+        updatedBy: actor.user.id,
+        updatedAt: new Date().toISOString(),
+      });
       return serializeNote(row, entityType, actor.user.id, actor.roles);
     },
   );
@@ -184,51 +168,49 @@ export function registerNoteRoutes(
       preHandler: authenticate,
     },
     async (request, reply) => {
-      const current = await db
-        .selectFrom("notes")
-        .selectAll()
-        .where("id", "=", request.params.noteId)
-        .executeTakeFirst();
+      const current = await persistence.noteRepository.getById(request.params.noteId);
       if (!current) {
         return sendProblem(reply, 404, "The requested note was not found.");
       }
       const entityType = getEntityType(current);
-      if (!(await canAccessNote(db, request.pantryAuthContext!, current, entityType))) {
+      if (
+        !(await canAccessNote(persistence, requirePantryAuthContext(request), current, entityType))
+      ) {
         return sendProblem(
           reply,
           403,
           "Only the note author or an administrator can delete this note.",
         );
       }
-      await db.deleteFrom("notes").where("id", "=", request.params.noteId).execute();
+      await persistence.noteRepository.delete(request.params.noteId);
       return reply.code(204).send(null);
     },
   );
 }
 
 async function entityExists(
-  db: Persistence["db"],
+  persistence: Persistence,
   entityType: NoteEntityType,
   entityId: string,
-  access: AuthenticatedContext["access"],
+  context: PermissionContext,
 ): Promise<boolean> {
   switch (entityType) {
     case "person":
       return Boolean(
         await getPersonById(
-          db,
+          persistence,
           entityId,
-          access.includes("manageOperations"),
-          access.includes("readContent"),
-          access.includes("manageFundraising"),
+          hasPermission(context, "manageOperations"),
+          hasPermission(context, "readContent"),
+          hasPermission(context, "manageFundraising"),
         ),
       );
     case "visit":
-      return (await loadVisits(db, [entityId])).length > 0;
+      return (await loadVisits(persistence, [entityId])).length > 0;
     case "campaign":
-      return Boolean(await getCampaignById(db, entityId));
+      return Boolean(await persistence.campaignRepository.getNameById(entityId));
     case "donation":
-      return Boolean(await getDonationByIdWithDonor(db, entityId));
+      return Boolean(await persistence.donationRepository.getByIdWithDonor(entityId));
   }
   return false;
 }
@@ -247,25 +229,29 @@ function getEntityType(note: NoteRow): NoteEntityType {
 }
 
 async function canAccessNote(
-  db: Persistence["db"],
+  persistence: Persistence,
   actor: AuthenticatedContext,
   note: NoteRow,
   entityType: NoteEntityType,
 ) {
-  return (
-    (actor.roles.includes("admin") || note.createdBy === actor.user.id) &&
-    hasResourceAccess(actor.access, entityType, "GET") &&
-    (await entityExists(db, entityType, getEntityId(note, entityType), actor.access))
-  );
+  if (
+    !(actor.roles.includes("admin") || note.createdBy === actor.user.id) ||
+    !hasResourceAccess(actor.access, entityType, "GET")
+  ) {
+    return false;
+  }
+
+  const entityId = getEntityId(note, entityType);
+  return entityId !== null && entityExists(persistence, entityType, entityId, actor);
 }
 
-function getEntityId(note: NoteRow, entityType: NoteEntityType): string {
+function getEntityId(note: NoteRow, entityType: NoteEntityType): string | null {
   return {
     person: note.personId,
     visit: note.visitId,
     campaign: note.campaignId,
     donation: note.donationId,
-  }[entityType]!;
+  }[entityType];
 }
 
 function serializeNote(row: NoteRow, entityType: NoteEntityType, actorId: string, roles: string[]) {

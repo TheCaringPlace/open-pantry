@@ -235,40 +235,42 @@ export function PersonDetailsRoute({
     );
   }
 
+  if (hasClientRole) {
+    return (
+      <ClientFormPage
+        {...permissions}
+        clientId={personId}
+        initialTab={initialTab}
+        onPersonUpdated={setPerson}
+        {...(visitId ? { initialVisitId: visitId } : {})}
+      />
+    );
+  }
+  if (hasDonorRole) {
+    return (
+      <DonorFormPage
+        {...permissions}
+        initialTab={
+          initialTab === "notes-files" ||
+          initialTab === "donations" ||
+          initialTab === "time-entries"
+            ? initialTab
+            : "profile"
+        }
+        onPersonUpdated={setPerson}
+        personId={personId}
+      />
+    );
+  }
   return (
-    <>
-      {hasClientRole ? (
-        <ClientFormPage
-          {...permissions}
-          clientId={personId}
-          initialTab={initialTab}
-          onPersonUpdated={setPerson}
-          {...(visitId ? { initialVisitId: visitId } : {})}
-        />
-      ) : hasDonorRole ? (
-        <DonorFormPage
-          {...permissions}
-          initialTab={
-            initialTab === "notes-files" ||
-            initialTab === "donations" ||
-            initialTab === "time-entries"
-              ? initialTab
-              : "profile"
-          }
-          onPersonUpdated={setPerson}
-          personId={personId}
-        />
-      ) : (
-        <VolunteerFormPage
-          {...permissions}
-          initialTab={
-            initialTab === "notes-files" || initialTab === "time-entries" ? initialTab : "profile"
-          }
-          onPersonUpdated={setPerson}
-          personId={personId}
-        />
-      )}
-    </>
+    <VolunteerFormPage
+      {...permissions}
+      initialTab={
+        initialTab === "notes-files" || initialTab === "time-entries" ? initialTab : "profile"
+      }
+      onPersonUpdated={setPerson}
+      personId={personId}
+    />
   );
 }
 

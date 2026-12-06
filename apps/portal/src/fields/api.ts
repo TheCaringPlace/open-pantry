@@ -1,13 +1,12 @@
-import { fieldEntitySchema, type FormsResponse } from "@thecaringplace/open-pantry-contracts";
+import {
+  fieldEntitySchema,
+  type FormsConfigurationInput,
+  type FormsConfigurationResponse,
+  type FormsResponse,
+} from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
 
-export type FormsConfiguration =
-  paths["/api/forms/configuration"]["get"]["responses"][200]["content"]["application/json"];
-export type FormsConfigurationInput = NonNullable<
-  paths["/api/forms/configuration"]["put"]["requestBody"]
->["content"]["application/json"];
-
+export type FormsConfiguration = FormsConfigurationResponse;
 export type FieldEntity = (typeof fieldEntitySchema)["_output"];
 export type FormField = FormsResponse["forms"][FieldEntity]["fields"][number];
 

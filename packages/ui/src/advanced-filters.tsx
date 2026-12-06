@@ -126,14 +126,17 @@ export function AdvancedFilters({
                             const nextField = fields.find(
                               ({ key }) => key === event.currentTarget.value,
                             );
+                            let operator: AdvancedFilter["operator"] = "contains";
+                            if (
+                              nextField?.options?.length ||
+                              nextField?.referenceTarget ||
+                              nextField?.valueType
+                            ) {
+                              operator = "equals";
+                            }
                             update(index, {
                               field: event.currentTarget.value,
-                              operator:
-                                nextField?.options?.length || nextField?.referenceTarget
-                                  ? "equals"
-                                  : nextField?.valueType
-                                    ? "equals"
-                                    : "contains",
+                              operator,
                               value: "",
                               valueType: undefined,
                             });
@@ -194,64 +197,12 @@ export function AdvancedFilters({
                             (value) => update(index, { value }),
                             disabled,
                           )) ??
-                          (field?.options?.length ? (
-                            <select
-                              class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-                              disabled={disabled}
-                              onChange={(event) =>
-                                update(index, { value: event.currentTarget.value })
-                              }
-                              value={filter.value}
-                            >
-                              <option value="">Choose a value</option>
-                              {field.options.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                  {option.label}
-                                </option>
-                              ))}
-                            </select>
-                          ) : field?.valueType === "number" ? (
-                            <input
-                              class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-                              disabled={disabled}
-                              onInput={(event) =>
-                                update(index, { value: event.currentTarget.value })
-                              }
-                              step="any"
-                              type="number"
-                              value={filter.value}
-                            />
-                          ) : field?.valueType === "date" ? (
-                            <input
-                              class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-                              disabled={disabled}
-                              onInput={(event) =>
-                                update(index, { value: event.currentTarget.value })
-                              }
-                              type="date"
-                              value={filter.value}
-                            />
-                          ) : field?.valueType === "datetime" ? (
-                            <input
-                              class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-                              disabled={disabled}
-                              onInput={(event) =>
-                                update(index, { value: toIsoDateTime(event.currentTarget.value) })
-                              }
-                              type="datetime-local"
-                              value={toLocalDateTimeInput(filter.value)}
-                            />
-                          ) : (
-                            <input
-                              class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-                              disabled={disabled}
-                              onInput={(event) =>
-                                update(index, { value: event.currentTarget.value })
-                              }
-                              type="search"
-                              value={filter.value}
-                            />
-                          ))}
+                          renderDefaultFilterValue(
+                            field,
+                            filter.value,
+                            (value) => update(index, { value }),
+                            disabled,
+                          )}
                       </label>
                       <Button
                         variant="secondary"
@@ -317,5 +268,73 @@ export function AdvancedFilters({
         )}
       </div>
     </section>
+  );
+}
+
+function renderDefaultFilterValue(
+  field: AdvancedFilterField | undefined,
+  value: string,
+  onChange: (value: string) => void,
+  disabled: boolean,
+): ComponentChildren {
+  if (field?.options?.length) {
+    return (
+      <select
+        class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+        disabled={disabled}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        value={value}
+      >
+        <option value="">Choose a value</option>
+        {field.options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (field?.valueType === "number") {
+    return (
+      <input
+        class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+        disabled={disabled}
+        onInput={(event) => onChange(event.currentTarget.value)}
+        step="any"
+        type="number"
+        value={value}
+      />
+    );
+  }
+  if (field?.valueType === "date") {
+    return (
+      <input
+        class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+        disabled={disabled}
+        onInput={(event) => onChange(event.currentTarget.value)}
+        type="date"
+        value={value}
+      />
+    );
+  }
+  if (field?.valueType === "datetime") {
+    return (
+      <input
+        class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+        disabled={disabled}
+        onInput={(event) => onChange(toIsoDateTime(event.currentTarget.value))}
+        type="datetime-local"
+        value={toLocalDateTimeInput(value)}
+      />
+    );
+  }
+  return (
+    <input
+      class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+      disabled={disabled}
+      onInput={(event) => onChange(event.currentTarget.value)}
+      type="search"
+      value={value}
+    />
   );
 }

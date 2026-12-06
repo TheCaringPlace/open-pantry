@@ -148,11 +148,14 @@ export function EntityPicker<T>({
     };
   }, [firstPage, firstPageLoading, label, loadById, selectedId, unavailableLabel]);
 
-  const selectedForDisplay = selectedId
-    ? resolvedSelection?.id === selectedId
-      ? resolvedSelection
-      : { id: selectedId, label: `Loading ${label.toLowerCase()}…` }
-    : null;
+  let selectedForDisplay: EntitySelection | null = null;
+  if (selectedId) {
+    if (resolvedSelection?.id === selectedId) {
+      selectedForDisplay = resolvedSelection;
+    } else {
+      selectedForDisplay = { id: selectedId, label: `Loading ${label.toLowerCase()}…` };
+    }
+  }
 
   const selectedIds = new Set(selectedItems.map((item) => item.id));
 
@@ -347,11 +350,13 @@ function EntityPickerSearch<T>({
             {data.error}
           </Notice>
         )}
-        {data.loading && data.items.length === 0 ? (
+        {data.loading && data.items.length === 0 && (
           <p class="text-sm text-slate-500">Loading {label.toLowerCase()}…</p>
-        ) : data.items.length === 0 ? (
+        )}
+        {!data.loading && data.items.length === 0 && (
           <p class="text-sm text-slate-500">{emptyMessage ?? `No ${label.toLowerCase()} found.`}</p>
-        ) : (
+        )}
+        {data.items.length > 0 && (
           <ul class="max-h-64 divide-y divide-slate-200 overflow-y-auto rounded-lg border border-slate-200 bg-white">
             {data.items.map((item) => {
               const id = getId(item);
@@ -368,25 +373,21 @@ function EntityPickerSearch<T>({
                     variant={isSelected ? "primary" : "secondary"}
                     size="icon"
                     class="shrink-0"
-                    aria-label={
-                      isSelected
-                        ? `${getLabel(item)} selected`
-                        : multiple
-                          ? `Add ${getLabel(item)}`
-                          : `Choose ${getLabel(item)}`
-                    }
+                    aria-label={(() => {
+                      if (isSelected) {
+                        return `${getLabel(item)} selected`;
+                      }
+                      if (multiple) {
+                        return `Add ${getLabel(item)}`;
+                      }
+                      return `Choose ${getLabel(item)}`;
+                    })()}
                     aria-pressed={isSelected}
                     disabled={isSelected}
                     onClick={() => onSelect(item)}
                     type="button"
                   >
-                    {isSelected ? (
-                      <Check aria-hidden="true" size={18} />
-                    ) : multiple ? (
-                      "Add"
-                    ) : (
-                      <Check aria-hidden="true" size={18} />
-                    )}
+                    {isSelected || !multiple ? <Check aria-hidden="true" size={18} /> : "Add"}
                   </Button>
                 </li>
               );

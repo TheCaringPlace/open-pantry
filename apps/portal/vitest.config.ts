@@ -11,6 +11,7 @@ export default mergeConfig(
         jsdom: { url: "http://localhost:5173/portal/" },
       },
       include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
+      coverage: { thresholds: { lines: 69 } },
     },
   }),
 );

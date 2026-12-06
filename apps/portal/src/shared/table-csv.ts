@@ -54,7 +54,7 @@ function csvValue(value: unknown): unknown {
     return value.map((item) => (typeof item === "string" ? item : JSON.stringify(item))).join(", ");
   }
   if (typeof value === "object" && !(value instanceof Date)) {
-    return JSON.stringify(value) ?? "";
+    return JSON.stringify(value);
   }
   return value;
 }

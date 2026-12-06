@@ -13,11 +13,12 @@ import Fastify from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { userDetailResponseSchema } from "@thecaringplace/open-pantry-contracts";
-import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerUserRoutes } from "@thecaringplace/open-pantry-portal-api/users/routes.js";
+import { connectTestPersistence } from "./support/persistence.js";
 
 describe("user ban routes", () => {
   let pglite: PGlite;
@@ -25,6 +26,7 @@ describe("user ban routes", () => {
   let app: PantryFastifyInstance;
   let settings: SettingsStore;
   let settingsDirectory: string;
+  let closePersistence: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
     pglite = new PGlite();
@@ -106,27 +108,17 @@ describe("user ban routes", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = {
-      query: (query: string, parameters?: unknown[]) => pglite.query(query, parameters),
-      connect: async () => ({
-        query: (query: string, parameters?: unknown[]) => {
-          if (["BEGIN", "COMMIT", "ROLLBACK"].includes(query)) {
-            return Promise.resolve({ rows: [], rowCount: 0 });
-          }
-          return pglite.query(query, parameters);
-        },
-        release: () => undefined,
-      }),
-    };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(pglite, async (userId) => {
+      const { rows } = await pglite.query<{
+        role: string | null;
+        colorMode: "system" | "light" | "dark" | null;
+        emailVerified: boolean;
+        status: string | null;
+      }>('SELECT role, "colorMode", "emailVerified", status FROM "user" WHERE id = $1', [userId]);
+      return rows[0];
+    });
+    const { persistence } = connected;
+    closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-user-ban-test-"));
     settings = new SettingsStore(settingsDirectory);
@@ -144,6 +136,7 @@ describe("user ban routes", () => {
 
   afterAll(async () => {
     await app.close();
+    await closePersistence?.();
     await db.destroy();
     await rm(settingsDirectory, { recursive: true, force: true });
   });

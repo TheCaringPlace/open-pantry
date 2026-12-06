@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { paginate } from "./api.js";
-import { addressFields, contactFields, persistedObjectFields, text } from "./common.js";
+import {
+  addressFields,
+  contactFields,
+  persistedObjectFields,
+  text,
+  type ExactOptionalProperties,
+} from "./common.js";
 import { customFieldsSchema } from "./fields.js";
 
 const timeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
@@ -84,6 +90,8 @@ export const facilityDetailsSchema = z.object({
   customFields: customFieldsSchema.default({}),
 });
 
+export const facilityUpdateSchema = facilityDetailsSchema.partial();
+
 export const facilitySchema = facilityDetailsSchema.extend({
   hours: facilityHoursSchema,
   ...persistedObjectFields,
@@ -92,3 +100,5 @@ export const facilitySchema = facilityDetailsSchema.extend({
 export const facilityListResponseSchema = paginate(facilitySchema);
 
 export type Facility = z.infer<typeof facilitySchema>;
+export type FacilityCreateInput = ExactOptionalProperties<z.input<typeof facilityDetailsSchema>>;
+export type FacilityUpdateInput = ExactOptionalProperties<z.input<typeof facilityUpdateSchema>>;

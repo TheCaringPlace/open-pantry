@@ -117,11 +117,12 @@ export function PersonRoleControl({
 
   function removalReason(role: PersonRole) {
     if (!manageableRoles.includes(role)) {
-      return role === "client"
-        ? "Content write access is required to manage the client role."
-        : role === "volunteer"
-          ? "Operations access is required to manage the volunteer role."
-          : "Fundraising access is required to manage the donor role.";
+      const accessReasonByRole: Record<PersonRole, string> = {
+        client: "Content write access is required to manage the client role.",
+        volunteer: "Operations access is required to manage the volunteer role.",
+        donor: "Fundraising access is required to manage the donor role.",
+      };
+      return accessReasonByRole[role];
     }
     if (person.roles.length === 1) {
       return "A person must have at least one role.";
@@ -133,11 +134,12 @@ export function PersonRoleControl({
       return error ?? "Unable to verify related entries; try again later.";
     }
     if (!roleAvailability[role]) {
-      return role === "client"
-        ? "This client has visits and the role cannot be removed."
-        : role === "volunteer"
-          ? "This volunteer has time entries and the role cannot be removed."
-          : "This donor has donations and the role cannot be removed.";
+      const removalReasonByRole: Record<PersonRole, string> = {
+        client: "This client has visits and the role cannot be removed.",
+        volunteer: "This volunteer has time entries and the role cannot be removed.",
+        donor: "This donor has donations and the role cannot be removed.",
+      };
+      return removalReasonByRole[role];
     }
     if (role === "volunteer" && person.userId) {
       return "Unlink the associated account before removing the volunteer role.";

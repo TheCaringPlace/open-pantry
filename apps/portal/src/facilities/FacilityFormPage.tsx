@@ -237,13 +237,15 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
             {error}
           </Notice>
         )}
-        {fieldsError ? (
+        {fieldsError && (
           <Notice role="alert" tone="warning">
             {fieldsError}
           </Notice>
-        ) : loading || loadingFields ? (
+        )}
+        {!fieldsError && (loading || loadingFields) && (
           <p class="text-slate-500">Loading facility…</p>
-        ) : (
+        )}
+        {!fieldsError && !loading && !loadingFields && (
           <div class="space-y-6">
             <form class="space-y-5" onSubmit={(event) => void handleSubmit(event)}>
               <ConfiguredFieldRenderer
@@ -327,9 +329,8 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                   <p class="text-sm text-slate-600">
                     Select the service types available at this facility.
                   </p>
-                  {loadingServices ? (
-                    <p class="text-sm text-slate-500">Loading service types…</p>
-                  ) : serviceDefinitions.length === 0 ? (
+                  {loadingServices && <p class="text-sm text-slate-500">Loading service types…</p>}
+                  {!loadingServices && serviceDefinitions.length === 0 && (
                     <p class="text-sm text-slate-600">
                       No service types are available.{" "}
                       <a
@@ -340,7 +341,8 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                       </a>{" "}
                       first.
                     </p>
-                  ) : (
+                  )}
+                  {!loadingServices && serviceDefinitions.length > 0 && (
                     <div class="grid gap-2 sm:grid-cols-2">
                       {serviceDefinitions.map((definition) => {
                         const selected = facility.services.includes(definition.name);
@@ -409,7 +411,15 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                 />
               </div>
               <Button variant="primary" disabled={busy} type="submit">
-                {busy ? "Saving…" : isEditing ? "Save changes" : "Add facility"}
+                {(() => {
+                  if (busy) {
+                    return "Saving…";
+                  }
+                  if (isEditing) {
+                    return "Save changes";
+                  }
+                  return "Add facility";
+                })()}
               </Button>
             </form>
             {facilityId && (

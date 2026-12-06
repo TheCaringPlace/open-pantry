@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import {
   serializerCompiler,
   validatorCompiler,
@@ -13,7 +14,10 @@ import {
   facilitySchema,
   personSchema,
 } from "@thecaringplace/open-pantry-contracts";
-import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import {
+  createPersistence,
+  type PersistenceDatabase,
+} from "@thecaringplace/open-pantry-persistence";
 import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
@@ -25,11 +29,15 @@ import {
 
 void describe("time tracker kiosk API", () => {
   let pglite: PGlite;
+  let socketServer: PGLiteSocketServer;
+  let persistence: ReturnType<typeof createPersistence>;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
 
   before(async () => {
     pglite = new PGlite();
+    socketServer = new PGLiteSocketServer({ db: pglite, port: 0, maxConnections: 10 });
+    await socketServer.start();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
     await db.schema
       .createTable("facilities")
@@ -137,15 +145,21 @@ void describe("time tracker kiosk API", () => {
       })
       .execute();
 
+    persistence = createPersistence(
+      `postgres://postgres:postgres@${socketServer.getServerConn()}/postgres`,
+    );
+
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
-    registerTimeTrackerRoutes(app, db);
+    registerTimeTrackerRoutes(app, persistence);
     await app.ready();
   });
 
   after(async () => {
     await app.close();
+    await persistence.close();
+    await socketServer.stop();
     await db.destroy();
   });
 
@@ -182,6 +196,28 @@ void describe("time tracker kiosk API", () => {
         sunday: { open: null, close: null },
       },
     });
+
+    const invalidPersonLookup = await app.inject({
+      method: "POST",
+      url: "/time-tracking/person-lookup",
+      payload: {
+        facilityId: "facility-1",
+        lastName: "volunteer",
+        birthday: "05-02",
+        trackerToken: "invalid",
+      },
+    });
+    assert.equal(invalidPersonLookup.statusCode, 401);
+    const invalidTrackerBadgeLookup = await app.inject({
+      method: "POST",
+      url: "/time-tracking/badge-lookup",
+      payload: {
+        facilityId: "facility-1",
+        badgeToken: "1".repeat(24),
+        trackerToken: "invalid",
+      },
+    });
+    assert.equal(invalidTrackerBadgeLookup.statusCode, 401);
 
     const badgeToken = "123456789012345678901234";
     await db
@@ -270,8 +306,14 @@ void describe("time tracker kiosk API", () => {
     });
     assert.equal(reusedSetupCode.statusCode, 200);
 
-    const [header, payload, signature] = setupCode.split(".");
-    const changedSignature = `${signature?.startsWith("a") ? "b" : "a"}${signature?.slice(1)}`;
+    const setupCodeSegments = setupCode.split(".");
+    const header = setupCodeSegments.at(0);
+    const payload = setupCodeSegments.at(1);
+    const signature = setupCodeSegments.at(2);
+    if (!header || !payload || !signature) {
+      throw new Error("Expected setup code to contain three non-empty segments.");
+    }
+    const changedSignature = `${signature.startsWith("a") ? "b" : "a"}${signature.slice(1)}`;
     const tamperedSetupCode = await app.inject({
       method: "POST",
       url: "/time-tracking/setup",

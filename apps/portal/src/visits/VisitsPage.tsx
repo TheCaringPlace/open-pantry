@@ -134,13 +134,14 @@ export default function VisitsPage({
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && visits.length === 0 ? (
+            {loading && visits.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={clientId ? 1 : 6}>
                   Loading visits…
                 </td>
               </tr>
-            ) : visits.length === 0 ? (
+            )}
+            {!loading && visits.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={clientId ? 1 : 6}>
                   {clientId
@@ -148,7 +149,8 @@ export default function VisitsPage({
                     : "No visits have been recorded yet."}
                 </td>
               </tr>
-            ) : (
+            )}
+            {visits.length > 0 &&
               visits.map((visit) => (
                 <tr
                   class={`hover:bg-slate-50 ${clientId && onSelectVisit ? "cursor-pointer" : ""}`}
@@ -247,8 +249,7 @@ export default function VisitsPage({
                     </>
                   )}
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

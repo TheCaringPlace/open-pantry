@@ -244,11 +244,12 @@ export function EntityAttachmentsPanel({
           )}
         </div>
         <div aria-live="polite" class="space-y-3">
-          {loading ? (
-            <p class="text-sm text-slate-500">Loading attachments…</p>
-          ) : attachments.length === 0 ? (
+          {loading && <p class="text-sm text-slate-500">Loading attachments…</p>}
+          {!loading && attachments.length === 0 && (
             <p class="text-sm text-slate-500">No attachments yet.</p>
-          ) : (
+          )}
+          {!loading &&
+            attachments.length > 0 &&
             attachments.map((attachment) => (
               <AttachmentItem
                 attachment={attachment}
@@ -260,8 +261,7 @@ export function EntityAttachmentsPanel({
                 tagOptions={tagOptions}
                 key={attachment.id}
               />
-            ))
-          )}
+            ))}
         </div>
       </section>
     </AdminCard>

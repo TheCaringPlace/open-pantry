@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ExactOptionalProperties } from "./common.js";
 
 export const personalAccessTokenSchema = z
   .object({
@@ -28,5 +29,7 @@ export const personalAccessTokenCreatedSchema = personalAccessTokenSchema
 export const personalAccessTokenDeleteSchema = z.object({ deleted: z.literal(true) }).strict();
 
 export type PersonalAccessToken = z.infer<typeof personalAccessTokenSchema>;
-export type PersonalAccessTokenCreateInput = z.infer<typeof personalAccessTokenCreateSchema>;
+export type PersonalAccessTokenCreateInput = ExactOptionalProperties<
+  z.input<typeof personalAccessTokenCreateSchema>
+>;
 export type PersonalAccessTokenCreated = z.infer<typeof personalAccessTokenCreatedSchema>;

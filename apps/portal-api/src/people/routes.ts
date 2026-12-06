@@ -1,3 +1,4 @@
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import { randomUUID } from "node:crypto";
 import {
   findIncomeBand,
@@ -14,12 +15,9 @@ import {
   problemDetailsSchema,
   DEFAULT_PAGE_SIZE,
   type Person,
-  type HouseholdMemberDetails,
 } from "@thecaringplace/open-pantry-contracts";
-import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
+import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import { searchPattern } from "@thecaringplace/open-pantry-api-common/http/pagination.js";
-import { advancedFilterCondition } from "@thecaringplace/open-pantry-api-common/http/pagination.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryAuth } from "../auth/auth.js";
 import {
@@ -27,20 +25,17 @@ import {
   authenticatedPreHandler,
   resourceAccessPreHandler,
 } from "../auth/routes.js";
+import {
+  canManageFundraising,
+  canManageOperations,
+  canReadContent,
+  canWriteContent,
+} from "../auth/permissions.js";
+import type { PermissionContext } from "../auth/permissions.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { z } from "zod";
-import { sql } from "kysely";
-import type { Transaction } from "kysely";
-import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 
-const SEARCH_SIZE = 20;
 const idParams = z.object({ id: z.string().min(1) }).strict();
-const PEOPLE_FILTER_FIELDS = new Set(
-  Object.keys(personSchema.shape).filter((key) => key !== "householdMembers"),
-);
-const OPERATIONS_ACCESS = "manageOperations";
-const CONTENT_READ_ACCESS = ["readContent", "writeContent"];
-const FUNDRAISING_ACCESS = "manageFundraising";
 const DONOR_PROFILE_FIELDS = new Set([
   "firstName",
   "middleName",
@@ -58,33 +53,6 @@ const DONOR_PROFILE_FIELDS = new Set([
 ]);
 const personPatchBodyKeys = new WeakMap<object, Set<string>>();
 
-function hasOperationsAccess(request: {
-  pantryAuthContext: { roles: string[]; access: string[] } | null;
-}) {
-  const context = request.pantryAuthContext;
-  return Boolean(context?.roles.includes("admin") || context?.access.includes(OPERATIONS_ACCESS));
-}
-
-function hasAccess(
-  request: { pantryAuthContext: { roles: string[]; access: string[] } | null },
-  permission: string,
-) {
-  const context = request.pantryAuthContext;
-  return Boolean(context?.roles.includes("admin") || context?.access.includes(permission));
-}
-
-function canReadContent(request: {
-  pantryAuthContext: { roles: string[]; access: string[] } | null;
-}) {
-  return CONTENT_READ_ACCESS.some((permission) => hasAccess(request, permission));
-}
-
-function canWriteContent(request: {
-  pantryAuthContext: { roles: string[]; access: string[] } | null;
-}) {
-  return hasAccess(request, "writeContent");
-}
-
 function birthdayParts(birthday: string | null | undefined) {
   return birthday
     ? { birthdayMonth: Number(birthday.slice(5, 7)), birthdayDay: Number(birthday.slice(8, 10)) }
@@ -93,14 +61,7 @@ function birthdayParts(birthday: string | null | undefined) {
 
 function personForStorage(person: Person) {
   const { householdMembers: _householdMembers, ...storedPerson } = person;
-  return {
-    ...storedPerson,
-    income: jsonb(person.income),
-    expense: jsonb(person.expense),
-    incomeBand: jsonb(person.incomeBand),
-    documentation: jsonb(person.documentation),
-    customFields: jsonb(person.customFields),
-  };
+  return storedPerson;
 }
 
 export function registerPeopleRoutes(
@@ -109,23 +70,22 @@ export function registerPeopleRoutes(
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const { db, pool } = persistence;
-  const authorizeCreate = accessPreHandler(auth, pool, settings, [
+  const authorizeCreate = accessPreHandler(auth, persistence, settings, [
     "writeContent",
     "manageOperations",
     "manageFundraising",
   ]);
-  const authorizeDelete = accessPreHandler(auth, pool, settings, [
+  const authorizeDelete = accessPreHandler(auth, persistence, settings, [
     "writeContent",
     "manageOperations",
   ]);
-  const authorizeRead = accessPreHandler(auth, pool, settings, [
+  const authorizeRead = accessPreHandler(auth, persistence, settings, [
     "readContent",
     "manageOperations",
     "manageFundraising",
   ]);
-  const authenticate = authenticatedPreHandler(auth, pool, settings);
-  const authorizeUsers = accessPreHandler(auth, pool, settings, "manageUsers");
+  const authenticate = authenticatedPreHandler(auth, persistence, settings);
+  const authorizeUsers = accessPreHandler(auth, persistence, settings, "manageUsers");
 
   app.post(
     "/people",
@@ -138,60 +98,58 @@ export function registerPeopleRoutes(
       preHandler: authorizeCreate,
     },
     async (request, reply) => {
-      const actorId = request.pantryAuthContext!.user.id;
+      const actorId = requirePantryAuthContext(request).user.id;
       const now = new Date().toISOString();
       const { householdMembers, ...input } = request.body;
-      if (input.roles?.includes("volunteer") && !hasOperationsAccess(request)) {
+      if (input.roles.includes("volunteer") && !canManageOperations(request.pantryAuthContext)) {
         return sendProblem(reply, 403, "Operations access is required to manage volunteer roles.");
       }
       if (
-        input.roles?.includes("client") &&
-        !canWriteContent(request) &&
-        !hasOperationsAccess(request)
+        input.roles.includes("client") &&
+        !canWriteContent(request.pantryAuthContext) &&
+        !canManageOperations(request.pantryAuthContext)
       ) {
         return sendProblem(reply, 403, "Content access is required to manage client roles.");
       }
       if (
-        input.roles?.includes("donor") &&
-        !hasAccess(request, FUNDRAISING_ACCESS) &&
-        !hasOperationsAccess(request)
+        input.roles.includes("donor") &&
+        !canManageFundraising(request.pantryAuthContext) &&
+        !canManageOperations(request.pantryAuthContext)
       ) {
         return sendProblem(reply, 403, "Fundraising access is required to manage donor roles.");
       }
 
       const incomeBandSettings = await settings.readIncomeBands();
-      const row = await db.transaction().execute(async (transaction) => {
-        const income = input.income ?? [];
-        const expense = input.expense ?? [];
-        const incomeTotal = income.reduce((sum, item) => sum + item.amount, 0);
-        const expenseTotal = expense.reduce((sum, item) => sum + item.amount, 0);
-        const person = personSchema.parse({
-          ...input,
+      const income = input.income ?? [];
+      const expense = input.expense ?? [];
+      const incomeTotal = income.reduce((sum, item) => sum + item.amount, 0);
+      const expenseTotal = expense.reduce((sum, item) => sum + item.amount, 0);
+      const person = personSchema.parse({
+        ...input,
+        incomeTotal,
+        expenseTotal,
+        incomeBand: findIncomeBand(
           incomeTotal,
-          expenseTotal,
-          incomeBand: findIncomeBand(
-            incomeTotal,
-            householdMembers.filter(({ active }) => active).length + 1,
-            incomeBandSettings,
-          ),
-          ...birthdayParts(input.birthday),
-          id: randomUUID(),
-          userId: null,
-          createdBy: actorId,
-          createdAt: now,
-          updatedBy: actorId,
-          updatedAt: now,
-        });
-        const created = await transaction
-          .insertInto("people")
-          .values(personForStorage({ ...person, householdMembers: [] }))
-          .returningAll()
-          .executeTakeFirstOrThrow();
-        await replaceHouseholdMembers(transaction, person.id, householdMembers, actorId, now);
-        return created;
+          householdMembers.filter(({ active }) => active).length + 1,
+          incomeBandSettings,
+        ),
+        ...birthdayParts(input.birthday),
+        id: randomUUID(),
+        userId: null,
+        createdBy: actorId,
+        createdAt: now,
+        updatedBy: actorId,
+        updatedAt: now,
       });
+      const row = await persistence.peopleRepository.create(
+        personForStorage({ ...person, householdMembers: [] }),
+        person.id,
+        householdMembers,
+        actorId,
+        now,
+      );
 
-      return reply.code(201).send(await loadPerson(db, row));
+      return reply.code(201).send(await loadPerson(persistence, row));
     },
   );
 
@@ -208,62 +166,30 @@ export function registerPeopleRoutes(
     async (request) => {
       const { cursor, role, search } = request.query;
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
-      let query = db
-        .selectFrom("people")
-        .selectAll("people")
-        .orderBy("people.id")
-        .limit(pageSize + 1);
-      if (cursor) {
-        query = query.where("people.id", ">", cursor);
+      let visibleRoles: Person["roles"][number][] | null;
+      if (canManageOperations(request.pantryAuthContext)) {
+        visibleRoles = role ? [role] : null;
+      } else {
+        visibleRoles = [
+          ...(canReadContent(request.pantryAuthContext) ? ["client" as const] : []),
+          ...(canManageFundraising(request.pantryAuthContext) ? ["donor" as const] : []),
+        ];
       }
-      const visibleRoles = hasOperationsAccess(request)
-        ? role
-          ? [role]
-          : null
-        : [
-            ...(canReadContent(request) ? ["client" as const] : []),
-            ...(hasAccess(request, FUNDRAISING_ACCESS) ? ["donor" as const] : []),
-          ];
-      if (visibleRoles) {
-        if (role && !visibleRoles.includes(role)) {
-          query = query.where(sql<boolean>`false`);
-        } else if (role) {
-          query = query.where(sql<boolean>`people.roles @> ARRAY[${role}]::text[]`);
-        } else if (visibleRoles.length) {
-          query = query.where((eb) =>
-            eb.or(
-              visibleRoles.map(
-                (visibleRole) => sql<boolean>`people.roles @> ARRAY[${visibleRole}]::text[]`,
-              ),
-            ),
-          );
-        } else {
-          query = query.where(sql<boolean>`false`);
-        }
-      }
-      if (search) {
-        const pattern = searchPattern(search);
-        query = query.where((eb) =>
-          eb.or([
-            eb("people.firstName", "ilike", pattern),
-            eb("people.middleName", "ilike", pattern),
-            eb("people.lastName", "ilike", pattern),
-            eb("people.legacyId", "ilike", pattern),
-            eb("people.email", "ilike", pattern),
-            eb("people.phone", "ilike", pattern),
-          ]),
-        );
-      }
-      for (const filter of request.query.filters ?? []) {
-        query = query.where(advancedFilterCondition("people", filter, PEOPLE_FILTER_FIELDS));
-      }
-      const rows = await query.execute();
+      const rows = await persistence.peopleRepository.list({
+        cursor,
+        pageSize,
+        role,
+        visibleRoles,
+        search,
+        filters: request.query.filters,
+      });
       const items = await Promise.all(
-        rows.slice(0, pageSize).map((row) => loadVisiblePerson(db, row, request)),
+        rows.slice(0, pageSize).map((row) => loadVisiblePerson(persistence, row, request)),
       );
+      const lastItem = items.at(-1);
       return {
         items,
-        ...(rows.length > pageSize && items.length ? { cursor: items.at(-1)!.id } : {}),
+        ...(rows.length > pageSize && lastItem ? { cursor: lastItem.id } : {}),
       };
     },
   );
@@ -276,18 +202,18 @@ export function registerPeopleRoutes(
         params: idParams,
         response: { 200: personSchema, 404: problemDetailsSchema },
       },
-      preHandler: resourceAccessPreHandler(auth, pool, settings, "person"),
+      preHandler: resourceAccessPreHandler(auth, persistence, settings, "person"),
     },
     async (request, reply) => {
       const person = await getPersonById(
-        db,
+        persistence,
         request.params.id,
-        hasOperationsAccess(request),
-        canReadContent(request),
-        hasAccess(request, FUNDRAISING_ACCESS),
+        canManageOperations(request.pantryAuthContext),
+        canReadContent(request.pantryAuthContext),
+        canManageFundraising(request.pantryAuthContext),
       );
       return person
-        ? loadVisiblePerson(db, person, request)
+        ? loadVisiblePerson(persistence, person, request)
         : sendProblem(reply, 404, "The requested person was not found.");
     },
   );
@@ -321,28 +247,20 @@ export function registerPeopleRoutes(
         }
       }
 
-      const current = await db
-        .selectFrom("people")
-        .selectAll()
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
+      const current = await persistence.peopleRepository.getById(request.params.id);
       if (!current) {
         return sendProblem(reply, 404, "The requested person was not found.");
       }
 
       const canAccessCurrent =
-        hasOperationsAccess(request) ||
-        (canReadContent(request) && current.roles.includes("client")) ||
-        (hasAccess(request, FUNDRAISING_ACCESS) && current.roles.includes("donor"));
+        canManageOperations(request.pantryAuthContext) ||
+        (canReadContent(request.pantryAuthContext) && current.roles.includes("client")) ||
+        (canManageFundraising(request.pantryAuthContext) && current.roles.includes("donor"));
       if (!canAccessCurrent) {
         return sendProblem(reply, 404, "The requested person was not found.");
       }
 
-      const currentMembers = await db
-        .selectFrom("householdMembers")
-        .selectAll()
-        .where("personId", "=", current.id)
-        .execute();
+      const currentMembers = await persistence.peopleRepository.getHouseholdMembers(current.id);
       const validated = personCreateSchema.safeParse({
         ...normalizePersonRow({ ...current, householdMembers: currentMembers }),
         ...request.body,
@@ -361,28 +279,32 @@ export function registerPeopleRoutes(
         if (current.roles.includes(role) === nextRoles.includes(role)) {
           continue;
         }
-        if (role === "volunteer" && !hasOperationsAccess(request)) {
+        if (role === "volunteer" && !canManageOperations(request.pantryAuthContext)) {
           return sendProblem(
             reply,
             403,
             "Operations access is required to manage volunteer roles.",
           );
         }
-        if (role === "client" && !canWriteContent(request) && !hasOperationsAccess(request)) {
+        if (
+          role === "client" &&
+          !canWriteContent(request.pantryAuthContext) &&
+          !canManageOperations(request.pantryAuthContext)
+        ) {
           return sendProblem(reply, 403, "Content access is required to manage client roles.");
         }
         if (
           role === "donor" &&
-          !hasAccess(request, FUNDRAISING_ACCESS) &&
-          !hasOperationsAccess(request)
+          !canManageFundraising(request.pantryAuthContext) &&
+          !canManageOperations(request.pantryAuthContext)
         ) {
           return sendProblem(reply, 403, "Fundraising access is required to manage donor roles.");
         }
       }
       if (
-        hasAccess(request, FUNDRAISING_ACCESS) &&
-        !canWriteContent(request) &&
-        !hasOperationsAccess(request) &&
+        canManageFundraising(request.pantryAuthContext) &&
+        !canWriteContent(request.pantryAuthContext) &&
+        !canManageOperations(request.pantryAuthContext) &&
         Object.keys(request.body).some((key) => !DONOR_PROFILE_FIELDS.has(key))
       ) {
         return sendProblem(reply, 403, "Fundraising access can only update donor profile details.");
@@ -390,26 +312,18 @@ export function registerPeopleRoutes(
       if (
         request.body.roles !== undefined &&
         (current.roles.includes("volunteer") || nextRoles.includes("volunteer")) &&
-        !hasOperationsAccess(request)
+        !canManageOperations(request.pantryAuthContext)
       ) {
         return sendProblem(reply, 403, "Operations access is required to manage volunteer roles.");
       }
       if (current.roles.includes("client") && !nextRoles.includes("client")) {
-        const visit = await db
-          .selectFrom("visits")
-          .select("id")
-          .where("clientId", "=", current.id)
-          .executeTakeFirst();
+        const visit = await persistence.visitRepository.existsForClient(current.id);
         if (visit) {
           return sendProblem(reply, 409, "The client role cannot be removed while visits exist.");
         }
       }
       if (current.roles.includes("volunteer") && !nextRoles.includes("volunteer")) {
-        const timeEntry = await db
-          .selectFrom("timeEntries")
-          .select("id")
-          .where("personId", "=", current.id)
-          .executeTakeFirst();
+        const timeEntry = await persistence.timeEntryRepository.existsForPerson(current.id);
         if (timeEntry) {
           return sendProblem(
             reply,
@@ -426,17 +340,13 @@ export function registerPeopleRoutes(
         }
       }
       if (current.roles.includes("donor") && !nextRoles.includes("donor")) {
-        const donation = await db
-          .selectFrom("donations")
-          .select("id")
-          .where("personId", "=", current.id)
-          .executeTakeFirst();
+        const donation = await persistence.donationRepository.existsForPerson(current.id);
         if (donation) {
           return sendProblem(reply, 409, "The donor role cannot be removed while donations exist.");
         }
       }
 
-      const actorId = request.pantryAuthContext!.user.id;
+      const actorId = requirePantryAuthContext(request).user.id;
       const now = new Date().toISOString();
       const merged = validated.data;
       const income = merged.income ?? [];
@@ -448,54 +358,33 @@ export function registerPeopleRoutes(
       const patch = {
         ...personPatch,
         ...(request.body.birthday === undefined ? {} : birthdayParts(request.body.birthday)),
-        ...(request.body.income === undefined ? {} : { income: jsonb(request.body.income) }),
-        ...(request.body.expense === undefined ? {} : { expense: jsonb(request.body.expense) }),
+        ...(request.body.income === undefined ? {} : { income: request.body.income }),
+        ...(request.body.expense === undefined ? {} : { expense: request.body.expense }),
         ...(request.body.customFields === undefined
           ? {}
-          : { customFields: jsonb(request.body.customFields) }),
+          : { customFields: request.body.customFields }),
         ...(request.body.income === undefined && householdMembers === undefined
           ? {}
           : {
               incomeTotal,
-              incomeBand: jsonb(
-                findIncomeBand(
-                  incomeTotal,
-                  merged.householdMembers.filter(({ active }) => active).length + 1,
-                  incomeBandSettings,
-                ),
+              incomeBand: findIncomeBand(
+                incomeTotal,
+                merged.householdMembers.filter(({ active }) => active).length + 1,
+                incomeBandSettings,
               ),
             }),
         ...(request.body.expense === undefined ? {} : { expenseTotal }),
         updatedBy: actorId,
         updatedAt: now,
       };
-      const updated = await db.transaction().execute(async (transaction) => {
-        const row = await transaction
-          .updateTable("people")
-          .set(patch)
-          .where("id", "=", request.params.id)
-          .returningAll()
-          .executeTakeFirstOrThrow();
-        if (householdMembers !== undefined) {
-          await replaceHouseholdMembers(
-            transaction,
-            request.params.id,
-            householdMembers,
-            actorId,
-            now,
-          );
-        }
-        if (row.status !== "active" || !row.roles.includes("volunteer")) {
-          await transaction
-            .updateTable("volunteerBadges")
-            .set({ revokedAt: now })
-            .where("personId", "=", row.id)
-            .where("revokedAt", "is", null)
-            .execute();
-        }
-        return row;
-      });
-      return loadVisiblePerson(db, updated, request);
+      const updated = await persistence.peopleRepository.update(
+        request.params.id,
+        patch,
+        householdMembers,
+        actorId,
+        now,
+      );
+      return loadVisiblePerson(persistence, updated, request);
     },
   );
 
@@ -510,21 +399,13 @@ export function registerPeopleRoutes(
       preHandler: authorizeDelete,
     },
     async (request, reply) => {
-      if (!hasOperationsAccess(request)) {
-        const person = await db
-          .selectFrom("people")
-          .select("id")
-          .where("id", "=", request.params.id)
-          .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
-          .executeTakeFirst();
+      if (!canManageOperations(request.pantryAuthContext)) {
+        const person = await persistence.peopleRepository.getClientById(request.params.id);
         if (!person) {
           return sendProblem(reply, 404, "The requested person was not found.");
         }
       }
-      const result = await db
-        .deleteFrom("people")
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
+      const result = await persistence.peopleRepository.delete(request.params.id);
       return Number(result.numDeletedRows)
         ? reply.code(204).send(null)
         : sendProblem(reply, 404, "The requested person was not found.");
@@ -539,7 +420,7 @@ export function registerPeopleRoutes(
         querystring: peopleSearchQuerySchema,
         response: { 200: peopleSearchResponseSchema },
       },
-      preHandler: accessPreHandler(auth, persistence.pool, settings, [
+      preHandler: accessPreHandler(auth, persistence, settings, [
         "readContent",
         "manageOperations",
         "manageFundraising",
@@ -547,51 +428,27 @@ export function registerPeopleRoutes(
     },
     async (request) => {
       const { search } = request.query;
-      const terms = search.split(/\s+/);
-      let query = persistence.db
-        .selectFrom("people")
-        .select(["id", "firstName", "middleName", "lastName", "roles"])
-        .orderBy("lastName")
-        .orderBy("firstName")
-        .orderBy("id")
-        .limit(SEARCH_SIZE + 1);
-      for (const term of terms) {
-        const pattern = searchPattern(term);
-        query = query.where((eb) =>
-          eb.or([
-            eb("firstName", "ilike", pattern),
-            eb("middleName", "ilike", pattern),
-            eb("lastName", "ilike", pattern),
-            eb("email", "ilike", pattern),
-            eb("phone", "ilike", pattern),
-          ]),
-        );
-      }
-      if (!hasOperationsAccess(request)) {
-        const visibleRoles = [
-          ...(canReadContent(request) ? ["client" as const] : []),
-          ...(hasAccess(request, FUNDRAISING_ACCESS) ? ["donor" as const] : []),
-        ];
-        query = visibleRoles.length
-          ? query.where((eb) =>
-              eb.or(
-                visibleRoles.map(
-                  (visibleRole) => sql<boolean>`roles @> ARRAY[${visibleRole}]::text[]`,
-                ),
-              ),
-            )
-          : query.where(sql<boolean>`false`);
-      }
-      const rows = await query.execute();
+      const visibleRoles = canManageOperations(request.pantryAuthContext)
+        ? null
+        : [
+            ...(canReadContent(request.pantryAuthContext) ? ["client" as const] : []),
+            ...(canManageFundraising(request.pantryAuthContext) ? ["donor" as const] : []),
+          ];
+      const rows = await persistence.peopleRepository.listSearch(
+        search.split(/\s+/),
+        visibleRoles,
+        20,
+      );
       return {
         people: rows
-          .slice(0, SEARCH_SIZE)
+          .slice(0, 20)
           .map((person) =>
-            !hasOperationsAccess(request) && !canReadContent(request)
+            !canManageOperations(request.pantryAuthContext) &&
+            !canReadContent(request.pantryAuthContext)
               ? { ...person, roles: ["donor" as const] }
               : person,
           ),
-        hasMore: rows.length > SEARCH_SIZE,
+        hasMore: rows.length > 20,
       };
     },
   );
@@ -603,13 +460,11 @@ export function registerPeopleRoutes(
       preHandler: authenticate,
     },
     async (request) => {
-      const person = await db
-        .selectFrom("people")
-        .selectAll()
-        .where("userId", "=", request.pantryAuthContext!.user.id)
-        .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
-        .executeTakeFirst();
-      return { person: person ? await loadPerson(db, person) : null };
+      const person = await persistence.peopleRepository.getByUser(
+        requirePantryAuthContext(request).user.id,
+        true,
+      );
+      return { person: person ? await loadPerson(persistence, person) : null };
     },
   );
 
@@ -624,27 +479,21 @@ export function registerPeopleRoutes(
       preHandler: authenticate,
     },
     async (request, reply) => {
-      const actorId = request.pantryAuthContext!.user.id;
+      const actorId = requirePantryAuthContext(request).user.id;
       const patch = {
         ...request.body,
         ...(request.body.birthday === undefined ? {} : birthdayParts(request.body.birthday)),
-        ...(request.body.income === undefined ? {} : { income: jsonb(request.body.income) }),
-        ...(request.body.expense === undefined ? {} : { expense: jsonb(request.body.expense) }),
+        ...(request.body.income === undefined ? {} : { income: request.body.income }),
+        ...(request.body.expense === undefined ? {} : { expense: request.body.expense }),
         ...(request.body.customFields === undefined
           ? {}
-          : { customFields: jsonb(request.body.customFields) }),
+          : { customFields: request.body.customFields }),
         updatedBy: actorId,
         updatedAt: new Date().toISOString(),
       };
-      const person = await db
-        .updateTable("people")
-        .set(patch)
-        .where("userId", "=", actorId)
-        .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
-        .returningAll()
-        .executeTakeFirst();
+      const person = await persistence.peopleRepository.updateSelfVolunteer(actorId, patch);
       return person
-        ? { person: await loadPerson(db, person) }
+        ? { person: await loadPerson(persistence, person) }
         : sendProblem(reply, 404, "Your account is not associated with a volunteer person.");
     },
   );
@@ -660,16 +509,11 @@ export function registerPeopleRoutes(
       preHandler: authorizeUsers,
     },
     async (request) => {
-      if (!hasOperationsAccess(request)) {
+      if (!canManageOperations(request.pantryAuthContext)) {
         return { person: null };
       }
-      const person = await db
-        .selectFrom("people")
-        .selectAll()
-        .where("userId", "=", request.params.id)
-        .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
-        .executeTakeFirst();
-      return { person: person ? await loadPerson(db, person) : null };
+      const person = await persistence.peopleRepository.getByUser(request.params.id, true);
+      return { person: person ? await loadPerson(persistence, person) : null };
     },
   );
 
@@ -689,7 +533,7 @@ export function registerPeopleRoutes(
       preHandler: authorizeUsers,
     },
     async (request, reply) => {
-      if (!hasOperationsAccess(request)) {
+      if (!canManageOperations(request.pantryAuthContext)) {
         return sendProblem(
           reply,
           403,
@@ -698,46 +542,13 @@ export function registerPeopleRoutes(
       }
       const { id: userId } = request.params;
       const { personId } = request.body;
-      const actorId = request.pantryAuthContext!.user.id;
-      const linked = await db.transaction().execute(async (transaction) => {
-        const user = await transaction
-          .selectFrom("user")
-          .select("id")
-          .where("id", "=", userId)
-          .executeTakeFirst();
-        if (!user) {
-          return { error: "missing-user" as const };
-        }
-        if (personId) {
-          const person = await transaction
-            .selectFrom("people")
-            .select(["id", "userId", "roles"])
-            .where("id", "=", personId)
-            .forUpdate()
-            .executeTakeFirst();
-          if (!person || !person.roles.includes("volunteer")) {
-            return { error: "missing-person" as const };
-          }
-          if (person.userId && person.userId !== userId) {
-            return { error: "linked" as const };
-          }
-        }
-        await transaction
-          .updateTable("people")
-          .set({ userId: null, updatedBy: actorId, updatedAt: new Date().toISOString() })
-          .where("userId", "=", userId)
-          .execute();
-        if (!personId) {
-          return { person: null };
-        }
-        const person = await transaction
-          .updateTable("people")
-          .set({ userId, updatedBy: actorId, updatedAt: new Date().toISOString() })
-          .where("id", "=", personId)
-          .returningAll()
-          .executeTakeFirstOrThrow();
-        return { person: await loadPerson(db, person) };
-      });
+      const actorId = requirePantryAuthContext(request).user.id;
+      const linked = await persistence.peopleRepository.associateUser(
+        userId,
+        personId,
+        actorId,
+        new Date().toISOString(),
+      );
       if ("error" in linked) {
         return sendProblem(
           reply,
@@ -747,34 +558,30 @@ export function registerPeopleRoutes(
             : "The user or volunteer person was not found.",
         );
       }
-      return linked;
+      return "person" in linked && linked.person
+        ? { person: await loadPerson(persistence, linked.person) }
+        : linked;
     },
   );
 }
 
-async function loadPerson(db: Persistence["db"], row: { id: string }) {
-  const householdMembers = await db
-    .selectFrom("householdMembers")
-    .selectAll()
-    .where("personId", "=", row.id)
-    .orderBy("createdAt")
-    .orderBy("id")
-    .execute();
+async function loadPerson(persistence: Persistence, row: { id: string }) {
+  const householdMembers = await persistence.peopleRepository.getHouseholdMembers(row.id);
   return personSchema.parse(normalizePersonRow({ ...row, householdMembers }));
 }
 
 async function loadVisiblePerson(
-  db: Persistence["db"],
+  persistence: Persistence,
   row: { id: string },
   request: {
-    pantryAuthContext: { roles: string[]; access: string[] } | null;
+    pantryAuthContext: PermissionContext | null;
   },
 ) {
-  const person = await loadPerson(db, row);
+  const person = await loadPerson(persistence, row);
   if (
-    hasOperationsAccess(request) ||
-    canReadContent(request) ||
-    !hasAccess(request, FUNDRAISING_ACCESS)
+    canManageOperations(request.pantryAuthContext) ||
+    canReadContent(request.pantryAuthContext) ||
+    !canManageFundraising(request.pantryAuthContext)
   ) {
     return person;
   }
@@ -802,29 +609,20 @@ async function loadVisiblePerson(
 }
 
 export async function getPersonById(
-  db: Persistence["db"],
+  persistence: Persistence,
   id: string,
-  canManageOperations: boolean,
+  canManageOperationsAccess: boolean,
   canReadContentPermission = false,
-  canManageFundraising = false,
+  canManageFundraisingAccess = false,
 ) {
-  const person = await db
-    .selectFrom("people")
-    .selectAll()
-    .where("id", "=", id)
-    .$if(!canManageOperations, (query) => {
-      const visibleRoles = [
+  const visibleRoles = canManageOperationsAccess
+    ? null
+    : [
         ...(canReadContentPermission ? ["client" as const] : []),
-        ...(canManageFundraising ? ["donor" as const] : []),
+        ...(canManageFundraisingAccess ? ["donor" as const] : []),
       ];
-      return visibleRoles.length
-        ? query.where((eb) =>
-            eb.or(visibleRoles.map((role) => sql<boolean>`people.roles @> ARRAY[${role}]::text[]`)),
-          )
-        : query.where(sql<boolean>`false`);
-    })
-    .executeTakeFirst();
-  return person ? loadPerson(db, person) : undefined;
+  const person = await persistence.peopleRepository.getById(id, visibleRoles);
+  return person ? loadPerson(persistence, person) : undefined;
 }
 
 function normalizePersonRow(
@@ -852,31 +650,4 @@ function toISOString(value: unknown): string | null {
     return new Date(value).toISOString();
   }
   return null;
-}
-
-async function replaceHouseholdMembers(
-  transaction: Transaction<PersistenceDatabase>,
-  personId: string,
-  members: HouseholdMemberDetails[],
-  actorId: string,
-  now: string,
-) {
-  await transaction.deleteFrom("householdMembers").where("personId", "=", personId).execute();
-  if (!members.length) {
-    return;
-  }
-  await transaction
-    .insertInto("householdMembers")
-    .values(
-      members.map((member) => ({
-        ...member,
-        id: randomUUID(),
-        personId,
-        createdBy: actorId,
-        createdAt: now,
-        updatedBy: actorId,
-        updatedAt: now,
-      })),
-    )
-    .execute();
 }

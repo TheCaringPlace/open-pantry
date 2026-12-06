@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
-import type { TargetedInputEvent } from "preact";
+import type { JSX, TargetedInputEvent } from "preact";
 import type { Person } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
@@ -212,14 +212,18 @@ export default function DonorFormPage({
       required: key === "firstName" || key === "lastName",
       value: value ?? "",
     };
-    const input =
-      type === "email" ? (
-        <input {...inputProps} type="email" />
-      ) : type === "tel" ? (
-        <input {...inputProps} type="tel" />
-      ) : (
-        <input {...inputProps} type="text" />
-      );
+    let inputType: "text" | "email" | "tel" = "text";
+    if (type === "email") {
+      inputType = "email";
+    } else if (type === "tel") {
+      inputType = "tel";
+    }
+    let input: JSX.Element = <input {...inputProps} type="text" />;
+    if (inputType === "email") {
+      input = <input {...inputProps} type="email" />;
+    } else if (inputType === "tel") {
+      input = <input {...inputProps} type="tel" />;
+    }
     return (
       <label class="block space-y-1.5 text-sm font-medium" key={key}>
         <span>{label}</span>
@@ -312,7 +316,15 @@ export default function DonorFormPage({
               </section>
               <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
                 <Button variant="primary" disabled={saving}>
-                  {saving ? "Saving…" : personId ? "Save donor" : "Create donor"}
+                  {(() => {
+                    if (saving) {
+                      return "Saving…";
+                    }
+                    if (personId) {
+                      return "Save donor";
+                    }
+                    return "Create donor";
+                  })()}
                 </Button>
                 <a
                   class="inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-4 py-1 font-semibold"

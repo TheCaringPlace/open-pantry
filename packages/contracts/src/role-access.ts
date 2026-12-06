@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ExactOptionalProperties } from "./common.js";
 
 export const accessPermissionSchema = z.enum([
   "readContent",
@@ -56,3 +57,6 @@ export const defaultRoleAccessSettings = roleAccessSettingsSchema.parse({
 
 export type AccessRole = z.infer<typeof accessRoleSchema>;
 export type RoleAccessSettings = z.infer<typeof roleAccessSettingsSchema>;
+export type RoleAccessSettingsInput = ExactOptionalProperties<
+  z.input<typeof roleAccessSettingsSchema>
+>;

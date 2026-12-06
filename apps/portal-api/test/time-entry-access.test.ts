@@ -13,12 +13,13 @@ import Fastify from "fastify";
 import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { allAccessPermissions } from "@thecaringplace/open-pantry-contracts";
-import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
-import { permissionsForRole } from "@thecaringplace/open-pantry-portal-api/auth/routes.js";
+import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import { permissionsForRole } from "@thecaringplace/open-pantry-portal-api/auth/permissions.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerTimeEntryAdminRoutes } from "@thecaringplace/open-pantry-portal-api/time-tracking/admin-routes.js";
+import { connectTestPersistence } from "./support/persistence.js";
 
 describe("time-entry read access", () => {
   let pglite: PGlite;
@@ -27,6 +28,7 @@ describe("time-entry read access", () => {
   let settings: SettingsStore;
   let settingsDirectory: string;
   let currentRole = "viewer";
+  let closePersistence: (() => Promise<void>) | undefined;
 
   before(async () => {
     pglite = new PGlite();
@@ -168,18 +170,14 @@ describe("time-entry read access", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = {
-      query: async () => ({ rows: [{ role: currentRole }] }),
-    };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(pglite, async () => ({
+      role: currentRole,
+      colorMode: "system",
+      emailVerified: true,
+      status: "active",
+    }));
+    const { persistence } = connected;
+    closePersistence = connected.close;
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-time-entry-access-test-"));
     settings = new SettingsStore(settingsDirectory);
     await settings.initialize();
@@ -210,6 +208,7 @@ describe("time-entry read access", () => {
 
   after(async () => {
     await app.close();
+    await closePersistence?.();
     await db.destroy();
     await rm(settingsDirectory, { recursive: true, force: true });
   });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { persistedObjectFields, text } from "./common.js";
+import { persistedObjectFields, text, type ExactOptionalProperties } from "./common.js";
 
 export const noteEntityTypeSchema = z.enum(["person", "visit", "campaign", "donation"]);
 
@@ -15,3 +15,4 @@ export const noteInputSchema = z.object({ note: z.string().trim().min(1).max(10_
 
 export type Note = z.infer<typeof noteSchema>;
 export type NoteEntityType = z.infer<typeof noteEntityTypeSchema>;
+export type NoteInput = ExactOptionalProperties<z.input<typeof noteInputSchema>>;

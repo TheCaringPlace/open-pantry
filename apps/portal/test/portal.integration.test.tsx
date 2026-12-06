@@ -11,11 +11,19 @@ const NativeHeaders = globalThis.Headers;
 let api: PGliteApi;
 let requests: string[];
 
+function getRequestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") {
+    return input;
+  }
+  if (input instanceof URL) {
+    return input.href;
+  }
+  return input.url;
+}
+
 class BrowserRequest extends NativeRequest {
   constructor(input: RequestInfo | URL, init?: RequestInit) {
-    const requestUrl =
-      typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    super(new URL(requestUrl, trustedOrigin), init);
+    super(new URL(getRequestUrl(input), trustedOrigin), init);
   }
 }
 
@@ -32,9 +40,7 @@ describe("portal against the real API and PGlite", () => {
     window.scrollTo = () => {};
 
     const apiFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-      const requestUrl =
-        typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      const browserUrl = new URL(requestUrl, trustedOrigin);
+      const browserUrl = new URL(getRequestUrl(input), trustedOrigin);
       const url = new URL(`${browserUrl.pathname}${browserUrl.search}`, api.url);
       const method = input instanceof NativeRequest ? input.method : (init?.method ?? "GET");
       requests.push(`${method} ${url.pathname}`);
@@ -49,12 +55,15 @@ describe("portal against the real API and PGlite", () => {
         );
       }
 
-      const body =
-        init?.body !== undefined
-          ? init.body
-          : input instanceof NativeRequest && method !== "GET" && method !== "HEAD"
-            ? await input.clone().arrayBuffer()
-            : undefined;
+      let body = init?.body;
+      if (
+        body === undefined &&
+        input instanceof NativeRequest &&
+        method !== "GET" &&
+        method !== "HEAD"
+      ) {
+        body = await input.clone().arrayBuffer();
+      }
       const nativeInit: RequestInit = {
         method,
         headers,
@@ -87,7 +96,7 @@ describe("portal against the real API and PGlite", () => {
   });
 
   afterAll(async () => {
-    await api?.close();
+    await api.close();
   }, 30_000);
 
   it("signs in through the portal and loads dashboard data from the API", async () => {

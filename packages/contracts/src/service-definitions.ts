@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginate } from "./api.js";
-import { persistedObjectFields, text } from "./common.js";
+import { persistedObjectFields, text, type ExactOptionalProperties } from "./common.js";
 import { customFieldsSchema } from "./fields.js";
 
 export const serviceDefinitionFieldsSchema = z.object({
@@ -34,6 +34,14 @@ export const serviceDefinitionSchema = serviceDefinitionFieldsSchema.extend({
   ...persistedObjectFields,
 });
 
+export const serviceDefinitionUpdateSchema = serviceDefinitionFieldsSchema.partial();
+
 export const serviceDefinitionListResponseSchema = paginate(serviceDefinitionSchema);
 
 export type ServiceDefinition = z.infer<typeof serviceDefinitionSchema>;
+export type ServiceDefinitionCreateInput = ExactOptionalProperties<
+  z.input<typeof serviceDefinitionFieldsSchema>
+>;
+export type ServiceDefinitionUpdateInput = ExactOptionalProperties<
+  z.input<typeof serviceDefinitionUpdateSchema>
+>;

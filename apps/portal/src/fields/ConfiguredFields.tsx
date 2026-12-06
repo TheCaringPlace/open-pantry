@@ -174,15 +174,18 @@ function FieldRenderer({
     field.fieldType === "date" ||
     field.fieldType === "datetime"
   ) {
-    const type =
-      field.inputType ??
-      (field.fieldType === "number"
-        ? "number"
-        : field.fieldType === "date"
-          ? "date"
-          : field.fieldType === "datetime"
-            ? "datetime-local"
-            : "text");
+    let type: "text" | "email" | "tel" | "number" | "date" | "datetime-local";
+    if (field.inputType) {
+      type = field.inputType;
+    } else if (field.fieldType === "number") {
+      type = "number";
+    } else if (field.fieldType === "date") {
+      type = "date";
+    } else if (field.fieldType === "datetime") {
+      type = "datetime-local";
+    } else {
+      type = "text";
+    }
     return (
       <TextField
         label={field.label}
@@ -190,19 +193,21 @@ function FieldRenderer({
         min={field.min}
         max={field.max}
         step={field.step}
-        onValueChange={(rawValue) =>
-          onChange(
-            type === "number"
-              ? rawValue
-                ? Number(rawValue)
-                : field.isNullable
-                  ? null
-                  : 0
-              : field.isNullable && !rawValue
-                ? null
-                : rawValue,
-          )
-        }
+        onValueChange={(rawValue) => {
+          if (type === "number") {
+            if (rawValue) {
+              onChange(Number(rawValue));
+            } else if (field.isNullable) {
+              onChange(null);
+            } else {
+              onChange(0);
+            }
+          } else if (field.isNullable && !rawValue) {
+            onChange(null);
+          } else {
+            onChange(rawValue);
+          }
+        }}
         required={field.isRequired}
         type={type}
         value={typeof value === "number" || typeof value === "string" ? value : ""}

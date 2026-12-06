@@ -4,12 +4,12 @@ import type { Facility } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
-import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
+import { type EntitySelection } from "../components/EntityPicker.js";
+import { FacilityPickerField } from "../components/FacilityPickerField.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
-import { getFacility, listFacilitiesPage } from "../facilities/api.js";
 import { createPerson, deletePerson, getPerson, updatePerson } from "../people/api.js";
 import DonationsPage from "../donations/DonationsPage.js";
 import { VolunteerTimeEntries } from "../volunteers/VolunteerTimeEntries.js";
@@ -145,10 +145,6 @@ export default function ClientFormPage({
   const [loading, setLoading] = useState(Boolean(clientId));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const loadFacilityPage = useCallback(
-    (query: Parameters<typeof listFacilitiesPage>[0]) => listFacilitiesPage(query),
-    [],
-  );
   const visibleBuiltinFields = fields.filter(
     (field) => field.isVisible && !field.isCustom && !hiddenPersonFieldKeys.has(field.key),
   );
@@ -283,7 +279,15 @@ export default function ClientFormPage({
     return (
       <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
         <Button variant="primary" disabled={saving}>
-          {saving ? "Saving…" : clientId ? "Save person" : "Create person"}
+          {(() => {
+            if (saving) {
+              return "Saving…";
+            }
+            if (clientId) {
+              return "Save person";
+            }
+            return "Create person";
+          })()}
         </Button>
         <a
           class="inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-4 py-1 font-semibold"
@@ -366,13 +370,8 @@ export default function ClientFormPage({
 
     if (field.fieldType === "relationship" && field.referenceTarget === "facilities") {
       return (
-        <EntityPicker<Facility>
-          emptyMessage="No facilities found."
-          getId={(facility) => facility.id}
-          getLabel={(facility) => facility.name || facility.id}
+        <FacilityPickerField
           label={field.label}
-          loadById={getFacility}
-          loadPage={loadFacilityPage}
           required={field.isRequired}
           onClear={() => {
             setSelectedFacility(null);
@@ -473,7 +472,6 @@ export default function ClientFormPage({
       } else {
         const created = await createPerson(profilePersonValues(values));
         window.location.assign(`/portal/people/${encodeURIComponent(created.id)}`);
-        return;
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save client.");
@@ -552,13 +550,13 @@ export default function ClientFormPage({
             ))}
           </div>
         )}
-        {loading || fieldsLoading ? (
-          <output class="text-slate-600">Loading person form…</output>
-        ) : fieldsError ? (
+        {(loading || fieldsLoading) && <output class="text-slate-600">Loading person form…</output>}
+        {!loading && !fieldsLoading && fieldsError && (
           <p class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
             {fieldsError}
           </p>
-        ) : clientId && loadedClient ? (
+        )}
+        {!loading && !fieldsLoading && !fieldsError && clientId && loadedClient && (
           <>
             <div
               aria-labelledby="client-profile-tab"
@@ -581,20 +579,17 @@ export default function ClientFormPage({
                   {renderSaveActions()}
                 </form>
               </AdminCard>
-              {!loading && (
-                <AuditMetadata
-                  additionalDetails={[{ label: "Legacy ID", value: loadedClient.legacyId }]}
-                  audit={loadedClient}
-                />
-              )}
-              {!loading && (
-                <DangerZone
-                  buttonLabel="Delete person"
-                  className="max-w-7xl"
-                  disabled={saving}
-                  onDelete={() => void remove()}
-                />
-              )}
+              <AuditMetadata
+                additionalDetails={[{ label: "Legacy ID", value: loadedClient.legacyId }]}
+                audit={loadedClient}
+              />
+              <DangerZone
+                buttonLabel="Delete person"
+                className="max-w-7xl"
+                disabled={saving}
+                onDelete={() => void remove()}
+              />
+              <EntityNotesAndFilesPanel entityId={clientId} entityType="person" />
             </div>
             {loadedClient.roles.includes("client") && (
               <div
@@ -618,7 +613,8 @@ export default function ClientFormPage({
               </div>
             )}
           </>
-        ) : (
+        )}
+        {!loading && !fieldsLoading && !fieldsError && (!clientId || !loadedClient) && (
           <AdminCard class="max-w-7xl">
             <form class="space-y-6" onSubmit={submit}>
               {error && (

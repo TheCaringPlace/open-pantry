@@ -1,15 +1,11 @@
-import type { Campaign, PaginationQuery } from "@thecaringplace/open-pantry-contracts";
+import type {
+  Campaign,
+  CampaignCreateInput,
+  CampaignUpdateInput,
+  PaginationQuery,
+} from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
-
-export type CampaignCreateInput = NonNullable<
-  paths["/api/campaigns"]["post"]["requestBody"]
->["content"]["application/json"];
-export type CampaignUpdateInput = NonNullable<
-  paths["/api/campaigns/{campaignId}"]["patch"]["requestBody"]
->["content"]["application/json"];
-
 export function listCampaignsPage(query: PaginationQuery): Promise<PagedResult<Campaign>> {
   return pantryApiClient
     .GET("/api/campaigns", { params: { query: paginationApiParams(query) } })

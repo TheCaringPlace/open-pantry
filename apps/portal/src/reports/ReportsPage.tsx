@@ -71,7 +71,7 @@ export default function ReportsPage({
   }, []);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     if (!reportId) {
       setResult(null);
     } else {
@@ -80,22 +80,22 @@ export default function ReportsPage({
       void (async () => {
         try {
           const report = await getReport(reportId, appliedFilters);
-          if (active) {
+          if (request.active) {
             setResult(report);
           }
         } catch (reason) {
-          if (active) {
+          if (request.active) {
             setError(reason instanceof Error ? reason.message : "Unable to run this report.");
           }
         } finally {
-          if (active) {
+          if (request.active) {
             setLoading(false);
           }
         }
       })();
     }
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [reportId, appliedFilters]);
 
@@ -120,19 +120,15 @@ export default function ReportsPage({
             {error}
           </Notice>
         )}
-        {catalog ? (
-          catalog.reports.length ? (
-            <div class="grid gap-4 md:grid-cols-2">
-              {catalog.reports.map((report) => (
-                <ReportCard key={report.id} report={report} />
-              ))}
-            </div>
-          ) : (
-            <Notice>No reports are configured yet.</Notice>
-          )
-        ) : !error ? (
-          <p class="text-sm text-slate-500">Loading reports…</p>
-        ) : null}
+        {catalog && catalog.reports.length > 0 && (
+          <div class="grid gap-4 md:grid-cols-2">
+            {catalog.reports.map((report) => (
+              <ReportCard key={report.id} report={report} />
+            ))}
+          </div>
+        )}
+        {catalog && catalog.reports.length === 0 && <Notice>No reports are configured yet.</Notice>}
+        {!catalog && !error && <p class="text-sm text-slate-500">Loading reports…</p>}
       </section>
     );
   }
@@ -160,7 +156,11 @@ export default function ReportsPage({
           <Button
             variant="secondary"
             disabled={!result || loading}
-            onClick={() => downloadCsv(result!, reportScope)}
+            onClick={() => {
+              if (result) {
+                downloadCsv(result, reportScope);
+              }
+            }}
             type="button"
           >
             <Download aria-hidden="true" size={16} /> Export CSV
@@ -341,14 +341,16 @@ export default function ReportsPage({
               return (
                 <div key={`metric-grid-${index}`} class="space-y-4">
                   {metricGroups.map((group, groupIndex) => {
-                    const metricColumns =
-                      group.length === 1
-                        ? "lg:grid-cols-1"
-                        : group.length === 2
-                          ? "lg:grid-cols-2"
-                          : group.length === 3
-                            ? "lg:grid-cols-3"
-                            : "lg:grid-cols-3 xl:grid-cols-4";
+                    let metricColumns: string;
+                    if (group.length === 1) {
+                      metricColumns = "lg:grid-cols-1";
+                    } else if (group.length === 2) {
+                      metricColumns = "lg:grid-cols-2";
+                    } else if (group.length === 3) {
+                      metricColumns = "lg:grid-cols-3";
+                    } else {
+                      metricColumns = "lg:grid-cols-3 xl:grid-cols-4";
+                    }
 
                     return (
                       <div

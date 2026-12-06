@@ -1,0 +1,17 @@
+{
+  "minTokens": 50,
+  "minLines": 5,
+  "mode": "mild",
+  "threshold": 3.1,
+  "formats": ["javascript", "jsx", "typescript", "tsx"],
+  "crossFormats": ["js-ts"],
+  "reporters": ["console"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/test-results/**",
+    "**/src/generated/**",
+    "**/openapi.json"
+  ]
+}
