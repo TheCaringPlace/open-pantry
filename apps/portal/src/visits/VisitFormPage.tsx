@@ -26,7 +26,7 @@ import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/Confi
 import { useFormFields } from "../fields/useFormFields.js";
 import { createVisit, deleteVisit, getVisit, getVisitEligibility, updateVisit } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
-import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import VisitReadOnlyPage from "./VisitReadOnlyPage.js";
 
 const emptyVisit: Visit = {
@@ -117,6 +117,11 @@ function VisitEditorPage({
   >([]);
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const [eligibilityError, setEligibilityError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"details" | "notes-files">("details");
+
+  useEffect(() => {
+    setActiveTab("details");
+  }, [visitId]);
 
   useEffect(() => {
     let active = true;
@@ -335,297 +340,349 @@ function VisitEditorPage({
   return (
     <>
       <PageHeading title={isEditing ? "Edit visit" : "Add visit"} />
-      <AdminCard class="max-w-4xl space-y-6">
-        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/visits">
-          ← All visits
-        </a>
-        {(error || fieldsError || administrationFieldsError) && (
-          <Notice role="alert" tone="warning">
-            {error ?? fieldsError ?? administrationFieldsError}
-          </Notice>
-        )}
-        {loading || fieldsLoading || administrationFieldsLoading ? (
-          <p class="text-slate-500">Loading visit…</p>
-        ) : (
-          <form class="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
-            <section aria-labelledby="visit-details-heading" class="space-y-5">
-              <h2 class="text-lg font-semibold text-slate-900" id="visit-details-heading">
-                Visit details
-              </h2>
-              <ConfiguredFieldRenderer
-                field={fieldsByKey.get("occurredAt")}
-                value={toLocalDateTimeInput(visit.occurredAt)}
-                onChange={(value) =>
-                  setVisit((current) => ({
-                    ...current,
-                    occurredAt: typeof value === "string" ? toIsoDateTime(value) : "",
-                  }))
-                }
-              />
-              <ConfiguredFieldRenderer
-                field={fieldsByKey.get("status")}
-                value={visit.status}
-                onChange={(value) => {
-                  const status = visitStatusSchema.safeParse(value);
-                  if (status.success) {
-                    setVisit((current) => ({ ...current, status: status.data }));
-                  }
-                }}
-              />
-              <ConfiguredFieldRenderer
-                field={fieldsByKey.get("legacyId")}
-                value={visit.legacyId}
-                onChange={(value) =>
-                  setVisit((current) => ({ ...current, legacyId: String(value ?? "") }))
-                }
-              />
-
-              {performerField?.isVisible &&
-                (canManageOperations ? (
-                  <EntityPicker<Person>
-                    emptyMessage="No volunteers found."
-                    getDescription={(volunteer) => volunteer.email ?? ""}
-                    getId={(volunteer) => volunteer.id}
-                    getLabel={formatName}
-                    label={performerField.label}
-                    loadById={getPerson}
-                    loadPage={loadVolunteerPage}
-                    onSelect={(volunteer) => {
-                      setSelectedRunner(volunteerSelection(volunteer));
-                      setVisit((current) => ({ ...current, performedByVolunteerId: volunteer.id }));
-                    }}
-                    selected={selectedRunner}
-                  />
-                ) : (
-                  <section aria-label="Volunteer performer" class="space-y-1.5">
-                    <span class="block text-sm font-semibold text-slate-700">
-                      {performerField.label}
-                    </span>
-                    <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                      {selectedRunner?.label ?? "No linked volunteer record"}
-                    </p>
-                  </section>
-                ))}
-
-              {clientField?.isVisible && (
-                <EntityPicker<VisitClient>
-                  emptyMessage="No clients found."
-                  getDescription={clientDescription}
-                  getId={(client) => client.id}
-                  getLabel={formatName}
-                  label={clientField.label}
-                  loadById={getPerson}
-                  loadPage={loadClientPage}
-                  required={clientField.isRequired}
-                  onSelect={(client) => {
-                    setSelectedClient(clientSelection(client));
-                    setVisit((current) => ({ ...current, clientId: client.id }));
-                  }}
-                  selected={selectedClient}
-                />
-              )}
-            </section>
-
-            <section aria-labelledby="visit-services-heading" class="space-y-5">
-              <h2 class="text-lg font-semibold text-slate-900" id="visit-services-heading">
-                Services &amp; notes
-              </h2>
-              {!visitId && eligibilityLoading && (
-                <output class="text-sm text-slate-600">Checking service eligibility…</output>
-              )}
-              {!visitId && eligibilityError && (
-                <Notice role="alert" tone="warning">
-                  Unable to check service eligibility. You can still submit this visit.{" "}
-                  {eligibilityError}
-                </Notice>
-              )}
-              {!visitId && eligibilityWarnings.length > 0 && (
-                <Notice role="alert" tone="warning">
-                  <div class="space-y-2">
-                    <p>
-                      Eligibility warning: the frequency limit has been reached for these services.
-                    </p>
-                    <ul class="list-inside list-disc space-y-1">
-                      {eligibilityWarnings.map((warning) => (
-                        <li key={warning.categoryId}>
-                          <span class="font-semibold">{warning.serviceNames.join(", ")}</span> (
-                          {warning.categoryName}) is limited to {warning.times}{" "}
-                          {warning.times === 1 ? "time" : "times"} per {warning.per}{" "}
-                          {warning.periodUnit}
-                          {warning.per === 1 ? "" : "s"} per client. There{" "}
-                          {warning.previousUses === 1 ? "is" : "are"} already {warning.previousUses}{" "}
-                          qualifying {warning.previousUses === 1 ? "visit" : "visits"} in this
-                          period.
-                        </li>
-                      ))}
-                    </ul>
-                    <p>You can still continue and submit this visit.</p>
-                  </div>
-                </Notice>
-              )}
-
-              {administrationsField?.isVisible && (
-                <fieldset class="space-y-4 border-t border-slate-200 pt-5">
-                  <legend class="text-lg font-semibold text-slate-900">
-                    {administrationsField.label}
-                  </legend>
-                  <p class="text-sm text-slate-600">
-                    Record each service and quantity provided to the selected client.
-                  </p>
-                  <div class="space-y-4">
-                    {visit.administrations.map((administration) => {
-                      const service = serviceById.get(administration.serviceId);
-                      return (
-                        <div
-                          class="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 p-2"
-                          key={administration.serviceId}
-                        >
-                          <div class="min-w-48 flex-1 space-y-1">
-                            <p class="font-medium text-slate-900">
-                              {service?.name ?? administration.serviceName}
-                              {service && !service.active ? " · inactive" : ""}
-                            </p>
-                            <label class="block space-y-0.5">
-                              <span class="text-xs font-medium text-slate-700">Comments</span>
-                              <textarea
-                                aria-label={`Comments for ${administration.serviceName}`}
-                                class="w-full rounded-md border border-slate-300 px-1.5 py-0.5 text-sm"
-                                maxLength={2000}
-                                onInput={(event) =>
-                                  setVisit((current) => ({
-                                    ...current,
-                                    administrations: current.administrations.map((item) =>
-                                      item.serviceId === administration.serviceId
-                                        ? { ...item, comments: event.currentTarget.value }
-                                        : item,
-                                    ),
-                                  }))
-                                }
-                                rows={8}
-                                value={administration.comments ?? ""}
-                              />
-                            </label>
-                          </div>
-                          <div class="min-w-32 flex-1">
-                            <ConfiguredFieldRenderer
-                              field={quantityField}
-                              value={administration.quantity}
-                              onChange={(value) =>
-                                updateServiceQuantity(
-                                  administration.serviceId,
-                                  typeof value === "number" ? value : 0,
-                                )
-                              }
-                            />
-                          </div>
-                          <Button
-                            variant="danger-outline"
-                            size="icon"
-                            aria-label="Remove service"
-                            onClick={() => removeService(administration.serviceId)}
-                            type="button"
-                          >
-                            <Trash2 aria-hidden="true" size={18} />
-                          </Button>
-                          <div class="grid w-full gap-3 sm:grid-cols-2">
-                            <ConfiguredCustomFields
-                              fields={administrationFields}
-                              values={administration.customFields}
-                              onChange={(customFields) =>
-                                updateAdministrationCustomFields(
-                                  administration.serviceId,
-                                  customFields,
-                                )
-                              }
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {serviceField?.isVisible && (
-                    <div class="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
-                      <div class="min-w-56 flex-1">
-                        <EntityPicker<ServiceDefinition>
-                          emptyMessage="No services found."
-                          getId={(service) => service.id}
-                          getLabel={(service) =>
-                            `${service.name}${service.active ? "" : " · inactive"}`
-                          }
-                          label={serviceField.label}
-                          loadById={getServiceDefinition}
-                          loadPage={loadServicePage}
-                          onSelect={(service) => setPendingServiceId(service.id)}
-                          selected={
-                            pendingService
-                              ? {
-                                  id: pendingService.id,
-                                  label: `${pendingService.name}${pendingService.active ? "" : " · inactive"}`,
-                                }
-                              : null
-                          }
-                          selectedItems={visit.administrations.map((administration) => {
-                            const service = serviceById.get(administration.serviceId);
-                            return {
-                              id: administration.serviceId,
-                              label: service?.name ?? administration.serviceName,
-                            };
-                          })}
-                        />
-                      </div>
-                      <div class="w-32">
-                        <ConfiguredFieldRenderer
-                          field={quantityField}
-                          value={pendingQuantity}
-                          onChange={(value) =>
-                            setPendingQuantity(typeof value === "number" && value > 0 ? value : 1)
-                          }
-                        />
-                      </div>
-                      <Button
-                        variant="secondary"
-                        size="icon"
-                        aria-label="Add service"
-                        disabled={!pendingServiceId}
-                        onClick={addService}
-                        type="button"
-                      >
-                        <Plus aria-hidden="true" size={18} />
-                      </Button>
-                    </div>
-                  )}
-                </fieldset>
-              )}
-
-              {!visit.clientId && (
-                <p class="text-sm font-medium text-amber-800">Select a client for this visit.</p>
-              )}
-              <div class="grid gap-3 sm:grid-cols-2">
-                <ConfiguredCustomFields
-                  fields={fields}
-                  values={visit.customFields}
-                  onChange={(customFields) => setVisit((current) => ({ ...current, customFields }))}
-                />
-              </div>
-            </section>
-            <Button variant="primary" disabled={busy || !visit.clientId} type="submit">
-              {busy ? "Saving…" : isEditing ? "Save changes" : "Create visit"}
-            </Button>
-          </form>
-        )}
-        {!loading && loadedVisit && <AuditMetadata audit={loadedVisit} label="Visit" />}
-      </AdminCard>
       {visitId && loadedVisit && !loading && (
-        <DangerZone
-          buttonLabel="Delete visit"
-          className="mt-6 max-w-4xl"
-          description="The visit's service records will also be deleted."
-          disabled={busy}
-          onDelete={() => void handleDelete()}
-        />
+        <div
+          aria-label="Visit sections"
+          class="flex flex-wrap border-b border-slate-200"
+          role="tablist"
+        >
+          <Button
+            aria-controls="visit-details-panel"
+            aria-selected={activeTab === "details"}
+            id="visit-details-tab"
+            onClick={() => setActiveTab("details")}
+            role="tab"
+            type="button"
+            variant="tab"
+          >
+            Details
+          </Button>
+          <Button
+            aria-controls="visit-notes-files-panel"
+            aria-selected={activeTab === "notes-files"}
+            id="visit-notes-files-tab"
+            onClick={() => setActiveTab("notes-files")}
+            role="tab"
+            type="button"
+            variant="tab"
+          >
+            Notes &amp; files
+          </Button>
+        </div>
       )}
+      <div
+        aria-labelledby={visitId && loadedVisit && !loading ? "visit-details-tab" : undefined}
+        hidden={Boolean(visitId && loadedVisit && !loading && activeTab !== "details")}
+        id={visitId && loadedVisit && !loading ? "visit-details-panel" : undefined}
+        role={visitId && loadedVisit && !loading ? "tabpanel" : undefined}
+      >
+        <AdminCard class="max-w-4xl space-y-6">
+          <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/visits">
+            ← All visits
+          </a>
+          {(error || fieldsError || administrationFieldsError) && (
+            <Notice role="alert" tone="warning">
+              {error ?? fieldsError ?? administrationFieldsError}
+            </Notice>
+          )}
+          {loading || fieldsLoading || administrationFieldsLoading ? (
+            <p class="text-slate-500">Loading visit…</p>
+          ) : (
+            <form class="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
+              <section aria-labelledby="visit-details-heading" class="space-y-5">
+                <h2 class="text-lg font-semibold text-slate-900" id="visit-details-heading">
+                  Visit details
+                </h2>
+                <ConfiguredFieldRenderer
+                  field={fieldsByKey.get("occurredAt")}
+                  value={toLocalDateTimeInput(visit.occurredAt)}
+                  onChange={(value) =>
+                    setVisit((current) => ({
+                      ...current,
+                      occurredAt: typeof value === "string" ? toIsoDateTime(value) : "",
+                    }))
+                  }
+                />
+                <ConfiguredFieldRenderer
+                  field={fieldsByKey.get("status")}
+                  value={visit.status}
+                  onChange={(value) => {
+                    const status = visitStatusSchema.safeParse(value);
+                    if (status.success) {
+                      setVisit((current) => ({ ...current, status: status.data }));
+                    }
+                  }}
+                />
+                <ConfiguredFieldRenderer
+                  field={fieldsByKey.get("legacyId")}
+                  value={visit.legacyId}
+                  onChange={(value) =>
+                    setVisit((current) => ({ ...current, legacyId: String(value ?? "") }))
+                  }
+                />
+
+                {performerField?.isVisible &&
+                  (canManageOperations ? (
+                    <EntityPicker<Person>
+                      emptyMessage="No volunteers found."
+                      getDescription={(volunteer) => volunteer.email ?? ""}
+                      getId={(volunteer) => volunteer.id}
+                      getLabel={formatName}
+                      label={performerField.label}
+                      loadById={getPerson}
+                      loadPage={loadVolunteerPage}
+                      onSelect={(volunteer) => {
+                        setSelectedRunner(volunteerSelection(volunteer));
+                        setVisit((current) => ({
+                          ...current,
+                          performedByVolunteerId: volunteer.id,
+                        }));
+                      }}
+                      selected={selectedRunner}
+                    />
+                  ) : (
+                    <section aria-label="Volunteer performer" class="space-y-1.5">
+                      <span class="block text-sm font-semibold text-slate-700">
+                        {performerField.label}
+                      </span>
+                      <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                        {selectedRunner?.label ?? "No linked volunteer record"}
+                      </p>
+                    </section>
+                  ))}
+
+                {clientField?.isVisible && (
+                  <EntityPicker<VisitClient>
+                    emptyMessage="No clients found."
+                    getDescription={clientDescription}
+                    getId={(client) => client.id}
+                    getLabel={formatName}
+                    label={clientField.label}
+                    loadById={getPerson}
+                    loadPage={loadClientPage}
+                    required={clientField.isRequired}
+                    onSelect={(client) => {
+                      setSelectedClient(clientSelection(client));
+                      setVisit((current) => ({ ...current, clientId: client.id }));
+                    }}
+                    selected={selectedClient}
+                  />
+                )}
+              </section>
+
+              <section aria-labelledby="visit-services-heading" class="space-y-5">
+                <h2 class="text-lg font-semibold text-slate-900" id="visit-services-heading">
+                  Services &amp; notes
+                </h2>
+                {!visitId && eligibilityLoading && (
+                  <output class="text-sm text-slate-600">Checking service eligibility…</output>
+                )}
+                {!visitId && eligibilityError && (
+                  <Notice role="alert" tone="warning">
+                    Unable to check service eligibility. You can still submit this visit.{" "}
+                    {eligibilityError}
+                  </Notice>
+                )}
+                {!visitId && eligibilityWarnings.length > 0 && (
+                  <Notice role="alert" tone="warning">
+                    <div class="space-y-2">
+                      <p>
+                        Eligibility warning: the frequency limit has been reached for these
+                        services.
+                      </p>
+                      <ul class="list-inside list-disc space-y-1">
+                        {eligibilityWarnings.map((warning) => (
+                          <li key={warning.categoryId}>
+                            <span class="font-semibold">{warning.serviceNames.join(", ")}</span> (
+                            {warning.categoryName}) is limited to {warning.times}{" "}
+                            {warning.times === 1 ? "time" : "times"} per {warning.per}{" "}
+                            {warning.periodUnit}
+                            {warning.per === 1 ? "" : "s"} per client. There{" "}
+                            {warning.previousUses === 1 ? "is" : "are"} already{" "}
+                            {warning.previousUses} qualifying{" "}
+                            {warning.previousUses === 1 ? "visit" : "visits"} in this period.
+                          </li>
+                        ))}
+                      </ul>
+                      <p>You can still continue and submit this visit.</p>
+                    </div>
+                  </Notice>
+                )}
+
+                {administrationsField?.isVisible && (
+                  <fieldset class="space-y-4 border-t border-slate-200 pt-5">
+                    <legend class="text-lg font-semibold text-slate-900">
+                      {administrationsField.label}
+                    </legend>
+                    <p class="text-sm text-slate-600">
+                      Record each service and quantity provided to the selected client.
+                    </p>
+                    <div class="space-y-4">
+                      {visit.administrations.map((administration) => {
+                        const service = serviceById.get(administration.serviceId);
+                        return (
+                          <div
+                            class="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 p-2"
+                            key={administration.serviceId}
+                          >
+                            <div class="min-w-48 flex-1 space-y-1">
+                              <p class="font-medium text-slate-900">
+                                {service?.name ?? administration.serviceName}
+                                {service && !service.active ? " · inactive" : ""}
+                              </p>
+                              <label class="block space-y-0.5">
+                                <span class="text-xs font-medium text-slate-700">Comments</span>
+                                <textarea
+                                  aria-label={`Comments for ${administration.serviceName}`}
+                                  class="w-full rounded-md border border-slate-300 px-1.5 py-0.5 text-sm"
+                                  maxLength={2000}
+                                  onInput={(event) =>
+                                    setVisit((current) => ({
+                                      ...current,
+                                      administrations: current.administrations.map((item) =>
+                                        item.serviceId === administration.serviceId
+                                          ? { ...item, comments: event.currentTarget.value }
+                                          : item,
+                                      ),
+                                    }))
+                                  }
+                                  rows={8}
+                                  value={administration.comments ?? ""}
+                                />
+                              </label>
+                            </div>
+                            <div class="min-w-32 flex-1">
+                              <ConfiguredFieldRenderer
+                                field={quantityField}
+                                value={administration.quantity}
+                                onChange={(value) =>
+                                  updateServiceQuantity(
+                                    administration.serviceId,
+                                    typeof value === "number" ? value : 0,
+                                  )
+                                }
+                              />
+                            </div>
+                            <Button
+                              variant="danger-outline"
+                              size="icon"
+                              aria-label="Remove service"
+                              onClick={() => removeService(administration.serviceId)}
+                              type="button"
+                            >
+                              <Trash2 aria-hidden="true" size={18} />
+                            </Button>
+                            <div class="grid w-full gap-3 sm:grid-cols-2">
+                              <ConfiguredCustomFields
+                                fields={administrationFields}
+                                values={administration.customFields}
+                                onChange={(customFields) =>
+                                  updateAdministrationCustomFields(
+                                    administration.serviceId,
+                                    customFields,
+                                  )
+                                }
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {serviceField?.isVisible && (
+                      <div class="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
+                        <div class="min-w-56 flex-1">
+                          <EntityPicker<ServiceDefinition>
+                            emptyMessage="No services found."
+                            getId={(service) => service.id}
+                            getLabel={(service) =>
+                              `${service.name}${service.active ? "" : " · inactive"}`
+                            }
+                            label={serviceField.label}
+                            loadById={getServiceDefinition}
+                            loadPage={loadServicePage}
+                            onSelect={(service) => setPendingServiceId(service.id)}
+                            selected={
+                              pendingService
+                                ? {
+                                    id: pendingService.id,
+                                    label: `${pendingService.name}${pendingService.active ? "" : " · inactive"}`,
+                                  }
+                                : null
+                            }
+                            selectedItems={visit.administrations.map((administration) => {
+                              const service = serviceById.get(administration.serviceId);
+                              return {
+                                id: administration.serviceId,
+                                label: service?.name ?? administration.serviceName,
+                              };
+                            })}
+                          />
+                        </div>
+                        <div class="w-32">
+                          <ConfiguredFieldRenderer
+                            field={quantityField}
+                            value={pendingQuantity}
+                            onChange={(value) =>
+                              setPendingQuantity(typeof value === "number" && value > 0 ? value : 1)
+                            }
+                          />
+                        </div>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          aria-label="Add service"
+                          disabled={!pendingServiceId}
+                          onClick={addService}
+                          type="button"
+                        >
+                          <Plus aria-hidden="true" size={18} />
+                        </Button>
+                      </div>
+                    )}
+                  </fieldset>
+                )}
+
+                {!visit.clientId && (
+                  <p class="text-sm font-medium text-amber-800">Select a client for this visit.</p>
+                )}
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <ConfiguredCustomFields
+                    fields={fields}
+                    values={visit.customFields}
+                    onChange={(customFields) =>
+                      setVisit((current) => ({ ...current, customFields }))
+                    }
+                  />
+                </div>
+              </section>
+              <Button variant="primary" disabled={busy || !visit.clientId} type="submit">
+                {busy ? "Saving…" : isEditing ? "Save changes" : "Create visit"}
+              </Button>
+            </form>
+          )}
+          {!loading && loadedVisit && <AuditMetadata audit={loadedVisit} label="Visit" />}
+        </AdminCard>
+        {visitId && loadedVisit && !loading && (
+          <DangerZone
+            buttonLabel="Delete visit"
+            className="mt-6 max-w-4xl"
+            description="The visit's service records will also be deleted."
+            disabled={busy}
+            onDelete={() => void handleDelete()}
+          />
+        )}
+      </div>
       {visitId && loadedVisit && !loading && (
-        <EntityNotesPanel entityId={visitId} entityType="visit" />
+        <div
+          aria-labelledby="visit-notes-files-tab"
+          hidden={activeTab !== "notes-files"}
+          id="visit-notes-files-panel"
+          role="tabpanel"
+        >
+          {activeTab === "notes-files" && (
+            <EntityNotesAndFilesPanel entityId={visitId} entityType="visit" />
+          )}
+        </div>
       )}
     </>
   );

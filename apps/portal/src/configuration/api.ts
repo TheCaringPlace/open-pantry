@@ -11,11 +11,14 @@ export function getSystemConfiguration(): Promise<SystemConfiguration> {
 }
 
 export function importSystemConfiguration(
-  configuration: SystemConfigurationInput,
+  configuration: SystemConfiguration | SystemConfigurationInput,
 ): Promise<SystemConfiguration> {
+  // JSON serialization strips optional undefined properties from the server's parsed response shape.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  const body = JSON.parse(JSON.stringify(configuration)) as SystemConfigurationInput;
   return pantryApiClient
     .PUT("/api/configuration", {
-      body: configuration,
+      body,
     })
     .then(unwrapApiResponse);
 }

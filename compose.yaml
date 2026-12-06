@@ -65,6 +65,7 @@ services:
       TIME_TRACKER_TOKEN_SECRET: ${TIME_TRACKER_TOKEN_SECRET:?run pnpm secrets:init}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://pantry.example.org}
       SETTINGS_DIRECTORY: /var/lib/pantry/settings
+      ATTACHMENTS_DIRECTORY: /var/lib/pantry/attachments
       PORTAL_STATIC_DIRECTORY: /workspace/static/portal
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -75,6 +76,7 @@ services:
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
     volumes:
       - app_settings:/var/lib/pantry/settings:rw
+      - attachment_data:/var/lib/pantry/attachments:rw
     ports:
       - "${PORTAL_PORT:-127.0.0.1:8080}:3000"
     depends_on:
@@ -164,3 +166,4 @@ services:
 volumes:
   postgres_data:
   app_settings:
+  attachment_data:

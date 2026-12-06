@@ -44,7 +44,13 @@ const PersonDetailsRoute = lazyPage<
   {
     personId: string;
     visitId?: string;
-    initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries" | "donations";
+    initialTab?:
+      | "profile"
+      | "visits"
+      | "history-eligibility"
+      | "notes-files"
+      | "time-entries"
+      | "donations";
   } & PersonRoutePermissions
 >(() =>
   import("./people/PersonRoutes.js").then(({ PersonDetailsRoute: Page }) => ({ default: Page })),
@@ -432,6 +438,17 @@ function AuthenticatedPortalApp() {
             canManageUsers={canManageUsers}
             canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            initialTab="notes-files"
+            path="/portal/people/:personId/notes-files"
+          />
+        )}
+        {(canReadContent || canWriteContent || canManageOperations || canManageFundraising) && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canReadContent={canReadContent || canManageFundraising}
             canWriteContent={canWriteContent}
             path="/portal/people/:personId"
           />

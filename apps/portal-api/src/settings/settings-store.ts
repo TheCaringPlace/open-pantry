@@ -26,6 +26,8 @@ import {
   type FinancialCategories,
   type FinancialBudget,
   type FinancialBudgets,
+  attachmentConfigurationSchema,
+  type AttachmentConfiguration,
 } from "@thecaringplace/open-pantry-contracts";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import defaultReports from "../reports/default-reports.json" with { type: "json" };
@@ -170,6 +172,20 @@ export class SettingsStore {
     return this.write("financial-categories.json", value, financialCategoriesSchema);
   }
 
+  async readAttachmentConfiguration(): Promise<AttachmentConfiguration> {
+    return this.read(
+      "attachments.json",
+      attachmentConfigurationSchema.parse({}),
+      attachmentConfigurationSchema,
+    );
+  }
+
+  async writeAttachmentConfiguration(
+    value: AttachmentConfiguration,
+  ): Promise<AttachmentConfiguration> {
+    return this.write("attachments.json", value, attachmentConfigurationSchema);
+  }
+
   async readConfiguration(): Promise<SystemConfiguration> {
     return systemConfigurationSchema.parse({
       format: "open-pantry-configuration",
@@ -180,6 +196,7 @@ export class SettingsStore {
       roleAccess: await this.readRoleAccess(),
       financialCategories: await this.readFinancialCategories(),
       financialBudgets: await this.readFinancialBudgets(),
+      attachments: await this.readAttachmentConfiguration(),
     });
   }
 
@@ -193,6 +210,7 @@ export class SettingsStore {
     await this.writeForms(configuration.forms);
     await this.writeFinancialBudgets(configuration.financialBudgets);
     await this.writeFinancialCategories(configuration.financialCategories);
+    await this.writeAttachmentConfiguration(configuration.attachments);
     return this.readConfiguration();
   }
 

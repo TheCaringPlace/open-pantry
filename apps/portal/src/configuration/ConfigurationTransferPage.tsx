@@ -1,5 +1,5 @@
 import { AdminCard } from "../components/AdminCard.js";
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { SystemConfiguration } from "@thecaringplace/open-pantry-contracts";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import { PageHeading } from "../components/PageHeading.js";
@@ -143,7 +143,97 @@ export default function ConfigurationTransferPage() {
           </Button>
         )}
       </AdminCard>
+      <AttachmentTagSettings />
     </div>
+  );
+}
+
+function AttachmentTagSettings() {
+  const [tagsText, setTagsText] = useState("");
+  const [working, setWorking] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getSystemConfiguration()
+      .then((configuration) => {
+        if (active) {
+          setTagsText(configuration.attachments.tags.join("\n"));
+        }
+        return configuration;
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : "Unable to load attachment tags.");
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setWorking(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function saveTags() {
+    const tags = tagsText
+      .split("\n")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    if (
+      tags.length > 100 ||
+      tags.some((tag) => tag.length > 40) ||
+      new Set(tags).size !== tags.length
+    ) {
+      setError("Use up to 100 unique tags, with no tag longer than 40 characters.");
+      return;
+    }
+    setWorking(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const configuration = await getSystemConfiguration();
+      await importSystemConfiguration({ ...configuration, attachments: { tags } });
+      setNotice("Attachment tag options saved.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save attachment tag options.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  return (
+    <AdminCard class="max-w-3xl space-y-4">
+      <div>
+        <h2 class="text-lg font-semibold text-slate-900">Attachment tag options</h2>
+        <p class="mt-1 text-sm leading-6 text-slate-600">
+          Choose the optional tags staff can apply to attachments. Enter one tag per line. Existing
+          attachments keep their tags if an option is later removed.
+        </p>
+      </div>
+      {error && (
+        <Notice tone="warning" role="alert">
+          {error}
+        </Notice>
+      )}
+      {notice && <Notice>{notice}</Notice>}
+      <label class="block space-y-1.5">
+        <span class="text-sm font-semibold text-slate-700">Available tags</span>
+        <textarea
+          class="min-h-32 w-full rounded-lg border border-slate-300 px-3 py-2"
+          disabled={working}
+          maxLength={5000}
+          onInput={(event) => setTagsText(event.currentTarget.value)}
+          value={tagsText}
+        />
+      </label>
+      <Button disabled={working} onClick={() => void saveTags()} type="button" variant="primary">
+        {working ? "Please wait…" : "Save tag options"}
+      </Button>
+    </AdminCard>
   );
 }
 

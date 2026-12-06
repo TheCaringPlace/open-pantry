@@ -36,6 +36,7 @@ const environmentSchema = z
     DEV_DATABASE_URL: optionalTrimmedString,
     DEV_TRUSTED_ORIGINS: optionalTrimmedString,
     SETTINGS_DIRECTORY: optionalTrimmedString,
+    ATTACHMENTS_DIRECTORY: optionalTrimmedString,
     PORTAL_STATIC_DIRECTORY: optionalTrimmedString,
     TRACKER_STATIC_DIRECTORY: optionalTrimmedString,
 
@@ -133,6 +134,8 @@ export function parseConfig(input: NodeJS.ProcessEnv) {
       .map((origin) => origin.trim())
       .filter(Boolean),
     settingsDirectory: environment.SETTINGS_DIRECTORY ?? resolve(workspaceRoot, ".local/settings"),
+    attachmentsDirectory:
+      environment.ATTACHMENTS_DIRECTORY ?? resolve(workspaceRoot, ".local/attachments"),
     portalStaticDirectory:
       environment.PORTAL_STATIC_DIRECTORY ?? resolve(workspaceRoot, "apps/portal/dist"),
     trackerStaticDirectory:
