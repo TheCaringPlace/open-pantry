@@ -111,6 +111,9 @@ export default function CampaignsPage() {
   );
 }
 
-function formatDate(value: string) {
+function formatDate(value: string | null) {
+  if (value === null) {
+    return "—";
+  }
   return new Date(`${value}T00:00:00`).toLocaleDateString();
 }

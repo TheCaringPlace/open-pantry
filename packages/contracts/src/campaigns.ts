@@ -9,16 +9,14 @@ export const campaignFieldsSchema = z.object({
     fieldType: "long_text",
     isProtected: true,
   }),
-  startDate: z.iso.date().meta({
+  startDate: z.iso.date().nullable().default(null).meta({
     title: "Start date",
     fieldType: "date",
-    required: true,
     isProtected: true,
   }),
-  endDate: z.iso.date().meta({
+  endDate: z.iso.date().nullable().default(null).meta({
     title: "End date",
     fieldType: "date",
-    required: true,
     isProtected: true,
   }),
   target: z.number().int().min(0).meta({
@@ -30,7 +28,10 @@ export const campaignFieldsSchema = z.object({
 });
 
 export const campaignDetailsSchema = campaignFieldsSchema.refine(
-  (campaign) => campaign.endDate >= campaign.startDate,
+  (campaign) =>
+    campaign.startDate === null ||
+    campaign.endDate === null ||
+    campaign.endDate >= campaign.startDate,
   {
     message: "End date must be on or after the start date.",
     path: ["endDate"],
@@ -39,9 +40,15 @@ export const campaignDetailsSchema = campaignFieldsSchema.refine(
 
 export const campaignSchema = z
   .object({ ...campaignFieldsSchema.shape, ...persistedObjectFields })
-  .refine((campaign) => campaign.endDate >= campaign.startDate, {
-    message: "End date must be on or after the start date.",
-    path: ["endDate"],
-  });
+  .refine(
+    (campaign) =>
+      campaign.startDate === null ||
+      campaign.endDate === null ||
+      campaign.endDate >= campaign.startDate,
+    {
+      message: "End date must be on or after the start date.",
+      path: ["endDate"],
+    },
+  );
 export const campaignListResponseSchema = paginate(campaignSchema);
 export type Campaign = z.infer<typeof campaignSchema>;

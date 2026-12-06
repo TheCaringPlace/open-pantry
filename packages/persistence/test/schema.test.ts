@@ -91,6 +91,8 @@ describe("PostgreSQL persistence schema", () => {
           values ('campaign-1', 'Holiday drive', '2026-12-01', '2026-12-31', 100);
         insert into donations (id, "personId", "campaignId", date, amount, type)
           values ('donation-1', 'client-1', 'campaign-1', '2026-12-01', 25, 'cash');
+        insert into campaigns (id, name, target)
+          values ('campaign-2', 'Ongoing drive', 0);
         insert into "timeEntries" (id, "personId", "clockedInAt", "facilityId", "loggedTime")
           values ('time-entry-1', 'volunteer-1', now(), 'facility-1', 1.5);
         insert into visits (
