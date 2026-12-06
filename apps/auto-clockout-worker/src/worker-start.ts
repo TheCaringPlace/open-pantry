@@ -4,7 +4,11 @@ import { startAutoClockOutWorker } from "./auto-clockout.js";
 
 const lockKey = 1_902_741_623;
 const intervalMs = 30_000;
+const healthPort = Number(process.env.WORKER_HEALTH_PORT ?? 3001);
 const isProduction = process.env.NODE_ENV === "production";
+if (!Number.isInteger(healthPort) || healthPort < 1 || healthPort > 65_535) {
+  throw new Error("WORKER_HEALTH_PORT must be an integer between 1 and 65535.");
+}
 let databaseUrl = isProduction
   ? process.env.DATABASE_URL
   : process.env.DEV_DATABASE_URL || process.env.DATABASE_URL;
@@ -64,7 +68,7 @@ const healthServer = createServer((request, response) => {
   );
 });
 
-healthServer.listen(3001, "0.0.0.0");
+healthServer.listen(healthPort, "0.0.0.0");
 process.stdout.write(
   `${JSON.stringify({ level: "info", event: "auto_clockout_started", intervalMs })}\n`,
 );
