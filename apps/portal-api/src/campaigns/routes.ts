@@ -21,16 +21,16 @@ const campaignParams = z.object({ campaignId: z.string().min(1) }).strict();
 
 function normalizeCampaignDates<
   T extends {
-    startDate: string | Date;
-    endDate: string | Date;
+    startDate: string | Date | null;
+    endDate: string | Date | null;
     createdAt: string | Date;
     updatedAt: string | Date;
   },
 >(
   campaign: T,
 ): Omit<T, "startDate" | "endDate" | "createdAt" | "updatedAt"> & {
-  startDate: string;
-  endDate: string;
+  startDate: string | null;
+  endDate: string | null;
   createdAt: string;
   updatedAt: string;
 } {

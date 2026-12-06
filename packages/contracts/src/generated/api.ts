@@ -11343,14 +11343,14 @@ export interface paths {
                                 description: string;
                                 /**
                                  * Start date
-                                 * Format: date
+                                 * @default null
                                  */
-                                startDate: string;
+                                startDate: string | null;
                                 /**
                                  * End date
-                                 * Format: date
+                                 * @default null
                                  */
-                                endDate: string;
+                                endDate: string | null;
                                 /** Target */
                                 target: number;
                                 id: string;
@@ -11504,14 +11504,14 @@ export interface paths {
                         description?: string;
                         /**
                          * Start date
-                         * Format: date
+                         * @default null
                          */
-                        startDate: string;
+                        startDate?: string | null;
                         /**
                          * End date
-                         * Format: date
+                         * @default null
                          */
-                        endDate: string;
+                        endDate?: string | null;
                         /** Target */
                         target: number;
                     };
@@ -11534,14 +11534,14 @@ export interface paths {
                             description: string;
                             /**
                              * Start date
-                             * Format: date
+                             * @default null
                              */
-                            startDate: string;
+                            startDate: string | null;
                             /**
                              * End date
-                             * Format: date
+                             * @default null
                              */
-                            endDate: string;
+                            endDate: string | null;
                             /** Target */
                             target: number;
                             id: string;
@@ -11713,14 +11713,14 @@ export interface paths {
                             description: string;
                             /**
                              * Start date
-                             * Format: date
+                             * @default null
                              */
-                            startDate: string;
+                            startDate: string | null;
                             /**
                              * End date
-                             * Format: date
+                             * @default null
                              */
-                            endDate: string;
+                            endDate: string | null;
                             /** Target */
                             target: number;
                             id: string;
@@ -12058,14 +12058,14 @@ export interface paths {
                         description?: string;
                         /**
                          * Start date
-                         * Format: date
+                         * @default null
                          */
-                        startDate?: string;
+                        startDate?: string | null;
                         /**
                          * End date
-                         * Format: date
+                         * @default null
                          */
-                        endDate?: string;
+                        endDate?: string | null;
                         /** Target */
                         target?: number;
                     };
@@ -12088,14 +12088,14 @@ export interface paths {
                             description: string;
                             /**
                              * Start date
-                             * Format: date
+                             * @default null
                              */
-                            startDate: string;
+                            startDate: string | null;
                             /**
                              * End date
-                             * Format: date
+                             * @default null
                              */
-                            endDate: string;
+                            endDate: string | null;
                             /** Target */
                             target: number;
                             id: string;

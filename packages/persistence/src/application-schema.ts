@@ -109,20 +109,16 @@ create table if not exists campaigns (
   id text primary key,
   name text not null,
   description text not null default '',
-  "startDate" date not null,
-  "endDate" date not null,
+  "startDate" date,
+  "endDate" date,
   target integer not null check (target >= 0),
   "createdBy" text,
   "createdAt" timestamptz not null default now(),
   "updatedBy" text,
   "updatedAt" timestamptz not null default now(),
-  check ("endDate" >= "startDate")
+  constraint campaigns_date_range_check
+    check ("startDate" is null or "endDate" is null or "endDate" >= "startDate")
 );
-
-alter table campaigns
-  drop column if exists channels,
-  drop column if exists audience,
-  drop column if exists "ownerId";
 
 create table if not exists donations (
   id text primary key,
