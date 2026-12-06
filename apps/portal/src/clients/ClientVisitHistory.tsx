@@ -39,15 +39,14 @@ export function ClientVisitHistory({ clientId }: { clientId: string }) {
 
   return (
     <AdminCard class="max-w-7xl">
-      {loading ? (
-        <output class="text-slate-600">Loading visit history…</output>
-      ) : error ? (
+      {loading && <output class="text-slate-600">Loading visit history…</output>}
+      {!loading && error && (
         <p class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
           {error}
         </p>
-      ) : visits.length === 0 ? (
-        <p class="text-slate-600">No visit history.</p>
-      ) : (
+      )}
+      {!loading && !error && visits.length === 0 && <p class="text-slate-600">No visit history.</p>}
+      {!loading && !error && visits.length > 0 && (
         <ol
           aria-label="Visit history"
           class="relative before:absolute before:bottom-3 before:left-[7px] before:top-2 before:w-px before:bg-slate-300"

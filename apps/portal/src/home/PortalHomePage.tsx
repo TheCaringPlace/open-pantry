@@ -85,33 +85,33 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
   }, []);
 
   useEffect(() => {
+    let active = true;
     if (!canAccessReports) {
       setActivityLoading(false);
-      return () => {};
+    } else {
+      const now = new Date();
+      const from = new Date(now);
+      from.setDate(from.getDate() - 29);
+      void getDailyActivity({ from: localDate(from), to: localDate(now) })
+        .then((response) => {
+          if (active) {
+            setActivity(response);
+          }
+          return response;
+        })
+        .catch((reason: unknown) => {
+          if (active) {
+            setActivityError(
+              reason instanceof Error ? reason.message : "Unable to load service activity.",
+            );
+          }
+        })
+        .finally(() => {
+          if (active) {
+            setActivityLoading(false);
+          }
+        });
     }
-    let active = true;
-    const now = new Date();
-    const from = new Date(now);
-    from.setDate(from.getDate() - 29);
-    void getDailyActivity({ from: localDate(from), to: localDate(now) })
-      .then((response) => {
-        if (active) {
-          setActivity(response);
-        }
-        return response;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setActivityError(
-            reason instanceof Error ? reason.message : "Unable to load service activity.",
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setActivityLoading(false);
-        }
-      });
     return () => {
       active = false;
     };

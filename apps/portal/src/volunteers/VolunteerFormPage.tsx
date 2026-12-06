@@ -133,12 +133,12 @@ export default function VolunteerFormPage({
     canWriteContent,
   );
   const canViewNotesFiles = Boolean(personId && volunteer && !self);
-  const visibleActiveTab =
-    canViewNotesFiles && activeTab === "notes-files"
-      ? "notes-files"
-      : canViewTimeEntries && activeTab === "time-entries"
-        ? "time-entries"
-        : "profile";
+  let visibleActiveTab: "profile" | "notes-files" | "time-entries" = "profile";
+  if (canViewNotesFiles && activeTab === "notes-files") {
+    visibleActiveTab = "notes-files";
+  } else if (canViewTimeEntries && activeTab === "time-entries") {
+    visibleActiveTab = "time-entries";
+  }
 
   const updateValues = useCallback(
     (next: PersonCreate | ((current: PersonCreate) => PersonCreate)) => {
@@ -175,50 +175,57 @@ export default function VolunteerFormPage({
   }, [initialTab, personId]);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     setBadgeToken(null);
     setBadgeError(null);
     if (!personId || !canManageOperations || !volunteer?.roles.includes("volunteer")) {
       setBadgeStatus(null);
       setBadgeLoading(false);
       return () => {
-        active = false;
+        request.active = false;
       };
     }
     setBadgeLoading(true);
     void (async () => {
       try {
         const status = await getVolunteerBadge(personId);
-        if (active) {
+        if (request.active) {
           setBadgeStatus(status);
         }
       } catch (reason) {
-        if (active) {
+        if (request.active) {
           setBadgeError(reason instanceof Error ? reason.message : "Unable to load badge status.");
         }
       } finally {
-        if (active) {
+        if (request.active) {
           setBadgeLoading(false);
         }
       }
     })();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [personId, canManageOperations, volunteer?.roles]);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     if (personId || self) {
       void (async () => {
         try {
-          const record = self ? await getCurrentPerson() : await getPerson(personId!);
+          let record: Person | null;
+          if (self) {
+            record = await getCurrentPerson();
+          } else if (personId) {
+            record = await getPerson(personId);
+          } else {
+            return;
+          }
           if (!record) {
             throw new Error(
               "Your account is not associated with a volunteer record. Ask an administrator to link it.",
             );
           }
-          if (active) {
+          if (request.active) {
             setVolunteer(record);
             const {
               id: _id,
@@ -240,18 +247,18 @@ export default function VolunteerFormPage({
             });
           }
         } catch (reason) {
-          if (active) {
+          if (request.active) {
             setError(reason instanceof Error ? reason.message : "Unable to load volunteer.");
           }
         } finally {
-          if (active) {
+          if (request.active) {
             setLoading(false);
           }
         }
       })();
     }
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [self, personId, updateValues]);
 
@@ -267,11 +274,14 @@ export default function VolunteerFormPage({
     setBusy(true);
     setError(null);
     try {
-      const saved = self
-        ? await updateCurrentPerson(volunteerSelfUpdatePayload(values))
-        : personId
-          ? await updatePerson(personId, volunteerUpdatePayload(values))
-          : await createPerson(values);
+      let saved: Person;
+      if (self) {
+        saved = await updateCurrentPerson(volunteerSelfUpdatePayload(values));
+      } else if (personId) {
+        saved = await updatePerson(personId, volunteerUpdatePayload(values));
+      } else {
+        saved = await createPerson(values);
+      }
       if (!self && !personId) {
         window.location.assign(`/portal/people/${encodeURIComponent(saved.id)}`);
       } else {
@@ -393,13 +403,15 @@ export default function VolunteerFormPage({
             />
           ) : undefined
         }
-        title={
-          self
-            ? "My volunteer profile"
-            : personId
-              ? `Manage ${volunteer ? formatName(volunteer) : "person"}`
-              : "Add person"
-        }
+        title={(() => {
+          if (self) {
+            return "My volunteer profile";
+          }
+          if (personId) {
+            return `Manage ${volunteer ? formatName(volunteer) : "person"}`;
+          }
+          return "Add person";
+        })()}
       />
       {personId && volunteer && !self && (
         <div aria-label="Volunteer sections" class="border-b border-slate-200" role="tablist">
@@ -530,7 +542,15 @@ export default function VolunteerFormPage({
                 </section>
               )}
               <Button variant="primary" disabled={busy}>
-                {busy ? "Saving…" : self ? "Save my profile" : "Save volunteer"}
+                {(() => {
+                  if (busy) {
+                    return "Saving…";
+                  }
+                  if (self) {
+                    return "Save my profile";
+                  }
+                  return "Save volunteer";
+                })()}
               </Button>
             </form>
           )}
@@ -565,11 +585,15 @@ export default function VolunteerFormPage({
                     onClick={() => void generateBadge()}
                     type="button"
                   >
-                    {badgeLoading
-                      ? "Generating…"
-                      : badgeStatus?.active
-                        ? "Replace badge"
-                        : "Generate badge"}
+                    {(() => {
+                      if (badgeLoading) {
+                        return "Generating…";
+                      }
+                      if (badgeStatus?.active) {
+                        return "Replace badge";
+                      }
+                      return "Generate badge";
+                    })()}
                   </Button>
                   {badgeStatus?.active && (
                     <Button

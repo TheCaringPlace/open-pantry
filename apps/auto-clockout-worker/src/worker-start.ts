@@ -27,20 +27,15 @@ if (!databaseUrl?.trim()) {
 }
 
 const persistence = createPersistence(databaseUrl);
-const lockConnection = await persistence.pool.connect();
-const lockResult = await lockConnection.query<{ locked: boolean }>(
-  "SELECT pg_try_advisory_lock($1) AS locked",
-  [lockKey],
-);
-if (!lockResult.rows[0]?.locked) {
-  lockConnection.release();
+const workerLock = await persistence.timeEntryRepository.acquireWorkerLock(lockKey);
+if (!workerLock) {
   await persistence.close();
   throw new Error("Another auto-clockout worker already owns the processing lock.");
 }
 
 let lastErrorAt: string | null = null;
 const worker = startAutoClockOutWorker(
-  persistence.pool,
+  () => persistence.timeEntryRepository.processDueEntries(),
   (error) => {
     lastErrorAt = new Date().toISOString();
     process.stderr.write(
@@ -83,8 +78,7 @@ const shutdown = async () => {
   await new Promise<void>((resolve, reject) =>
     healthServer.close((error) => (error ? reject(error) : resolve())),
   );
-  await lockConnection.query("SELECT pg_advisory_unlock($1)", [lockKey]);
-  lockConnection.release();
+  await workerLock.release();
   await persistence.close();
   process.stdout.write(`${JSON.stringify({ level: "info", event: "auto_clockout_stopped" })}\n`);
 };

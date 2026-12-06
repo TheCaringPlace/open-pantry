@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginate } from "./api.js";
-import { persistedObjectFields, text } from "./common.js";
+import { persistedObjectFields, text, type ExactOptionalProperties } from "./common.js";
 
 export const campaignFieldsSchema = z.object({
   name: text().meta({ title: "Name", fieldType: "text", required: true, isProtected: true }),
@@ -38,6 +38,8 @@ export const campaignDetailsSchema = campaignFieldsSchema.refine(
   },
 );
 
+export const campaignUpdateSchema = campaignFieldsSchema.partial();
+
 export const campaignSchema = z
   .object({ ...campaignFieldsSchema.shape, ...persistedObjectFields })
   .refine(
@@ -52,3 +54,5 @@ export const campaignSchema = z
   );
 export const campaignListResponseSchema = paginate(campaignSchema);
 export type Campaign = z.infer<typeof campaignSchema>;
+export type CampaignCreateInput = ExactOptionalProperties<z.input<typeof campaignDetailsSchema>>;
+export type CampaignUpdateInput = ExactOptionalProperties<z.input<typeof campaignUpdateSchema>>;

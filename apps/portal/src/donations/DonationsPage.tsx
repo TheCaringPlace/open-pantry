@@ -57,9 +57,15 @@ export default function DonationsPage({
         />
       )}
       <section
-        aria-label={
-          campaignId ? "Campaign donations" : personId ? "Person donations" : "Donations list"
-        }
+        aria-label={(() => {
+          if (campaignId) {
+            return "Campaign donations";
+          }
+          if (personId) {
+            return "Person donations";
+          }
+          return "Donations list";
+        })()}
         class="space-y-5"
       >
         {error && (
@@ -87,23 +93,29 @@ export default function DonationsPage({
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && donations.length === 0 ? (
+            {loading && donations.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={campaignId ? 5 : 6}>
                   Loading donations…
                 </td>
               </tr>
-            ) : donations.length === 0 ? (
+            )}
+            {!loading && donations.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={campaignId ? 5 : 6}>
-                  {campaignId
-                    ? "No donations have been recorded for this campaign yet."
-                    : personId
-                      ? "No donations have been recorded for this person yet."
-                      : "No donations have been added yet."}
+                  {(() => {
+                    if (campaignId) {
+                      return "No donations have been recorded for this campaign yet.";
+                    }
+                    if (personId) {
+                      return "No donations have been recorded for this person yet.";
+                    }
+                    return "No donations have been added yet.";
+                  })()}
                 </td>
               </tr>
-            ) : (
+            )}
+            {donations.length > 0 &&
               donations.map((donation) => (
                 <tr class="hover:bg-slate-50" key={donation.id}>
                   <td class="px-4 py-4 text-sm text-slate-700">{formatDate(donation.date)}</td>
@@ -130,8 +142,7 @@ export default function DonationsPage({
                     </ActionLink>
                   </td>
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

@@ -11,7 +11,6 @@ import {
 import { personSchema, visitSchema } from "@thecaringplace/open-pantry-contracts";
 import {
   applicationSchemaSql,
-  type Persistence,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
 import Fastify from "fastify";
@@ -22,12 +21,14 @@ import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/aut
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerVisitRoutes } from "@thecaringplace/open-pantry-portal-api/visits/routes.js";
+import { connectTestPersistence } from "./support/persistence.js";
 
 describe("visit list API", () => {
   let database: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
   let settingsDirectory: string;
+  let closePersistence: (() => Promise<void>) | undefined;
 
   before(async () => {
     database = new PGlite();
@@ -85,16 +86,9 @@ describe("visit list API", () => {
     // This route test only needs an authenticated admin session.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = { query: async () => ({ rows: [{ role: "admin" }] }) };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(database);
+    const { persistence } = connected;
+    closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-visits-list-test-"));
     const settings = new SettingsStore(settingsDirectory);
@@ -108,8 +102,9 @@ describe("visit list API", () => {
   });
 
   after(async () => {
-    await app?.close();
-    await db?.destroy();
+    await app.close();
+    await closePersistence?.();
+    await db.destroy();
     if (settingsDirectory) {
       await rm(settingsDirectory, { recursive: true, force: true });
     }

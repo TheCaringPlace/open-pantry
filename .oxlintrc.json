@@ -1,16 +1,32 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "promise", "node"],
+  "jsPlugins": ["./scripts/oxlint/no-pass-through.mjs"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
   },
   "rules": {
     "eslint/curly": ["error", "all"],
+    "eslint/no-nested-ternary": "error",
+    "eslint/no-empty-function": "error",
+    "eslint/no-useless-return": "error",
+    "open-pantry/no-pass-through-export": "error",
     "oxc/no-async-endpoint-handlers": "off",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unnecessary-condition": "error",
     "typescript/triple-slash-reference": "off",
+    "unicorn/no-useless-promise-resolve-reject": "error",
     "react/react-in-jsx-scope": "off"
   },
+  "overrides": [
+    {
+      "files": ["**/*.test.*", "**/*.spec.*", "**/test/**", "**/tests/**"],
+      "rules": {
+        "eslint/no-empty-function": "off"
+      }
+    }
+  ],
   "options": {
     "denyWarnings": true,
     "reportUnusedDisableDirectives": "error",

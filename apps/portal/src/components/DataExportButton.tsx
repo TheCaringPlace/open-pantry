@@ -30,7 +30,7 @@ export function DataExportButton<T extends object>({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (open && dialog && !dialog.open) {
-      dialog.showModal?.();
+      dialog.showModal();
     }
     if (!open || !dialog) {
       return undefined;
@@ -41,7 +41,7 @@ export function DataExportButton<T extends object>({
     return () => {
       document.body.style.overflow = previousBodyOverflow;
       if (dialog.open) {
-        dialog.close?.();
+        dialog.close();
       }
     };
   }, [open]);

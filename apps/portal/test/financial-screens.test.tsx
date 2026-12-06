@@ -413,11 +413,15 @@ describe("Financial screens", () => {
   });
 
   it("lets users map unrecognized CSV values to financial definitions before importing", async () => {
+    const category = categories.categories.at(0);
+    if (!category) {
+      throw new Error("Expected at least one financial category fixture.");
+    }
     api.getFinancialCategories.mockResolvedValue({
       categories: [
         {
-          ...categories.categories[0]!,
-          names: [...categories.categories[0]!.names, { name: "Communities", active: true }],
+          ...category,
+          names: [...category.names, { name: "Communities", active: true }],
         },
       ],
     });

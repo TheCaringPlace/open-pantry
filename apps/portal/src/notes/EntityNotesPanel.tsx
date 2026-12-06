@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import type { Note, NoteEntityType } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
-import { resolveAuditActorNames } from "../components/audit-api.js";
+import { useAuditActorNames } from "../components/useAuditActorNames.js";
 import { createNote, deleteNote, listNotes, updateNote } from "./api.js";
 
 export function EntityNotesPanel({
@@ -24,31 +24,11 @@ export function EntityNotesPanel({
     () => [...new Set(notes.flatMap(({ createdBy }) => (createdBy ? [createdBy] : [])))],
     [notes],
   );
-  const [actorNames, setActorNames] = useState<Record<string, string>>({});
+  const actorNames = useAuditActorNames(actorIds);
 
   const refresh = useCallback(async () => {
     setNotes(await listNotes(entityType, entityId));
   }, [entityId, entityType]);
-
-  useEffect(() => {
-    let active = true;
-    void resolveAuditActorNames(actorIds)
-      .then((names) => {
-        if (active) {
-          setActorNames(names);
-        }
-        return names;
-      })
-      .catch(() => {
-        if (active) {
-          setActorNames({});
-        }
-        return {};
-      });
-    return () => {
-      active = false;
-    };
-  }, [actorIds]);
 
   useEffect(() => {
     let active = true;
@@ -154,11 +134,9 @@ export function EntityNotesPanel({
           </Button>
         </form>
         <div aria-live="polite" class="space-y-3">
-          {loading ? (
-            <p class="text-sm text-slate-500">Loading notes…</p>
-          ) : notes.length === 0 ? (
-            <p class="text-sm text-slate-500">No notes yet.</p>
-          ) : (
+          {loading && <p class="text-sm text-slate-500">Loading notes…</p>}
+          {!loading && notes.length === 0 && <p class="text-sm text-slate-500">No notes yet.</p>}
+          {notes.length > 0 &&
             notes.map((note) => (
               <article class="space-y-3 rounded-lg border border-slate-200 p-4" key={note.id}>
                 {editingId === note.id ? (
@@ -235,8 +213,7 @@ export function EntityNotesPanel({
                   )}
                 </div>
               </article>
-            ))
-          )}
+            ))}
         </div>
       </section>
     </AdminCard>

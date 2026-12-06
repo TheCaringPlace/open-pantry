@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import type { FastifyReply } from "fastify";
 import {
   clockInRequestSchema,
   clockInResponseSchema,
@@ -13,8 +14,7 @@ import {
   volunteerBadgeLookupRequestSchema,
   type TimeTrackerFacility,
 } from "@thecaringplace/open-pantry-contracts";
-import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
-import { sql, type Kysely } from "kysely";
+import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import {
@@ -25,9 +25,10 @@ import {
   verifyTimeTrackerToken,
 } from "@thecaringplace/open-pantry-api-common/time-tracking/tracker-token.js";
 
-type Database = Kysely<PersistenceDatabase>;
-
-export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Database): void {
+export function registerTimeTrackerRoutes(
+  app: PantryFastifyInstance,
+  persistence: Persistence,
+): void {
   app.get(
     "/time-tracking/facilities",
     {
@@ -37,12 +38,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
       },
     },
     async (_request, reply) => {
-      const facilities = await db
-        .selectFrom("facilities")
-        .select(["id", "name"])
-        .where("active", "=", true)
-        .orderBy("name")
-        .execute();
+      const facilities = await persistence.facilityRepository.listActive();
       return reply.header("cache-control", "no-store").send({ facilities });
     },
   );
@@ -66,12 +62,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
         );
       }
 
-      const facility = await db
-        .selectFrom("facilities")
-        .select(["id", "name", "timezone", "hours"])
-        .where("id", "=", setupToken.facilityId)
-        .where("active", "=", true)
-        .executeTakeFirst();
+      const facility = await persistence.facilityRepository.getActiveDetails(setupToken.facilityId);
       if (!facility) {
         return sendProblem(
           reply.header("cache-control", "no-store"),
@@ -106,38 +97,24 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
       },
     },
     async (request, reply) => {
-      const trackerToken = verifyTimeTrackerToken(request.body.trackerToken, "tracker");
-      const facility =
-        trackerToken && trackerToken.facilityId === request.body.facilityId
-          ? await db
-              .selectFrom("facilities")
-              .selectAll()
-              .where("id", "=", trackerToken.facilityId)
-              .where("active", "=", true)
-              .executeTakeFirst()
-          : undefined;
-      if (!trackerToken || !facility) {
-        return sendProblem(
-          reply.header("cache-control", "no-store"),
-          401,
-          "The tracker credentials are invalid.",
-        );
+      const facility = await getActiveTrackerFacility(
+        persistence,
+        request.body.trackerToken,
+        request.body.facilityId,
+      );
+      if (!facility) {
+        return sendInvalidTrackerCredentials(reply);
       }
 
-      const [month, day] = request.body.birthday.split("-").map(Number);
-      const candidates = await db
-        .selectFrom("people")
-        .selectAll()
-        .where("birthdayMonth", "=", month!)
-        .where("birthdayDay", "=", day!)
-        .where("status", "=", "active")
-        .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
-        .execute();
+      const month = Number(request.body.birthday.slice(0, 2));
+      const day = Number(request.body.birthday.slice(3, 5));
+      const candidates = await persistence.peopleRepository.findVolunteersByBirthday(month, day);
       const volunteers = candidates.filter(
         (volunteer) =>
           volunteer.lastName?.toLocaleLowerCase() === request.body.lastName.toLocaleLowerCase(),
       );
-      if (volunteers.length !== 1) {
+      const [volunteer] = volunteers;
+      if (volunteers.length !== 1 || !volunteer) {
         return sendProblem(
           reply.header("cache-control", "no-store"),
           401,
@@ -145,39 +122,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
         );
       }
 
-      const volunteer = volunteers[0]!;
-      const currentEntry = await db
-        .selectFrom("timeEntries")
-        .selectAll()
-        .where("personId", "=", volunteer.id)
-        .where("clockedOutAt", "is", null)
-        .orderBy("clockedInAt", "desc")
-        .executeTakeFirst();
-      const sessionToken = signTimeTrackerToken(
-        currentEntry
-          ? {
-              purpose: "person-session",
-              facilityId: facility.id,
-              personId: volunteer.id,
-              action: "clock-out",
-              entryId: currentEntry.id,
-            }
-          : {
-              purpose: "person-session",
-              facilityId: facility.id,
-              personId: volunteer.id,
-              action: "clock-in",
-            },
-        currentEntry ? clockOutTokenLifetimeSeconds : clockInTokenLifetimeSeconds,
-      );
-
-      return reply.header("cache-control", "no-store").send({
-        facilityId: facility.id,
-        sessionToken,
-        displayName: `${volunteer.firstName} ${volunteer.lastName}`,
-        personId: volunteer.id,
-        currentEntry: currentEntry ?? null,
-      });
+      return sendPersonSessionReply(persistence, reply, facility, volunteer);
     },
   );
 
@@ -191,38 +136,17 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
       },
     },
     async (request, reply) => {
-      const trackerToken = verifyTimeTrackerToken(request.body.trackerToken, "tracker");
-      const facility =
-        trackerToken && trackerToken.facilityId === request.body.facilityId
-          ? await db
-              .selectFrom("facilities")
-              .selectAll()
-              .where("id", "=", trackerToken.facilityId)
-              .where("active", "=", true)
-              .executeTakeFirst()
-          : undefined;
-      if (!trackerToken || !facility) {
-        return sendProblem(
-          reply.header("cache-control", "no-store"),
-          401,
-          "The tracker credentials are invalid.",
-        );
+      const facility = await getActiveTrackerFacility(
+        persistence,
+        request.body.trackerToken,
+        request.body.facilityId,
+      );
+      if (!facility) {
+        return sendInvalidTrackerCredentials(reply);
       }
 
       const tokenHash = createHash("sha256").update(request.body.badgeToken).digest("hex");
-      const volunteer = await db
-        .selectFrom("volunteerBadges")
-        .innerJoin("people", "people.id", "volunteerBadges.personId")
-        .select([
-          "people.id",
-          "people.firstName",
-          "people.lastName",
-          "people.status",
-          "people.roles",
-        ])
-        .where("volunteerBadges.tokenHash", "=", tokenHash)
-        .where("volunteerBadges.revokedAt", "is", null)
-        .executeTakeFirst();
+      const volunteer = await persistence.volunteerBadgeRepository.findActiveByTokenHash(tokenHash);
       if (!volunteer || volunteer.status !== "active" || !volunteer.roles.includes("volunteer")) {
         return sendProblem(
           reply.header("cache-control", "no-store"),
@@ -231,38 +155,7 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
         );
       }
 
-      const currentEntry = await db
-        .selectFrom("timeEntries")
-        .selectAll()
-        .where("personId", "=", volunteer.id)
-        .where("clockedOutAt", "is", null)
-        .orderBy("clockedInAt", "desc")
-        .executeTakeFirst();
-      const sessionToken = signTimeTrackerToken(
-        currentEntry
-          ? {
-              purpose: "person-session",
-              facilityId: facility.id,
-              personId: volunteer.id,
-              action: "clock-out",
-              entryId: currentEntry.id,
-            }
-          : {
-              purpose: "person-session",
-              facilityId: facility.id,
-              personId: volunteer.id,
-              action: "clock-in",
-            },
-        currentEntry ? clockOutTokenLifetimeSeconds : clockInTokenLifetimeSeconds,
-      );
-
-      return reply.header("cache-control", "no-store").send({
-        facilityId: facility.id,
-        sessionToken,
-        displayName: `${volunteer.firstName} ${volunteer.lastName}`,
-        personId: volunteer.id,
-        currentEntry: currentEntry ?? null,
-      });
+      return sendPersonSessionReply(persistence, reply, facility, volunteer);
     },
   );
 
@@ -289,73 +182,41 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
         );
       }
       const now = new Date();
-      return db.transaction().execute(async (transaction) => {
-        const volunteer = await transaction
-          .selectFrom("people")
-          .selectAll()
-          .where("id", "=", session.personId)
-          .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
-          .forUpdate()
-          .executeTakeFirst();
-        const facility = await transaction
-          .selectFrom("facilities")
-          .selectAll()
-          .where("id", "=", session.facilityId)
-          .where("active", "=", true)
-          .executeTakeFirst();
-        if (!volunteer || volunteer.status !== "active" || !facility) {
-          return sendProblem(
-            reply.header("cache-control", "no-store"),
-            401,
-            "The volunteer session is no longer valid.",
-          );
-        }
-
-        const openEntry = await transaction
-          .selectFrom("timeEntries")
-          .select("id")
-          .where("personId", "=", volunteer.id)
-          .where("clockedOutAt", "is", null)
-          .executeTakeFirst();
-        if (openEntry) {
-          return sendProblem(
-            reply.header("cache-control", "no-store"),
-            409,
-            "The volunteer is already clocked in.",
-          );
-        }
-
-        const nowIso = now.toISOString();
-        const autoClockOutAt = nextFacilityClosingTime(now, facility);
-        const row = {
-          id: randomUUID(),
-          personId: volunteer.id,
-          clockedInAt: nowIso,
-          clockedOutAt: null,
-          autoClockOutAt,
-          facilityId: facility.id,
-          loggedTime: 0,
-          createdBy: volunteer.id,
-          createdAt: nowIso,
-          updatedBy: volunteer.id,
-          updatedAt: nowIso,
-        };
-        await transaction.insertInto("timeEntries").values(row).execute();
-        const nextSessionToken = signTimeTrackerToken(
-          {
-            purpose: "person-session",
-            facilityId: facility.id,
-            personId: volunteer.id,
-            action: "clock-out",
-            entryId: row.id,
-          },
-          clockOutTokenLifetimeSeconds,
-          now,
+      const result = await persistence.timeEntryRepository.clockIn({
+        id: randomUUID(),
+        personId: session.personId,
+        facilityId: session.facilityId,
+        now,
+        getAutoClockOutAt: (facility) => nextFacilityClosingTime(now, facility),
+      });
+      if (result.status === "invalid") {
+        return sendProblem(
+          reply.header("cache-control", "no-store"),
+          401,
+          "The volunteer session is no longer valid.",
         );
-        return reply.header("cache-control", "no-store").send({
-          timeEntry: row,
-          sessionToken: nextSessionToken,
-        });
+      }
+      if (result.status === "already-clocked-in") {
+        return sendProblem(
+          reply.header("cache-control", "no-store"),
+          409,
+          "The volunteer is already clocked in.",
+        );
+      }
+      const nextSessionToken = signTimeTrackerToken(
+        {
+          purpose: "person-session",
+          facilityId: result.facility.id,
+          personId: result.volunteer.id,
+          action: "clock-out",
+          entryId: result.row.id,
+        },
+        clockOutTokenLifetimeSeconds,
+        now,
+      );
+      return reply.header("cache-control", "no-store").send({
+        timeEntry: result.row,
+        sessionToken: nextSessionToken,
       });
     },
   );
@@ -383,64 +244,89 @@ export function registerTimeTrackerRoutes(app: PantryFastifyInstance, db: Databa
         );
       }
       const now = new Date();
-      return db.transaction().execute(async (transaction) => {
-        const volunteer = await transaction
-          .selectFrom("people")
-          .selectAll()
-          .where("id", "=", session.personId)
-          .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
-          .forUpdate()
-          .executeTakeFirst();
-        const facility = await transaction
-          .selectFrom("facilities")
-          .select("id")
-          .where("id", "=", session.facilityId)
-          .where("active", "=", true)
-          .executeTakeFirst();
-        if (!volunteer || volunteer.status !== "active" || !facility) {
-          return sendProblem(
-            reply.header("cache-control", "no-store"),
-            401,
-            "The volunteer session is no longer valid.",
-          );
-        }
-        const entry = await transaction
-          .selectFrom("timeEntries")
-          .selectAll()
-          .where("id", "=", session.entryId)
-          .where("personId", "=", session.personId)
-          .where("facilityId", "=", session.facilityId)
-          .forUpdate()
-          .executeTakeFirst();
-        if (!entry) {
-          return sendProblem(
-            reply.header("cache-control", "no-store"),
-            409,
-            "The time entry is no longer available.",
-          );
-        }
-
-        const clockedOutAt = entry.clockedOutAt ?? now.toISOString();
-        if (!entry.clockedOutAt) {
-          await transaction
-            .updateTable("timeEntries")
-            .set({
-              clockedOutAt,
-              autoClockOutAt: null,
-              loggedTime: Math.max(
-                0,
-                (Date.parse(clockedOutAt) - Date.parse(entry.clockedInAt)) / 3_600_000,
-              ),
-              updatedBy: volunteer.id,
-              updatedAt: now.toISOString(),
-            })
-            .where("id", "=", entry.id)
-            .execute();
-        }
-        return reply.header("cache-control", "no-store").send({ id: entry.id, clockedOutAt });
+      const result = await persistence.timeEntryRepository.clockOut({
+        personId: session.personId,
+        facilityId: session.facilityId,
+        entryId: session.entryId,
+        now: now.toISOString(),
       });
+      if (result.status === "invalid") {
+        return sendProblem(
+          reply.header("cache-control", "no-store"),
+          401,
+          "The volunteer session is no longer valid.",
+        );
+      }
+      if (result.status === "unavailable") {
+        return sendProblem(
+          reply.header("cache-control", "no-store"),
+          409,
+          "The time entry is no longer available.",
+        );
+      }
+      return reply
+        .header("cache-control", "no-store")
+        .send({ id: result.id, clockedOutAt: result.clockedOutAt });
     },
   );
+}
+
+async function getActiveTrackerFacility(
+  persistence: Persistence,
+  tokenValue: string,
+  facilityId: string,
+) {
+  const token = verifyTimeTrackerToken(tokenValue, "tracker");
+  return token && token.facilityId === facilityId
+    ? persistence.facilityRepository.getActive(token.facilityId)
+    : undefined;
+}
+
+function sendInvalidTrackerCredentials(reply: FastifyReply) {
+  return sendProblem(
+    reply.header("cache-control", "no-store"),
+    401,
+    "The tracker credentials are invalid.",
+  );
+}
+
+type VolunteerIdentity = Pick<
+  Awaited<ReturnType<Persistence["peopleRepository"]["findVolunteersByBirthday"]>>[number],
+  "id" | "firstName" | "lastName"
+>;
+
+async function sendPersonSessionReply(
+  persistence: Persistence,
+  reply: FastifyReply,
+  facility: Pick<TimeTrackerFacility, "id">,
+  volunteer: VolunteerIdentity,
+) {
+  const currentEntry = await persistence.timeEntryRepository.getOpenEntry(volunteer.id);
+  const sessionToken = signTimeTrackerToken(
+    currentEntry
+      ? {
+          purpose: "person-session",
+          facilityId: facility.id,
+          personId: volunteer.id,
+          action: "clock-out",
+          entryId: currentEntry.id,
+        }
+      : {
+          purpose: "person-session",
+          facilityId: facility.id,
+          personId: volunteer.id,
+          action: "clock-in",
+        },
+    currentEntry ? clockOutTokenLifetimeSeconds : clockInTokenLifetimeSeconds,
+  );
+
+  return reply.header("cache-control", "no-store").send({
+    facilityId: facility.id,
+    sessionToken,
+    displayName: `${volunteer.firstName} ${volunteer.lastName}`,
+    personId: volunteer.id,
+    currentEntry: currentEntry ?? null,
+  });
 }
 
 function nextFacilityClosingTime(
@@ -472,7 +358,11 @@ function nextFacilityClosingTime(
 
   for (let offset = 0; offset < 7; offset += 1) {
     const calendarDay = new Date(Date.UTC(year, month - 1, day + offset));
-    const hours = facility.hours[weekdays[calendarDay.getUTCDay()]!];
+    const weekday = weekdays.at(calendarDay.getUTCDay());
+    if (weekday === undefined) {
+      continue;
+    }
+    const hours = facility.hours[weekday];
     if (!hours.close) {
       continue;
     }

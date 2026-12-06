@@ -11,15 +11,13 @@ import {
   type VisitEligibilityResponse,
 } from "@thecaringplace/open-pantry-contracts";
 import { getCurrentPerson, getPerson, listPeopleByRolePage } from "../people/api.js";
-import {
-  getServiceDefinition,
-  listServiceDefinitions,
-  listServiceDefinitionsPage,
-} from "../services/api.js";
+import { listServiceDefinitions } from "../services/api.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
+import { ServiceAdministrationPicker } from "../components/ServiceAdministrationPicker.js";
+import { VolunteerPerformerField } from "../components/VolunteerPerformerField.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
@@ -98,10 +96,6 @@ function VisitEditorPage({
     (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
     [],
   );
-  const loadServicePage = useCallback(
-    (query: Parameters<typeof listServiceDefinitionsPage>[0]) => listServiceDefinitionsPage(query),
-    [],
-  );
   const [visit, setVisit] = useState<Visit>(emptyVisit);
   const [loadedVisit, setLoadedVisit] = useState<Visit | null>(null);
   const [selectedClient, setSelectedClient] = useState<EntitySelection | null>(null);
@@ -124,7 +118,7 @@ function VisitEditorPage({
   }, [visitId]);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     void (async () => {
       try {
         const [loadedServices, visitResult, initialClient, ownVolunteer] = await Promise.all([
@@ -139,7 +133,7 @@ function VisitEditorPage({
           visitResult?.performedByVolunteerId && !canManageOperations
             ? await getPerson(visitResult.performedByVolunteerId).catch(() => null)
             : null;
-        if (!active) {
+        if (!request.active) {
           return;
         }
         setServices(loadedServices);
@@ -147,13 +141,18 @@ function VisitEditorPage({
           setLoadedVisit(visitResult);
           setVisit(visitResult);
           setSelectedClient({ id: visitResult.clientId, label: "Resolving client…" });
-          setSelectedRunner(
-            visitResult.performedByVolunteerId
-              ? visitVolunteer
-                ? volunteerSelection(visitVolunteer)
-                : { id: visitResult.performedByVolunteerId, label: "Resolving volunteer…" }
-              : null,
-          );
+          let runnerSelection: EntitySelection | null = null;
+          if (visitResult.performedByVolunteerId) {
+            if (visitVolunteer) {
+              runnerSelection = volunteerSelection(visitVolunteer);
+            } else {
+              runnerSelection = {
+                id: visitResult.performedByVolunteerId,
+                label: "Resolving volunteer…",
+              };
+            }
+          }
+          setSelectedRunner(runnerSelection);
         } else {
           setLoadedVisit(null);
           setSelectedClient(initialClient ? clientSelection(initialClient) : null);
@@ -166,17 +165,17 @@ function VisitEditorPage({
           });
         }
       } catch (reason) {
-        if (active) {
+        if (request.active) {
           setError(reason instanceof Error ? reason.message : "Unable to load visit details.");
         }
       } finally {
-        if (active) {
+        if (request.active) {
           setLoading(false);
         }
       }
     })();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [canManageOperations, initialClientId, visitId]);
 
@@ -421,35 +420,23 @@ function VisitEditorPage({
                   }
                 />
 
-                {performerField?.isVisible &&
-                  (canManageOperations ? (
-                    <EntityPicker<Person>
-                      emptyMessage="No volunteers found."
-                      getDescription={(volunteer) => volunteer.email ?? ""}
-                      getId={(volunteer) => volunteer.id}
-                      getLabel={formatName}
-                      label={performerField.label}
-                      loadById={getPerson}
-                      loadPage={loadVolunteerPage}
-                      onSelect={(volunteer) => {
-                        setSelectedRunner(volunteerSelection(volunteer));
-                        setVisit((current) => ({
-                          ...current,
-                          performedByVolunteerId: volunteer.id,
-                        }));
-                      }}
-                      selected={selectedRunner}
-                    />
-                  ) : (
-                    <section aria-label="Volunteer performer" class="space-y-1.5">
-                      <span class="block text-sm font-semibold text-slate-700">
-                        {performerField.label}
-                      </span>
-                      <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                        {selectedRunner?.label ?? "No linked volunteer record"}
-                      </p>
-                    </section>
-                  ))}
+                {performerField?.isVisible && (
+                  <VolunteerPerformerField
+                    canManageOperations={canManageOperations}
+                    label={performerField.label}
+                    loadById={getPerson}
+                    loadPage={loadVolunteerPage}
+                    onSelect={(volunteer) => {
+                      setSelectedRunner(volunteerSelection(volunteer));
+                      setVisit((current) => ({
+                        ...current,
+                        performedByVolunteerId: volunteer.id,
+                      }));
+                    }}
+                    selected={selectedRunner}
+                    unassignedLabel="No linked volunteer record"
+                  />
+                )}
 
                 {clientField?.isVisible && (
                   <EntityPicker<VisitClient>
@@ -591,31 +578,12 @@ function VisitEditorPage({
                     {serviceField?.isVisible && (
                       <div class="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
                         <div class="min-w-56 flex-1">
-                          <EntityPicker<ServiceDefinition>
-                            emptyMessage="No services found."
-                            getId={(service) => service.id}
-                            getLabel={(service) =>
-                              `${service.name}${service.active ? "" : " · inactive"}`
-                            }
+                          <ServiceAdministrationPicker
+                            administrations={visit.administrations}
                             label={serviceField.label}
-                            loadById={getServiceDefinition}
-                            loadPage={loadServicePage}
                             onSelect={(service) => setPendingServiceId(service.id)}
-                            selected={
-                              pendingService
-                                ? {
-                                    id: pendingService.id,
-                                    label: `${pendingService.name}${pendingService.active ? "" : " · inactive"}`,
-                                  }
-                                : null
-                            }
-                            selectedItems={visit.administrations.map((administration) => {
-                              const service = serviceById.get(administration.serviceId);
-                              return {
-                                id: administration.serviceId,
-                                label: service?.name ?? administration.serviceName,
-                              };
-                            })}
+                            pendingService={pendingService}
+                            servicesById={serviceById}
                           />
                         </div>
                         <div class="w-32">
@@ -656,7 +624,15 @@ function VisitEditorPage({
                 </div>
               </section>
               <Button variant="primary" disabled={busy || !visit.clientId} type="submit">
-                {busy ? "Saving…" : isEditing ? "Save changes" : "Create visit"}
+                {(() => {
+                  if (busy) {
+                    return "Saving…";
+                  }
+                  if (isEditing) {
+                    return "Save changes";
+                  }
+                  return "Create visit";
+                })()}
               </Button>
             </form>
           )}

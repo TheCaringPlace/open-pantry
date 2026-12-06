@@ -2,8 +2,9 @@ import { AdminCard } from "../components/AdminCard.js";
 import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
-import { createUser, type UserCreateInput } from "./api.js";
+import { createUser } from "./api.js";
 import { AccountProfileFields } from "./AccountProfileFields.js";
+import type { UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 
 const emptyUser: UserCreateInput = {
   name: "",

@@ -13,6 +13,12 @@ import { SearchField } from "../components/SearchField.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listServiceCategoriesPage } from "./api.js";
 
+const requirementLabels: Record<string, string> = {
+  photoId: "Photo ID",
+  proofOfAddress: "Proof of address",
+  signature: "Signature",
+};
+
 const categoryFilterFields: AdvancedFilterField[] = [
   { key: "name", label: "Name" },
   { key: "times", label: "Times" },
@@ -29,7 +35,7 @@ const categoryFilterFields: AdvancedFilterField[] = [
   },
   ...["photoId", "proofOfAddress", "signature"].map((key) => ({
     key: `requirements.${key}`,
-    label: `Requirement: ${key === "photoId" ? "Photo ID" : key === "proofOfAddress" ? "Proof of address" : "Signature"}`,
+    label: `Requirement: ${requirementLabels[key]}`,
     options: [
       { label: "Required", value: "true" },
       { label: "Not required", value: "false" },
@@ -112,19 +118,21 @@ export default function ServiceCategoriesPage({
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && categories.length === 0 ? (
+            {loading && categories.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={3}>
                   Loading service categories…
                 </td>
               </tr>
-            ) : categories.length === 0 ? (
+            )}
+            {!loading && categories.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={3}>
                   No service categories have been added yet.
                 </td>
               </tr>
-            ) : (
+            )}
+            {categories.length > 0 &&
               categories.map((category) => (
                 <tr class="hover:bg-slate-50" key={category.id}>
                   <td class="px-4 py-4 font-semibold">
@@ -154,8 +162,7 @@ export default function ServiceCategoriesPage({
                     )}
                   </td>
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

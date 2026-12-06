@@ -1,18 +1,15 @@
-import { useRef, useState } from "preact/hooks";
-import type { ReportsConfiguration } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { useState } from "preact/hooks";
+import { Notice } from "@thecaringplace/open-pantry-ui";
+import { JsonTransferActions } from "../components/JsonTransferActions.js";
 import { PageHeading } from "../components/PageHeading.js";
-import {
-  getReportsConfiguration,
-  importReportsConfiguration,
-  type ReportsConfigurationInput,
-} from "./api.js";
+import { getReportsConfiguration, importReportsConfiguration } from "./api.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { downloadJsonFile } from "../shared/download-json.js";
+import type { ReportsConfigurationInput } from "@thecaringplace/open-pantry-contracts";
 
 export default function ReportsSettingsPage() {
   useRecentItem({ type: "page", link: "/portal/settings/reports" });
-  const fileInput = useRef<HTMLInputElement>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -22,7 +19,7 @@ export default function ReportsSettingsPage() {
     setError(null);
     setNotice(null);
     try {
-      downloadReports(await getReportsConfiguration());
+      downloadJsonFile(await getReportsConfiguration(), "pantry-reports");
       setNotice("Report definitions exported.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to export reports.");
@@ -86,59 +83,17 @@ export default function ReportsSettingsPage() {
           </Notice>
         )}
         {notice && <Notice>{notice}</Notice>}
-        <div class="grid gap-5 border-t border-slate-200 pt-5 sm:grid-cols-2">
-          <div class="space-y-3">
-            <h2 class="text-lg font-semibold text-slate-900">Export</h2>
-            <p class="text-sm leading-6 text-slate-600">
-              Download all report definitions as a JSON file for review or editing.
-            </p>
-            <Button
-              variant="primary"
-              disabled={working}
-              onClick={() => void exportReports()}
-              type="button"
-            >
-              {working ? "Please wait…" : "Export reports"}
-            </Button>
-          </div>
-          <div class="space-y-3">
-            <h2 class="text-lg font-semibold text-slate-900">Import</h2>
-            <p class="text-sm leading-6 text-slate-600">
-              Replace the current report definitions with a JSON file. The server validates the
-              definitions before applying them.
-            </p>
-            <input
-              accept="application/json,.json"
-              aria-label="Choose a reports JSON file"
-              class="sr-only"
-              disabled={working}
-              onChange={(event) => void handleFileChange(event)}
-              ref={fileInput}
-              type="file"
-            />
-            <Button
-              variant="secondary"
-              disabled={working}
-              onClick={() => fileInput.current?.click()}
-              type="button"
-            >
-              {working ? "Please wait…" : "Choose reports file"}
-            </Button>
-          </div>
-        </div>
+        <JsonTransferActions
+          exportDescription="Download all report definitions as a JSON file for review or editing."
+          importDescription="Replace the current report definitions with a JSON file. The server validates the definitions before applying them."
+          exportLabel="Export reports"
+          chooseFileLabel="Choose reports file"
+          fileInputLabel="Choose a reports JSON file"
+          working={working}
+          onExport={() => void exportReports()}
+          onFileChange={(event) => void handleFileChange(event)}
+        />
       </AdminCard>
     </div>
   );
-}
-
-function downloadReports(configuration: ReportsConfiguration) {
-  const blob = new Blob([`${JSON.stringify(configuration, null, 2)}\n`], {
-    type: "application/json",
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `pantry-reports-${new Date().toISOString().slice(0, 10)}.json`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }

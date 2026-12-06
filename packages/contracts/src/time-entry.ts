@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { paginate, paginationQuerySchema } from "./api.js";
-import { nameIdSchema, persistedObjectFields, text } from "./common.js";
+import {
+  nameIdSchema,
+  persistedObjectFields,
+  text,
+  type ExactOptionalProperties,
+} from "./common.js";
 import { facilitySchema } from "./facilities.js";
 import { volunteerBadgeTokenSchema } from "./people.js";
 
@@ -10,9 +15,10 @@ export const birthdaySchema = z
   .string()
   .regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
   .refine((value) => {
-    const [month, day] = value.split("-").map(Number);
-    const date = new Date(2000, month! - 1, day);
-    return date.getMonth() === month! - 1 && date.getDate() === day;
+    const month = Number(value.slice(0, 2));
+    const day = Number(value.slice(3, 5));
+    const date = new Date(2000, month - 1, day);
+    return date.getMonth() === month - 1 && date.getDate() === day;
   }, "Enter a valid month and day.");
 
 // Setup
@@ -147,6 +153,11 @@ export type PersonLookupRequest = z.infer<typeof personLookupRequestSchema>;
 export type PersonLookupResponse = z.infer<typeof personLookupResponseSchema>;
 export type VolunteerBadgeLookupRequest = z.infer<typeof volunteerBadgeLookupRequestSchema>;
 export type TimeEntry = z.infer<typeof timeEntrySchema>;
+export type TimeEntryCreateInput = ExactOptionalProperties<z.input<typeof timeEntryDetailSchema>>;
+export type TimeEntryUpdateInput = ExactOptionalProperties<z.input<typeof timeEntryDetailSchema>>;
+export type MyTimeEntryUpdateInput = ExactOptionalProperties<
+  z.input<typeof timeEntryDetailPatchSchema>
+>;
 export type TimeEntryListItem = z.infer<typeof timeEntryListItemSchema>;
 export type ClockInResponse = z.infer<typeof clockInResponseSchema>;
 export type ClockOutResponse = z.infer<typeof clockOutResponseSchema>;

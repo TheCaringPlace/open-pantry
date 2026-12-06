@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginate } from "./api.js";
-import { persistedObjectFields, text } from "./common.js";
+import { persistedObjectFields, text, type ExactOptionalProperties } from "./common.js";
 import { customFieldsSchema } from "./fields.js";
 
 export const serviceRequirementOptions = [
@@ -9,18 +9,18 @@ export const serviceRequirementOptions = [
   { label: "Signature", value: "signature" },
 ] as const;
 
-const serviceCategoryDetailsSchema = z.object({
+export const serviceCategoryDetailsSchema = z.object({
   name: text().meta({
     title: "Name",
     fieldType: "text",
     isProtected: true,
   }),
-  times: z.coerce.number().int().min(1).default(1).meta({
+  times: z.coerce.number<number>().int().min(1).default(1).meta({
     title: "Times",
     fieldType: "number",
     isProtected: true,
   }),
-  per: z.coerce.number().int().min(1).default(2).meta({
+  per: z.coerce.number<number>().int().min(1).default(2).meta({
     title: "Per",
     fieldType: "number",
     isProtected: true,
@@ -64,6 +64,21 @@ export const serviceCategorySchema = serviceCategoryDetailsSchema.extend({
   customFields: customFieldsSchema,
 });
 
+export const serviceCategoryCreateSchema = serviceCategorySchema.omit({
+  id: true,
+  createdAt: true,
+  createdBy: true,
+  updatedAt: true,
+  updatedBy: true,
+});
+export const serviceCategoryUpdateSchema = serviceCategoryCreateSchema.partial();
+
 export const serviceCategoryListResponseSchema = paginate(serviceCategorySchema);
 
 export type ServiceCategory = z.infer<typeof serviceCategorySchema>;
+export type ServiceCategoryCreateInput = ExactOptionalProperties<
+  z.input<typeof serviceCategoryCreateSchema>
+>;
+export type ServiceCategoryUpdateInput = ExactOptionalProperties<
+  z.input<typeof serviceCategoryUpdateSchema>
+>;

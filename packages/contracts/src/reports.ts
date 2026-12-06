@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { text } from "./common.js";
+import { text, type ExactOptionalProperties } from "./common.js";
 
 export const reportIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/);
 
@@ -207,16 +207,18 @@ export const reportsConfigurationSchema = z
             message: `Section references unknown query: ${section.query}.`,
           });
         }
-        const fields =
-          section.type === "heading"
-            ? []
-            : section.type === "table"
-              ? section.columns.map(({ key }) => key)
-              : section.type === "chart"
-                ? section.series.flatMap(({ valueField, labelField }) =>
-                    labelField ? [valueField, labelField] : [valueField],
-                  )
-                : [section.valueField];
+        let fields: string[];
+        if (section.type === "heading") {
+          fields = [];
+        } else if (section.type === "table") {
+          fields = section.columns.map(({ key }) => key);
+        } else if (section.type === "chart") {
+          fields = section.series.flatMap(({ valueField, labelField }) =>
+            labelField ? [valueField, labelField] : [valueField],
+          );
+        } else {
+          fields = [section.valueField];
+        }
         if (section.type === "chart") {
           fields.push(section.labelField);
         }
@@ -254,6 +256,11 @@ export type ReportQueryDefinition = z.infer<typeof reportQueryDefinitionSchema>;
 export type ReportDefinition = z.infer<typeof reportDefinitionSchema>;
 export type PublicReportDefinition = z.infer<typeof publicReportDefinitionSchema>;
 export type ReportsConfiguration = z.infer<typeof reportsConfigurationSchema>;
+export type ReportsConfigurationResponse = ExactOptionalProperties<ReportsConfiguration>;
+export type ReportsConfigurationRequest = z.input<typeof reportsConfigurationSchema>;
+export type ReportsConfigurationInput = ExactOptionalProperties<
+  z.input<typeof reportsConfigurationSchema>
+>;
 export type ReportsCatalog = z.infer<typeof reportsCatalogSchema>;
 export type ReportResult = z.infer<typeof reportResultSchema>;
 export type ReportDatasets = z.infer<typeof reportDatasetsSchema>;

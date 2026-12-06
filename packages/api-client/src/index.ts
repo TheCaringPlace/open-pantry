@@ -25,7 +25,7 @@ function delayFromHeader(value: string | null): number | undefined {
 }
 
 async function waitForRateLimit(origin: string, signal?: AbortSignal): Promise<void> {
-  while (true) {
+  for (;;) {
     const wait = (rateLimitWaitUntil.get(origin) ?? 0) - Date.now();
     if (wait <= 0) {
       return;
@@ -52,8 +52,12 @@ function recordRateLimit(response: Response, origin: string): void {
   const reset = delayFromHeader(response.headers.get("x-ratelimit-reset"));
   const remainingHeader = response.headers.get("x-ratelimit-remaining");
   const remaining = remainingHeader === null ? undefined : Number(remainingHeader);
-  const delay =
-    response.status === 429 ? (retryAfter ?? reset ?? 1000) : remaining === 0 ? reset : undefined;
+  let delay: number | undefined;
+  if (response.status === 429) {
+    delay = retryAfter ?? reset ?? 1000;
+  } else if (remaining === 0) {
+    delay = reset;
+  }
   if (delay !== undefined && delay > 0) {
     rateLimitWaitUntil.set(
       origin,

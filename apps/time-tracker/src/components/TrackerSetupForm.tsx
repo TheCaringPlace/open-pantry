@@ -17,25 +17,25 @@ export function TrackerSetupForm({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     void (async () => {
       try {
         const result = await listTimeTrackerFacilities();
-        if (active) {
+        if (request.active) {
           setFacilities(result);
         }
       } catch (reason) {
-        if (active) {
+        if (request.active) {
           setError(reason instanceof Error ? reason.message : "Unable to load locations.");
         }
       } finally {
-        if (active) {
+        if (request.active) {
           setLoading(false);
         }
       }
     })();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, []);
 

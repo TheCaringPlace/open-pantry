@@ -11,8 +11,6 @@ describe("Time Tracker API composition", () => {
   // The test only reaches handlers that do not access the database.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const persistence = {
-    db: {},
-    pool: { query: async () => ({ rows: [] }) },
     checkConnection: async () => undefined,
     ensureSchema: async () => undefined,
     close: async () => undefined,

@@ -78,32 +78,49 @@ export function FinancialSummaryImportTab({
     }
   }
 
-  const previewRows = csvPreview
-    ? csvPreview.rows.map((row) => {
-        if (!row.data || row.errors.length) {
-          return row;
-        }
-        const key = unmappedValueKey(row.data);
-        const selectedMapping = mappings[key];
-        const mapping = selectedMapping ? parseFinancialMapping(selectedMapping) : null;
-        const data = mapping ? { ...row.data, ...mapping } : row.data;
-        const validation = normalizeFinancialRow(data, categories!, budgets!.currentYear);
-        if (!validation.error) {
-          return { ...row, data: validation.data };
-        }
-        if (!mapping && isMappingRequiredError(validation.error)) {
-          return { ...row, data: null };
-        }
-        return { ...row, data: null, errors: [...row.errors, validation.error] };
-      })
-    : [];
+  const readySettings = !settingsLoading && categories && budgets ? { categories, budgets } : null;
 
-  const unmappedValues = csvPreview
-    ? collectUnmappedValues(csvPreview.rows, mappings, categories, budgets)
-    : [];
+  const previewRows =
+    csvPreview && readySettings
+      ? csvPreview.rows.map((row) => {
+          if (!row.data || row.errors.length) {
+            return row;
+          }
+          const key = unmappedValueKey(row.data);
+          const selectedMapping = mappings[key];
+          const mapping = selectedMapping ? parseFinancialMapping(selectedMapping) : null;
+          const data = mapping ? { ...row.data, ...mapping } : row.data;
+          const validation = normalizeFinancialRow(
+            data,
+            readySettings.categories,
+            readySettings.budgets.currentYear,
+          );
+          if (!validation.error) {
+            return { ...row, data: validation.data };
+          }
+          if (!mapping && isMappingRequiredError(validation.error)) {
+            return { ...row, data: null };
+          }
+          return { ...row, data: null, errors: [...row.errors, validation.error] };
+        })
+      : [];
+
+  const unmappedValues =
+    csvPreview && readySettings
+      ? collectUnmappedValues(
+          csvPreview.rows,
+          mappings,
+          readySettings.categories,
+          readySettings.budgets,
+        )
+      : [];
 
   async function importCsvPreview() {
     if (!csvPreview || csvPreview.fileErrors.length) {
+      return;
+    }
+    if (!readySettings) {
+      onError("Financial categories are still loading. Try again in a moment.");
       return;
     }
     const invalidRows = previewRows.filter((row) => row.errors.length > 0);
@@ -169,7 +186,15 @@ export function FinancialSummaryImportTab({
         variant="secondary"
       >
         <Upload aria-hidden="true" size={16} />
-        {working ? "Importing…" : csvPreview ? "Choose a different CSV" : "Choose CSV file"}
+        {(() => {
+          if (working) {
+            return "Importing…";
+          }
+          if (csvPreview) {
+            return "Choose a different CSV";
+          }
+          return "Choose CSV file";
+        })()}
       </Button>
       {csvPreview && (
         <div class="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
@@ -209,7 +234,7 @@ export function FinancialSummaryImportTab({
               </p>
             </div>
           )}
-          {unmappedValues.length > 0 && (
+          {readySettings && unmappedValues.length > 0 && (
             <section aria-labelledby="financial-unmapped-heading" class="space-y-3">
               <div>
                 <h4 class="text-sm font-semibold text-amber-900" id="financial-unmapped-heading">
@@ -224,8 +249,8 @@ export function FinancialSummaryImportTab({
                 {unmappedValues.map((unmapped) => {
                   const candidates = getMappingCandidates(
                     unmapped,
-                    categories!,
-                    budgets!.currentYear,
+                    readySettings.categories,
+                    readySettings.budgets.currentYear,
                   );
                   return (
                     <label
@@ -332,6 +357,7 @@ export function FinancialSummaryImportTab({
             <Button
               disabled={
                 working ||
+                !readySettings ||
                 !validRows.length ||
                 invalidRows.length > 0 ||
                 unmappedValues.length > 0 ||

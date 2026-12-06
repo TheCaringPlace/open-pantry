@@ -23,20 +23,16 @@ export function buildPortalServer() {
     throw new Error("DEV_DATABASE_URL or DATABASE_URL is required to start the Portal API.");
   }
   const persistence = createPersistence(config.databaseUrl);
-  const auth = createPantryAuth(persistence.pool);
+  const auth = createPantryAuth(persistence.betterAuthPool);
   const settings = new SettingsStore(config.settingsDirectory);
   return createPortalServer(persistence, auth, settings);
 }
 
-export function buildPortalServerForTests(
+export function createPortalServer(
   persistence: Persistence,
   auth: PantryAuth,
   settings: SettingsStore,
 ) {
-  return createPortalServer(persistence, auth, settings);
-}
-
-function createPortalServer(persistence: Persistence, auth: PantryAuth, settings: SettingsStore) {
   const app = createCommonServer({
     persistence,
     frontend: { basePath: "/portal", directory: config.portalStaticDirectory },

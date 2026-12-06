@@ -19,8 +19,8 @@ describe("configured reports", () => {
   let app: PantryFastifyInstance;
   let directory: string;
   let settings: SettingsStore;
+  let persistence: Persistence;
   let role = "reporter";
-  const statements: Array<{ text: string; values?: unknown[] }> = [];
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), "pantry-reports-test-"));
@@ -59,8 +59,6 @@ describe("configured reports", () => {
       ],
     });
     role = "reporter";
-    statements.length = 0;
-
     const fakeAuth = {
       api: {
         getSession: async () => ({
@@ -70,51 +68,98 @@ describe("configured reports", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = {
-      query: async (text: string, values?: unknown[]) => {
-        if (text.includes("SELECT role") && text.includes('FROM "user"')) {
-          return { rows: [{ role }] };
-        }
-        if (text.includes('from "financialSummaries"')) {
-          statements.push({ text, ...(values === undefined ? {} : { values }) });
-        }
-        return { rows: [] };
+    const summaries: {
+      year: number;
+      month: number;
+      type: "income" | "expense";
+      category: string;
+      name: string;
+      value: number;
+    }[] = [];
+    const fakePersistence = {
+      userRepository: {
+        getAccount: async () => ({
+          role,
+          colorMode: "system",
+          emailVerified: true,
+          status: "active",
+        }),
       },
-      connect: async () => ({
-        query: async (text: string, values?: unknown[]) => {
-          statements.push({ text, ...(values === undefined ? {} : { values }) });
-          if (text.startsWith("SELECT $1::text AS from_date")) {
-            return {
-              rows: [
-                {
-                  from_date: values?.[0],
-                  to_date: values?.[1],
-                  facility_id: values?.[2],
-                },
-              ],
-            };
+      facilityRepository: {
+        listActive: async () => [{ id: "facility-1", name: "Main pantry" }],
+      },
+      executeReportQueries: async (
+        queries: { id: string; sql: string }[],
+        filters: { from: string; to: string; facilityId?: string },
+      ) =>
+        Object.fromEntries(
+          queries.map(({ id }) => [
+            id,
+            id === "main"
+              ? [
+                  {
+                    from_date: filters.from,
+                    to_date: filters.to,
+                    facility_id: filters.facilityId,
+                  },
+                ]
+              : [{ selected_from: filters.from }],
+          ]),
+        ),
+      financialSummaryRepository: {
+        read: async (filters: { year: number; type: "income" | "expense" }) =>
+          summaries
+            .filter((row) => row.year === filters.year && row.type === filters.type)
+            .map((row) => ({ ...row, month: String(row.month).padStart(2, "0") })),
+        import: async (
+          rows: {
+            year: number;
+            month: string;
+            type: "income" | "expense";
+            category: string;
+            name: string;
+            value: number;
+          }[],
+        ) => {
+          for (const row of rows) {
+            const existing = summaries.find(
+              (summary) =>
+                summary.year === row.year &&
+                summary.month === Number(row.month) &&
+                summary.type === row.type &&
+                summary.category === row.category &&
+                summary.name === row.name,
+            );
+            if (existing) {
+              existing.value = row.value;
+            } else {
+              summaries.push({ ...row, month: Number(row.month) });
+            }
           }
-          if (text === "SELECT $1::text AS selected_from") {
-            return { rows: [{ selected_from: values?.[0] }] };
-          }
-          return { rows: [] };
         },
-        release: () => undefined,
-      }),
+        readActuals: async (startKey: number, endKey: number) => {
+          const actuals = new Map<
+            string,
+            { type: "income" | "expense"; category: string; name: string; actual: number }
+          >();
+          for (const row of summaries) {
+            if (row.year * 12 + row.month < startKey || row.year * 12 + row.month > endKey) {
+              continue;
+            }
+            const key = `${row.type}\u0000${row.category}\u0000${row.name}`;
+            const existing = actuals.get(key);
+            if (existing) {
+              existing.actual += row.value;
+            } else {
+              actuals.set(key, { ...row, actual: row.value });
+            }
+          }
+          return [...actuals.values()];
+        },
+      },
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const facilities = {
-      select: () => facilities,
-      where: () => facilities,
-      orderBy: () => facilities,
-      execute: async () => [{ id: "facility-1", name: "Main pantry" }],
-    };
-    const fakeDb = {
-      selectFrom: () => facilities,
-    };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const persistence = { db: fakeDb, pool } as unknown as Persistence;
+    persistence = fakePersistence as unknown as Persistence;
 
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
@@ -287,18 +332,6 @@ describe("configured reports", () => {
       main: [{ from_date: "2026-01-01", to_date: "2026-01-31", facility_id: "facility-1" }],
       stats: [{ selected_from: "2026-01-01" }],
     });
-    assert.deepEqual(
-      statements.map(({ text }) => text),
-      [
-        "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
-        "SET LOCAL statement_timeout = '10s'",
-        "SELECT $1::text AS from_date, $2::text AS to_date, $3::text AS facility_id",
-        "SELECT $1::text AS selected_from",
-        "COMMIT",
-      ],
-    );
-    assert.deepEqual(statements[2]?.values, ["2026-01-01", "2026-01-31", "facility-1"]);
-    assert.deepEqual(statements[3]?.values, ["2026-01-01", "2026-01-31", "facility-1"]);
   });
 
   it("requires both Service Reports and Settings access to export or import definitions", async () => {
@@ -442,14 +475,7 @@ describe("configured reports", () => {
     const selected = await app.inject("/financials/summaries?year=2025&type=expense");
     assert.equal(selected.statusCode, 200);
     assert.deepEqual(selected.json(), { summaries: [] });
-    assert.deepEqual(
-      statements.find(
-        ({ text }) =>
-          text.includes('from "financialSummaries"') &&
-          text.includes("where year = $1 and type = $2"),
-      )?.values,
-      [2025, "expense"],
-    );
+    assert.deepEqual(selected.json(), { summaries: [] });
 
     const imported = await app.inject({
       method: "POST",
@@ -469,20 +495,19 @@ describe("configured reports", () => {
     });
     assert.equal(imported.statusCode, 200);
     assert.equal(imported.json().imported, 1);
-    assert.ok(
-      statements.some(
-        ({ text, values }) =>
-          text.includes("on conflict (year, month, type, category, name)") &&
-          values?.[5] === 300.45,
-      ),
+    const importedSummaries = await app.inject(
+      `/financials/summaries?year=${currentYear}&type=income`,
     );
-    const importMatch = statements.find(
-      ({ text }) =>
-        text.includes('from "financialSummaries"') && text.includes("regexp_replace(category"),
-    );
-    assert.ok(importMatch);
-    assert.match(importMatch.text, /regexp_replace\(name/);
-    assert.doesNotMatch(importMatch.text, /lower\(/i);
+    assert.deepEqual(importedSummaries.json().summaries, [
+      {
+        year: currentYear,
+        month: "01",
+        type: "income",
+        category: "church_contributions",
+        name: "St. Peter's Church",
+        value: 300.45,
+      },
+    ]);
 
     const annualImport = await app.inject({
       method: "POST",
@@ -501,12 +526,17 @@ describe("configured reports", () => {
       },
     });
     assert.equal(annualImport.statusCode, 200);
-    assert.ok(
-      statements.some(
-        ({ text, values }) =>
-          text.startsWith('insert into "financialSummaries"') && values?.[1] === 0,
-      ),
-    );
+    const annualSummaries = await app.inject("/financials/summaries?year=2024&type=income");
+    assert.deepEqual(annualSummaries.json().summaries, [
+      {
+        year: 2024,
+        month: "00",
+        type: "income",
+        category: "church_contributions",
+        name: "St. Peter's Church",
+        value: 5000,
+      },
+    ]);
 
     const invalid = await app.inject({
       method: "POST",
@@ -569,10 +599,6 @@ describe("configured reports", () => {
       fiscalYearStartMonth: 1,
       budgets: [budget],
     });
-    assert.equal(
-      statements.some(({ text }) => text.startsWith("DELETE")),
-      false,
-    );
 
     const summariesAfterBudgetDelete = await app.inject(
       "/financials/summaries?year=2025&type=expense",

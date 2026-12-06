@@ -12,12 +12,13 @@ import {
 import Fastify from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
-import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import { applicationSchemaSql } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerNoteRoutes } from "@thecaringplace/open-pantry-portal-api/notes/routes.js";
+import { connectTestPersistence } from "./support/persistence.js";
 
 describe("notes API", () => {
   let database: PGlite;
@@ -26,6 +27,7 @@ describe("notes API", () => {
   let settingsDirectory: string;
   let actorId = "reader-1";
   let actorRole = "reader";
+  let closePersistence: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
     database = new PGlite();
@@ -82,27 +84,14 @@ describe("notes API", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = {
-      query: async () => ({
-        rows: [
-          {
-            role: actorRole,
-            colorMode: "system",
-            emailVerified: true,
-            status: "active",
-          },
-        ],
-      }),
-    };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(database, async () => ({
+      role: actorRole,
+      colorMode: "system",
+      emailVerified: true,
+      status: "active",
+    }));
+    const { persistence } = connected;
+    closePersistence = connected.close;
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-notes-test-"));
     const settings = new SettingsStore(settingsDirectory);
     await settings.initialize();
@@ -123,8 +112,9 @@ describe("notes API", () => {
   });
 
   afterAll(async () => {
-    await app?.close();
-    await db?.destroy();
+    await app.close();
+    await closePersistence?.();
+    await db.destroy();
     if (settingsDirectory) {
       await rm(settingsDirectory, { recursive: true, force: true });
     }

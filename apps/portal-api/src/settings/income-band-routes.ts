@@ -1,3 +1,4 @@
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import { incomeBandSettingsSchema } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "../auth/auth.js";
@@ -16,7 +17,7 @@ export function registerIncomeBandRoutes(
     "/income-bands",
     {
       schema: { tags: ["income bands"], response: { 200: incomeBandSettingsSchema } },
-      preHandler: administratorPreHandler(auth, persistence.pool, settings),
+      preHandler: administratorPreHandler(auth, persistence, settings),
     },
     () => settings.readIncomeBands(),
   );
@@ -29,12 +30,12 @@ export function registerIncomeBandRoutes(
         body: incomeBandSettingsSchema,
         response: { 200: incomeBandSettingsSchema },
       },
-      preHandler: administratorPreHandler(auth, persistence.pool, settings),
+      preHandler: administratorPreHandler(auth, persistence, settings),
     },
     async (request) => {
       const saved = await settings.writeIncomeBands(request.body);
-      const actorId = request.pantryAuthContext!.user.id;
-      await refreshIncomeBands(persistence.db, actorId, saved);
+      const actorId = requirePantryAuthContext(request).user.id;
+      await refreshIncomeBands(persistence, actorId, saved);
       return saved;
     },
   );

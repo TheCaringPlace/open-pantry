@@ -7,7 +7,6 @@ import { validatorCompiler, type ZodTypeProvider } from "@fastify/type-provider-
 import { householdMemberSchema, personSchema } from "@thecaringplace/open-pantry-contracts";
 import {
   applicationSchemaSql,
-  type Persistence,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
 import Fastify from "fastify";
@@ -18,6 +17,7 @@ import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/aut
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerPeopleRoutes } from "@thecaringplace/open-pantry-portal-api/people/routes.js";
+import { connectTestPersistence } from "./support/persistence.js";
 
 describe("people list API", () => {
   let database: PGlite;
@@ -25,6 +25,7 @@ describe("people list API", () => {
   let app: PantryFastifyInstance;
   let settingsDirectory: string;
   let currentRole = "admin";
+  let closePersistence: (() => Promise<void>) | undefined;
 
   before(async () => {
     database = new PGlite();
@@ -121,16 +122,14 @@ describe("people list API", () => {
     // This route test only needs an authenticated admin session.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = { query: async () => ({ rows: [{ role: currentRole }] }) };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(database, async () => ({
+      role: currentRole,
+      colorMode: "system",
+      emailVerified: true,
+      status: "active",
+    }));
+    const { persistence } = connected;
+    closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-clients-test-"));
     const settings = new SettingsStore(settingsDirectory);
@@ -138,7 +137,7 @@ describe("people list API", () => {
 
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
-    app.setSerializerCompiler(() => (data) => JSON.stringify(data) ?? "null");
+    app.setSerializerCompiler(() => (data) => JSON.stringify(data));
     registerPeopleRoutes(app, auth, persistence, settings);
     await settings.writeRoleAccess({
       roles: [
@@ -152,8 +151,9 @@ describe("people list API", () => {
   });
 
   after(async () => {
-    await app?.close();
-    await db?.destroy();
+    await app.close();
+    await closePersistence?.();
+    await db.destroy();
     if (settingsDirectory) {
       await rm(settingsDirectory, { recursive: true, force: true });
     }

@@ -1,4 +1,5 @@
 import { createHash, randomInt, randomUUID } from "node:crypto";
+import type { FastifyReply } from "fastify";
 import {
   problemDetailsSchema,
   volunteerBadgeIssueResponseSchema,
@@ -20,8 +21,7 @@ export function registerVolunteerBadgeRoutes(
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const { db, pool } = persistence;
-  const authorize = accessPreHandler(auth, pool, settings, "manageOperations");
+  const authorize = accessPreHandler(auth, persistence, settings, "manageOperations");
 
   app.get(
     "/people/:id/badge",
@@ -34,24 +34,11 @@ export function registerVolunteerBadgeRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const person = await db
-        .selectFrom("people")
-        .select(["id", "roles"])
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
-      if (!person?.roles.includes("volunteer")) {
-        return sendProblem(
-          reply.header("cache-control", "no-store"),
-          404,
-          "The requested volunteer was not found.",
-        );
+      const person = await findVolunteerForBadge(persistence, request.params.id);
+      if (!person) {
+        return sendVolunteerNotFound(reply);
       }
-      const badge = await db
-        .selectFrom("volunteerBadges")
-        .select("createdAt")
-        .where("personId", "=", person.id)
-        .where("revokedAt", "is", null)
-        .executeTakeFirst();
+      const badge = await persistence.volunteerBadgeRepository.getActive(person.id);
       return reply.header("cache-control", "no-store").send({
         active: Boolean(badge),
         createdAt: badge ? toISOString(badge.createdAt) : null,
@@ -77,34 +64,12 @@ export function registerVolunteerBadgeRoutes(
       const token = Array.from({ length: 24 }, () => randomInt(0, 10)).join("");
       const tokenHash = createHash("sha256").update(token).digest("hex");
       const now = new Date().toISOString();
-      const issued = await db.transaction().execute(async (transaction) => {
-        const lockedPerson = await transaction
-          .selectFrom("people")
-          .select(["id", "roles", "status"])
-          .where("id", "=", request.params.id)
-          .forUpdate()
-          .executeTakeFirst();
-        if (!lockedPerson?.roles.includes("volunteer") || lockedPerson.status !== "active") {
-          return false;
-        }
-        await transaction
-          .updateTable("volunteerBadges")
-          .set({ revokedAt: now })
-          .where("personId", "=", lockedPerson.id)
-          .where("revokedAt", "is", null)
-          .execute();
-        await transaction
-          .insertInto("volunteerBadges")
-          .values({
-            id: randomUUID(),
-            personId: lockedPerson.id,
-            tokenHash,
-            createdAt: now,
-            revokedAt: null,
-          })
-          .execute();
-        return true;
-      });
+      const issued = await persistence.volunteerBadgeRepository.issue(
+        request.params.id,
+        tokenHash,
+        randomUUID(),
+        now,
+      );
       if (!issued) {
         return sendProblem(
           reply.header("cache-control", "no-store"),
@@ -128,26 +93,26 @@ export function registerVolunteerBadgeRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const person = await db
-        .selectFrom("people")
-        .select(["id", "roles"])
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
-      if (!person?.roles.includes("volunteer")) {
-        return sendProblem(
-          reply.header("cache-control", "no-store"),
-          404,
-          "The requested volunteer was not found.",
-        );
+      const person = await findVolunteerForBadge(persistence, request.params.id);
+      if (!person) {
+        return sendVolunteerNotFound(reply);
       }
-      await db
-        .updateTable("volunteerBadges")
-        .set({ revokedAt: new Date().toISOString() })
-        .where("personId", "=", person.id)
-        .where("revokedAt", "is", null)
-        .execute();
+      await persistence.volunteerBadgeRepository.revoke(person.id, new Date().toISOString());
       return reply.header("cache-control", "no-store").code(204).send(null);
     },
+  );
+}
+
+async function findVolunteerForBadge(persistence: Persistence, personId: string) {
+  const person = await persistence.peopleRepository.getVolunteerBadgeEligible(personId);
+  return person?.roles.includes("volunteer") ? person : undefined;
+}
+
+function sendVolunteerNotFound(reply: FastifyReply) {
+  return sendProblem(
+    reply.header("cache-control", "no-store"),
+    404,
+    "The requested volunteer was not found.",
   );
 }
 

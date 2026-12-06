@@ -10,7 +10,7 @@ export async function initializeApplication(): Promise<void> {
     throw new Error("DATABASE_URL is required for application initialization.");
   }
   const persistence = createPersistence(config.databaseUrl);
-  const auth = createPantryAuth(persistence.pool);
+  const auth = createPantryAuth(persistence.betterAuthPool);
   const settings = new SettingsStore(config.settingsDirectory);
   try {
     await persistence.ensureSchema();

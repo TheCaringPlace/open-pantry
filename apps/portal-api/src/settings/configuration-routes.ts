@@ -1,7 +1,9 @@
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import { isDeepStrictEqual } from "node:util";
 import { systemConfigurationSchema } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "../auth/auth.js";
+import { hasPermission } from "../auth/permissions.js";
 import { administratorPreHandler, allAccessPreHandler } from "../auth/routes.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
@@ -22,7 +24,7 @@ export function registerConfigurationRoutes(
         summary: "Export application configuration",
         response: { 200: systemConfigurationSchema },
       },
-      preHandler: administratorPreHandler(auth, persistence.pool, settings),
+      preHandler: administratorPreHandler(auth, persistence, settings),
     },
     () => settings.readConfiguration(),
   );
@@ -36,7 +38,7 @@ export function registerConfigurationRoutes(
         body: systemConfigurationSchema,
         response: { 200: systemConfigurationSchema },
       },
-      preHandler: allAccessPreHandler(auth, persistence.pool, settings, [
+      preHandler: allAccessPreHandler(auth, persistence, settings, [
         "manageSettings",
         "manageUsers",
       ]),
@@ -58,12 +60,8 @@ export function registerConfigurationRoutes(
             budgets: currentBudgets.budgets.toSorted((left, right) => left.year - right.year),
           },
         ) || !isDeepStrictEqual(configuration.financialCategories, currentCategories);
-      const context = request.pantryAuthContext!;
-      if (
-        changesFinancials &&
-        !context.roles.includes("admin") &&
-        !context.access.includes("manageFinancials")
-      ) {
+      const context = requirePantryAuthContext(request);
+      if (changesFinancials && !hasPermission(context, "manageFinancials")) {
         return sendProblem(
           reply,
           403,
@@ -72,8 +70,8 @@ export function registerConfigurationRoutes(
       }
 
       const saved = await settings.writeConfiguration(configuration);
-      const actorId = request.pantryAuthContext!.user.id;
-      await refreshIncomeBands(persistence.db, actorId, saved.incomeBands);
+      const actorId = requirePantryAuthContext(request).user.id;
+      await refreshIncomeBands(persistence, actorId, saved.incomeBands);
       return saved;
     },
   );

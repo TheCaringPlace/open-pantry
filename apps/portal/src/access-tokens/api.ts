@@ -1,10 +1,8 @@
-import type { PersonalAccessToken } from "@thecaringplace/open-pantry-contracts";
+import type {
+  PersonalAccessToken,
+  PersonalAccessTokenCreateInput,
+} from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
-
-export type PersonalAccessTokenCreateInput = NonNullable<
-  paths["/api/personal-access-tokens"]["post"]["requestBody"]
->["content"]["application/json"];
 
 export async function listPersonalAccessTokens(): Promise<PersonalAccessToken[]> {
   const result = await pantryApiClient.GET("/api/personal-access-tokens").then(unwrapApiResponse);

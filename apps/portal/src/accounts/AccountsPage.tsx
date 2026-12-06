@@ -58,9 +58,25 @@ function UserRow({ user, currentUserId, selected, onSelectionChange }: UserRowPr
       </td>
       <td class="px-4 py-4">
         <span
-          class={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${user.banned ? "bg-red-100 text-red-800" : user.status === "active" ? "bg-green-50 text-green-800" : "bg-slate-100 text-slate-700"}`}
+          class={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${(() => {
+            if (user.banned) {
+              return "bg-red-100 text-red-800";
+            }
+            if (user.status === "active") {
+              return "bg-green-50 text-green-800";
+            }
+            return "bg-slate-100 text-slate-700";
+          })()}`}
         >
-          {user.banned ? "Banned" : user.status === "active" ? "Active" : "Inactive"}
+          {(() => {
+            if (user.banned) {
+              return "Banned";
+            }
+            if (user.status === "active") {
+              return "Active";
+            }
+            return "Inactive";
+          })()}
         </span>
       </td>
       <td class="px-4 py-4 text-right">
@@ -198,19 +214,21 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading ? (
+            {loading && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={5}>
                   Loading users…
                 </td>
               </tr>
-            ) : users.length === 0 ? (
+            )}
+            {!loading && users.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={5}>
                   No users have been created.
                 </td>
               </tr>
-            ) : (
+            )}
+            {users.length > 0 &&
               users.map((user) => (
                 <UserRow
                   user={user}
@@ -223,8 +241,7 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
                   }
                   selected={selectedIds.includes(user.id)}
                 />
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

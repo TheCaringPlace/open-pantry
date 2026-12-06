@@ -159,19 +159,21 @@ function PeopleDirectory({
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && items.length === 0 ? (
+            {loading && items.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   Loading people…
                 </td>
               </tr>
-            ) : items.length === 0 ? (
+            )}
+            {!loading && items.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   No people found.
                 </td>
               </tr>
-            ) : (
+            )}
+            {items.length > 0 &&
               items.map((person) => (
                 <tr class="hover:bg-slate-50" key={person.id}>
                   <td class="px-4 py-4 font-semibold text-slate-900">
@@ -191,8 +193,7 @@ function PeopleDirectory({
                     </ActionLink>
                   </td>
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

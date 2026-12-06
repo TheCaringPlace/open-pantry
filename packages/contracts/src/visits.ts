@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginate, paginationQuerySchema } from "./api.js";
-import { persistedObjectFields, text } from "./common.js";
+import { persistedObjectFields, text, type ExactOptionalProperties } from "./common.js";
 import { clientVisitSnapshotSchema } from "./client-visit-data.js";
 import { customFieldsSchema } from "./fields.js";
 import { incomeBandResponseSchema } from "./income-bands.js";
@@ -118,6 +118,13 @@ export const visitSchema = visitFieldsSchema.extend({
   ...persistedObjectFields,
   customFields: customFieldsSchema,
 });
+export const visitInputSchema = visitSchema.omit({
+  id: true,
+  createdBy: true,
+  createdAt: true,
+  updatedBy: true,
+  updatedAt: true,
+});
 export const visitListItemSchema = visitSchema.extend({
   clientName: z.string(),
   performedByName: z.string().nullable(),
@@ -125,9 +132,13 @@ export const visitListItemSchema = visitSchema.extend({
 export const visitListResponseSchema = paginate(visitListItemSchema);
 
 export type Visit = z.infer<typeof visitSchema>;
+export type VisitInput = ExactOptionalProperties<z.input<typeof visitInputSchema>>;
 export type VisitListItem = z.infer<typeof visitListItemSchema>;
 export type VisitAdministration = z.infer<typeof visitAdministrationSchema>;
 export type VisitListQuery = z.infer<typeof visitListQuerySchema>;
 export type VisitEligibilityResponse = z.infer<typeof visitEligibilityResponseSchema>;
 export type VisitIncomeBandPreviewRequest = z.infer<typeof visitIncomeBandPreviewRequestSchema>;
 export type VisitIncomeBandPreviewResponse = z.infer<typeof visitIncomeBandPreviewResponseSchema>;
+export type VisitEligibilityQuery = ExactOptionalProperties<
+  z.input<typeof visitEligibilityQuerySchema>
+>;

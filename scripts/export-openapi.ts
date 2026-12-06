@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
-import { buildPortalServerForTests } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
+import { createPortalServer } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { buildTrackerServerForTests } from "@thecaringplace/open-pantry-tracker-api/tracker-server.js";
 import { getOpenApiDocument } from "@thecaringplace/open-pantry-api-common/server/common.js";
@@ -19,16 +19,15 @@ async function exportOpenApi(): Promise<void> {
 
   try {
     await settings.initialize();
-    const persistence = {
+    const persistenceFacade = {
       // OpenAPI generation registers routes but never reaches database-backed handlers.
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
-      db: {} as Persistence["db"],
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      pool: { query: async () => ({ rows: [] }) } as unknown as Persistence["pool"],
       checkConnection: async () => undefined,
       ensureSchema: async () => undefined,
       close: async () => undefined,
-    } satisfies Persistence;
+    };
+    // The OpenAPI generator only registers routes; request handlers are never called.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const persistence = persistenceFacade as unknown as Persistence;
     const fakeAuth = {
       api: { getSession: async () => null },
       handler: async () => new Response(null, { status: 404 }),
@@ -37,7 +36,7 @@ async function exportOpenApi(): Promise<void> {
     // The API is not invoked during OpenAPI generation; only route registration needs these stubs.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const portalApp = buildPortalServerForTests(persistence, auth, settings);
+    const portalApp = createPortalServer(persistence, auth, settings);
     closeApps.push(() => portalApp.close());
     const trackerApp = buildTrackerServerForTests(persistence, settingsDirectory);
     closeApps.push(() => trackerApp.close());

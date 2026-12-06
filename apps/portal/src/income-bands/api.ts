@@ -1,10 +1,8 @@
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
-import { type IncomeBandSettings } from "@thecaringplace/open-pantry-contracts";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
-
-export type IncomeBandSettingsInput = NonNullable<
-  paths["/api/income-bands"]["put"]["requestBody"]
->["content"]["application/json"];
+import {
+  type IncomeBandSettings,
+  type IncomeBandSettingsInput,
+} from "@thecaringplace/open-pantry-contracts";
 
 export async function getIncomeBandSettings(): Promise<IncomeBandSettings> {
   return pantryApiClient.GET("/api/income-bands").then(unwrapApiResponse);

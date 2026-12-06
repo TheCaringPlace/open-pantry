@@ -12,17 +12,19 @@ import {
 import Fastify from "fastify";
 import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
-import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { registerVisitRoutes } from "@thecaringplace/open-pantry-portal-api/visits/routes.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
+import { connectTestPersistence } from "./support/persistence.js";
 
 describe("visit service eligibility API", () => {
   let pglite: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
   let settingsDirectory: string;
+  let closePersistence: (() => Promise<void>) | undefined;
 
   before(async () => {
     pglite = new PGlite();
@@ -100,18 +102,9 @@ describe("visit service eligibility API", () => {
     // The test auth only implements the admin-session surface used by this route.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = {
-      query: async () => ({ rows: [{ role: "admin" }] }),
-    };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(pglite);
+    const { persistence } = connected;
+    closePersistence = connected.close;
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-visit-test-"));
     const settings = new SettingsStore(settingsDirectory);
     await settings.initialize();
@@ -121,6 +114,7 @@ describe("visit service eligibility API", () => {
 
   after(async () => {
     await app.close();
+    await closePersistence?.();
     await db.destroy();
     await rm(settingsDirectory, { recursive: true, force: true });
   });

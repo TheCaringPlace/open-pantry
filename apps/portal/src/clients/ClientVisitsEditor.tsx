@@ -5,7 +5,6 @@ import {
   formatName,
   visitStatusSchema,
   type ClientVisitSnapshot,
-  type Facility,
   type Person,
   type ServiceDefinition,
   type Visit,
@@ -14,18 +13,17 @@ import {
 } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
-import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
+import { type EntitySelection } from "../components/EntityPicker.js";
+import { FacilityPickerField } from "../components/FacilityPickerField.js";
+import { ServiceAdministrationPicker } from "../components/ServiceAdministrationPicker.js";
+import { VolunteerPerformerField } from "../components/VolunteerPerformerField.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
-import { getFacility, listFacilitiesPage } from "../facilities/api.js";
+import { getFacility } from "../facilities/api.js";
 import { getPerson, listPeopleByRolePage } from "../people/api.js";
 import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
-import {
-  getServiceDefinition,
-  listServiceDefinitions,
-  listServiceDefinitionsPage,
-} from "../services/api.js";
+import { listServiceDefinitions } from "../services/api.js";
 import { IncomeExpenseEditor } from "./PersonFieldEditors.js";
 import VisitsPage from "../visits/VisitsPage.js";
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
@@ -106,14 +104,6 @@ export function ClientVisitsEditor({
   );
   const [incomeBandPreviewLoading, setIncomeBandPreviewLoading] = useState(false);
   const [incomeBandPreviewError, setIncomeBandPreviewError] = useState<string | null>(null);
-  const loadFacilityPage = useCallback(
-    (query: Parameters<typeof listFacilitiesPage>[0]) => listFacilitiesPage(query),
-    [],
-  );
-  const loadServicePage = useCallback(
-    (query: Parameters<typeof listServiceDefinitionsPage>[0]) => listServiceDefinitionsPage(query),
-    [],
-  );
   const loadVolunteerPage = useCallback(
     (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
     [],
@@ -332,13 +322,14 @@ export function ClientVisitsEditor({
     style: "currency",
     currency: incomeBandPreview?.currency ?? "USD",
   });
-  const incomeBracketLabel = incomeBandPreviewLoading
-    ? "Calculating…"
-    : incomeBandPreviewError
-      ? "Unavailable"
-      : incomeBandPreview
-        ? (incomeBandPreview.incomeBand?.label ?? "No matching bracket")
-        : "—";
+  let incomeBracketLabel = "—";
+  if (incomeBandPreviewLoading) {
+    incomeBracketLabel = "Calculating…";
+  } else if (incomeBandPreviewError) {
+    incomeBracketLabel = "Unavailable";
+  } else if (incomeBandPreview) {
+    incomeBracketLabel = incomeBandPreview.incomeBand?.label ?? "No matching bracket";
+  }
 
   useEffect(() => {
     let active = true;
@@ -531,13 +522,8 @@ export function ClientVisitsEditor({
     }
     if (fieldKey === "facilityId") {
       return (
-        <EntityPicker<Facility>
-          emptyMessage="No facilities found."
-          getId={(facility) => facility.id}
-          getLabel={(facility) => facility.name || facility.id}
+        <FacilityPickerField
           label={field.label}
-          loadById={getFacility}
-          loadPage={loadFacilityPage}
           onClear={() => {
             setFacilitySelection(null);
             updateSnapshot({ facilityId: null });
@@ -653,19 +639,20 @@ export function ClientVisitsEditor({
         />
       </aside>
       <section aria-label="Visit editor" class="min-w-0 space-y-4">
-        {!visit && !loadingVisit ? (
-          error ? (
-            <Notice role="alert" tone="warning">
-              {error}
-            </Notice>
-          ) : (
-            <div class="rounded-lg border border-slate-200 p-4 text-sm text-slate-600">
-              Select a visit date or add a visit.
-            </div>
-          )
-        ) : loadingVisit || visitFieldsLoading || administrationFieldsLoading ? (
+        {!visit && !loadingVisit && error && (
+          <Notice role="alert" tone="warning">
+            {error}
+          </Notice>
+        )}
+        {!visit && !loadingVisit && !error && (
+          <div class="rounded-lg border border-slate-200 p-4 text-sm text-slate-600">
+            Select a visit date or add a visit.
+          </div>
+        )}
+        {(loadingVisit || visitFieldsLoading || administrationFieldsLoading) && (
           <p class="text-slate-600">Loading visit…</p>
-        ) : visit ? (
+        )}
+        {visit && !loadingVisit && !visitFieldsLoading && !administrationFieldsLoading && (
           <>
             {visit.id && (
               <div
@@ -730,35 +717,20 @@ export function ClientVisitsEditor({
                         }
                       }}
                     />
-                    {performerField?.isVisible &&
-                      (canManageOperations ? (
-                        <EntityPicker<Person>
-                          emptyMessage="No volunteers found."
-                          getDescription={(volunteer) => volunteer.email ?? ""}
-                          getId={(volunteer) => volunteer.id}
-                          getLabel={formatName}
-                          label={performerField.label}
-                          loadById={getPerson}
-                          loadPage={loadVolunteerPage}
-                          onSelect={(volunteer) => {
-                            setSelectedVolunteer({
-                              id: volunteer.id,
-                              label: formatName(volunteer),
-                            });
-                            updateVisitValue({ performedByVolunteerId: volunteer.id });
-                          }}
-                          selected={selectedVolunteer}
-                        />
-                      ) : (
-                        <div class="space-y-1">
-                          <span class="block text-sm font-semibold text-slate-700">
-                            {performerField.label}
-                          </span>
-                          <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                            {selectedVolunteer?.label ?? "Not assigned"}
-                          </p>
-                        </div>
-                      ))}
+                    {performerField?.isVisible && (
+                      <VolunteerPerformerField
+                        canManageOperations={canManageOperations}
+                        label={performerField.label}
+                        loadById={getPerson}
+                        loadPage={loadVolunteerPage}
+                        onSelect={(volunteer) => {
+                          setSelectedVolunteer({ id: volunteer.id, label: formatName(volunteer) });
+                          updateVisitValue({ performedByVolunteerId: volunteer.id });
+                        }}
+                        selected={selectedVolunteer}
+                        unassignedLabel="Not assigned"
+                      />
+                    )}
                     <div class="md:col-start-1 md:row-span-2 md:row-start-2 [&_select]:!min-h-32">
                       {renderSnapshotField("documentation")}
                     </div>
@@ -945,25 +917,12 @@ export function ClientVisitsEditor({
                       <div class="flex flex-wrap items-end gap-2">
                         <div class="min-w-48 flex-1">
                           {serviceField?.isVisible && (
-                            <EntityPicker<ServiceDefinition>
-                              emptyMessage="No services found."
-                              getId={(service) => service.id}
-                              getLabel={(service) =>
-                                `${service.name}${service.active ? "" : " · inactive"}`
-                              }
+                            <ServiceAdministrationPicker
+                              administrations={visit.administrations}
                               label={serviceField.label}
-                              loadById={getServiceDefinition}
-                              loadPage={loadServicePage}
                               onSelect={(service) => setPendingServiceId(service.id)}
-                              selected={
-                                pendingService
-                                  ? { id: pendingService.id, label: pendingService.name }
-                                  : null
-                              }
-                              selectedItems={visit.administrations.map((item) => ({
-                                id: item.serviceId,
-                                label: item.serviceName,
-                              }))}
+                              pendingService={pendingService}
+                              servicesById={serviceById}
                             />
                           )}
                         </div>
@@ -1000,7 +959,15 @@ export function ClientVisitsEditor({
                     </Notice>
                   )}
                   <Button disabled={saving || !canWriteContent} type="submit" variant="primary">
-                    {saving ? "Saving…" : visit.id ? "Save visit" : "Create visit"}
+                    {(() => {
+                      if (saving) {
+                        return "Saving…";
+                      }
+                      if (visit.id) {
+                        return "Save visit";
+                      }
+                      return "Create visit";
+                    })()}
                   </Button>
                 </form>
               </AdminCard>
@@ -1018,7 +985,7 @@ export function ClientVisitsEditor({
               </div>
             )}
           </>
-        ) : null}
+        )}
       </section>
     </div>
   );

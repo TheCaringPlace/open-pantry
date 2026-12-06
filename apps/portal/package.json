@@ -29,7 +29,6 @@
     "@preact/preset-vite": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@testing-library/preact": "catalog:",
-    "@thecaringplace/open-pantry-api-common": "workspace:*",
     "@thecaringplace/open-pantry-persistence": "workspace:*",
     "@thecaringplace/open-pantry-portal-api": "workspace:*",
     "@types/node": "catalog:",

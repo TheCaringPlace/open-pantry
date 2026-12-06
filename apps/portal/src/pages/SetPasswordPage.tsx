@@ -66,7 +66,7 @@ export default function SetPasswordPage() {
             {error}
           </Notice>
         )}
-        {complete ? (
+        {complete && (
           <div class="space-y-4">
             <Notice>Your password is set. You can now sign in.</Notice>
             <a
@@ -76,7 +76,8 @@ export default function SetPasswordPage() {
               Go to sign in
             </a>
           </div>
-        ) : token ? (
+        )}
+        {!complete && token && (
           <form class="space-y-4" onSubmit={(event) => void submit(event)}>
             <label class="block space-y-2 font-medium">
               <span>
@@ -112,7 +113,7 @@ export default function SetPasswordPage() {
               {busy ? "Saving…" : "Set password"}
             </Button>
           </form>
-        ) : null}
+        )}
       </section>
     </main>
   );

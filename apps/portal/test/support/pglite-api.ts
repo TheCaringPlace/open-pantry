@@ -6,7 +6,7 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { getMigrations } from "better-auth/db/migration";
 import { createPersistence } from "@thecaringplace/open-pantry-persistence";
 import { createPantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
-import { buildPortalServerForTests } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
+import { createPortalServer } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 
 export interface PGliteApi {
@@ -35,11 +35,11 @@ export async function startPGliteApi(): Promise<PGliteApi> {
     const authDatabaseUrl = `postgres://postgres:postgres@${socketServer.getServerConn()}/postgres`;
     persistence = createPersistence(authDatabaseUrl);
     await persistence.ensureSchema();
-    const auth = createPantryAuth(persistence.pool);
+    const auth = createPantryAuth(persistence.betterAuthPool);
     await (await getMigrations(auth.options)).runMigrations();
     await settings.initialize();
 
-    app = buildPortalServerForTests(persistence, auth, settings);
+    app = createPortalServer(persistence, auth, settings);
     const url = await app.listen({ host: "127.0.0.1", port: 0 });
 
     return {

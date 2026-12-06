@@ -2,17 +2,14 @@ import { fromNodeHeaders } from "better-auth/node";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   brandingSchema,
-  allAccessPermissions,
   problemDetailsSchema,
   roleAccessSettingsSchema,
   sessionSchema,
   type AccessPermission,
   type RecentItemType,
-  type RoleAccessSettings,
   type User,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
-import type { Pool } from "pg";
 import type { PantryAuth } from "./auth.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
@@ -22,11 +19,11 @@ import { registerConfigurationRoutes } from "../settings/configuration-routes.js
 import { registerPersonalAccessTokenRoutes } from "./personal-access-token-routes.js";
 import { createHash } from "crypto";
 import { hasResourceAccess } from "./resource-access.js";
+import { hasAllPermissions, hasAnyPermission, permissionsForRole } from "./permissions.js";
+import type { PermissionContext } from "./permissions.js";
 
-export interface AuthenticatedContext {
+export interface AuthenticatedContext extends PermissionContext {
   user: Pick<User, "id" | "name" | "email" | "emailVerified" | "role" | "colorMode">;
-  roles: string[];
-  access: AccessPermission[];
 }
 
 declare module "fastify" {
@@ -37,7 +34,7 @@ declare module "fastify" {
 
 async function authenticatedContext(
   auth: PantryAuth,
-  pool: Pool,
+  persistence: Persistence,
   settings: SettingsStore,
   request: FastifyRequest,
   allowPersonalAccessToken = true,
@@ -49,49 +46,15 @@ async function authenticatedContext(
       return undefined;
     }
     const tokenHash = createHash("sha256").update(bearer[1]).digest("hex");
-    const result = await pool.query<{
-      tokenId: string;
-      id: string;
-      name: string;
-      email: string;
-      role: string | null;
-      colorMode: "system" | "light" | "dark" | null;
-      emailVerified: boolean;
-      banned: boolean;
-      banExpires: string | null;
-    }>(
-      `select token.id as "tokenId", account.id, account.name, account.email, account.role,
-              account."colorMode", account."emailVerified", coalesce(account.banned, false) as banned,
-              account."banExpires" as "banExpires"
-       from "personalAccessTokens" as token
-       inner join "user" as account on account.id = token."userId"
-       where token."tokenHash" = $1
-         and token."revokedAt" is null
-         and token."expiresAt" > now()
-         and coalesce(account.status, 'active') = 'active'
-         and (coalesce(account.banned, false) = false or
-              (account."banExpires" is not null and account."banExpires" <= now()))`,
-      [tokenHash],
-    );
-    const tokenAccount = result.rows[0];
+    const tokenAccount =
+      await persistence.personalAccessTokenRepository.findAccountByTokenHash(tokenHash);
     if (!tokenAccount) {
       return undefined;
     }
     if (tokenAccount.banned) {
-      await pool.query(
-        `update "user"
-         set banned = false, "banReason" = null, "banExpires" = null, "updatedAt" = now()
-         where id = $1 and banned = true and "banExpires" <= now()`,
-        [tokenAccount.id],
-      );
+      await persistence.userRepository.clearExpiredBan(tokenAccount.id);
     }
-    await pool.query(
-      `update "personalAccessTokens"
-       set "lastUsedAt" = now()
-       where id = $1
-         and ("lastUsedAt" is null or "lastUsedAt" < now() - interval '5 minutes')`,
-      [tokenAccount.tokenId],
-    );
+    await persistence.personalAccessTokenRepository.touch(tokenAccount.tokenId);
     const role = tokenAccount.role ?? "user";
     const access = permissionsForRole(await settings.readRoleAccess(), role);
     return {
@@ -111,15 +74,7 @@ async function authenticatedContext(
   if (!session) {
     return undefined;
   }
-  const record = await pool.query<{
-    role: string | null;
-    colorMode: "system" | "light" | "dark" | null;
-    emailVerified: boolean;
-    status: string | null;
-  }>('SELECT role, "colorMode", "emailVerified", status FROM "user" WHERE id = $1', [
-    session.user.id,
-  ]);
-  const account = record.rows[0];
+  const account = await persistence.userRepository.getAccount(session.user.id);
   if (!account || account.status === "inactive" || account.status === "suspended") {
     return undefined;
   }
@@ -132,7 +87,7 @@ async function authenticatedContext(
       id: session.user.id,
       name: session.user.name,
       email: session.user.email,
-      emailVerified: account.emailVerified ?? session.user.emailVerified,
+      emailVerified: account.emailVerified,
       role,
       colorMode: account.colorMode ?? "system",
     },
@@ -141,37 +96,20 @@ async function authenticatedContext(
   };
 }
 
-export function permissionsForRole(
-  configuration: RoleAccessSettings,
-  roleId: string,
-): AccessPermission[] {
-  if (roleId === "admin") {
-    return [...allAccessPermissions];
-  }
-  return configuration.roles.find((role) => role.id === roleId)?.permissions ?? [];
-}
-
 export function accessPreHandler(
   auth: PantryAuth,
-  pool: Pool,
+  persistence: Persistence,
   settings: SettingsStore,
   permission: AccessPermission | AccessPermission[],
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    const context = await authenticatedContext(auth, pool, settings, request);
+    const context = await authenticatedContext(auth, persistence, settings, request);
     if (!context) {
       sendProblem(reply, 401, "Sign-in is required.");
       return;
     }
     const required = Array.isArray(permission) ? permission : [permission];
-    const hasPermission =
-      context.roles.includes("admin") ||
-      required.some(
-        (item) =>
-          context.access.includes(item) ||
-          (item === "readContent" && context.access.includes("writeContent")),
-      );
-    if (!hasPermission) {
+    if (!hasAnyPermission(context, required)) {
       sendProblem(reply, 403, "Your account does not have permission to perform this action.");
       return;
     }
@@ -181,12 +119,12 @@ export function accessPreHandler(
 
 export function resourceAccessPreHandler(
   auth: PantryAuth,
-  pool: Pool,
+  persistence: Persistence,
   settings: SettingsStore,
   type: RecentItemType,
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    const context = await authenticatedContext(auth, pool, settings, request);
+    const context = await authenticatedContext(auth, persistence, settings, request);
     if (!context) {
       sendProblem(reply, 401, "Sign-in is required.");
       return;
@@ -201,20 +139,17 @@ export function resourceAccessPreHandler(
 
 export function allAccessPreHandler(
   auth: PantryAuth,
-  pool: Pool,
+  persistence: Persistence,
   settings: SettingsStore,
   permissions: AccessPermission[],
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    const context = await authenticatedContext(auth, pool, settings, request);
+    const context = await authenticatedContext(auth, persistence, settings, request);
     if (!context) {
       sendProblem(reply, 401, "Sign-in is required.");
       return;
     }
-    if (
-      !context.roles.includes("admin") &&
-      !permissions.every((permission) => context.access.includes(permission))
-    ) {
+    if (!hasAllPermissions(context, permissions)) {
       sendProblem(reply, 403, "Your account does not have permission to perform this action.");
       return;
     }
@@ -222,32 +157,52 @@ export function allAccessPreHandler(
   };
 }
 
-export function administratorPreHandler(auth: PantryAuth, pool: Pool, settings: SettingsStore) {
-  return accessPreHandler(auth, pool, settings, "manageSettings");
+export function administratorPreHandler(
+  auth: PantryAuth,
+  persistence: Persistence,
+  settings: SettingsStore,
+) {
+  return accessPreHandler(auth, persistence, settings, "manageSettings");
 }
 
-export function contentAccessPreHandler(auth: PantryAuth, pool: Pool, settings: SettingsStore) {
+export function contentAccessPreHandler(
+  auth: PantryAuth,
+  persistence: Persistence,
+  settings: SettingsStore,
+) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const permission: AccessPermission = request.method === "GET" ? "readContent" : "writeContent";
-    await accessPreHandler(auth, pool, settings, permission)(request, reply);
+    await accessPreHandler(auth, persistence, settings, permission)(request, reply);
   };
 }
 
-export function operationsAccessPreHandler(auth: PantryAuth, pool: Pool, settings: SettingsStore) {
+export function operationsAccessPreHandler(
+  auth: PantryAuth,
+  persistence: Persistence,
+  settings: SettingsStore,
+) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const permission: AccessPermission | AccessPermission[] =
       request.method === "GET" ? ["readContent", "manageOperations"] : "manageOperations";
-    await accessPreHandler(auth, pool, settings, permission)(request, reply);
+    await accessPreHandler(auth, persistence, settings, permission)(request, reply);
   };
 }
 
-export function fundraisingAccessPreHandler(auth: PantryAuth, pool: Pool, settings: SettingsStore) {
-  return accessPreHandler(auth, pool, settings, "manageFundraising");
+export function fundraisingAccessPreHandler(
+  auth: PantryAuth,
+  persistence: Persistence,
+  settings: SettingsStore,
+) {
+  return accessPreHandler(auth, persistence, settings, "manageFundraising");
 }
 
-export function authenticatedPreHandler(auth: PantryAuth, pool: Pool, settings: SettingsStore) {
+export function authenticatedPreHandler(
+  auth: PantryAuth,
+  persistence: Persistence,
+  settings: SettingsStore,
+) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    const context = await authenticatedContext(auth, pool, settings, request);
+    const context = await authenticatedContext(auth, persistence, settings, request);
     if (!context) {
       sendProblem(reply, 401, "Sign-in is required.");
       return;
@@ -256,9 +211,13 @@ export function authenticatedPreHandler(auth: PantryAuth, pool: Pool, settings: 
   };
 }
 
-function sessionAuthenticatedPreHandler(auth: PantryAuth, pool: Pool, settings: SettingsStore) {
+function sessionAuthenticatedPreHandler(
+  auth: PantryAuth,
+  persistence: Persistence,
+  settings: SettingsStore,
+) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    const context = await authenticatedContext(auth, pool, settings, request, false);
+    const context = await authenticatedContext(auth, persistence, settings, request, false);
     if (!context) {
       sendProblem(reply, 401, "Sign-in is required.");
       return;
@@ -300,15 +259,11 @@ export function registerAuthManagementRoutes(
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const pool = persistence?.pool;
   app.get(
     "/me",
     { schema: { tags: ["identity"], response: { 200: sessionSchema } } },
     async (request) => {
-      if (!auth || !pool) {
-        return { authenticated: false as const };
-      }
-      const context = await authenticatedContext(auth, pool, settings, request);
+      const context = await authenticatedContext(auth, persistence, settings, request);
       if (!context) {
         return { authenticated: false as const };
       }
@@ -323,7 +278,7 @@ export function registerAuthManagementRoutes(
   registerPersonalAccessTokenRoutes(
     app,
     persistence,
-    sessionAuthenticatedPreHandler(auth, pool, settings),
+    sessionAuthenticatedPreHandler(auth, persistence, settings),
   );
   app.get("/branding", { schema: { tags: ["branding"], response: { 200: brandingSchema } } }, () =>
     settings.readBranding(),
@@ -342,7 +297,7 @@ export function registerAuthManagementRoutes(
           503: problemDetailsSchema,
         },
       },
-      preHandler: administratorPreHandler(auth, pool, settings),
+      preHandler: administratorPreHandler(auth, persistence, settings),
     },
     (request) => settings.writeBranding(request.body),
   );
@@ -350,7 +305,7 @@ export function registerAuthManagementRoutes(
     "/role-access",
     {
       schema: { tags: ["identity"], response: { 200: roleAccessSettingsSchema } },
-      preHandler: accessPreHandler(auth, pool, settings, "manageUsers"),
+      preHandler: accessPreHandler(auth, persistence, settings, "manageUsers"),
     },
     () => settings.readRoleAccess(),
   );
@@ -367,7 +322,7 @@ export function registerAuthManagementRoutes(
           403: problemDetailsSchema,
         },
       },
-      preHandler: accessPreHandler(auth, pool, settings, "manageUsers"),
+      preHandler: accessPreHandler(auth, persistence, settings, "manageUsers"),
     },
     (request) => settings.writeRoleAccess(request.body),
   );

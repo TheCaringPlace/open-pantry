@@ -1,4 +1,4 @@
-import type { Note, NoteEntityType } from "@thecaringplace/open-pantry-contracts";
+import type { Note, NoteEntityType, NoteInput } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 
 export function listNotes(entityType: NoteEntityType, entityId: string): Promise<Note[]> {
@@ -16,24 +16,26 @@ export function createNote(
   entityId: string,
   note: string,
 ): Promise<Note> {
+  const body: NoteInput = { note };
   return entityType === "person"
     ? pantryApiClient
         .POST("/api/people/{entityId}/notes", {
           params: { path: { entityId } },
-          body: { note },
+          body,
         })
         .then(unwrapApiResponse)
     : pantryApiClient
         .POST("/api/visits/{entityId}/notes", {
           params: { path: { entityId } },
-          body: { note },
+          body,
         })
         .then(unwrapApiResponse);
 }
 
 export function updateNote(noteId: string, note: string): Promise<Note> {
+  const body: NoteInput = { note };
   return pantryApiClient
-    .PATCH("/api/notes/{noteId}", { params: { path: { noteId } }, body: { note } })
+    .PATCH("/api/notes/{noteId}", { params: { path: { noteId } }, body })
     .then(unwrapApiResponse);
 }
 

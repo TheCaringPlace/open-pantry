@@ -1,15 +1,11 @@
-import { type Facility, type PaginationQuery } from "@thecaringplace/open-pantry-contracts";
+import {
+  type Facility,
+  type FacilityCreateInput,
+  type FacilityUpdateInput,
+  type PaginationQuery,
+} from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
-
-export type FacilityCreateInput = NonNullable<
-  paths["/api/facilities"]["post"]["requestBody"]
->["content"]["application/json"];
-export type FacilityUpdateInput = NonNullable<
-  paths["/api/facilities/{facilityId}"]["patch"]["requestBody"]
->["content"]["application/json"];
-
 export function listFacilitiesPage(query: PaginationQuery): Promise<PagedResult<Facility>> {
   return pantryApiClient
     .GET("/api/facilities", { params: { query: paginationApiParams(query) } })

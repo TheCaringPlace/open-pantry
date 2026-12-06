@@ -33,7 +33,7 @@ function createTrackerServer(
     { schema: { tags: ["branding"], response: { 200: brandingSchema } } },
     () => branding.read(),
   );
-  app.register(async (trackerRoutes) => registerTimeTrackerRoutes(trackerRoutes, persistence.db), {
+  app.register(async (trackerRoutes) => registerTimeTrackerRoutes(trackerRoutes, persistence), {
     prefix: "/api",
   });
   return app;

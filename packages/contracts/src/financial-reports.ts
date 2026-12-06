@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { text } from "./common.js";
+import { text, type ExactOptionalProperties } from "./common.js";
 
 export const financialTypeSchema = z.enum(["income", "expense"]);
 
@@ -144,6 +144,9 @@ export const financialSummaryRowSchema = z
   .strict();
 
 export const financialSummaryRowsSchema = z.array(financialSummaryRowSchema).min(1).max(10_000);
+export const financialSummaryImportRequestSchema = z
+  .object({ rows: financialSummaryRowsSchema })
+  .strict();
 
 export const financialSummariesResponseSchema = z.object({
   summaries: z.array(financialSummaryRowSchema),
@@ -194,3 +197,17 @@ export type FinancialBudgets = z.infer<typeof financialBudgetsSchema>;
 export type FinancialOverview = z.infer<typeof financialOverviewSchema>;
 export type FinancialBudgetItem = z.infer<typeof financialBudgetItemSchema>;
 export type FinancialSummaryRow = z.infer<typeof financialSummaryRowSchema>;
+export type FinancialBudgetInput = ExactOptionalProperties<z.input<typeof financialBudgetSchema>>;
+export type FinancialBudgetsCurrentYearInput = ExactOptionalProperties<
+  z.input<typeof financialBudgetsCurrentYearSchema>
+>;
+export type FinancialFiscalYearStartMonthInput = ExactOptionalProperties<
+  z.input<typeof financialFiscalYearStartMonthSchema>
+>;
+export type FinancialCategoriesInput = ExactOptionalProperties<
+  z.input<typeof financialCategoriesSchema>
+>;
+export type FinancialSummaryImportInput = ExactOptionalProperties<
+  z.input<typeof financialSummaryImportRequestSchema>
+>;
+export type FinancialSummaryQuery = z.output<typeof financialSummaryQuerySchema>;

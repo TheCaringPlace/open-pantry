@@ -13,7 +13,7 @@ export function VolunteerBadgePrint({
   const [barcodeError, setBarcodeError] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     setBarcodeSource(null);
     setBarcodeError(null);
     void (async () => {
@@ -28,17 +28,17 @@ export function VolunteerBadgePrint({
           backgroundcolor: "FFFFFF",
           barcolor: "000000",
         });
-        if (active) {
+        if (request.active) {
           setBarcodeSource(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
         }
       } catch {
-        if (active) {
+        if (request.active) {
           setBarcodeError("Unable to prepare the barcode. Try refreshing this page.");
         }
       }
     })();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [token]);
 
@@ -77,13 +77,15 @@ export function VolunteerBadgePrint({
         <h1 class="text-xs font-bold tracking-widest text-slate-600">{branding.pantryName}</h1>
         <p class="mt-1 text-xs font-medium text-slate-600">Volunteer</p>
         <h2 class="mt-1 text-xl font-bold text-slate-900">{displayName}</h2>
-        {barcodeSource ? (
+        {barcodeSource && (
           <img class="my-2 w-full" src={barcodeSource} alt={`Barcode badge for ${displayName}`} />
-        ) : barcodeError ? (
+        )}
+        {!barcodeSource && barcodeError && (
           <p class="my-2 text-sm text-red-700" role="alert">
             {barcodeError}
           </p>
-        ) : (
+        )}
+        {!barcodeSource && !barcodeError && (
           <output class="my-2 text-sm text-slate-600">Preparing barcode…</output>
         )}
       </div>

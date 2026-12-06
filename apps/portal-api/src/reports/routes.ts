@@ -18,12 +18,10 @@ import {
   financialSummaryQuerySchema,
   financialSummariesResponseSchema,
   financialSummaryImportResponseSchema,
-  financialSummaryRowsSchema,
+  financialSummaryImportRequestSchema,
   type FinancialBudgets,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
-import { sql } from "kysely";
-import type { Pool } from "pg";
 import { z } from "zod";
 import type { PantryAuth } from "../auth/auth.js";
 import { accessPreHandler } from "../auth/routes.js";
@@ -31,25 +29,15 @@ import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-comm
 import type { SettingsStore } from "../settings/settings-store.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 
-type Database = Persistence["db"];
-
-type DailyActivityRow = { clientId: string; localDate: string };
-type DailyActivityTimeEntryRow = { loggedTime: number | string; localDate: string };
-
 export function registerReportRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const authorizeReports = accessPreHandler(auth, persistence.pool, settings, "viewReports");
-  const authorizeFinancials = accessPreHandler(
-    auth,
-    persistence.pool,
-    settings,
-    "manageFinancials",
-  );
-  const authorizeSettings = accessPreHandler(auth, persistence.pool, settings, "manageSettings");
+  const authorizeReports = accessPreHandler(auth, persistence, settings, "viewReports");
+  const authorizeFinancials = accessPreHandler(auth, persistence, settings, "manageFinancials");
+  const authorizeSettings = accessPreHandler(auth, persistence, settings, "manageSettings");
   const authorizeReportManagement = async (
     request: Parameters<typeof authorizeReports>[0],
     reply: Parameters<typeof authorizeReports>[1],
@@ -71,7 +59,7 @@ export function registerReportRoutes(
       },
       preHandler: authorizeReports,
     },
-    async (request) => buildDailyActivity(persistence.db, request.query),
+    async (request) => buildDailyActivity(persistence, request.query),
   );
 
   app.get(
@@ -86,12 +74,7 @@ export function registerReportRoutes(
     },
     async () => {
       const configuration = await settings.readReports();
-      const facilities = await persistence.db
-        .selectFrom("facilities")
-        .select(["id", "name"])
-        .where("active", "=", true)
-        .orderBy("name")
-        .execute();
+      const facilities = await persistence.facilityRepository.listActive();
       return reportsCatalogSchema.parse({
         reports: configuration.reports.map(({ queries: _queries, ...report }) => report),
         facilities,
@@ -136,7 +119,7 @@ export function registerReportRoutes(
       },
       preHandler: authorizeFinancials,
     },
-    async () => buildFinancialOverview(persistence.pool, await settings.readFinancialBudgets()),
+    async () => buildFinancialOverview(persistence, await settings.readFinancialBudgets()),
   );
 
   app.get(
@@ -295,7 +278,7 @@ export function registerReportRoutes(
       preHandler: authorizeFinancials,
     },
     async (request) => ({
-      summaries: await readFinancialSummaries(persistence.pool, request.query),
+      summaries: await persistence.financialSummaryRepository.read(request.query),
     }),
   );
 
@@ -305,7 +288,7 @@ export function registerReportRoutes(
       schema: {
         tags: ["financials"],
         summary: "Import financial summary rows",
-        body: z.object({ rows: financialSummaryRowsSchema }).strict(),
+        body: financialSummaryImportRequestSchema,
         response: { 200: financialSummaryImportResponseSchema },
       },
       preHandler: authorizeFinancials,
@@ -345,7 +328,7 @@ export function registerReportRoutes(
         );
       }
 
-      await importFinancialSummaries(persistence.pool, request.body.rows);
+      await persistence.financialSummaryRepository.import(request.body.rows);
       return { imported: request.body.rows.length };
     },
   );
@@ -368,11 +351,7 @@ export function registerReportRoutes(
       if (!definition) {
         return sendProblem(reply, 404, "The requested report does not exist.");
       }
-      const datasets = await executeReportQueries(
-        persistence.pool,
-        definition.queries,
-        request.query,
-      );
+      const datasets = await persistence.executeReportQueries(definition.queries, request.query);
       const { queries: _queries, ...report } = definition;
       return reportResultSchema.parse({
         report: publicReportDefinitionSchema.parse(report),
@@ -384,60 +363,7 @@ export function registerReportRoutes(
   );
 }
 
-async function executeReportQueries(
-  pool: Pool,
-  queries: { id: string; sql: string }[],
-  filters: ReturnType<typeof reportQuerySchema.parse>,
-): Promise<Record<string, Record<string, unknown>[]>> {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    await client.query("SET LOCAL statement_timeout = '10s'");
-    const datasets: Record<string, Record<string, unknown>[]> = {};
-    for (const query of queries) {
-      const result = await client.query(query.sql, [
-        filters.from,
-        filters.to,
-        filters.facilityId ?? null,
-      ]);
-      datasets[query.id] = result.rows.filter(isReportRow);
-    }
-    await client.query("COMMIT");
-    return datasets;
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
-async function readFinancialSummaries(
-  pool: Pool,
-  filters: ReturnType<typeof financialSummaryQuerySchema.parse>,
-) {
-  const result = await pool.query<{
-    year: number;
-    month: number;
-    type: "income" | "expense";
-    category: string;
-    name: string;
-    value: number | string;
-  }>(
-    `select year, month, type, category, name, value
-     from "financialSummaries"
-      where year = $1 and type = $2
-      order by month desc, category, name`,
-    [filters.year, filters.type],
-  );
-  return result.rows.map((row) => ({
-    ...row,
-    month: String(row.month).padStart(2, "0"),
-    value: Number(row.value),
-  }));
-}
-
-async function buildFinancialOverview(pool: Pool, budgets: FinancialBudgets) {
+async function buildFinancialOverview(persistence: Persistence, budgets: FinancialBudgets) {
   const budget = budgets.budgets.find(({ year }) => year === budgets.currentYear);
   if (!budget) {
     throw new Error("The current financial budget is not available.");
@@ -451,7 +377,10 @@ async function buildFinancialOverview(pool: Pool, budgets: FinancialBudgets) {
   const endKey = budget.year * 12 + endMonth;
   const todayKey = todayYear * 12 + todayMonth;
   const asOfKey = Math.min(todayKey, endKey);
-  const actualRows = asOfKey >= startKey ? await readFinancialActuals(pool, startKey, asOfKey) : [];
+  const actualRows =
+    asOfKey >= startKey
+      ? await persistence.financialSummaryRepository.readActuals(startKey, asOfKey)
+      : [];
   const combined = new Map<
     string,
     {
@@ -499,99 +428,22 @@ function financialSummaryKey(row: { type: string; category: string; name: string
   return `${row.type}\u0000${row.category}\u0000${row.name}`;
 }
 
-async function readFinancialActuals(
-  pool: Pool,
-  startKey: number,
-  endKey: number,
-): Promise<{ type: "income" | "expense"; category: string; name: string; actual: number }[]> {
-  const result = await pool.query<{
-    type: "income" | "expense";
-    category: string;
-    name: string;
-    actual: number | string;
-  }>(
-    `select type, category, name, sum(value)::numeric as actual
-       from "financialSummaries"
-      where year * 12 + month >= $1 and year * 12 + month <= $2
-      group by type, category, name`,
-    [startKey, endKey],
-  );
-  return result.rows.map((row) => ({ ...row, actual: Number(row.actual) }));
-}
-
 function formatYearMonth(key: number): string {
   const year = Math.floor((key - 1) / 12);
   const month = key - year * 12;
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
-async function importFinancialSummaries(
-  pool: Pool,
-  rows: ReturnType<typeof financialSummaryRowsSchema.parse>,
-) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    for (const row of rows) {
-      const month = Number(row.month);
-      const existing = await client.query<{ category: string; name: string }>(
-        `select category, name
-           from "financialSummaries"
-          where year = $1 and month = $2 and type = $3
-            and regexp_replace(category, '[^[:alnum:]]', '', 'g') = regexp_replace($4, '[^[:alnum:]]', '', 'g')
-            and regexp_replace(name, '[^[:alnum:]]', '', 'g') = regexp_replace($5, '[^[:alnum:]]', '', 'g')
-          order by (category = $4 and name = $5) desc
-          limit 1`,
-        [row.year, month, row.type, row.category, row.name],
-      );
-      const matched = existing.rows[0];
-      if (matched) {
-        await client.query(
-          `update "financialSummaries"
-              set value = $6
-            where year = $1 and month = $2 and type = $3 and category = $4 and name = $5`,
-          [row.year, month, row.type, matched.category, matched.name, row.value],
-        );
-      } else {
-        await client.query(
-          `insert into "financialSummaries" (year, month, type, category, name, value)
-           values ($1, $2, $3, $4, $5, $6)
-           on conflict (year, month, type, category, name)
-           do update set type = excluded.type, value = excluded.value`,
-          [row.year, month, row.type, row.category, row.name, row.value],
-        );
-      }
-    }
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
-function isReportRow(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 async function buildDailyActivity(
-  db: Database,
+  persistence: Persistence,
   filters: ReturnType<typeof dailyActivityQuerySchema.parse>,
 ) {
-  const localDate = sql<string>`to_char(${sql.ref("v.occurredAt")} at time zone coalesce(${sql.ref("facility.timezone")}, 'America/New_York'), 'YYYY-MM-DD')`;
   const previousFrom = daysBefore(filters.from, 30);
-  const rows = (await db
-    .selectFrom("visits as v")
-    .innerJoin("people as client", "client.id", "v.clientId")
-    .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`)
-    .leftJoin("facilities as facility", "facility.id", "client.facilityId")
-    .select("client.id as clientId")
-    .select(localDate.as("localDate"))
-    .where("v.status", "=", "completed")
-    .where(sql<boolean>`${localDate} >= ${previousFrom}`)
-    .where(sql<boolean>`${localDate} <= ${filters.to}`)
-    .execute()) as DailyActivityRow[];
+  const rows = await persistence.visitRepository.dailyActivity(
+    filters.from,
+    filters.to,
+    previousFrom,
+  );
 
   const currentClients = new Set<string>();
   const previousClients = new Set<string>();
@@ -607,20 +459,11 @@ async function buildDailyActivity(
     }
   }
 
-  const timeLocalDate = sql<string>`to_char(${sql.ref("entry.clockedInAt")} at time zone ${sql.ref("facility.timezone")}, 'YYYY-MM-DD')`;
-  const timeEntries = (await db
-    .selectFrom("timeEntries as entry")
-    .innerJoin("facilities as facility", "facility.id", "entry.facilityId")
-    .select("entry.loggedTime")
-    .select(timeLocalDate.as("localDate"))
-    .where("entry.clockedOutAt", "is not", null)
-    .where(sql<boolean>`${timeLocalDate} >= ${previousFrom}`)
-    .where(sql<boolean>`${timeLocalDate} <= ${filters.to}`)
-    .execute()) as DailyActivityTimeEntryRow[];
+  const timeEntries = await persistence.timeEntryRepository.dailyActivity(filters.to, previousFrom);
   let currentVolunteerHours = 0;
   let previousVolunteerHours = 0;
   for (const entry of timeEntries) {
-    const hours = Number(entry.loggedTime) || 0;
+    const hours = entry.loggedTime;
     if (entry.localDate >= filters.from) {
       currentVolunteerHours += hours;
     } else {

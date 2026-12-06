@@ -7,6 +7,7 @@ export default mergeConfig(
     test: {
       environment: "jsdom",
       include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
+      coverage: { thresholds: { lines: 86 } },
     },
   }),
 );

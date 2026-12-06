@@ -19,11 +19,10 @@ import {
 } from "../reports/api.js";
 import { Plus } from "lucide-preact";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { groupFinancialDefinitions, type FinancialDefinition } from "./financialSummaryUtils.js";
 
 const currentYear = new Date().getFullYear();
 const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-type Definition = { type: "income" | "expense"; category: string; name: string };
-
 export default function FinancialBudgetsPage() {
   useRecentItem({ type: "page", link: "/portal/financials/budget" });
   const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);
@@ -78,7 +77,7 @@ export default function FinancialBudgetsPage() {
     if (budget?.year === year) {
       return;
     }
-    if (dirty && !window.confirm(`Discard unsaved changes to the ${budget?.year} budget?`)) {
+    if (dirty && !window.confirm(`Discard unsaved changes to the ${budget.year} budget?`)) {
       return;
     }
     const saved = budgets?.budgets.find((entry) => entry.year === year);
@@ -94,7 +93,7 @@ export default function FinancialBudgetsPage() {
     }
   }
 
-  function updateValue(definition: Definition, value: number) {
+  function updateValue(definition: FinancialDefinition, value: number) {
     setBudget((current) => {
       if (!current) {
         return current;
@@ -282,7 +281,7 @@ export default function FinancialBudgetsPage() {
         <form class="space-y-4" onSubmit={(event) => void save(event)}>
           <div class="grid gap-5 md:grid-cols-2">
             {(["income", "expense"] as const).map((type) => {
-              const categoriesForType = groupDefinitions(definitions, type);
+              const categoriesForType = groupFinancialDefinitions(definitions, type);
               const title = type === "income" ? "Income" : "Expenses";
               const typeTotal = categoriesForType.reduce(
                 (total, group) =>
@@ -368,15 +367,18 @@ export default function FinancialBudgetsPage() {
       <DangerZone
         buttonLabel={`Delete ${budget.year} budget`}
         className="max-w-6xl"
-        description={
-          !isSavedBudget
-            ? "Save this budget before deleting it."
-            : budget.year === budgets.currentYear
-              ? "Mark another saved budget as current before deleting this one."
-              : budgets.budgets.length <= 1
-                ? "At least one budget year must remain."
-                : "Deleting this budget does not delete its imported income or expense records."
-        }
+        description={(() => {
+          if (!isSavedBudget) {
+            return "Save this budget before deleting it.";
+          }
+          if (budget.year === budgets.currentYear) {
+            return "Mark another saved budget as current before deleting this one.";
+          }
+          if (budgets.budgets.length <= 1) {
+            return "At least one budget year must remain.";
+          }
+          return "Deleting this budget does not delete its imported income or expense records.";
+        })()}
         disabled={
           working ||
           !isSavedBudget ||
@@ -393,7 +395,7 @@ function getDefinitions(
   categories: FinancialCategories | null,
   budget: FinancialBudget | null,
   budgets: FinancialBudgets | null,
-): Definition[] {
+): FinancialDefinition[] {
   if (!categories || !budget || !budgets) {
     return [];
   }
@@ -409,19 +411,6 @@ function itemKey(item: { type: string; category: string; name: string }): string
   return `${item.type}\u0000${item.category}\u0000${item.name}`;
 }
 
-function groupDefinitions(definitions: Definition[], type: Definition["type"]) {
-  const grouped = new Map<string, Definition[]>();
-  for (const definition of definitions) {
-    if (definition.type !== type) {
-      continue;
-    }
-    const items = grouped.get(definition.category) ?? [];
-    items.push(definition);
-    grouped.set(definition.category, items);
-  }
-  return [...grouped].map(([category, items]) => ({ category, items }));
-}
-
-function getBudgetValue(budget: FinancialBudget, definition: Definition): number {
+function getBudgetValue(budget: FinancialBudget, definition: FinancialDefinition): number {
   return budget.items.find((item) => itemKey(item) === itemKey(definition))?.value ?? 0;
 }

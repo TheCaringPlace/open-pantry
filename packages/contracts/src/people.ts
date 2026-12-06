@@ -7,10 +7,12 @@ import {
   nullableText,
   persistedObjectFields,
   text,
+  type ExactOptionalProperties,
 } from "./common.js";
 import { customFieldsSchema } from "./fields.js";
 import { clientVisitDataFieldsSchema } from "./client-visit-data.js";
 import { householdMemberDetailsSchema, householdMemberSchema } from "./household-members.js";
+import { genderOptions, nationalityRaceOptions } from "./profile-options.js";
 
 export const personRoleSchema = z.enum(["client", "volunteer", "donor"]);
 export const personRolesSchema = z.array(personRoleSchema).default([]);
@@ -25,29 +27,6 @@ export const volunteerBadgeIssueResponseSchema = z.object({
 });
 export type VolunteerBadgeStatusResponse = z.output<typeof volunteerBadgeStatusResponseSchema>;
 export type VolunteerBadgeIssueResponse = z.output<typeof volunteerBadgeIssueResponseSchema>;
-
-const genderOptions = [
-  { value: "female", label: "Female" },
-  { value: "male", label: "Male" },
-  { value: "non_binary", label: "Non-binary" },
-  { value: "other", label: "Other" },
-  { value: "prefer_not_to_answer", label: "Prefer not to answer" },
-];
-
-const nationalityRaceOptions = [
-  { value: "american_indian_or_alaska_native", label: "American Indian or Alaska Native" },
-  { value: "asian", label: "Asian" },
-  { value: "black_or_african_american", label: "Black or African American" },
-  { value: "hispanic_or_latino", label: "Hispanic or Latino" },
-  {
-    value: "native_hawaiian_or_other_pacific_islander",
-    label: "Native Hawaiian or Other Pacific Islander",
-  },
-  { value: "white", label: "White" },
-  { value: "more_than_one_race", label: "More than one race" },
-  { value: "other", label: "Other" },
-  { value: "prefer_not_to_answer", label: "Prefer not to answer" },
-];
 
 const maritalStatusOptions = [
   { value: "single", label: "Single" },
@@ -261,20 +240,16 @@ export const peopleSearchResponseSchema = z.object({
 export const personAssociationSchema = z.object({ personId: text().nullable() }).strict();
 export const personAssociationResponseSchema = z.object({ person: personSchema.nullable() });
 
-// Match Zod's nested optional input to the generated API client's exact optional-property types.
-type ExactOptionalProperties<T> = T extends readonly (infer Item)[]
-  ? ExactOptionalProperties<Item>[]
-  : T extends object
-    ? { [Key in keyof T]: ExactOptionalProperties<Exclude<T[Key], undefined>> }
-    : T;
-
 export type Person = z.infer<typeof personSchema>;
 export type PersonListQuery = z.infer<typeof personListQuerySchema>;
-export type PersonCreate = ExactOptionalProperties<z.infer<typeof personCreateSchema>>;
-export type PersonUpdate = ExactOptionalProperties<z.infer<typeof personUpdateSchema>>;
-export type PersonSelfUpdate = ExactOptionalProperties<z.infer<typeof personSelfUpdateSchema>>;
+export type PersonCreate = ExactOptionalProperties<z.input<typeof personCreateSchema>>;
+export type PersonUpdate = ExactOptionalProperties<z.input<typeof personUpdateSchema>>;
+export type PersonSelfUpdate = ExactOptionalProperties<z.input<typeof personSelfUpdateSchema>>;
+export type PersonAssociationInput = ExactOptionalProperties<
+  z.input<typeof personAssociationSchema>
+>;
 export type HouseholdMemberDetailsInput = ExactOptionalProperties<
-  z.infer<typeof householdMemberDetailsSchema>
+  z.input<typeof householdMemberDetailsSchema>
 >;
 export type PersonRole = z.infer<typeof personRoleSchema>;
 export type PeopleSearchResponse = z.infer<typeof peopleSearchResponseSchema>;

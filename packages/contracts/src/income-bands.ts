@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { currencies } from "fresh-currency-codes";
+import type { ExactOptionalProperties } from "./common.js";
 
 const annualAmountSchema = z.number().finite().int().positive().max(59_999_999_999);
 const percentageSchema = z
@@ -115,6 +116,9 @@ export const incomeBandResponseSchema = z
 
 export type IncomeBand = z.infer<typeof incomeBandSchema>;
 export type IncomeBandSettings = z.infer<typeof incomeBandSettingsSchema>;
+export type IncomeBandSettingsInput = ExactOptionalProperties<
+  z.input<typeof incomeBandSettingsSchema>
+>;
 export type IncomeBandResponse = z.infer<typeof incomeBandResponseSchema>;
 
 export function calculateMonthlyTotal(amounts: readonly number[]): number {

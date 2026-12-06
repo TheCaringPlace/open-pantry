@@ -1,24 +1,14 @@
 import {
   paginationQuerySchema,
+  type UserBanRequest,
+  type UserCreateInput,
+  type UserDeleteRequest,
   type PaginationQuery,
   type User,
+  type UserUpdateInput,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
-
-export type UserCreateInput = NonNullable<
-  paths["/api/users"]["post"]["requestBody"]
->["content"]["application/json"];
-export type UserUpdateInput = NonNullable<
-  paths["/api/users/{id}"]["patch"]["requestBody"]
->["content"]["application/json"];
-type UserBanInput = NonNullable<
-  paths["/api/users/{id}/ban"]["post"]["requestBody"]
->["content"]["application/json"];
-type UserDeleteInput = NonNullable<
-  paths["/api/users"]["delete"]["requestBody"]
->["content"]["application/json"];
 export async function listUsersPage(query: PaginationQuery): Promise<PagedResult<User>> {
   const parsedQuery = paginationQuerySchema.parse(query);
   return pantryApiClient
@@ -48,7 +38,7 @@ export async function updateUser(userId: string, input: UserUpdateInput): Promis
   return result.user;
 }
 
-export async function banUser(userId: string, input: UserBanInput): Promise<User> {
+export async function banUser(userId: string, input: UserBanRequest): Promise<User> {
   const result = await pantryApiClient
     .POST("/api/users/{id}/ban", { params: { path: { id: userId } }, body: input })
     .then(unwrapApiResponse);
@@ -63,7 +53,7 @@ export async function unbanUser(userId: string): Promise<User> {
 }
 
 export async function deleteUsers(userIds: string[]): Promise<string[]> {
-  const body: UserDeleteInput = { userIds };
+  const body: UserDeleteRequest = { userIds };
   const result = await pantryApiClient.DELETE("/api/users", { body }).then(unwrapApiResponse);
   return result.deleted;
 }
