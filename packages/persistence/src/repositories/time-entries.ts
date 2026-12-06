@@ -1,7 +1,14 @@
 import type { AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "../index.js";
 import { advancedFilterCondition, searchPattern } from "../query-helpers.js";
-import { sql, type Kysely, type Insertable, type Selectable, type Updateable } from "kysely";
+import {
+  sql,
+  type Kysely,
+  type Insertable,
+  type Selectable,
+  type Transaction,
+  type Updateable,
+} from "kysely";
 import type { Pool } from "pg";
 
 type Database = Kysely<PersistenceDatabase>;
@@ -19,6 +26,20 @@ const filterFields = new Set([
   "updatedBy",
   "updatedAt",
 ]);
+
+async function lockActiveVolunteer(
+  transaction: Transaction<PersistenceDatabase>,
+  personId: string,
+) {
+  const volunteer = await transaction
+    .selectFrom("people")
+    .selectAll()
+    .where("id", "=", personId)
+    .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
+    .forUpdate()
+    .executeTakeFirst();
+  return volunteer?.status === "active" ? volunteer : null;
+}
 
 export class TimeEntryRepository {
   constructor(
@@ -161,20 +182,14 @@ export class TimeEntryRepository {
     ) => string | null;
   }) {
     return this.db.transaction().execute(async (transaction) => {
-      const volunteer = await transaction
-        .selectFrom("people")
-        .selectAll()
-        .where("id", "=", input.personId)
-        .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
-        .forUpdate()
-        .executeTakeFirst();
+      const volunteer = await lockActiveVolunteer(transaction, input.personId);
       const facility = await transaction
         .selectFrom("facilities")
         .selectAll()
         .where("id", "=", input.facilityId)
         .where("active", "=", true)
         .executeTakeFirst();
-      if (!volunteer || volunteer.status !== "active" || !facility) {
+      if (!volunteer || !facility) {
         return { status: "invalid" as const };
       }
       const openEntry = await transaction
@@ -208,20 +223,14 @@ export class TimeEntryRepository {
 
   async clockOut(input: { personId: string; facilityId: string; entryId: string; now: string }) {
     return this.db.transaction().execute(async (transaction) => {
-      const volunteer = await transaction
-        .selectFrom("people")
-        .selectAll()
-        .where("id", "=", input.personId)
-        .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
-        .forUpdate()
-        .executeTakeFirst();
+      const volunteer = await lockActiveVolunteer(transaction, input.personId);
       const facility = await transaction
         .selectFrom("facilities")
         .select("id")
         .where("id", "=", input.facilityId)
         .where("active", "=", true)
         .executeTakeFirst();
-      if (!volunteer || volunteer.status !== "active" || !facility) {
+      if (!volunteer || !facility) {
         return { status: "invalid" as const };
       }
       const entry = await transaction
