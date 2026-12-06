@@ -64,7 +64,7 @@ const healthServer = createServer((request, response) => {
   );
 });
 
-healthServer.listen(3001, "0.0.0.0");
+healthServer.listen(3002, "0.0.0.0");
 process.stdout.write(
   `${JSON.stringify({ level: "info", event: "auto_clockout_started", intervalMs })}\n`,
 );
