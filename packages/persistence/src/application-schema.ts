@@ -215,6 +215,34 @@ create table if not exists visits (
   "clientSnapshot" jsonb
 );
 
+create table if not exists notes (
+  id text primary key,
+  note text not null,
+  "personId" text references people (id) on delete cascade,
+  "visitId" text references visits (id) on delete cascade,
+  "campaignId" text references campaigns (id) on delete cascade,
+  "donationId" text references donations (id) on delete cascade,
+  "createdBy" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedBy" text,
+  "updatedAt" timestamptz not null default now(),
+  constraint notes_entity_association_check check (
+    ("personId" is not null)::int +
+    ("visitId" is not null)::int +
+    ("campaignId" is not null)::int +
+    ("donationId" is not null)::int = 1
+  )
+);
+
+create index if not exists notes_personId_createdAt_idx
+  on notes ("personId", "createdAt" desc);
+create index if not exists notes_visitId_createdAt_idx
+  on notes ("visitId", "createdAt" desc);
+create index if not exists notes_campaignId_createdAt_idx
+  on notes ("campaignId", "createdAt" desc);
+create index if not exists notes_donationId_createdAt_idx
+  on notes ("donationId", "createdAt" desc);
+
 create table if not exists "personalAccessTokens" (
   id text primary key,
   "userId" text not null references "user" (id) on delete cascade,

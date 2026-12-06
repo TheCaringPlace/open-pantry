@@ -425,7 +425,7 @@ function AuthenticatedPortalApp() {
             path="/portal/people/:personId/donations"
           />
         )}
-        {(canWriteContent || canManageOperations || canManageFundraising) && (
+        {(canReadContent || canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
@@ -446,10 +446,11 @@ function AuthenticatedPortalApp() {
           />
         )}
         {canWriteContent && <Route component={VisitsPage} path="/portal/visits/new" />}
-        {canWriteContent && (
+        {canReadContent && (
           <Route
             component={VisitFormPage}
             canManageOperations={canManageOperations}
+            readOnly={!canWriteContent}
             path="/portal/visits/:visitId"
           />
         )}

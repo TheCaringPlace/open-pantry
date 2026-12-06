@@ -40,6 +40,7 @@ import { getServiceCategoryById, getServiceDefinitionById } from "../services/ro
 import { getTimeEntryById } from "../time-tracking/admin-routes.js";
 import { loadVisits } from "../visits/routes.js";
 import { hasResourceAccess } from "../auth/resource-access.js";
+import { getCampaignById, getDonationByIdWithDonor } from "../entities/lookups.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 
@@ -215,11 +216,7 @@ async function resolveRecentItem(
     ) {
       return null;
     }
-    const campaign = await db
-      .selectFrom("campaigns")
-      .select(["id", "name"])
-      .where("id", "=", id)
-      .executeTakeFirst();
+    const campaign = await getCampaignById(db, id);
     return campaign ? { ...reference, label: campaign.name } : null;
   }
 
@@ -232,18 +229,7 @@ async function resolveRecentItem(
     ) {
       return null;
     }
-    const donation = await db
-      .selectFrom("donations")
-      .innerJoin("people", "people.id", "donations.personId")
-      .select([
-        "donations.date",
-        "donations.amount",
-        "people.firstName",
-        "people.middleName",
-        "people.lastName",
-      ])
-      .where("donations.id", "=", id)
-      .executeTakeFirst();
+    const donation = await getDonationByIdWithDonor(db, id);
     if (!donation) {
       return null;
     }
@@ -307,6 +293,8 @@ export function registerUserRoutes(
     "readContent",
     "writeContent",
     "manageUsers",
+    "manageOperations",
+    "manageFundraising",
   ]);
 
   app.get(

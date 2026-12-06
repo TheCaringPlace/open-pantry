@@ -24,6 +24,7 @@ import {
   getPersonFormDraft,
   savePersonFormDraft,
 } from "../people/personFormDrafts.js";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 
 const clientFieldGroups = [
   {
@@ -584,6 +585,7 @@ export default function ClientFormPage({
                   onDelete={() => void remove()}
                 />
               )}
+              {!loading && <EntityNotesPanel entityId={clientId} entityType="person" />}
             </div>
             {loadedClient.roles.includes("client") && (
               <div

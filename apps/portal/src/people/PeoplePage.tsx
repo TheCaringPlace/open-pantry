@@ -186,11 +186,9 @@ function PeopleDirectory({
                     <div class="text-xs text-slate-500">{person.phone}</div>
                   </td>
                   <td class="px-4 py-4 text-right">
-                    {canManagePeople && (
-                      <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>
-                        Manage
-                      </ActionLink>
-                    )}
+                    <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>
+                      {canManagePeople ? "Manage" : "View"}
+                    </ActionLink>
                   </td>
                 </tr>
               ))
