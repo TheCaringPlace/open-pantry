@@ -15,15 +15,15 @@ export function ClientBadgePanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     void (async () => {
       try {
         const value = await getClientBadge(clientId);
-        if (active) {
+        if (request.active) {
           setStatus(value);
         }
       } catch (reason) {
-        if (active) {
+        if (request.active) {
           setError(
             reason instanceof Error ? reason.message : "Unable to load client badge status.",
           );
@@ -31,7 +31,7 @@ export function ClientBadgePanel({
       }
     })();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [clientId]);
 
@@ -91,7 +91,7 @@ export function ClientBadgePanel({
       )}
       <div class="flex flex-wrap gap-3">
         <Button disabled={busy || status === null} onClick={() => void generate()} type="button">
-          {busy ? "Working…" : status?.active ? "Replace badge" : "Generate badge"}
+          {getBadgeActionLabel(busy, status?.active ?? false)}
         </Button>
         {status?.active && (
           <Button disabled={busy} onClick={() => void revoke()} type="button" variant="secondary">
@@ -109,7 +109,7 @@ function ClientBadgePrint({ displayName, token }: { displayName: string; token: 
   const [source, setSource] = useState<string | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     void (async () => {
       try {
         const { toSVG } = await import("bwip-js/browser");
@@ -122,17 +122,17 @@ function ClientBadgePrint({ displayName, token }: { displayName: string; token: 
           backgroundcolor: "FFFFFF",
           barcolor: "000000",
         });
-        if (active) {
+        if (request.active) {
           setSource(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
         }
       } catch {
-        if (active) {
+        if (request.active) {
           setError(true);
         }
       }
     })();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [token]);
   return (
@@ -142,13 +142,11 @@ function ClientBadgePrint({ displayName, token }: { displayName: string; token: 
         <h1 class="text-xs font-bold tracking-widest text-slate-600">{branding.pantryName}</h1>
         <p class="mt-1 text-xs font-medium text-slate-600">Client</p>
         <h2 class="mt-1 text-xl font-bold text-slate-900">{displayName}</h2>
-        {source ? (
+        {source && (
           <img class="my-2 w-full" src={source} alt={`Client barcode badge for ${displayName}`} />
-        ) : error ? (
-          <p role="alert">Unable to prepare barcode.</p>
-        ) : (
-          <output>Preparing barcode…</output>
         )}
+        {error && <p role="alert">Unable to prepare barcode.</p>}
+        {!source && !error && <output>Preparing barcode…</output>}
       </div>
       <div class="client-badge-screen-only mt-4 flex items-center justify-between gap-3">
         <span class="break-all font-mono text-sm">{token}</span>
@@ -158,4 +156,14 @@ function ClientBadgePrint({ displayName, token }: { displayName: string; token: 
       </div>
     </div>
   );
+}
+
+function getBadgeActionLabel(busy: boolean, active: boolean): string {
+  if (busy) {
+    return "Working…";
+  }
+  if (active) {
+    return "Replace badge";
+  }
+  return "Generate badge";
 }

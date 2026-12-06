@@ -220,7 +220,15 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
                 </div>
               </fieldset>
               <Button variant="primary" disabled={busy} type="submit">
-                {busy ? "Saving…" : isEditing ? "Save changes" : "Add service category"}
+                {(() => {
+                  if (busy) {
+                    return "Saving…";
+                  }
+                  if (isEditing) {
+                    return "Save changes";
+                  }
+                  return "Add service category";
+                })()}
               </Button>
             </form>
             {loadedCategory && <AuditMetadata audit={loadedCategory} />}

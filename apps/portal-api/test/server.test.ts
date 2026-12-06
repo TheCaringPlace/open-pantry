@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "vitest";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
-import { buildPortalServerForTests } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
+import { createPortalServer } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
 import { getOpenApiDocument } from "@thecaringplace/open-pantry-api-common/server/common.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
@@ -12,7 +12,7 @@ import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 void describe("API server", () => {
   let directory: string;
   let settings: SettingsStore;
-  let app: ReturnType<typeof buildPortalServerForTests>;
+  let app: ReturnType<typeof createPortalServer>;
   let validPersonalAccessToken = false;
   let tokenRole = "user";
   let tokenBanned = false;
@@ -34,59 +34,51 @@ void describe("API server", () => {
     sessionStatus = "active";
 
     // Database-backed handlers are not reached by these HTTP validation and documentation tests.
-    const persistence = {
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment
-      db: {} as Persistence["db"],
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      pool: {
-        query: async (query: string) => {
-          if (query.includes('from "personalAccessTokens" as token') && validPersonalAccessToken) {
-            const expiredBan =
-              tokenBanned && tokenBanExpires !== null && Date.parse(tokenBanExpires) <= Date.now();
-            if (tokenBanned && !expiredBan) {
-              return { rows: [] };
-            }
-            return {
-              rows: [
-                {
-                  tokenId: "6b9841b2-c291-4910-ae48-790790070aa3",
-                  id: "user-1",
-                  name: "Pat Example",
-                  email: "pat@example.test",
-                  emailVerified: true,
-                  banned: tokenBanned,
-                  banExpires: tokenBanExpires,
-                  role: tokenRole,
-                },
-              ],
-            };
+    const persistenceFacade = {
+      personalAccessTokenRepository: {
+        findAccountByTokenHash: async () => {
+          const expiredBan =
+            tokenBanned && tokenBanExpires !== null && Date.parse(tokenBanExpires) <= Date.now();
+          if (!validPersonalAccessToken || (tokenBanned && !expiredBan)) {
+            return undefined;
           }
-          if (query.includes('update "user"')) {
-            expiredBanCleared = true;
-            tokenBanned = false;
-            tokenBanExpires = null;
-          }
-          if (query.includes('SELECT role, "colorMode", "emailVerified", status')) {
-            return {
-              rows: sessionAuthenticated
-                ? [
-                    {
-                      role: "admin",
-                      colorMode: "system",
-                      emailVerified: true,
-                      status: sessionStatus,
-                    },
-                  ]
-                : [],
-            };
-          }
-          return { rows: [] };
+          return {
+            tokenId: "6b9841b2-c291-4910-ae48-790790070aa3",
+            id: "user-1",
+            name: "Pat Example",
+            email: "pat@example.test",
+            emailVerified: true,
+            colorMode: "system" as const,
+            banned: tokenBanned,
+            banExpires: tokenBanExpires,
+            role: tokenRole,
+          };
         },
-      } as unknown as Persistence["pool"],
+        touch: async () => undefined,
+      },
+      userRepository: {
+        clearExpiredBan: async () => {
+          expiredBanCleared = true;
+          tokenBanned = false;
+          tokenBanExpires = null;
+        },
+        getAccount: async () =>
+          sessionAuthenticated
+            ? {
+                role: "admin",
+                colorMode: "system" as const,
+                emailVerified: true,
+                status: sessionStatus,
+              }
+            : undefined,
+      },
       checkConnection: async () => undefined,
       ensureSchema: async () => undefined,
       close: async () => undefined,
-    } satisfies Persistence;
+    };
+    // This test only exercises validation and documentation handlers.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const persistence = persistenceFacade as unknown as Persistence;
     const fakeAuth = {
       api: {
         getSession: async () =>
@@ -107,7 +99,7 @@ void describe("API server", () => {
     // The test auth only implements the anonymous-session surface exercised here.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    app = buildPortalServerForTests(persistence, auth, settings);
+    app = createPortalServer(persistence, auth, settings);
     await app.ready();
   });
 

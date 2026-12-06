@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import {
   formatName,
   timeEntryDetailSchema,
-  type Facility,
   type Person,
 } from "@thecaringplace/open-pantry-contracts";
 import {
@@ -15,11 +14,11 @@ import {
   updateMyTimeEntry,
   updateTimeEntry,
 } from "./api.js";
-import { getFacility, listFacilitiesPage } from "../facilities/api.js";
 import { getCurrentPerson, getPerson, listPeopleByRolePage } from "../people/api.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
+import { FacilityPickerField } from "../components/FacilityPickerField.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
@@ -30,6 +29,7 @@ import {
   toLocalDateTimeInput as toLocalDateTime,
 } from "../shared/date-time.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import type { RecentItemReference } from "@thecaringplace/open-pantry-contracts";
 
 type TimeEntryFields = {
   personId: string;
@@ -57,24 +57,18 @@ export default function TimeEntryFormPage({
   onSaved?: () => void;
   timeEntryId?: string;
 }) {
-  useRecentItem(
-    onClose || onSaved
-      ? null
-      : timeEntryId
-        ? {
-            type: myTimeEntriesOnly ? "myTimeEntry" : "timeEntry",
-            id: timeEntryId,
-            link: `/portal/${myTimeEntriesOnly ? "my-time-entries" : "time-entries"}/${encodeURIComponent(timeEntryId)}`,
-          }
-        : null,
-  );
+  let recentItem: RecentItemReference | null = null;
+  if (!onClose && !onSaved && timeEntryId) {
+    recentItem = {
+      type: myTimeEntriesOnly ? "myTimeEntry" : "timeEntry",
+      id: timeEntryId,
+      link: `/portal/${myTimeEntriesOnly ? "my-time-entries" : "time-entries"}/${encodeURIComponent(timeEntryId)}`,
+    };
+  }
+  useRecentItem(recentItem);
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("time_entry");
   const loadVolunteerPage = useCallback(
     (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
-    [],
-  );
-  const loadFacilityPage = useCallback(
-    (query: Parameters<typeof listFacilitiesPage>[0]) => listFacilitiesPage(query),
     [],
   );
   const [values, setValues] = useState<TimeEntryFields>(() => ({
@@ -96,54 +90,57 @@ export default function TimeEntryFormPage({
 
   useEffect(() => {
     let active = true;
-    const loadInitialData = timeEntryId
-      ? (myTimeEntriesOnly ? getMyTimeEntry(timeEntryId) : getTimeEntry(timeEntryId)).then(
-          async (entry) => {
-            const volunteer = myTimeEntriesOnly
-              ? await getCurrentPerson().catch(() => null)
-              : fixedPersonId
-                ? await getPerson(fixedPersonId).catch(() => null)
-                : canManageUsers
-                  ? null
-                  : await getPerson(entry.personId).catch(() => null);
-            if (active) {
-              setSelectedVolunteer(
-                volunteer?.id === entry.personId
-                  ? volunteerSelection(volunteer)
-                  : { id: entry.personId, label: "Resolving volunteer…" },
-              );
-              setSelectedFacility({ id: entry.facilityId, label: "Resolving facility…" });
-              setValues({
-                personId: entry.personId,
-                facilityId: entry.facilityId,
-                clockedInAt: toLocalDateTime(entry.clockedInAt),
-                clockedOutAt: entry.clockedOutAt ? toLocalDateTime(entry.clockedOutAt) : "",
-                autoClockOutAt: entry.autoClockOutAt ? toLocalDateTime(entry.autoClockOutAt) : "",
-              });
-            }
-            return true;
-          },
-        )
-      : myTimeEntriesOnly
-        ? getCurrentPerson().then((volunteer) => {
-            if (active && volunteer) {
-              setSelectedVolunteer(volunteerSelection(volunteer));
-              setValues((current) => ({ ...current, personId: volunteer.id }));
-            }
-            if (!volunteer) {
-              throw new Error("Your account is not associated with a volunteer record.");
-            }
-            return true;
-          })
-        : initialVolunteerId
-          ? getPerson(initialVolunteerId).then((volunteer) => {
-              if (active) {
-                setSelectedVolunteer(volunteerSelection(volunteer));
-                setValues((current) => ({ ...current, personId: volunteer.id }));
-              }
-              return true;
-            })
-          : Promise.resolve();
+    let loadInitialData: Promise<unknown> = Promise.resolve();
+    if (timeEntryId) {
+      const entryRequest = myTimeEntriesOnly
+        ? getMyTimeEntry(timeEntryId)
+        : getTimeEntry(timeEntryId);
+      loadInitialData = entryRequest.then(async (entry) => {
+        let volunteer: Person | null = null;
+        if (myTimeEntriesOnly) {
+          volunteer = await getCurrentPerson().catch(() => null);
+        } else if (fixedPersonId) {
+          volunteer = await getPerson(fixedPersonId).catch(() => null);
+        } else if (!canManageUsers) {
+          volunteer = await getPerson(entry.personId).catch(() => null);
+        }
+        if (active) {
+          setSelectedVolunteer(
+            volunteer?.id === entry.personId
+              ? volunteerSelection(volunteer)
+              : { id: entry.personId, label: "Resolving volunteer…" },
+          );
+          setSelectedFacility({ id: entry.facilityId, label: "Resolving facility…" });
+          setValues({
+            personId: entry.personId,
+            facilityId: entry.facilityId,
+            clockedInAt: toLocalDateTime(entry.clockedInAt),
+            clockedOutAt: entry.clockedOutAt ? toLocalDateTime(entry.clockedOutAt) : "",
+            autoClockOutAt: entry.autoClockOutAt ? toLocalDateTime(entry.autoClockOutAt) : "",
+          });
+        }
+        return true;
+      });
+    } else if (myTimeEntriesOnly) {
+      loadInitialData = getCurrentPerson().then((volunteer) => {
+        if (active && volunteer) {
+          setSelectedVolunteer(volunteerSelection(volunteer));
+          setValues((current) => ({ ...current, personId: volunteer.id }));
+        }
+        if (!volunteer) {
+          throw new Error("Your account is not associated with a volunteer record.");
+        }
+        return true;
+      });
+    } else if (initialVolunteerId) {
+      loadInitialData = getPerson(initialVolunteerId).then((volunteer) => {
+        if (active) {
+          setSelectedVolunteer(volunteerSelection(volunteer));
+          setValues((current) => ({ ...current, personId: volunteer.id }));
+        }
+        return true;
+      });
+    }
     void loadInitialData
       .then(() => {
         if (active) {
@@ -213,13 +210,8 @@ export default function TimeEntryFormPage({
 
     if (field.fieldType === "relationship" && field.referenceTarget === "facilities") {
       return (
-        <EntityPicker<Facility>
-          emptyMessage="No facilities found."
-          getId={(facility) => facility.id}
-          getLabel={(facility) => facility.name || facility.id}
+        <FacilityPickerField
           label={field.label}
-          loadById={getFacility}
-          loadPage={loadFacilityPage}
           required={field.isRequired}
           onSelect={(facility) => {
             setSelectedFacility({ id: facility.id, label: facility.name || facility.id });
@@ -321,7 +313,15 @@ export default function TimeEntryFormPage({
           ))}
           <div class="flex flex-wrap gap-3">
             <Button variant="primary" disabled={saving}>
-              {saving ? "Saving…" : timeEntryId ? "Save changes" : "Create time entry"}
+              {(() => {
+                if (saving) {
+                  return "Saving…";
+                }
+                if (timeEntryId) {
+                  return "Save changes";
+                }
+                return "Create time entry";
+              })()}
             </Button>
             {onClose && (
               <Button onClick={onClose} type="button" variant="secondary">

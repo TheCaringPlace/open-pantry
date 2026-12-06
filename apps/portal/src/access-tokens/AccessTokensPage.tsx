@@ -161,11 +161,11 @@ export default function AccessTokensPage() {
               You can have up to 10 active tokens. Revocation takes effect immediately.
             </p>
           </div>
-          {loading ? (
-            <p class="text-sm text-slate-500">Loading tokens…</p>
-          ) : tokens.length === 0 ? (
+          {loading && <p class="text-sm text-slate-500">Loading tokens…</p>}
+          {!loading && tokens.length === 0 && (
             <p class="text-sm text-slate-500">You do not have any active tokens.</p>
-          ) : (
+          )}
+          {!loading && tokens.length > 0 && (
             <ul class="divide-y divide-slate-200">
               {tokens.map((token) => (
                 <li class="flex flex-wrap items-center justify-between gap-3 py-4" key={token.id}>

@@ -2,11 +2,39 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { DataExportButton } from "../src/components/DataExportButton.js";
 
-afterEach(cleanup);
+const dialogPrototype = HTMLDialogElement.prototype;
+const originalShowModal = Object.getOwnPropertyDescriptor(dialogPrototype, "showModal");
+const originalClose = Object.getOwnPropertyDescriptor(dialogPrototype, "close");
+
+afterEach(() => {
+  cleanup();
+  if (originalShowModal) {
+    Object.defineProperty(dialogPrototype, "showModal", originalShowModal);
+  } else {
+    Reflect.deleteProperty(dialogPrototype, "showModal");
+  }
+  if (originalClose) {
+    Object.defineProperty(dialogPrototype, "close", originalClose);
+  } else {
+    Reflect.deleteProperty(dialogPrototype, "close");
+  }
+});
 
 describe("DataExportButton field chooser", () => {
   it("sorts fields alphabetically and filters the list without changing selections", () => {
     const originalBodyOverflow = document.body.style.overflow;
+    Object.defineProperty(dialogPrototype, "showModal", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+    });
+    Object.defineProperty(dialogPrototype, "close", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
     const { container } = render(
       <DataExportButton<Record<string, string>>
         columns={[
@@ -24,7 +52,6 @@ describe("DataExportButton field chooser", () => {
     if (!(dialog instanceof HTMLDialogElement)) {
       throw new Error("Expected export dialog to render.");
     }
-    dialog.setAttribute("open", "");
     expect(document.body.style.overflow).toBe("hidden");
     expect(dialog.classList.contains("overscroll-contain")).toBe(true);
     expect(container.querySelector("fieldset")?.classList.contains("overscroll-contain")).toBe(
@@ -32,8 +59,14 @@ describe("DataExportButton field chooser", () => {
     );
 
     const getFieldLabels = () =>
-      [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map((checkbox) =>
-        checkbox.parentElement?.textContent?.trim(),
+      [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map(
+        (checkbox) => {
+          const label = checkbox.parentElement;
+          if (!label) {
+            throw new Error("Expected each field checkbox to have a label.");
+          }
+          return label.textContent.trim();
+        },
       );
     expect(getFieldLabels()).toEqual(["Alpha", "Mike", "Zulu"]);
 

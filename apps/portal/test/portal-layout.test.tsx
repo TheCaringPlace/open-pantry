@@ -14,13 +14,14 @@ describe("PortalLayout user menu", () => {
     const userMenu = container.querySelector("details");
     const summary = screen.getByText("AK").closest("summary");
 
-    expect(userMenu).not.toBeNull();
-    expect(summary).not.toBeNull();
-    fireEvent.click(summary!);
-    expect(userMenu?.open).toBe(true);
+    if (!userMenu || !summary) {
+      throw new Error("Expected the user menu and summary to render.");
+    }
+    fireEvent.click(summary);
+    expect(userMenu.open).toBe(true);
 
-    fireEvent.mouseLeave(userMenu!);
-    expect(userMenu?.open).toBe(false);
+    fireEvent.mouseLeave(userMenu);
+    expect(userMenu.open).toBe(false);
   });
 
   it("closes when the user clicks outside the menu", () => {
@@ -32,11 +33,14 @@ describe("PortalLayout user menu", () => {
     const userMenu = container.querySelector("details");
     const summary = screen.getByText("AK").closest("summary");
 
-    fireEvent.click(summary!);
-    expect(userMenu?.open).toBe(true);
+    if (!userMenu || !summary) {
+      throw new Error("Expected the user menu and summary to render.");
+    }
+    fireEvent.click(summary);
+    expect(userMenu.open).toBe(true);
 
     fireEvent.pointerDown(screen.getByText("Portal content"));
-    expect(userMenu?.open).toBe(false);
+    expect(userMenu.open).toBe(false);
   });
 });
 

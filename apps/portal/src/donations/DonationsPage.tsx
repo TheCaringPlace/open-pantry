@@ -12,8 +12,11 @@ import { usePagedData } from "../components/usePagedData.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { listDonationsPage } from "./api.js";
 
-export default function DonationsPage({ campaignId }: { campaignId?: string } = {}) {
-  useRecentItem(campaignId ? null : { type: "page", link: "/portal/donations" });
+export default function DonationsPage({
+  campaignId,
+  personId,
+}: { campaignId?: string; personId?: string } = {}) {
+  useRecentItem(campaignId || personId ? null : { type: "page", link: "/portal/donations" });
   const { fields: filterFields } = useAdvancedFilterFields("donation");
   const typeLabels = Object.fromEntries(
     filterFields
@@ -21,8 +24,9 @@ export default function DonationsPage({ campaignId }: { campaignId?: string } = 
       ?.options?.map(({ value, label }) => [value, label]) ?? [],
   );
   const loadPage = useCallback(
-    (query: Parameters<typeof listDonationsPage>[0]) => listDonationsPage(query, campaignId),
-    [campaignId],
+    (query: Parameters<typeof listDonationsPage>[0]) =>
+      listDonationsPage(query, campaignId, personId),
+    [campaignId, personId],
   );
   const {
     items: donations,
@@ -41,7 +45,7 @@ export default function DonationsPage({ campaignId }: { campaignId?: string } = 
 
   return (
     <>
-      {!campaignId && (
+      {!campaignId && !personId && (
         <PageHeading
           title="Donations"
           action={
@@ -52,7 +56,18 @@ export default function DonationsPage({ campaignId }: { campaignId?: string } = 
           }
         />
       )}
-      <section aria-label={campaignId ? "Campaign donations" : "Donations list"} class="space-y-5">
+      <section
+        aria-label={(() => {
+          if (campaignId) {
+            return "Campaign donations";
+          }
+          if (personId) {
+            return "Person donations";
+          }
+          return "Donations list";
+        })()}
+        class="space-y-5"
+      >
         {error && (
           <Notice role="alert" tone="warning">
             {error}
@@ -78,21 +93,29 @@ export default function DonationsPage({ campaignId }: { campaignId?: string } = 
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && donations.length === 0 ? (
+            {loading && donations.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={campaignId ? 5 : 6}>
                   Loading donations…
                 </td>
               </tr>
-            ) : donations.length === 0 ? (
+            )}
+            {!loading && donations.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={campaignId ? 5 : 6}>
-                  {campaignId
-                    ? "No donations have been recorded for this campaign yet."
-                    : "No donations have been added yet."}
+                  {(() => {
+                    if (campaignId) {
+                      return "No donations have been recorded for this campaign yet.";
+                    }
+                    if (personId) {
+                      return "No donations have been recorded for this person yet.";
+                    }
+                    return "No donations have been added yet.";
+                  })()}
                 </td>
               </tr>
-            ) : (
+            )}
+            {donations.length > 0 &&
               donations.map((donation) => (
                 <tr class="hover:bg-slate-50" key={donation.id}>
                   <td class="px-4 py-4 text-sm text-slate-700">{formatDate(donation.date)}</td>
@@ -119,8 +142,7 @@ export default function DonationsPage({ campaignId }: { campaignId?: string } = 
                     </ActionLink>
                   </td>
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

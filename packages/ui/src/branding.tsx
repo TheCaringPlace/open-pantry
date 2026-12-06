@@ -11,7 +11,7 @@ interface BrandingContextValue {
 
 const BrandingContext = createContext<BrandingContextValue>({
   branding: defaultBranding,
-  refresh: async () => {},
+  refresh: async () => undefined,
 });
 
 export function BrandingProvider({

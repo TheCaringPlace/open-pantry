@@ -12,6 +12,8 @@ import { registerReportRoutes } from "./reports/routes.js";
 import { registerTimeEntryAdminRoutes } from "./time-tracking/admin-routes.js";
 import { registerUserRoutes } from "./users/routes.js";
 import { registerPeopleRoutes } from "./people/routes.js";
+import { registerNoteRoutes } from "./notes/routes.js";
+import { registerAttachmentRoutes } from "./attachments/routes.js";
 import { registerVolunteerBadgeRoutes } from "./people/badge-routes.js";
 import { registerClientBadgeRoutes } from "./people/client-badge-routes.js";
 import { SettingsStore } from "./settings/settings-store.js";
@@ -22,20 +24,16 @@ export function buildPortalServer() {
     throw new Error("DEV_DATABASE_URL or DATABASE_URL is required to start the Portal API.");
   }
   const persistence = createPersistence(config.databaseUrl);
-  const auth = createPantryAuth(persistence.pool);
+  const auth = createPantryAuth(persistence.betterAuthPool);
   const settings = new SettingsStore(config.settingsDirectory);
   return createPortalServer(persistence, auth, settings);
 }
 
-export function buildPortalServerForTests(
+export function createPortalServer(
   persistence: Persistence,
   auth: PantryAuth,
   settings: SettingsStore,
 ) {
-  return createPortalServer(persistence, auth, settings);
-}
-
-function createPortalServer(persistence: Persistence, auth: PantryAuth, settings: SettingsStore) {
   const app = createCommonServer({
     persistence,
     frontend: { basePath: "/portal", directory: config.portalStaticDirectory },
@@ -93,6 +91,20 @@ function createPortalServer(persistence: Persistence, auth: PantryAuth, settings
   );
   app.register(
     async (visitRoutes) => registerVisitRoutes(visitRoutes, auth, persistence, settings),
+    { prefix: "/api" },
+  );
+  app.register(async (noteRoutes) => registerNoteRoutes(noteRoutes, auth, persistence, settings), {
+    prefix: "/api",
+  });
+  app.register(
+    async (attachmentRoutes) =>
+      registerAttachmentRoutes(
+        attachmentRoutes,
+        auth,
+        persistence,
+        settings,
+        config.attachmentsDirectory,
+      ),
     { prefix: "/api" },
   );
   app.register(

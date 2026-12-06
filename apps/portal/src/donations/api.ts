@@ -1,29 +1,26 @@
 import type {
-  Campaign,
   Donation,
+  DonationCreateInput,
   DonationListItem,
+  DonationUpdateInput,
   PaginationQuery,
-  Person,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
 import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
-
-type DonationCreateInput = NonNullable<
-  paths["/api/donations"]["post"]["requestBody"]
->["content"]["application/json"];
-type DonationUpdateInput = NonNullable<
-  paths["/api/donations/{donationId}"]["patch"]["requestBody"]
->["content"]["application/json"];
 
 export function listDonationsPage(
   query: PaginationQuery,
   campaignId?: string,
+  personId?: string,
 ): Promise<PagedResult<DonationListItem>> {
   return pantryApiClient
     .GET("/api/donations", {
       params: {
-        query: { ...paginationApiParams(query), ...(campaignId ? { campaignId } : {}) },
+        query: {
+          ...paginationApiParams(query),
+          ...(campaignId ? { campaignId } : {}),
+          ...(personId ? { personId } : {}),
+        },
       },
     })
     .then(unwrapApiResponse);
@@ -53,5 +50,3 @@ export function deleteDonation(id: string): Promise<void> {
     .DELETE("/api/donations/{donationId}", { params: { path: { donationId: id } } })
     .then(unwrapApiResponse);
 }
-
-export type { Campaign, Donation, DonationListItem, Person };

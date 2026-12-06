@@ -1,6 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import {
   facilityDetailsSchema,
+  facilityUpdateSchema,
   facilityListResponseSchema,
   facilitySchema,
   DEFAULT_PAGE_SIZE,
@@ -8,37 +9,27 @@ import {
   problemDetailsSchema,
   timeTrackerSetupCodeResponseSchema,
 } from "@thecaringplace/open-pantry-contracts";
-import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
+import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "../auth/auth.js";
 import { z } from "zod";
 import { operationsAccessPreHandler, resourceAccessPreHandler } from "../auth/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import {
-  advancedFilterCondition,
-  searchPattern,
-} from "@thecaringplace/open-pantry-api-common/http/pagination.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import {
   setupTokenLifetimeSeconds,
   signTimeTrackerToken,
 } from "@thecaringplace/open-pantry-api-common/time-tracking/tracker-token.js";
 import type { SettingsStore } from "../settings/settings-store.js";
+import { createAuditedRecord } from "../shared/audited-record.js";
 
 const facilityParams = z.object({ facilityId: z.string().min(1) }).strict();
-const FACILITY_FILTER_FIELDS = new Set(Object.keys(facilitySchema.shape));
-
-export function getFacilityById(db: Persistence["db"], id: string) {
-  return db.selectFrom("facilities").selectAll().where("id", "=", id).executeTakeFirst();
-}
-
 export function registerFacilityRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const { pool, db } = persistence;
-  const authorize = operationsAccessPreHandler(auth, pool, settings);
+  const authorize = operationsAccessPreHandler(auth, persistence, settings);
 
   app.get(
     "/facilities",
@@ -53,25 +44,17 @@ export function registerFacilityRoutes(
     async (request) => {
       const { cursor, search } = request.query;
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
-      let query = db
-        .selectFrom("facilities")
-        .selectAll()
-        .orderBy("id")
-        .limit(pageSize + 1);
-      if (cursor) {
-        query = query.where("id", ">", cursor);
-      }
-      if (search) {
-        query = query.where("name", "ilike", searchPattern(search));
-      }
-      for (const filter of request.query.filters ?? []) {
-        query = query.where(advancedFilterCondition("facilities", filter, FACILITY_FILTER_FIELDS));
-      }
-      const rows = await query.execute();
+      const rows = await persistence.facilityRepository.list({
+        cursor,
+        search,
+        pageSize,
+        filters: request.query.filters,
+      });
       const items = rows.slice(0, pageSize);
+      const lastItem = items.at(-1);
       return {
         items,
-        ...(rows.length > pageSize && items.length ? { cursor: items.at(-1)!.id } : {}),
+        ...(rows.length > pageSize && lastItem ? { cursor: lastItem.id } : {}),
       };
     },
   );
@@ -90,20 +73,9 @@ export function registerFacilityRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const actor = request.pantryAuthContext!.user.id;
-      const now = new Date().toISOString();
-      const row = {
-        ...request.body,
-        id: randomUUID(),
-        createdBy: actor,
-        createdAt: now,
-        updatedBy: actor,
-        updatedAt: now,
-      };
-      await db
-        .insertInto("facilities")
-        .values({ ...row, services: jsonb(row.services) })
-        .execute();
+      const actor = requirePantryAuthContext(request).user.id;
+      const row = createAuditedRecord(request.body, actor);
+      await persistence.facilityRepository.create(row);
       return reply.code(201).send(row);
     },
   );
@@ -119,12 +91,9 @@ export function registerFacilityRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const facility = await db
-        .selectFrom("facilities")
-        .select("id")
-        .where("id", "=", request.params.facilityId)
-        .where("active", "=", true)
-        .executeTakeFirst();
+      const facility = await persistence.facilityRepository.getActiveById(
+        request.params.facilityId,
+      );
       if (!facility) {
         return sendProblem(
           reply.header("cache-control", "no-store"),
@@ -149,10 +118,10 @@ export function registerFacilityRoutes(
         params: facilityParams,
         response: { 200: facilitySchema, 404: problemDetailsSchema },
       },
-      preHandler: resourceAccessPreHandler(auth, pool, settings, "facility"),
+      preHandler: resourceAccessPreHandler(auth, persistence, settings, "facility"),
     },
     async (request, reply) => {
-      const row = await getFacilityById(db, request.params.facilityId);
+      const row = await persistence.facilityRepository.getById(request.params.facilityId);
       return row ?? sendProblem(reply, 404, "The facility was not found.");
     },
   );
@@ -163,25 +132,17 @@ export function registerFacilityRoutes(
       schema: {
         tags: ["facilities"],
         params: facilityParams,
-        body: facilityDetailsSchema.partial(),
+        body: facilityUpdateSchema,
         response: { 200: facilitySchema, 404: problemDetailsSchema },
       },
       preHandler: authorize,
     },
     async (request, reply) => {
-      const row = await db
-        .updateTable("facilities")
-        .set({
-          ...request.body,
-          ...(request.body.services === undefined
-            ? {}
-            : { services: jsonb(request.body.services) }),
-          updatedBy: request.pantryAuthContext!.user.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where("id", "=", request.params.facilityId)
-        .returningAll()
-        .executeTakeFirst();
+      const row = await persistence.facilityRepository.update(request.params.facilityId, {
+        ...request.body,
+        updatedBy: requirePantryAuthContext(request).user.id,
+        updatedAt: new Date().toISOString(),
+      });
       return row ?? sendProblem(reply, 404, "The facility was not found.");
     },
   );
@@ -202,10 +163,7 @@ export function registerFacilityRoutes(
     },
     async (request, reply) => {
       try {
-        const result = await db
-          .deleteFrom("facilities")
-          .where("id", "=", request.params.facilityId)
-          .executeTakeFirst();
+        const result = await persistence.facilityRepository.delete(request.params.facilityId);
         return Number(result.numDeletedRows)
           ? reply.code(204).send(null)
           : sendProblem(reply, 404, "The facility was not found.");

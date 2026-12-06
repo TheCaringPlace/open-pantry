@@ -1,3 +1,4 @@
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   personalAccessTokenCreateSchema,
@@ -32,18 +33,8 @@ export function registerPersonalAccessTokenRoutes(
       preHandler: authenticate,
     },
     async (request) => {
-      const { rows } = await persistence.pool.query<{
-        id: string;
-        name: string;
-        createdAt: Date | string;
-        expiresAt: Date | string;
-        lastUsedAt: Date | string | null;
-      }>(
-        `select id, name, "createdAt", "expiresAt", "lastUsedAt"
-         from "personalAccessTokens"
-         where "userId" = $1 and "revokedAt" is null and "expiresAt" > now()
-         order by "createdAt" desc`,
-        [request.pantryAuthContext!.user.id],
+      const rows = await persistence.personalAccessTokenRepository.list(
+        requirePantryAuthContext(request).user.id,
       );
       return {
         tokens: rows.map((token) => ({
@@ -72,14 +63,10 @@ export function registerPersonalAccessTokenRoutes(
       preHandler: authenticate,
     },
     async (request, reply) => {
-      const userId = request.pantryAuthContext!.user.id;
-      const count = await persistence.pool.query<{ count: number }>(
-        `select count(*)::int as count
-         from "personalAccessTokens"
-         where "userId" = $1 and "revokedAt" is null and "expiresAt" > now()`,
-        [userId],
-      );
-      if ((count.rows[0]?.count ?? 0) >= MAX_ACTIVE_TOKENS) {
+      const userId = requirePantryAuthContext(request).user.id;
+      if (
+        (await persistence.personalAccessTokenRepository.countActive(userId)) >= MAX_ACTIVE_TOKENS
+      ) {
         return sendProblem(
           reply,
           409,
@@ -97,19 +84,14 @@ export function registerPersonalAccessTokenRoutes(
         expiresAt: expiresAt.toISOString(),
         lastUsedAt: null,
       };
-      await persistence.pool.query(
-        `insert into "personalAccessTokens"
-           (id, "userId", name, "tokenHash", "createdAt", "expiresAt")
-         values ($1, $2, $3, $4, $5, $6)`,
-        [
-          tokenRecord.id,
-          userId,
-          tokenRecord.name,
-          createHash("sha256").update(token).digest("hex"),
-          tokenRecord.createdAt,
-          tokenRecord.expiresAt,
-        ],
-      );
+      await persistence.personalAccessTokenRepository.create({
+        id: tokenRecord.id,
+        userId,
+        name: tokenRecord.name,
+        tokenHash: createHash("sha256").update(token).digest("hex"),
+        createdAt: tokenRecord.createdAt,
+        expiresAt: tokenRecord.expiresAt,
+      });
       return reply.code(201).send({ ...tokenRecord, token });
     },
   );
@@ -129,12 +111,9 @@ export function registerPersonalAccessTokenRoutes(
       preHandler: authenticate,
     },
     async (request, reply) => {
-      const result = await persistence.pool.query(
-        `update "personalAccessTokens"
-         set "revokedAt" = now()
-         where id = $1 and "userId" = $2 and "revokedAt" is null
-         returning id`,
-        [request.params.id, request.pantryAuthContext!.user.id],
+      const result = await persistence.personalAccessTokenRepository.revoke(
+        request.params.id,
+        requirePantryAuthContext(request).user.id,
       );
       if (result.rowCount !== 1) {
         return sendProblem(reply, 404, "The personal access token was not found.");

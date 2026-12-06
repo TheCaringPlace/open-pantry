@@ -102,27 +102,27 @@ create table if not exists people (
   "updatedAt" timestamptz not null default now(),
   "birthdayMonth" integer,
   "birthdayDay" integer,
-  check (roles <@ array['client', 'volunteer']::text[])
+  check (roles <@ array['client', 'volunteer', 'donor']::text[])
 );
+
+alter table people drop constraint if exists people_roles_check;
+alter table people add constraint people_roles_check
+  check (roles <@ array['client', 'volunteer', 'donor']::text[]);
 
 create table if not exists campaigns (
   id text primary key,
   name text not null,
   description text not null default '',
-  "startDate" date not null,
-  "endDate" date not null,
+  "startDate" date,
+  "endDate" date,
   target integer not null check (target >= 0),
   "createdBy" text,
   "createdAt" timestamptz not null default now(),
   "updatedBy" text,
   "updatedAt" timestamptz not null default now(),
-  check ("endDate" >= "startDate")
+  constraint campaigns_date_range_check
+    check ("startDate" is null or "endDate" is null or "endDate" >= "startDate")
 );
-
-alter table campaigns
-  drop column if exists channels,
-  drop column if exists audience,
-  drop column if exists "ownerId";
 
 create table if not exists donations (
   id text primary key,
@@ -140,6 +140,11 @@ create table if not exists donations (
 create index if not exists donations_personId_idx on donations ("personId");
 create index if not exists donations_campaignId_idx on donations ("campaignId");
 create index if not exists donations_date_idx on donations (date);
+
+update people
+set roles = array_append(roles, 'donor')
+where exists (select 1 from donations where donations."personId" = people.id)
+  and not ('donor' = any(roles));
 
 create table if not exists "householdMembers" (
   id text primary key,
@@ -219,6 +224,58 @@ create table if not exists visits (
   "customFields" jsonb not null default '{}'::jsonb,
   "clientSnapshot" jsonb
 );
+
+create table if not exists notes (
+  id text primary key,
+  note text not null,
+  "personId" text references people (id) on delete cascade,
+  "visitId" text references visits (id) on delete cascade,
+  "campaignId" text references campaigns (id) on delete cascade,
+  "donationId" text references donations (id) on delete cascade,
+  "createdBy" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedBy" text,
+  "updatedAt" timestamptz not null default now(),
+  constraint notes_entity_association_check check (
+    ("personId" is not null)::int +
+    ("visitId" is not null)::int +
+    ("campaignId" is not null)::int +
+    ("donationId" is not null)::int = 1
+  )
+);
+
+create index if not exists notes_personId_createdAt_idx
+  on notes ("personId", "createdAt" desc);
+create index if not exists notes_visitId_createdAt_idx
+  on notes ("visitId", "createdAt" desc);
+create index if not exists notes_campaignId_createdAt_idx
+  on notes ("campaignId", "createdAt" desc);
+create index if not exists notes_donationId_createdAt_idx
+  on notes ("donationId", "createdAt" desc);
+
+create table if not exists attachments (
+  id text primary key,
+  "originalName" text not null,
+  "storageName" text not null unique,
+  "contentType" text not null,
+  "sizeBytes" integer not null check ("sizeBytes" > 0),
+  description text not null default '',
+  tags text[] not null default '{}',
+  "personId" text references people (id) on delete cascade,
+  "visitId" text references visits (id) on delete cascade,
+  "createdBy" text,
+  "createdAt" timestamptz not null default now(),
+  "updatedBy" text,
+  "updatedAt" timestamptz not null default now(),
+  constraint attachments_entity_association_check check (
+    ("personId" is not null)::int + ("visitId" is not null)::int = 1
+  )
+);
+
+create index if not exists attachments_personId_createdAt_idx
+  on attachments ("personId", "createdAt" desc);
+create index if not exists attachments_visitId_createdAt_idx
+  on attachments ("visitId", "createdAt" desc);
 
 create table if not exists "personalAccessTokens" (
   id text primary key,

@@ -44,7 +44,13 @@ const PersonDetailsRoute = lazyPage<
   {
     personId: string;
     visitId?: string;
-    initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries";
+    initialTab?:
+      | "profile"
+      | "visits"
+      | "history-eligibility"
+      | "notes-files"
+      | "time-entries"
+      | "donations";
   } & PersonRoutePermissions
 >(() =>
   import("./people/PersonRoutes.js").then(({ PersonDetailsRoute: Page }) => ({ default: Page })),
@@ -92,6 +98,7 @@ const SetPasswordPage = lazyPage(() => import("./pages/SetPasswordPage.js"));
 type PersonRoutePermissions = {
   canManageOperations: boolean;
   canManageUsers: boolean;
+  canManageFundraising: boolean;
   canReadContent: boolean;
   canWriteContent: boolean;
 };
@@ -348,15 +355,17 @@ function AuthenticatedPortalApp() {
           <Route
             component={PeoplePage}
             canManageOperations={canManageOperations}
+            canManageFundraising={canManageFundraising}
             canWriteContent={canWriteContent}
             path="/portal/people"
           />
         )}
-        {(canWriteContent || canManageOperations) && (
+        {(canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonCreateRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             path="/portal/people/new"
@@ -367,28 +376,31 @@ function AuthenticatedPortalApp() {
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             initialTab="visits"
             path="/portal/people/:personId/visits/:visitId"
           />
         )}
-        {(canWriteContent || canManageOperations) && (
+        {(canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             initialTab="visits"
             path="/portal/people/:personId/visits"
           />
         )}
-        {(canWriteContent || canManageOperations) && (
+        {(canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             initialTab="history-eligibility"
@@ -400,13 +412,38 @@ function AuthenticatedPortalApp() {
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
             canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
             canReadContent={canReadContent}
             canWriteContent={canWriteContent}
             initialTab="time-entries"
             path="/portal/people/:personId/time-entries"
           />
         )}
-        {(canWriteContent || canManageOperations || canManageFundraising) && (
+        {canManageFundraising && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            initialTab="donations"
+            path="/portal/people/:personId/donations"
+          />
+        )}
+        {(canReadContent || canWriteContent || canManageOperations || canManageFundraising) && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            initialTab="notes-files"
+            path="/portal/people/:personId/notes-files"
+          />
+        )}
+        {(canReadContent || canWriteContent || canManageOperations || canManageFundraising) && (
           <Route
             component={PersonDetailsRoute}
             canManageOperations={canManageOperations}
@@ -426,10 +463,11 @@ function AuthenticatedPortalApp() {
           />
         )}
         {canWriteContent && <Route component={VisitsPage} path="/portal/visits/new" />}
-        {canWriteContent && (
+        {canReadContent && (
           <Route
             component={VisitFormPage}
             canManageOperations={canManageOperations}
+            readOnly={!canWriteContent}
             path="/portal/visits/:visitId"
           />
         )}

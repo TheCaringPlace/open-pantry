@@ -9,11 +9,12 @@ import {
 import {
   createPersistence,
   jsonb,
+  type Persistence,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import { SettingsStore } from "../settings/settings-store.js";
-import { Kysely, type InsertObject } from "kysely";
+import type { InsertObject } from "kysely";
 
 const DEFAULTS = {
   clients: 20_000,
@@ -58,6 +59,14 @@ const enumValues = {
 type Counts = typeof DEFAULTS;
 type SeedTable = keyof PersistenceDatabase;
 type SeedRow<Table extends SeedTable> = InsertObject<PersistenceDatabase, Table>;
+
+function requireSeedItem<T>(items: readonly T[], index: number, label: string): T {
+  const item = items[index];
+  if (item === undefined) {
+    throw new Error(`Missing ${label} at seed index ${index}.`);
+  }
+  return item;
+}
 
 const dayMs = 24 * 60 * 60 * 1000;
 const now = new Date();
@@ -181,20 +190,8 @@ function elapsed(start: number): string {
   return `${((performance.now() - start) / 1000).toFixed(1)}s`;
 }
 
-async function insertBatches<Table extends SeedTable>(
-  db: Kysely<PersistenceDatabase>,
-  table: Table,
-  rows: SeedRow<Table>[],
-  batchSize: number,
-): Promise<void> {
-  for (let start = 0; start < rows.length; start += batchSize) {
-    const batch = rows.slice(start, start + batchSize);
-    await db.insertInto(table).values(batch).execute();
-  }
-}
-
 async function insertGeneratedBatches<Table extends SeedTable>(
-  db: Kysely<PersistenceDatabase>,
+  persistence: Persistence,
   table: Table,
   count: number,
   batchSize: number,
@@ -203,7 +200,7 @@ async function insertGeneratedBatches<Table extends SeedTable>(
   for (let start = 0; start < count; start += batchSize) {
     const end = Math.min(start + batchSize, count);
     const rows = Array.from({ length: end - start }, (_, offset) => makeRow(start + offset));
-    await insertBatches(db, table, rows, batchSize);
+    await persistence.insertBatches(table, rows, batchSize);
   }
 }
 
@@ -240,12 +237,8 @@ async function seed(counts: Counts): Promise<void> {
   }
 }
 
-async function seedUsingPersistence(
-  persistence: ReturnType<typeof createPersistence>,
-  counts: Counts,
-): Promise<void> {
+async function seedUsingPersistence(persistence: Persistence, counts: Counts): Promise<void> {
   faker.seed(counts.seed);
-  const db = persistence.db;
   const donationTypeField = resolveForms(
     await new SettingsStore(config.settingsDirectory).readForms(),
   ).forms.donation.fields.find(({ key }) => key === "type");
@@ -253,7 +246,7 @@ async function seedUsingPersistence(
   if (counts.donations > 0 && donationTypes.length === 0) {
     throw new Error("Configure at least one Donation type in Fields before seeding donations.");
   }
-  const actor = await db.selectFrom("user").select("id").orderBy("id").executeTakeFirst();
+  const [actor] = await persistence.userRepository.list({ pageSize: 1 });
   const actorId = actor?.id ?? null;
   let nextId = 0;
   const id = (kind: string) => `seed-${counts.seed}-${runTag}-${kind}-${nextId++}`;
@@ -309,57 +302,71 @@ async function seedUsingPersistence(
   }));
 
   let started = performance.now();
-  await insertBatches(db, "facilities", facilities, counts.batchSize);
-  await insertBatches(db, "serviceCategories", categories, counts.batchSize);
-  await insertBatches(db, "serviceDefinitions", services, counts.batchSize);
+  await persistence.insertBatches("facilities", facilities, counts.batchSize);
+  await persistence.insertBatches("serviceCategories", categories, counts.batchSize);
+  await persistence.insertBatches("serviceDefinitions", services, counts.batchSize);
   console.log(
     `Created ${facilities.length} facilities, ${categories.length} categories, and ${services.length} services (${elapsed(started)}).`,
   );
 
   started = performance.now();
-  await insertGeneratedBatches(db, "campaigns", counts.campaigns, counts.batchSize, (index) => {
-    const start = faker.date.between({ from: seedFrom, to: now });
-    const end = new Date(start.getTime() + faker.number.int({ min: 14, max: 180 }) * dayMs);
-    return {
-      ...persistedFields(campaignIds[index]!, actorId),
-      name: `${faker.commerce.productAdjective()} ${faker.commerce.productMaterial()} Drive`,
-      description: faker.lorem.sentence(),
-      startDate: start.toISOString().slice(0, 10),
-      endDate: end.toISOString().slice(0, 10),
-      target: faker.number.int({ min: 0, max: 50_000 }),
-    };
-  });
+  await insertGeneratedBatches(
+    persistence,
+    "campaigns",
+    counts.campaigns,
+    counts.batchSize,
+    (index) => {
+      const start = faker.date.between({ from: seedFrom, to: now });
+      const end = new Date(start.getTime() + faker.number.int({ min: 14, max: 180 }) * dayMs);
+      return {
+        ...persistedFields(requireSeedItem(campaignIds, index, "campaign ID"), actorId),
+        name: `${faker.commerce.productAdjective()} ${faker.commerce.productMaterial()} Drive`,
+        description: faker.lorem.sentence(),
+        startDate: start.toISOString().slice(0, 10),
+        endDate: end.toISOString().slice(0, 10),
+        target: faker.number.int({ min: 0, max: 50_000 }),
+      };
+    },
+  );
   console.log(`Created ${counts.campaigns} campaigns (${elapsed(started)}).`);
 
   started = performance.now();
-  await insertGeneratedBatches(db, "people", counts.volunteers, counts.batchSize, (index) => {
-    const birthday = faker.date
-      .birthdate({ min: 16, max: 85, mode: "age" })
-      .toISOString()
-      .slice(0, 10);
-    return {
-      ...persistedFields(personIds[index]!, actorId),
-      roles: ["volunteer"] satisfies PersonRole[],
-      firstName: faker.person.firstName(),
-      middleName: faker.helpers.maybe(() => faker.person.middleName(), { probability: 0.2 }) ?? "",
-      lastName: faker.person.lastName(),
-      birthday,
-      ...createAddress(),
-      email: faker.internet.email().toLowerCase(),
-      phone: faker.phone.number(),
-      alternatePhone: faker.helpers.maybe(() => faker.phone.number(), { probability: 0.2 }) ?? null,
-      status: "active",
-      userId: null,
-      birthdayMonth: birthday ? Number(birthday.slice(5, 7)) : null,
-      birthdayDay: birthday ? Number(birthday.slice(8, 10)) : null,
-      customFields: jsonb({}),
-    };
-  });
+  await insertGeneratedBatches(
+    persistence,
+    "people",
+    counts.volunteers,
+    counts.batchSize,
+    (index) => {
+      const birthday = faker.date
+        .birthdate({ min: 16, max: 85, mode: "age" })
+        .toISOString()
+        .slice(0, 10);
+      return {
+        ...persistedFields(requireSeedItem(personIds, index, "person ID"), actorId),
+        roles: ["volunteer"] satisfies PersonRole[],
+        firstName: faker.person.firstName(),
+        middleName:
+          faker.helpers.maybe(() => faker.person.middleName(), { probability: 0.2 }) ?? "",
+        lastName: faker.person.lastName(),
+        birthday,
+        ...createAddress(),
+        email: faker.internet.email().toLowerCase(),
+        phone: faker.phone.number(),
+        alternatePhone:
+          faker.helpers.maybe(() => faker.phone.number(), { probability: 0.2 }) ?? null,
+        status: "active",
+        userId: null,
+        birthdayMonth: birthday ? Number(birthday.slice(5, 7)) : null,
+        birthdayDay: birthday ? Number(birthday.slice(8, 10)) : null,
+        customFields: jsonb({}),
+      };
+    },
+  );
   console.log(`Created ${counts.volunteers} volunteers (${elapsed(started)}).`);
 
   started = performance.now();
-  await insertGeneratedBatches(db, "people", counts.clients, counts.batchSize, (index) => {
-    const clientId = clientIds[index]!;
+  await insertGeneratedBatches(persistence, "people", counts.clients, counts.batchSize, (index) => {
+    const clientId = requireSeedItem(clientIds, index, "client ID");
     const firstName = faker.person.firstName();
     const lastName = faker.person.lastName();
     const income = [{ label: "salary", amount: faker.number.int({ min: 0, max: 4_000 }) }];
@@ -426,12 +433,12 @@ async function seedUsingPersistence(
   });
   const householdMemberCount = Math.floor(counts.clients * 1.5);
   await insertGeneratedBatches(
-    db,
+    persistence,
     "householdMembers",
     householdMemberCount,
     counts.batchSize,
     (index) => {
-      const personId = clientIds[index % clientIds.length]!;
+      const personId = requireSeedItem(clientIds, index % clientIds.length, "client ID");
       const memberId = id("household-member");
       const name = faker.person.fullName();
       const dateOfBirth = faker.date
@@ -481,22 +488,28 @@ async function seedUsingPersistence(
   );
 
   started = performance.now();
-  await insertGeneratedBatches(db, "donations", counts.donations, counts.batchSize, () => ({
-    ...persistedFields(id("donation"), actorId),
-    personId: faker.helpers.arrayElement(clientIds),
-    campaignId:
-      campaignIds.length > 0 && faker.datatype.boolean({ probability: 0.7 })
-        ? faker.helpers.arrayElement(campaignIds)
-        : null,
-    date: faker.date.between({ from: seedFrom, to: now }).toISOString().slice(0, 10),
-    amount: faker.number.int({ min: 0, max: 10_000_000 }) / 100,
-    type: faker.helpers.arrayElement(donationTypes),
-  }));
+  await insertGeneratedBatches(
+    persistence,
+    "donations",
+    counts.donations,
+    counts.batchSize,
+    () => ({
+      ...persistedFields(id("donation"), actorId),
+      personId: faker.helpers.arrayElement(clientIds),
+      campaignId:
+        campaignIds.length > 0 && faker.datatype.boolean({ probability: 0.7 })
+          ? faker.helpers.arrayElement(campaignIds)
+          : null,
+      date: faker.date.between({ from: seedFrom, to: now }).toISOString().slice(0, 10),
+      amount: faker.number.int({ min: 0, max: 10_000_000 }) / 100,
+      type: faker.helpers.arrayElement(donationTypes),
+    }),
+  );
   console.log(`Created ${counts.donations} donations (${elapsed(started)}).`);
 
   const visitsPerBatch = counts.batchSize;
   const visitStarted = performance.now();
-  await insertGeneratedBatches(db, "visits", counts.visits, visitsPerBatch, (index) => {
+  await insertGeneratedBatches(persistence, "visits", counts.visits, visitsPerBatch, (index) => {
     const clientId = faker.helpers.arrayElement(clientIds);
     const clientSnapshot = clientSnapshots.get(clientId);
     if (!clientSnapshot) {
@@ -509,8 +522,8 @@ async function seedUsingPersistence(
       administrationIndexes.add(faker.number.int({ min: 0, max: serviceIds.length - 1 }));
     }
     const administrations = [...administrationIndexes].map((serviceIndex) => ({
-      serviceId: serviceIds[serviceIndex]!,
-      serviceName: serviceNames[serviceIndex]!,
+      serviceId: requireSeedItem(serviceIds, serviceIndex, "service ID"),
+      serviceName: requireSeedItem(serviceNames, serviceIndex, "service name"),
       quantity: faker.number.int({ min: 1, max: 5 }),
       customFields: {},
     }));
@@ -530,20 +543,26 @@ async function seedUsingPersistence(
 
   const timeEntryStarted = performance.now();
   const latestClockIn = new Date(now.getTime() - 8 * 60 * 60 * 1000);
-  await insertGeneratedBatches(db, "timeEntries", counts.timeEntries, counts.batchSize, () => {
-    const clockedInAt = faker.date.between({ from: seedFrom, to: latestClockIn });
-    const hours = faker.number.float({ min: 1, max: 8, fractionDigits: 2 });
-    const clockedOutAt = new Date(clockedInAt.getTime() + hours * 60 * 60 * 1000);
-    return {
-      ...persistedFields(id("entry"), actorId),
-      personId: faker.helpers.arrayElement(personIds),
-      clockedInAt: clockedInAt.toISOString(),
-      clockedOutAt: clockedOutAt.toISOString(),
-      autoClockOutAt: null,
-      facilityId: faker.helpers.arrayElement(facilityIds),
-      loggedTime: hours,
-    };
-  });
+  await insertGeneratedBatches(
+    persistence,
+    "timeEntries",
+    counts.timeEntries,
+    counts.batchSize,
+    () => {
+      const clockedInAt = faker.date.between({ from: seedFrom, to: latestClockIn });
+      const hours = faker.number.float({ min: 1, max: 8, fractionDigits: 2 });
+      const clockedOutAt = new Date(clockedInAt.getTime() + hours * 60 * 60 * 1000);
+      return {
+        ...persistedFields(id("entry"), actorId),
+        personId: faker.helpers.arrayElement(personIds),
+        clockedInAt: clockedInAt.toISOString(),
+        clockedOutAt: clockedOutAt.toISOString(),
+        autoClockOutAt: null,
+        facilityId: faker.helpers.arrayElement(facilityIds),
+        loggedTime: hours,
+      };
+    },
+  );
   console.log(`Created ${counts.timeEntries} time entries (${elapsed(timeEntryStarted)}).`);
 }
 

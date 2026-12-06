@@ -1,16 +1,12 @@
-import { useEffect, useState } from "preact/hooks";
-import {
-  financialSummaryQuerySchema,
-  type FinancialSummaryRow,
-} from "@thecaringplace/open-pantry-contracts";
+import { useState } from "preact/hooks";
+import { financialSummaryQuerySchema } from "@thecaringplace/open-pantry-contracts";
 import { Table, TableHead } from "../components/Table.js";
-import { getFinancialSummaries } from "../reports/api.js";
+import { useFinancialSummaryRows } from "./useFinancialSummaryRows.js";
 import {
   financialMonthLabel,
   financialMonthNames,
   financialMonthValue,
   financialMoneyFormat,
-  financialTypes,
   type FinancialType,
 } from "./financialSummaryUtils.js";
 
@@ -24,49 +20,15 @@ export function FinancialSummaryViewTab({ active, refreshVersion, onError }: Pro
   const [yearText, setYearText] = useState(() => String(new Date().getFullYear()));
   const [month, setMonth] = useState("all");
   const [type, setType] = useState<"all" | FinancialType>("all");
-  const [summaries, setSummaries] = useState<FinancialSummaryRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const year = Number(yearText);
   const query = financialSummaryQuerySchema.safeParse({ year, type: "income" });
   const queryYear = query.success ? query.data.year : null;
-
-  useEffect(() => {
-    if (!active) {
-      return () => {};
-    }
-    if (queryYear === null) {
-      setLoading(false);
-      setSummaries([]);
-      return () => {};
-    }
-    let activeRequest = true;
-    setLoading(true);
-    void Promise.all(
-      financialTypes.map((summaryType) =>
-        getFinancialSummaries({ year: queryYear, type: summaryType }),
-      ),
-    )
-      .then((loadedRows) => {
-        if (activeRequest) {
-          setSummaries(loadedRows.flat());
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (activeRequest) {
-          onError(reason instanceof Error ? reason.message : "Unable to load income and expenses.");
-          setSummaries([]);
-        }
-      })
-      .finally(() => {
-        if (activeRequest) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      activeRequest = false;
-    };
-  }, [active, onError, queryYear, refreshVersion]);
+  const { summaries, loading } = useFinancialSummaryRows({
+    active,
+    queryYear,
+    onError,
+    refreshKey: refreshVersion,
+  });
 
   const visibleSummaries = summaries.filter(
     (row) => (month === "all" || row.month === month) && (type === "all" || row.type === type),
@@ -126,11 +88,11 @@ export function FinancialSummaryViewTab({ active, refreshVersion, onError }: Pro
           </select>
         </label>
       </div>
-      {loading ? (
-        <p class="text-sm text-slate-500">Loading records for {yearText}…</p>
-      ) : !query.success ? (
+      {loading && <p class="text-sm text-slate-500">Loading records for {yearText}…</p>}
+      {!loading && !query.success && (
         <p class="text-sm text-amber-800">Enter a year from 1900 to 9999 to load records.</p>
-      ) : (
+      )}
+      {!loading && query.success && (
         <Table wrapperClass="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <TableHead>
             <tr>

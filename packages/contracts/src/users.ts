@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginate } from "./api.js";
-import { persistedObjectFields, text } from "./common.js";
+import { persistedObjectFields, text, type ExactOptionalProperties } from "./common.js";
 import { customFieldsSchema } from "./fields.js";
 import { accessPermissionSchema } from "./role-access.js";
 import { RECENT_ITEM_LIMIT, recentItemReferenceSchema } from "./recent-items.js";
@@ -93,9 +93,11 @@ export const userDeleteRequestSchema = z
   .strict();
 export const userDeleteResponseSchema = z.object({ deleted: z.array(text()) }).strict();
 
-export type UserCreateInput = z.infer<typeof userCreateSchema>;
-export type UserUpdateInput = z.infer<typeof userUpdateSchema>;
-export type UserBanRequest = z.infer<typeof userBanRequestSchema>;
+export type UserCreateInput = ExactOptionalProperties<z.input<typeof userCreateSchema>>;
+export type UserUpdateInput = ExactOptionalProperties<z.input<typeof userUpdateSchema>>;
+export type UserUpdateRequest = z.input<typeof userUpdateSchema>;
+export type UserBanRequest = ExactOptionalProperties<z.input<typeof userBanRequestSchema>>;
+export type UserDeleteRequest = ExactOptionalProperties<z.input<typeof userDeleteRequestSchema>>;
 export const sessionSchema = z.discriminatedUnion("authenticated", [
   z.object({
     authenticated: z.literal(false),

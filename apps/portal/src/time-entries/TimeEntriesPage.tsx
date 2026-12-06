@@ -167,19 +167,21 @@ export default function TimeEntriesPage({
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && timeEntries.length === 0 ? (
+            {loading && timeEntries.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={canManageEntries ? 6 : 5}>
                   Loading time entries…
                 </td>
               </tr>
-            ) : timeEntries.length === 0 ? (
+            )}
+            {!loading && timeEntries.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={canManageEntries ? 6 : 5}>
                   No time entries have been recorded yet.
                 </td>
               </tr>
-            ) : (
+            )}
+            {timeEntries.length > 0 &&
               timeEntries.map((entry) => (
                 <tr class="hover:bg-slate-50" key={entry.id}>
                   <td class="px-4 py-4 font-semibold">
@@ -242,8 +244,7 @@ export default function TimeEntriesPage({
                     </td>
                   )}
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

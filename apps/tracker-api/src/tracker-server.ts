@@ -39,12 +39,11 @@ function createTrackerServer(
     { schema: { tags: ["branding"], response: { 200: brandingSchema } } },
     () => branding.read(),
   );
-  app.register(async (trackerRoutes) => registerTimeTrackerRoutes(trackerRoutes, persistence.db), {
+  app.register(async (trackerRoutes) => registerTimeTrackerRoutes(trackerRoutes, persistence), {
     prefix: "/api",
   });
   app.register(
-    async (clientKioskRoutes) =>
-      registerClientKioskRoutes(clientKioskRoutes, persistence.db, forms),
+    async (clientKioskRoutes) => registerClientKioskRoutes(clientKioskRoutes, persistence, forms),
     {
       prefix: "/api",
     },

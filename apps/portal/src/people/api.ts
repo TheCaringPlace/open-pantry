@@ -2,6 +2,7 @@ import type {
   PeopleSearchResponse,
   Person,
   PersonCreate,
+  PersonAssociationInput,
   PersonListQuery,
   PersonRole,
   PersonSelfUpdate,
@@ -117,11 +118,13 @@ export const getPersonForUser = (userId: string): Promise<Person | null> =>
 export const associateUserWithPerson = (
   userId: string,
   personId: string | null,
-): Promise<Person | null> =>
-  pantryApiClient
-    .PUT("/api/users/{id}/person", { params: { path: { id: userId } }, body: { personId } })
+): Promise<Person | null> => {
+  const body: PersonAssociationInput = { personId };
+  return pantryApiClient
+    .PUT("/api/users/{id}/person", { params: { path: { id: userId } }, body })
     .then(unwrapApiResponse)
     .then(({ person }) => person);
+};
 
 export async function listPeopleNames(
   role: PersonRole = "volunteer",

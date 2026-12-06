@@ -1,31 +1,28 @@
-import { randomUUID } from "node:crypto";
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import {
   DEFAULT_PAGE_SIZE,
   donationFieldsSchema,
   donationListResponseSchema,
   donationSchema,
+  donationUpdateSchema,
   paginationQuerySchema,
   problemDetailsSchema,
   resolveForms,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import {
-  advancedFilterCondition,
-  searchPattern,
-} from "@thecaringplace/open-pantry-api-common/http/pagination.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
-import { sql } from "kysely";
 import { z } from "zod";
 import type { PantryAuth } from "../auth/auth.js";
 import { fundraisingAccessPreHandler } from "../auth/routes.js";
 import type { SettingsStore } from "../settings/settings-store.js";
+import { createAuditedRecord } from "../shared/audited-record.js";
 
 const donationParams = z.object({ donationId: z.string().min(1) }).strict();
 const donationListQuerySchema = paginationQuerySchema.extend({
   campaignId: z.string().min(1).optional(),
+  personId: z.string().min(1).optional(),
 });
-const DONATION_FILTER_FIELDS = new Set(Object.keys(donationSchema.shape));
 
 function normalizeDate(value: string | Date): string {
   return value instanceof Date ? value.toISOString().slice(0, 10) : value;
@@ -71,8 +68,7 @@ export function registerDonationRoutes(
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const { db, pool } = persistence;
-  const authorize = fundraisingAccessPreHandler(auth, pool, settings);
+  const authorize = fundraisingAccessPreHandler(auth, persistence, settings);
 
   app.get(
     "/donations",
@@ -85,46 +81,21 @@ export function registerDonationRoutes(
       preHandler: authorize,
     },
     async (request) => {
-      const { campaignId, cursor, search } = request.query;
+      const { campaignId, cursor, personId, search } = request.query;
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
-      let query = db
-        .selectFrom("donations")
-        .innerJoin("people", "people.id", "donations.personId")
-        .leftJoin("campaigns", "campaigns.id", "donations.campaignId")
-        .selectAll("donations")
-        .select([
-          sql<string>`concat_ws(' ', people."firstName", people."middleName", people."lastName")`.as(
-            "personName",
-          ),
-          sql<string | null>`campaigns.name`.as("campaignName"),
-        ])
-        .orderBy("donations.id")
-        .limit(pageSize + 1);
-      if (cursor) {
-        query = query.where("donations.id", ">", cursor);
-      }
-      if (campaignId) {
-        query = query.where("donations.campaignId", "=", campaignId);
-      }
-      if (search) {
-        const pattern = searchPattern(search);
-        query = query.where((expression) =>
-          expression.or([
-            expression("people.firstName", "ilike", pattern),
-            expression("people.lastName", "ilike", pattern),
-            expression("campaigns.name", "ilike", pattern),
-            expression("donations.type", "ilike", pattern),
-          ]),
-        );
-      }
-      for (const filter of request.query.filters ?? []) {
-        query = query.where(advancedFilterCondition("donations", filter, DONATION_FILTER_FIELDS));
-      }
-      const rows = await query.execute();
+      const rows = await persistence.donationRepository.list({
+        campaignId,
+        cursor,
+        personId,
+        search,
+        pageSize,
+        filters: request.query.filters,
+      });
       const items = rows.slice(0, pageSize);
+      const lastItem = items.at(-1);
       return {
         items: items.map(normalizeDonation),
-        ...(rows.length > pageSize && items.length ? { cursor: items.at(-1)!.id } : {}),
+        ...(rows.length > pageSize && lastItem ? { cursor: lastItem.id } : {}),
       };
     },
   );
@@ -144,36 +115,22 @@ export function registerDonationRoutes(
       if (!typeOptions?.some(({ value }) => value === request.body.type)) {
         return sendProblem(reply, 400, "Choose a configured donation type.");
       }
-      if (
-        !(await db
-          .selectFrom("people")
-          .select("id")
-          .where("id", "=", request.body.personId)
-          .executeTakeFirst())
-      ) {
+      if (!(await persistence.peopleRepository.exists(request.body.personId))) {
         return sendProblem(reply, 400, "Choose an existing person for this donation.");
+      }
+      const donor = await persistence.peopleRepository.hasDonorRole(request.body.personId);
+      if (!donor) {
+        return sendProblem(reply, 400, "Choose a person with the donor role for this donation.");
       }
       if (
         request.body.campaignId &&
-        !(await db
-          .selectFrom("campaigns")
-          .select("id")
-          .where("id", "=", request.body.campaignId)
-          .executeTakeFirst())
+        !(await persistence.campaignRepository.exists(request.body.campaignId))
       ) {
         return sendProblem(reply, 400, "Choose an existing campaign or leave it blank.");
       }
-      const actor = request.pantryAuthContext!.user.id;
-      const now = new Date().toISOString();
-      const row = {
-        ...request.body,
-        id: randomUUID(),
-        createdBy: actor,
-        createdAt: now,
-        updatedBy: actor,
-        updatedAt: now,
-      };
-      await db.insertInto("donations").values(row).execute();
+      const actor = requirePantryAuthContext(request).user.id;
+      const row = createAuditedRecord(request.body, actor);
+      await persistence.donationRepository.create(row);
       return reply.code(201).send(row);
     },
   );
@@ -189,11 +146,7 @@ export function registerDonationRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const row = await db
-        .selectFrom("donations")
-        .selectAll()
-        .where("id", "=", request.params.donationId)
-        .executeTakeFirst();
+      const row = await persistence.donationRepository.getById(request.params.donationId);
       return row ? normalizeDonation(row) : sendProblem(reply, 404, "The donation was not found.");
     },
   );
@@ -204,17 +157,13 @@ export function registerDonationRoutes(
       schema: {
         tags: ["donations"],
         params: donationParams,
-        body: donationFieldsSchema.partial(),
+        body: donationUpdateSchema,
         response: { 200: donationSchema, 400: problemDetailsSchema, 404: problemDetailsSchema },
       },
       preHandler: authorize,
     },
     async (request, reply) => {
-      const current = await db
-        .selectFrom("donations")
-        .selectAll()
-        .where("id", "=", request.params.donationId)
-        .executeTakeFirst();
+      const current = await persistence.donationRepository.getById(request.params.donationId);
       if (!current) {
         return sendProblem(reply, 404, "The donation was not found.");
       }
@@ -244,34 +193,27 @@ export function registerDonationRoutes(
       }
       if (
         request.body.personId !== undefined &&
-        !(await db
-          .selectFrom("people")
-          .select("id")
-          .where("id", "=", request.body.personId)
-          .executeTakeFirst())
+        !(await persistence.peopleRepository.exists(request.body.personId))
       ) {
         return sendProblem(reply, 400, "Choose an existing person for this donation.");
       }
+      if (request.body.personId !== undefined) {
+        const donor = await persistence.peopleRepository.hasDonorRole(request.body.personId);
+        if (!donor) {
+          return sendProblem(reply, 400, "Choose a person with the donor role for this donation.");
+        }
+      }
       if (
         request.body.campaignId &&
-        !(await db
-          .selectFrom("campaigns")
-          .select("id")
-          .where("id", "=", request.body.campaignId)
-          .executeTakeFirst())
+        !(await persistence.campaignRepository.exists(request.body.campaignId))
       ) {
         return sendProblem(reply, 400, "Choose an existing campaign or leave it blank.");
       }
-      const row = await db
-        .updateTable("donations")
-        .set({
-          ...request.body,
-          updatedBy: request.pantryAuthContext!.user.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where("id", "=", request.params.donationId)
-        .returningAll()
-        .executeTakeFirst();
+      const row = await persistence.donationRepository.update(request.params.donationId, {
+        ...request.body,
+        updatedBy: requirePantryAuthContext(request).user.id,
+        updatedAt: new Date().toISOString(),
+      });
       return row ? normalizeDonation(row) : sendProblem(reply, 404, "The donation was not found.");
     },
   );
@@ -287,10 +229,7 @@ export function registerDonationRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const result = await db
-        .deleteFrom("donations")
-        .where("id", "=", request.params.donationId)
-        .executeTakeFirst();
+      const result = await persistence.donationRepository.delete(request.params.donationId);
       return Number(result.numDeletedRows)
         ? reply.code(204).send(null)
         : sendProblem(reply, 404, "The donation was not found.");

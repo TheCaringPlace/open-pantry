@@ -173,9 +173,8 @@ export default function FieldCatalogPage() {
       )}
       {success && <Notice>{success}</Notice>}
 
-      {loading ? (
-        <p class="text-slate-500">Loading fields…</p>
-      ) : currentConfig && currentResolved ? (
+      {loading && <p class="text-slate-500">Loading fields…</p>}
+      {!loading && currentConfig && currentResolved && (
         <section class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -248,7 +247,7 @@ export default function FieldCatalogPage() {
             </p>
           )}
         </section>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -273,15 +272,17 @@ function FieldEditor({
           </p>
           <p class="mt-1 font-mono text-xs text-slate-500">{field.key}</p>
         </div>
-        {field.isProtected ? (
+        {field.isProtected && (
           <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
             Protected · cannot be changed
           </span>
-        ) : isCustom ? (
+        )}
+        {!field.isProtected && isCustom && (
           <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
             Custom
           </span>
-        ) : (
+        )}
+        {!field.isProtected && !isCustom && (
           <label class="inline-flex min-h-11 items-center gap-2 text-sm font-medium">
             <input
               checked={field.isVisible}
@@ -297,11 +298,15 @@ function FieldEditor({
         <div>
           <h3 class="font-semibold text-slate-900">{field.label}</h3>
           <p class="text-sm text-slate-600">
-            {optionsManagedExternally
-              ? "Role values are managed in Roles & permissions."
-              : field.options.length > 0
-                ? `Options: ${field.options.map((option) => option.label).join(", ")}`
-                : "This built-in field is locked."}
+            {(() => {
+              if (optionsManagedExternally) {
+                return "Role values are managed in Roles & permissions.";
+              }
+              if (field.options.length > 0) {
+                return `Options: ${field.options.map((option) => option.label).join(", ")}`;
+              }
+              return "This built-in field is locked.";
+            })()}
           </p>
         </div>
       ) : (
@@ -318,19 +323,23 @@ function FieldEditor({
               value={field.label}
             />
           </label>
-          {field.fieldType === "income_expense" ? (
+          {field.fieldType === "income_expense" && (
             <p class="text-sm text-slate-600">
               Categories:{" "}
               {field.options.map((option) => option.label).join(", ") || "None configured"}
             </p>
-          ) : optionsManagedExternally ? (
+          )}
+          {field.fieldType !== "income_expense" && optionsManagedExternally && (
             <p class="text-sm text-slate-600">Role values are managed in Roles & permissions.</p>
-          ) : field.options.length > 0 || field.fieldType === "select" ? (
-            <OptionEditor
-              options={field.options}
-              onChange={(options) => onChange({ ...field, options })}
-            />
-          ) : null}
+          )}
+          {field.fieldType !== "income_expense" &&
+            !optionsManagedExternally &&
+            (field.options.length > 0 || field.fieldType === "select") && (
+              <OptionEditor
+                options={field.options}
+                onChange={(options) => onChange({ ...field, options })}
+              />
+            )}
           {!field.isVisible && (
             <p class="text-sm text-slate-600">
               This field is hidden from forms; existing data is retained.

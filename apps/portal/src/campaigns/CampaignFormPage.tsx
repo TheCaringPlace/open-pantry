@@ -9,6 +9,7 @@ import { DangerZone } from "../components/DangerZone.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import DonationsPage from "../donations/DonationsPage.js";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 import { createCampaign, deleteCampaign, getCampaign, updateCampaign } from "./api.js";
 
 type CampaignFormValues = Pick<
@@ -188,20 +189,18 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
                   <span class="text-sm font-semibold text-slate-700">Start date</span>
                   <input
                     class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-                    onInput={(event) => updateField("startDate", event.currentTarget.value)}
-                    required
+                    onInput={(event) => updateField("startDate", event.currentTarget.value || null)}
                     type="date"
-                    value={campaign.startDate}
+                    value={campaign.startDate ?? ""}
                   />
                 </label>
                 <label class="block space-y-1.5">
                   <span class="text-sm font-semibold text-slate-700">End date</span>
                   <input
                     class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-                    onInput={(event) => updateField("endDate", event.currentTarget.value)}
-                    required
+                    onInput={(event) => updateField("endDate", event.currentTarget.value || null)}
                     type="date"
-                    value={campaign.endDate}
+                    value={campaign.endDate ?? ""}
                   />
                 </label>
               </div>
@@ -217,7 +216,15 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
                 />
               </label>
               <Button variant="primary" disabled={busy} type="submit">
-                {busy ? "Saving…" : isEditing ? "Save changes" : "Add campaign"}
+                {(() => {
+                  if (busy) {
+                    return "Saving…";
+                  }
+                  if (isEditing) {
+                    return "Save changes";
+                  }
+                  return "Add campaign";
+                })()}
               </Button>
             </form>
           )}
@@ -226,6 +233,9 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
           <div class="max-w-3xl">
             <AuditMetadata audit={loadedCampaign} />
           </div>
+        )}
+        {campaignId && loadedCampaign && (
+          <EntityNotesPanel entityId={loadedCampaign.id} entityType="campaign" />
         )}
         {campaignId && loadedCampaign && (
           <DangerZone

@@ -1,6 +1,6 @@
 import { h } from "preact";
 import type { HTMLInputTypeAttribute, LooseInputHTMLAttributes, TargetedEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useState } from "preact/hooks";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import {
   formatName,
@@ -25,7 +25,14 @@ import { AuditMetadata } from "../components/AuditMetadata.js";
 import { VolunteerTimeEntries } from "./VolunteerTimeEntries.js";
 import { createPerson } from "../people/api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import { VolunteerBadgePrint } from "./VolunteerBadgePrint.js";
+import { PersonRoleControl } from "../people/PersonRoleControl.js";
+import {
+  clearPersonFormDraft,
+  getPersonFormDraft,
+  savePersonFormDraft,
+} from "../people/personFormDrafts.js";
 
 const emptyVolunteer: PersonCreate = {
   roles: ["volunteer"],
@@ -86,83 +93,139 @@ function volunteerSelfUpdatePayload(values: PersonCreate): PersonSelfUpdate {
 
 export default function VolunteerFormPage({
   canManageOperations = false,
+  canManageFundraising = false,
   canManageUsers = false,
   canReadContent = false,
   canWriteContent = false,
   personId,
+  initialTab = "profile",
   self = false,
+  onPersonUpdated,
 }: {
   canManageOperations?: boolean;
+  canManageFundraising?: boolean;
   canManageUsers?: boolean;
   canReadContent?: boolean;
   canWriteContent?: boolean;
   personId?: string;
+  initialTab?: "profile" | "notes-files" | "time-entries";
   self?: boolean;
+  onPersonUpdated?: (person: Person) => void;
 }) {
   useRecentItem(self ? { type: "page", link: "/portal/my-volunteer" } : null);
-  const [values, setValues] = useState<PersonCreate>(emptyVolunteer);
+  const [values, setValuesState] = useState<PersonCreate>(emptyVolunteer);
   const [volunteer, setVolunteer] = useState<Person | null>(null);
   const [loading, setLoading] = useState(Boolean(personId) || self);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"profile" | "time-entries">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "notes-files" | "time-entries">(
+    initialTab,
+  );
   const [badgeStatus, setBadgeStatus] = useState<VolunteerBadgeStatusResponse | null>(null);
   const [badgeToken, setBadgeToken] = useState<string | null>(null);
   const [badgeLoading, setBadgeLoading] = useState(false);
   const [badgeError, setBadgeError] = useState<string | null>(null);
   const canViewTimeEntries = Boolean(
-    personId && canManageUsers && canReadContent && canWriteContent,
+    personId &&
+    volunteer?.roles.includes("volunteer") &&
+    canManageUsers &&
+    canReadContent &&
+    canWriteContent,
+  );
+  const canViewNotesFiles = Boolean(personId && volunteer && !self);
+  let visibleActiveTab: "profile" | "notes-files" | "time-entries" = "profile";
+  if (canViewNotesFiles && activeTab === "notes-files") {
+    visibleActiveTab = "notes-files";
+  } else if (canViewTimeEntries && activeTab === "time-entries") {
+    visibleActiveTab = "time-entries";
+  }
+
+  const updateValues = useCallback(
+    (next: PersonCreate | ((current: PersonCreate) => PersonCreate)) => {
+      setValuesState((current) => {
+        const updated = typeof next === "function" ? next(current) : next;
+        if (personId) {
+          savePersonFormDraft(personId, updated);
+        }
+        return updated;
+      });
+    },
+    [personId],
   );
 
-  useEffect(() => {
-    setActiveTab("profile");
-  }, [personId]);
+  function handlePersonUpdated(updated: Person) {
+    setVolunteer(updated);
+    updateValues((current) => ({ ...current, roles: updated.roles }));
+    onPersonUpdated?.(updated);
+  }
+
+  function navigateToTab(tab: "profile" | "notes-files" | "time-entries") {
+    setActiveTab(tab);
+    if (!personId) {
+      return;
+    }
+    const path = `/portal/people/${encodeURIComponent(personId)}${tab === "profile" ? "" : `/${tab}`}`;
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, "", path);
+    }
+  }
 
   useEffect(() => {
-    let active = true;
+    setActiveTab(initialTab);
+  }, [initialTab, personId]);
+
+  useEffect(() => {
+    const request = { active: true };
     setBadgeToken(null);
     setBadgeError(null);
     if (!personId || !canManageOperations || !volunteer?.roles.includes("volunteer")) {
       setBadgeStatus(null);
       setBadgeLoading(false);
       return () => {
-        active = false;
+        request.active = false;
       };
     }
     setBadgeLoading(true);
     void (async () => {
       try {
         const status = await getVolunteerBadge(personId);
-        if (active) {
+        if (request.active) {
           setBadgeStatus(status);
         }
       } catch (reason) {
-        if (active) {
+        if (request.active) {
           setBadgeError(reason instanceof Error ? reason.message : "Unable to load badge status.");
         }
       } finally {
-        if (active) {
+        if (request.active) {
           setBadgeLoading(false);
         }
       }
     })();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [personId, canManageOperations, volunteer?.roles]);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     if (personId || self) {
       void (async () => {
         try {
-          const record = self ? await getCurrentPerson() : await getPerson(personId!);
+          let record: Person | null;
+          if (self) {
+            record = await getCurrentPerson();
+          } else if (personId) {
+            record = await getPerson(personId);
+          } else {
+            return;
+          }
           if (!record) {
             throw new Error(
               "Your account is not associated with a volunteer record. Ask an administrator to link it.",
             );
           }
-          if (active) {
+          if (request.active) {
             setVolunteer(record);
             const {
               id: _id,
@@ -175,26 +238,32 @@ export default function VolunteerFormPage({
               birthdayDay: _day,
               ...profile
             } = record;
-            setValues({ ...profile, roles: record.roles, status: profile.status ?? "active" });
+            const draft = personId ? getPersonFormDraft(personId) : null;
+            updateValues({
+              ...profile,
+              ...draft,
+              roles: record.roles,
+              status: draft?.status ?? profile.status ?? "active",
+            });
           }
         } catch (reason) {
-          if (active) {
+          if (request.active) {
             setError(reason instanceof Error ? reason.message : "Unable to load volunteer.");
           }
         } finally {
-          if (active) {
+          if (request.active) {
             setLoading(false);
           }
         }
       })();
     }
     return () => {
-      active = false;
+      request.active = false;
     };
-  }, [self, personId]);
+  }, [self, personId, updateValues]);
 
   function setTextField(key: VolunteerTextFieldKey, value: string) {
-    setValues((current) => ({
+    updateValues((current) => ({
       ...current,
       [key]: key === "middleName" ? value : value || null,
     }));
@@ -205,15 +274,21 @@ export default function VolunteerFormPage({
     setBusy(true);
     setError(null);
     try {
-      const saved = self
-        ? await updateCurrentPerson(volunteerSelfUpdatePayload(values))
-        : personId
-          ? await updatePerson(personId, volunteerUpdatePayload(values))
-          : await createPerson(values);
+      let saved: Person;
+      if (self) {
+        saved = await updateCurrentPerson(volunteerSelfUpdatePayload(values));
+      } else if (personId) {
+        saved = await updatePerson(personId, volunteerUpdatePayload(values));
+      } else {
+        saved = await createPerson(values);
+      }
       if (!self && !personId) {
         window.location.assign(`/portal/people/${encodeURIComponent(saved.id)}`);
       } else {
         setVolunteer(saved);
+        if (personId) {
+          clearPersonFormDraft(personId);
+        }
         if (!self && personId && canManageOperations) {
           if (saved.status !== "active" || !saved.roles.includes("volunteer")) {
             setBadgeToken(null);
@@ -313,46 +388,76 @@ export default function VolunteerFormPage({
         </a>
       )}
       <PageHeading
-        title={
-          self
-            ? "My volunteer profile"
-            : personId
-              ? `Manage ${volunteer ? formatName(volunteer) : "person"}`
-              : "Add person"
+        action={
+          personId &&
+          volunteer &&
+          !self &&
+          onPersonUpdated &&
+          (canManageOperations || canWriteContent || canManageFundraising) ? (
+            <PersonRoleControl
+              canManageFundraising={canManageFundraising}
+              canManageOperations={canManageOperations}
+              canWriteContent={canWriteContent}
+              onPersonUpdated={handlePersonUpdated}
+              person={volunteer}
+            />
+          ) : undefined
         }
+        title={(() => {
+          if (self) {
+            return "My volunteer profile";
+          }
+          if (personId) {
+            return `Manage ${volunteer ? formatName(volunteer) : "person"}`;
+          }
+          return "Add person";
+        })()}
       />
-      {canViewTimeEntries && (
+      {personId && volunteer && !self && (
         <div aria-label="Volunteer sections" class="border-b border-slate-200" role="tablist">
           <Button
             variant="tab"
             aria-controls="volunteer-profile-panel"
-            aria-selected={activeTab === "profile"}
+            aria-selected={visibleActiveTab === "profile"}
             id="volunteer-profile-tab"
-            onClick={() => setActiveTab("profile")}
+            onClick={() => navigateToTab("profile")}
             role="tab"
             type="button"
           >
-            Volunteer profile
+            Profile
           </Button>
           <Button
             variant="tab"
-            aria-controls="volunteer-time-entries-panel"
-            aria-selected={activeTab === "time-entries"}
-            id="volunteer-time-entries-tab"
-            onClick={() => setActiveTab("time-entries")}
+            aria-controls="volunteer-notes-files-panel"
+            aria-selected={visibleActiveTab === "notes-files"}
+            id="volunteer-notes-files-tab"
+            onClick={() => navigateToTab("notes-files")}
             role="tab"
             type="button"
           >
-            Time entries
+            Notes &amp; files
           </Button>
+          {canViewTimeEntries && (
+            <Button
+              variant="tab"
+              aria-controls="volunteer-time-entries-panel"
+              aria-selected={activeTab === "time-entries"}
+              id="volunteer-time-entries-tab"
+              onClick={() => navigateToTab("time-entries")}
+              role="tab"
+              type="button"
+            >
+              Time entries
+            </Button>
+          )}
         </div>
       )}
       <div
-        aria-labelledby={canViewTimeEntries ? "volunteer-profile-tab" : undefined}
-        class={canViewTimeEntries ? "space-y-6" : ""}
-        hidden={canViewTimeEntries && activeTab !== "profile"}
-        id={canViewTimeEntries ? "volunteer-profile-panel" : undefined}
-        role={canViewTimeEntries ? "tabpanel" : undefined}
+        aria-labelledby={canViewNotesFiles ? "volunteer-profile-tab" : undefined}
+        class={canViewNotesFiles ? "space-y-6" : ""}
+        hidden={canViewNotesFiles && visibleActiveTab !== "profile"}
+        id={canViewNotesFiles ? "volunteer-profile-panel" : undefined}
+        role={canViewNotesFiles ? "tabpanel" : undefined}
       >
         <AdminCard class="max-w-4xl space-y-5">
           {error && (
@@ -384,7 +489,10 @@ export default function VolunteerFormPage({
                       class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
                       value={values.status ?? "active"}
                       onChange={(event) =>
-                        setValues((current) => ({ ...current, status: event.currentTarget.value }))
+                        updateValues((current) => ({
+                          ...current,
+                          status: event.currentTarget.value,
+                        }))
                       }
                     >
                       <option value="active">Active</option>
@@ -416,7 +524,7 @@ export default function VolunteerFormPage({
                       checked={values.roles.includes("client")}
                       type="checkbox"
                       onChange={(event) =>
-                        setValues((current) => ({
+                        updateValues((current) => ({
                           ...current,
                           roles: event.currentTarget.checked
                             ? [...new Set([...current.roles, "client" as const])]
@@ -434,7 +542,15 @@ export default function VolunteerFormPage({
                 </section>
               )}
               <Button variant="primary" disabled={busy}>
-                {busy ? "Saving…" : self ? "Save my profile" : "Save volunteer"}
+                {(() => {
+                  if (busy) {
+                    return "Saving…";
+                  }
+                  if (self) {
+                    return "Save my profile";
+                  }
+                  return "Save volunteer";
+                })()}
               </Button>
             </form>
           )}
@@ -469,11 +585,15 @@ export default function VolunteerFormPage({
                     onClick={() => void generateBadge()}
                     type="button"
                   >
-                    {badgeLoading
-                      ? "Generating…"
-                      : badgeStatus?.active
-                        ? "Replace badge"
-                        : "Generate badge"}
+                    {(() => {
+                      if (badgeLoading) {
+                        return "Generating…";
+                      }
+                      if (badgeStatus?.active) {
+                        return "Replace badge";
+                      }
+                      return "Generate badge";
+                    })()}
                   </Button>
                   {badgeStatus?.active && (
                     <Button
@@ -495,14 +615,26 @@ export default function VolunteerFormPage({
             </AdminCard>
           )}
       </div>
+      {canViewNotesFiles && (
+        <div
+          aria-labelledby="volunteer-notes-files-tab"
+          hidden={visibleActiveTab !== "notes-files"}
+          id="volunteer-notes-files-panel"
+          role="tabpanel"
+        >
+          {visibleActiveTab === "notes-files" && personId && (
+            <EntityNotesAndFilesPanel entityId={personId} entityType="person" />
+          )}
+        </div>
+      )}
       {canViewTimeEntries && (
         <div
           aria-labelledby="volunteer-time-entries-tab"
-          hidden={activeTab !== "time-entries"}
+          hidden={visibleActiveTab !== "time-entries"}
           id="volunteer-time-entries-panel"
           role="tabpanel"
         >
-          {activeTab === "time-entries" && personId && (
+          {visibleActiveTab === "time-entries" && personId && (
             <VolunteerTimeEntries
               canManageOperations={canManageOperations}
               canWriteContent={canWriteContent}

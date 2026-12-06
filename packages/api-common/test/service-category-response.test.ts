@@ -25,10 +25,6 @@ void describe("service category response contract", () => {
 
     const result = safeEncode(serviceCategoryListResponseSchema, { items: [category] });
     assert.equal(result.success, true);
-    if (!result.success) {
-      return;
-    }
-
     assert.equal(result.data.items[0]?.times, 3);
     assert.equal(result.data.items[0]?.per, 2);
   });

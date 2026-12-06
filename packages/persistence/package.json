@@ -26,7 +26,6 @@
     "@electric-sql/pglite": "catalog:",
     "@types/pg": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "kysely-pglite-dialect": "catalog:",
     "vitest": "catalog:"
   }
 }

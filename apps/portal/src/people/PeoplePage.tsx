@@ -15,6 +15,7 @@ import { listPeoplePage } from "./api.js";
 
 type PeoplePageProps = {
   canManageOperations: boolean;
+  canManageFundraising: boolean;
   canWriteContent: boolean;
 };
 
@@ -28,23 +29,31 @@ function updateRoleQuery(role: PersonRole | "all") {
   window.history.replaceState(null, "", `${url.pathname}${url.search}`);
 }
 
-export default function PeoplePage({ canManageOperations, canWriteContent }: PeoplePageProps) {
+export default function PeoplePage({
+  canManageOperations,
+  canManageFundraising,
+  canWriteContent,
+}: PeoplePageProps) {
   const initialRole = new URLSearchParams(window.location.search).get("role");
   const roleFilter: PersonRole | undefined =
-    initialRole === "client" || initialRole === "volunteer" ? initialRole : undefined;
+    initialRole === "client" || initialRole === "volunteer" || initialRole === "donor"
+      ? initialRole
+      : undefined;
 
   return (
     <PeopleDirectory
       canManageOperations={canManageOperations}
+      canManageFundraising={canManageFundraising}
       canWriteContent={canWriteContent}
-      key={canManageOperations ? "operations" : "content"}
-      initialRole={canManageOperations ? roleFilter : undefined}
+      key={`${canManageOperations}-${canManageFundraising}-${canWriteContent}`}
+      initialRole={roleFilter}
     />
   );
 }
 
 function PeopleDirectory({
   canManageOperations,
+  canManageFundraising,
   canWriteContent,
   initialRole,
 }: PeoplePageProps & { initialRole?: PersonRole | undefined }) {
@@ -54,9 +63,9 @@ function PeopleDirectory({
     (query: Parameters<typeof listPeoplePage>[0]) =>
       listPeoplePage({
         ...query,
-        ...(canManageOperations && roleFilter !== "all" ? { role: roleFilter } : {}),
+        ...(roleFilter !== "all" ? { role: roleFilter } : {}),
       }),
-    [canManageOperations, roleFilter],
+    [roleFilter],
   );
   const {
     items,
@@ -74,26 +83,30 @@ function PeopleDirectory({
     resetPage,
     loadAll,
   } = usePagedData<Person>(loadPage);
-  const canManagePeople = canWriteContent || canManageOperations;
-  const roleControl = canManageOperations ? (
-    <select
-      aria-label="Filter by role"
-      class="min-h-11 w-auto max-w-full rounded-lg border border-slate-300 bg-white px-3"
-      onChange={(event) => {
-        const { value } = event.currentTarget;
-        if (value === "all" || value === "client" || value === "volunteer") {
-          setRoleFilter(value);
-          updateRoleQuery(value);
-          resetPage();
-        }
-      }}
-      value={roleFilter}
-    >
-      <option value="all">All people</option>
-      <option value="client">Clients</option>
-      <option value="volunteer">Volunteers</option>
-    </select>
-  ) : undefined;
+  const canManagePeople = canWriteContent || canManageOperations || canManageFundraising;
+  const roleControl =
+    canManageOperations || canWriteContent || canManageFundraising ? (
+      <select
+        aria-label="Filter by role"
+        class="min-h-11 w-auto max-w-full rounded-lg border border-slate-300 bg-white px-3"
+        onChange={(event) => {
+          const { value } = event.currentTarget;
+          if (value === "all" || value === "client" || value === "volunteer" || value === "donor") {
+            setRoleFilter(value);
+            updateRoleQuery(value);
+            resetPage();
+          }
+        }}
+        value={roleFilter}
+      >
+        <option value="all">
+          {canManageOperations || canWriteContent ? "All people" : "All donors"}
+        </option>
+        {(canManageOperations || canWriteContent) && <option value="client">Clients</option>}
+        {canManageOperations && <option value="volunteer">Volunteers</option>}
+        {(canManageOperations || canManageFundraising) && <option value="donor">Donors</option>}
+      </select>
+    ) : undefined;
 
   return (
     <>
@@ -146,19 +159,21 @@ function PeopleDirectory({
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && items.length === 0 ? (
+            {loading && items.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   Loading people…
                 </td>
               </tr>
-            ) : items.length === 0 ? (
+            )}
+            {!loading && items.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   No people found.
                 </td>
               </tr>
-            ) : (
+            )}
+            {items.length > 0 &&
               items.map((person) => (
                 <tr class="hover:bg-slate-50" key={person.id}>
                   <td class="px-4 py-4 font-semibold text-slate-900">
@@ -173,15 +188,12 @@ function PeopleDirectory({
                     <div class="text-xs text-slate-500">{person.phone}</div>
                   </td>
                   <td class="px-4 py-4 text-right">
-                    {canManagePeople && (
-                      <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>
-                        Manage
-                      </ActionLink>
-                    )}
+                    <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>
+                      {canManagePeople ? "Manage" : "View"}
+                    </ActionLink>
                   </td>
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls

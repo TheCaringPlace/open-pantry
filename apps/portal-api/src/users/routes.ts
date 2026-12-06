@@ -1,3 +1,4 @@
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import { randomBytes } from "node:crypto";
 import {
   DEFAULT_PAGE_SIZE,
@@ -19,33 +20,26 @@ import {
   type AccessPermission,
   type User,
   type UserCreateInput,
-  type UserUpdateInput,
+  type UserUpdateRequest,
   type RecentItem,
   type RecentItemReference,
 } from "@thecaringplace/open-pantry-contracts";
-import { jsonb, type Persistence } from "@thecaringplace/open-pantry-persistence";
+import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import { z } from "zod";
 import type { PantryAuth } from "../auth/auth.js";
 import { accessPreHandler, authenticatedPreHandler } from "../auth/routes.js";
+import { hasAllPermissions, hasPermission, type PermissionContext } from "../auth/permissions.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import {
-  advancedFilterCondition,
-  searchPattern,
-} from "@thecaringplace/open-pantry-api-common/http/pagination.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
+import type { FastifyReply } from "fastify";
 import { createUser } from "./service.js";
 import { getPersonById } from "../people/routes.js";
-import { getFacilityById } from "../facilities/routes.js";
-import { getServiceCategoryById, getServiceDefinitionById } from "../services/routes.js";
 import { getTimeEntryById } from "../time-tracking/admin-routes.js";
 import { loadVisits } from "../visits/routes.js";
 import { hasResourceAccess } from "../auth/resource-access.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 
-const USER_FILTER_FIELDS = new Set(
-  Object.keys(userSchema.shape).filter((field) => field !== "recentItems"),
-);
 const idParams = z.object({ id: z.string().min(1) }).strict();
 const namesQuerySchema = z.object({
   ids: z.union([z.string().min(1), z.array(z.string().min(1))]),
@@ -60,8 +54,8 @@ function formatRecentItemAmount(value: number | string): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
 }
 
-function getUserById(db: Persistence["db"], id: string) {
-  return db.selectFrom("user").selectAll().where("id", "=", id).executeTakeFirst();
+function getUserById(persistence: Persistence, id: string) {
+  return persistence.userRepository.getById(id);
 }
 
 const recentPages: Record<
@@ -88,19 +82,20 @@ const recentPages: Record<
 };
 
 async function resolveRecentItem(
-  db: Persistence["db"],
+  persistence: Persistence,
   reference: RecentItemReference,
-  access: AccessPermission[],
+  context: PermissionContext,
   userId: string,
   settings: SettingsStore,
 ): Promise<RecentItem | null> {
+  const { access } = context;
   if (!reference.link.startsWith("/portal/") || /[\\?#]/.test(reference.link)) {
     return null;
   }
 
   if (reference.type === "page") {
     const page = reference.id === undefined ? recentPages[reference.link] : null;
-    return page && (page.all ?? []).every((permission) => access.includes(permission))
+    return page && hasAllPermissions(context, page.all ?? [])
       ? { ...reference, label: page.label }
       : null;
   }
@@ -110,7 +105,13 @@ async function resolveRecentItem(
     if (!id || !hasResourceAccess(access, reference.type, "GET")) {
       return null;
     }
-    const person = await getPersonById(db, id, access.includes("manageOperations"));
+    const person = await getPersonById(
+      persistence,
+      id,
+      hasPermission(context, "manageOperations"),
+      hasPermission(context, "readContent"),
+      hasPermission(context, "manageFundraising"),
+    );
     if (!person) {
       return null;
     }
@@ -122,7 +123,7 @@ async function resolveRecentItem(
     if (!id || !hasResourceAccess(access, reference.type, "GET")) {
       return null;
     }
-    const visit = (await loadVisits(db, [id]))[0];
+    const visit = (await loadVisits(persistence, [id]))[0];
     if (!visit || reference.link !== `/portal/visits/${encodeURIComponent(id)}`) {
       return null;
     }
@@ -137,7 +138,7 @@ async function resolveRecentItem(
     if (!id || !hasResourceAccess(access, reference.type, "GET")) {
       return null;
     }
-    const facility = await getFacilityById(db, id);
+    const facility = await persistence.facilityRepository.getById(id);
     return facility ? { ...reference, label: facility.name } : null;
   }
 
@@ -146,7 +147,7 @@ async function resolveRecentItem(
     if (!id || !hasResourceAccess(access, reference.type, "GET")) {
       return null;
     }
-    const service = await getServiceDefinitionById(db, id);
+    const service = await persistence.serviceDefinitionRepository.getById(id);
     return service ? { ...reference, label: service.name } : null;
   }
 
@@ -155,7 +156,7 @@ async function resolveRecentItem(
     if (!id || !hasResourceAccess(access, reference.type, "GET")) {
       return null;
     }
-    const category = await getServiceCategoryById(db, id);
+    const category = await persistence.serviceCategoryRepository.getById(id);
     return category ? { ...reference, label: category.name } : null;
   }
 
@@ -164,7 +165,7 @@ async function resolveRecentItem(
     if (!id || !hasResourceAccess(access, reference.type, "GET")) {
       return null;
     }
-    const user = await getUserById(db, id);
+    const user = await getUserById(persistence, id);
     return user ? { ...reference, label: user.name || user.email || user.id } : null;
   }
 
@@ -174,11 +175,11 @@ async function resolveRecentItem(
       return null;
     }
     const entry = await getTimeEntryById(
-      db,
+      persistence,
       id,
       userId,
       reference.type === "myTimeEntry" ? "self" : "admin",
-      access.includes("manageUsers"),
+      hasPermission(context, "manageUsers"),
     );
     if (!entry) {
       return null;
@@ -209,58 +210,41 @@ async function resolveRecentItem(
     ) {
       return null;
     }
-    const campaign = await db
-      .selectFrom("campaigns")
-      .select(["id", "name"])
-      .where("id", "=", id)
-      .executeTakeFirst();
+    const campaign = await persistence.campaignRepository.getNameById(id);
     return campaign ? { ...reference, label: campaign.name } : null;
   }
 
-  if (reference.type === "donation") {
-    const id = reference.id;
-    if (
-      !id ||
-      !hasResourceAccess(access, reference.type, "GET") ||
-      reference.link !== `/portal/donations/${encodeURIComponent(id)}`
-    ) {
-      return null;
-    }
-    const donation = await db
-      .selectFrom("donations")
-      .innerJoin("people", "people.id", "donations.personId")
-      .select([
-        "donations.date",
-        "donations.amount",
-        "people.firstName",
-        "people.middleName",
-        "people.lastName",
-      ])
-      .where("donations.id", "=", id)
-      .executeTakeFirst();
-    if (!donation) {
-      return null;
-    }
-    const date = formatRecentItemDate(donation.date);
-    const amount = formatRecentItemAmount(donation.amount);
-    return {
-      ...reference,
-      label: `${formatName(donation)} · Donation · ${amount} · ${date}`,
-    };
+  const id = reference.id;
+  if (
+    !id ||
+    !hasResourceAccess(access, reference.type, "GET") ||
+    reference.link !== `/portal/donations/${encodeURIComponent(id)}`
+  ) {
+    return null;
   }
-
-  return null;
+  const donation = await persistence.donationRepository.getByIdWithDonor(id);
+  if (!donation) {
+    return null;
+  }
+  const date = formatRecentItemDate(donation.date);
+  const amount = formatRecentItemAmount(donation.amount);
+  return {
+    ...reference,
+    label: `${formatName(donation)} · Donation · ${amount} · ${date}`,
+  };
 }
 
 async function resolveRecentItems(
-  db: Persistence["db"],
+  persistence: Persistence,
   references: RecentItemReference[],
-  access: AccessPermission[],
+  context: PermissionContext,
   userId: string,
   settings: SettingsStore,
 ): Promise<RecentItem[]> {
   const resolved = await Promise.all(
-    references.map((reference) => resolveRecentItem(db, reference, access, userId, settings)),
+    references.map((reference) =>
+      resolveRecentItem(persistence, reference, context, userId, settings),
+    ),
   );
   return resolved.filter((item): item is RecentItem => item !== null);
 }
@@ -277,7 +261,7 @@ function profileForCreate(input: UserCreateInput, id: string, actorId: string): 
   });
 }
 
-function profilePatch(input: UserUpdateInput, actorId: string): Partial<User> {
+function profilePatch(input: UserUpdateRequest, actorId: string): Partial<User> {
   const parsed = userUpdateSchema.parse({
     ...input,
   });
@@ -288,19 +272,53 @@ function profilePatch(input: UserUpdateInput, actorId: string): Partial<User> {
   ) as Partial<User>;
 }
 
+async function updateUserProfile(
+  persistence: Persistence,
+  settings: SettingsStore,
+  reply: FastifyReply,
+  userId: string,
+  actorId: string,
+  current: User,
+  input: UserUpdateRequest,
+): Promise<FastifyReply | { user: User }> {
+  if (userId === actorId && input.role !== undefined && input.role !== current.role) {
+    return sendProblem(reply, 403, "You cannot change your own access role.");
+  }
+  if (input.role !== undefined) {
+    const roleConfiguration = await settings.readRoleAccess();
+    if (input.role !== "admin" && !roleConfiguration.roles.some((role) => role.id === input.role)) {
+      return sendProblem(reply, 400, "Choose a configured role.");
+    }
+  }
+  if (input.email && input.email.toLowerCase() !== current.email.toLowerCase()) {
+    const duplicate = await persistence.userRepository.findDuplicateEmail(input.email, userId);
+    if (duplicate) {
+      return sendProblem(reply, 409, "A user with that email already exists.");
+    }
+  }
+
+  const patch = profilePatch(input, actorId);
+  if (input.email && input.email.toLowerCase() !== current.email.toLowerCase()) {
+    patch.emailVerified = false;
+  }
+  const updated = await persistence.userRepository.updateOrThrow(userId, patch);
+  return { user: userSchema.parse(updated) };
+}
+
 export function registerUserRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const { db, pool } = persistence;
-  const authorizeUsers = accessPreHandler(auth, pool, settings, "manageUsers");
-  const authorizeAuthenticated = authenticatedPreHandler(auth, pool, settings);
-  const authorizeNames = accessPreHandler(auth, pool, settings, [
+  const authorizeUsers = accessPreHandler(auth, persistence, settings, "manageUsers");
+  const authorizeAuthenticated = authenticatedPreHandler(auth, persistence, settings);
+  const authorizeNames = accessPreHandler(auth, persistence, settings, [
     "readContent",
     "writeContent",
     "manageUsers",
+    "manageOperations",
+    "manageFundraising",
   ]);
 
   app.get(
@@ -317,12 +335,8 @@ export function registerUserRoutes(
       preHandler: authorizeAuthenticated,
     },
     async (request, reply) => {
-      const context = request.pantryAuthContext!;
-      const user = await db
-        .selectFrom("user")
-        .selectAll()
-        .where("id", "=", context.user.id)
-        .executeTakeFirst();
+      const context = requirePantryAuthContext(request);
+      const user = await persistence.userRepository.getById(context.user.id);
       return user
         ? { user: userSchema.parse(user) }
         : sendProblem(reply, 404, "The user was not found.");
@@ -347,54 +361,16 @@ export function registerUserRoutes(
       preHandler: authorizeAuthenticated,
     },
     async (request, reply) => {
-      const context = request.pantryAuthContext!;
+      const context = requirePantryAuthContext(request);
       const actorId = context.user.id;
-      const existing = await db
-        .selectFrom("user")
-        .selectAll()
-        .where("id", "=", actorId)
-        .executeTakeFirst();
+      const existing = await persistence.userRepository.getById(actorId);
       if (!existing) {
         return sendProblem(reply, 404, "The user was not found.");
       }
 
       const current = userSchema.parse(existing);
       const input = request.body;
-      if (input.role !== undefined && input.role !== current.role) {
-        return sendProblem(reply, 403, "You cannot change your own access role.");
-      }
-      if (input.role !== undefined) {
-        const roleConfiguration = await settings.readRoleAccess();
-        if (
-          input.role !== "admin" &&
-          !roleConfiguration.roles.some((role) => role.id === input.role)
-        ) {
-          return sendProblem(reply, 400, "Choose a configured role.");
-        }
-      }
-      if (input.email && input.email.toLowerCase() !== (current.email ?? "").toLowerCase()) {
-        const duplicate = await db
-          .selectFrom("user")
-          .select("id")
-          .where("email", "ilike", input.email)
-          .where("id", "<>", actorId)
-          .executeTakeFirst();
-        if (duplicate) {
-          return sendProblem(reply, 409, "A user with that email already exists.");
-        }
-      }
-
-      const patch = profilePatch(input, actorId);
-      if (input.email && input.email.toLowerCase() !== (current.email ?? "").toLowerCase()) {
-        patch.emailVerified = false;
-      }
-      const updated = await db
-        .updateTable("user")
-        .set(patch)
-        .where("id", "=", actorId)
-        .returningAll()
-        .executeTakeFirstOrThrow();
-      return { user: userSchema.parse(updated) };
+      return updateUserProfile(persistence, settings, reply, actorId, actorId, current, input);
     },
   );
 
@@ -408,17 +384,13 @@ export function registerUserRoutes(
       preHandler: authorizeAuthenticated,
     },
     async (request) => {
-      const context = request.pantryAuthContext!;
-      const user = await db
-        .selectFrom("user")
-        .select("recentItems")
-        .where("id", "=", context.user.id)
-        .executeTakeFirst();
+      const context = requirePantryAuthContext(request);
+      const user = await persistence.userRepository.getRecentItems(context.user.id);
       return {
         items: await resolveRecentItems(
-          db,
+          persistence,
           user?.recentItems ?? [],
-          context.access,
+          context,
           context.user.id,
           settings,
         ),
@@ -443,9 +415,9 @@ export function registerUserRoutes(
       preHandler: authorizeAuthenticated,
     },
     async (request, reply) => {
-      const context = request.pantryAuthContext!;
+      const context = requirePantryAuthContext(request);
       const item = request.body.item;
-      if (!(await resolveRecentItem(db, item, context.access, context.user.id, settings))) {
+      if (!(await resolveRecentItem(persistence, item, context, context.user.id, settings))) {
         return sendProblem(
           reply,
           404,
@@ -453,39 +425,19 @@ export function registerUserRoutes(
         );
       }
 
-      const updatedItems = await db.transaction().execute(async (transaction) => {
-        const user = await transaction
-          .selectFrom("user")
-          .select("recentItems")
-          .where("id", "=", context.user.id)
-          .forUpdate()
-          .executeTakeFirst();
-        if (!user) {
-          return null;
-        }
-        const nextItems = [
-          item,
-          ...user.recentItems.filter(
-            (recent) =>
-              recent.type !== item.type ||
-              (item.type === "page" ? recent.link !== item.link : recent.id !== item.id),
-          ),
-        ].slice(0, RECENT_ITEM_LIMIT);
-        await transaction
-          .updateTable("user")
-          .set({ recentItems: jsonb(nextItems) })
-          .where("id", "=", context.user.id)
-          .execute();
-        return nextItems;
-      });
+      const updatedItems = await persistence.userRepository.recordRecentItem(
+        context.user.id,
+        item,
+        RECENT_ITEM_LIMIT,
+      );
       if (!updatedItems) {
         return sendProblem(reply, 404, "The user was not found.");
       }
       return {
         items: await resolveRecentItems(
-          db,
+          persistence,
           updatedItems,
-          context.access,
+          context,
           context.user.id,
           settings,
         ),
@@ -506,28 +458,17 @@ export function registerUserRoutes(
     async (request) => {
       const { cursor, search } = request.query;
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
-      let query = db
-        .selectFrom("user")
-        .selectAll()
-        .orderBy("id")
-        .limit(pageSize + 1);
-      if (cursor) {
-        query = query.where("id", ">", cursor);
-      }
-      if (search) {
-        const pattern = searchPattern(search);
-        query = query.where((eb) =>
-          eb.or([eb("email", "ilike", pattern), eb("name", "ilike", pattern)]),
-        );
-      }
-      for (const filter of request.query.filters ?? []) {
-        query = query.where(advancedFilterCondition("user", filter, USER_FILTER_FIELDS));
-      }
-      const rows = await query.execute();
+      const rows = await persistence.userRepository.list({
+        cursor,
+        search,
+        pageSize,
+        filters: request.query.filters,
+      });
       const items = rows.slice(0, pageSize).map((row) => userSchema.parse(row));
+      const lastItem = items.at(-1);
       return {
         items,
-        ...(rows.length > pageSize && items.length ? { cursor: items.at(-1)!.id } : {}),
+        ...(rows.length > pageSize && lastItem ? { cursor: lastItem.id } : {}),
       };
     },
   );
@@ -544,11 +485,7 @@ export function registerUserRoutes(
     },
     async (request) => {
       const ids = Array.isArray(request.query.ids) ? request.query.ids : [request.query.ids];
-      const rows = await db
-        .selectFrom("user")
-        .select(["id", "name"])
-        .where("id", "in", ids.slice(0, 100))
-        .execute();
+      const rows = await persistence.userRepository.listNames(ids.slice(0, 100));
       return {
         users: rows.map((user) => ({
           id: user.id,
@@ -581,11 +518,7 @@ export function registerUserRoutes(
       ) {
         return sendProblem(reply, 400, "Choose a configured role.");
       }
-      const duplicate = await db
-        .selectFrom("user")
-        .select("id")
-        .where("email", "ilike", input.email)
-        .executeTakeFirst();
+      const duplicate = await persistence.userRepository.findDuplicateEmail(input.email);
       if (duplicate) {
         return sendProblem(reply, 409, "A user with that email already exists.");
       }
@@ -597,7 +530,7 @@ export function registerUserRoutes(
         );
       }
 
-      const actorId = request.pantryAuthContext!.user.id;
+      const actorId = requirePantryAuthContext(request).user.id;
       const { user } = await createUser(auth, {
         email: input.email,
         // The user chooses their own password through the emailed one-time setup link.
@@ -605,12 +538,7 @@ export function registerUserRoutes(
         name: input.name,
       });
       const profile = profileForCreate(input, user.id, actorId);
-      const created = await db
-        .updateTable("user")
-        .set({ ...profile, recentItems: jsonb(profile.recentItems) })
-        .where("id", "=", user.id)
-        .returningAll()
-        .executeTakeFirstOrThrow();
+      const created = await persistence.userRepository.updateOrThrow(user.id, profile);
       try {
         await auth.api.requestPasswordReset({
           body: {
@@ -641,11 +569,11 @@ export function registerUserRoutes(
       preHandler: authorizeAuthenticated,
     },
     async (request, reply) => {
-      const actor = request.pantryAuthContext!;
-      if (request.params.id !== actor.user.id && !actor.access.includes("manageUsers")) {
+      const actor = requirePantryAuthContext(request);
+      if (request.params.id !== actor.user.id && !hasPermission(actor, "manageUsers")) {
         return sendProblem(reply, 403, "User management access is required.");
       }
-      const user = await getUserById(db, request.params.id);
+      const user = await getUserById(persistence, request.params.id);
       return user
         ? { user: userSchema.parse(user) }
         : sendProblem(reply, 404, "The user was not found.");
@@ -670,54 +598,17 @@ export function registerUserRoutes(
     },
     async (request, reply) => {
       const { id } = request.params;
-      const existing = await db
-        .selectFrom("user")
-        .selectAll()
-        .where("id", "=", id)
-        .executeTakeFirst();
+      const existing = await persistence.userRepository.getById(id);
       if (!existing) {
         return sendProblem(reply, 404, "The user was not found.");
       }
       const input = request.body;
-      const actorId = request.pantryAuthContext!.user.id;
+      const actorId = requirePantryAuthContext(request).user.id;
       const current = userSchema.parse(existing);
-      if (id !== actorId && !request.pantryAuthContext!.access.includes("manageUsers")) {
+      if (id !== actorId && !hasPermission(request.pantryAuthContext, "manageUsers")) {
         return sendProblem(reply, 403, "User management access is required.");
       }
-      if (id === actorId && input.role !== undefined && input.role !== current.role) {
-        return sendProblem(reply, 403, "You cannot change your own access role.");
-      }
-      if (input.role !== undefined) {
-        const roleConfiguration = await settings.readRoleAccess();
-        if (
-          input.role !== "admin" &&
-          !roleConfiguration.roles.some((role) => role.id === input.role)
-        ) {
-          return sendProblem(reply, 400, "Choose a configured role.");
-        }
-      }
-      if (input.email && input.email.toLowerCase() !== (current.email ?? "").toLowerCase()) {
-        const duplicate = await db
-          .selectFrom("user")
-          .select("id")
-          .where("email", "ilike", input.email)
-          .where("id", "<>", id)
-          .executeTakeFirst();
-        if (duplicate) {
-          return sendProblem(reply, 409, "A user with that email already exists.");
-        }
-      }
-      const patch = profilePatch(input, actorId);
-      if (input.email && input.email.toLowerCase() !== (current.email ?? "").toLowerCase()) {
-        patch.emailVerified = false;
-      }
-      const updated = await db
-        .updateTable("user")
-        .set(patch)
-        .where("id", "=", id)
-        .returningAll()
-        .executeTakeFirstOrThrow();
-      return { user: userSchema.parse(updated) };
+      return updateUserProfile(persistence, settings, reply, id, actorId, current, input);
     },
   );
 
@@ -738,7 +629,7 @@ export function registerUserRoutes(
     },
     async (request, reply) => {
       const { id } = request.params;
-      const actorId = request.pantryAuthContext!.user.id;
+      const actorId = requirePantryAuthContext(request).user.id;
       if (id === actorId) {
         return sendProblem(reply, 400, "You cannot ban your own user account.");
       }
@@ -746,37 +637,17 @@ export function registerUserRoutes(
         return sendProblem(reply, 400, "The ban expiry must be in the future.");
       }
 
-      const connection = await pool.connect();
-      try {
-        await connection.query("BEGIN");
-        const result = await connection.query(
-          `UPDATE "user"
-           SET banned = TRUE,
-               "banReason" = $2,
-               "banExpires" = $3,
-               "updatedBy" = $4,
-               "updatedAt" = $5
-           WHERE id = $1
-           RETURNING id`,
-          [id, request.body.banReason, request.body.banExpires, actorId, new Date().toISOString()],
-        );
-        if (result.rowCount === 0) {
-          await connection.query("ROLLBACK");
-          return sendProblem(reply, 404, "The user was not found.");
-        }
-        await connection.query('DELETE FROM "session" WHERE "userId" = $1', [id]);
-        await connection.query("COMMIT");
-      } catch (reason) {
-        await connection.query("ROLLBACK");
-        throw reason;
-      } finally {
-        connection.release();
+      const banned = await persistence.userRepository.ban(
+        id,
+        request.body.banReason,
+        request.body.banExpires ?? null,
+        actorId,
+        new Date().toISOString(),
+      );
+      if (!banned) {
+        return sendProblem(reply, 404, "The user was not found.");
       }
-      const user = await db
-        .selectFrom("user")
-        .selectAll()
-        .where("id", "=", id)
-        .executeTakeFirstOrThrow();
+      const user = await persistence.userRepository.getById(id);
       return { user: userSchema.parse(user) };
     },
   );
@@ -795,19 +666,14 @@ export function registerUserRoutes(
       preHandler: authorizeUsers,
     },
     async (request, reply) => {
-      const actorId = request.pantryAuthContext!.user.id;
-      const user = await db
-        .updateTable("user")
-        .set({
-          banned: false,
-          banReason: null,
-          banExpires: null,
-          updatedBy: actorId,
-          updatedAt: new Date().toISOString(),
-        })
-        .where("id", "=", request.params.id)
-        .returningAll()
-        .executeTakeFirst();
+      const actorId = requirePantryAuthContext(request).user.id;
+      const user = await persistence.userRepository.update(request.params.id, {
+        banned: false,
+        banReason: null,
+        banExpires: null,
+        updatedBy: actorId,
+        updatedAt: new Date().toISOString(),
+      });
       return user
         ? { user: userSchema.parse(user) }
         : sendProblem(reply, 404, "The user was not found.");
@@ -825,14 +691,10 @@ export function registerUserRoutes(
       preHandler: authorizeUsers,
     },
     async (request, reply) => {
-      if (request.body.userIds.includes(request.pantryAuthContext!.user.id)) {
+      if (request.body.userIds.includes(requirePantryAuthContext(request).user.id)) {
         return sendProblem(reply, 400, "Your own user cannot be deleted.");
       }
-      const deleted = await db
-        .deleteFrom("user")
-        .where("id", "in", request.body.userIds)
-        .returning("id")
-        .execute();
+      const deleted = await persistence.userRepository.deleteMany(request.body.userIds);
       return reply.send({ deleted: deleted.map(({ id }) => id) });
     },
   );

@@ -1,0 +1,5 @@
+{
+  "ignoreIssues": {
+    "apps/time-tracker/src/generated/api.ts": ["exports", "types"]
+  }
+}

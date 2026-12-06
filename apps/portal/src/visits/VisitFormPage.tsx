@@ -21,9 +21,12 @@ import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { VolunteerPerformerField } from "../components/VolunteerPerformerField.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { createVisit, deleteVisit, getVisit, getVisitEligibility, updateVisit } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import VisitReadOnlyPage from "./VisitReadOnlyPage.js";
 
 const emptyVisit: Visit = {
   id: "",
@@ -43,7 +46,18 @@ const emptyVisit: Visit = {
 
 type VisitClient = Person;
 
-export default function VisitFormPage({
+export default function VisitFormPage(props: {
+  visitId?: string;
+  canManageOperations?: boolean;
+  readOnly?: boolean;
+}) {
+  if (props.readOnly && props.visitId) {
+    return <VisitReadOnlyPage visitId={props.visitId} />;
+  }
+  return <VisitEditorPage {...props} />;
+}
+
+function VisitEditorPage({
   visitId,
   canManageOperations = false,
 }: {
@@ -95,9 +109,14 @@ export default function VisitFormPage({
   >([]);
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const [eligibilityError, setEligibilityError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"details" | "notes-files">("details");
 
   useEffect(() => {
-    let active = true;
+    setActiveTab("details");
+  }, [visitId]);
+
+  useEffect(() => {
+    const request = { active: true };
     void (async () => {
       try {
         const [loadedServices, visitResult, initialClient, ownVolunteer] = await Promise.all([
@@ -112,7 +131,7 @@ export default function VisitFormPage({
           visitResult?.performedByVolunteerId && !canManageOperations
             ? await getPerson(visitResult.performedByVolunteerId).catch(() => null)
             : null;
-        if (!active) {
+        if (!request.active) {
           return;
         }
         setServices(loadedServices);
@@ -120,13 +139,16 @@ export default function VisitFormPage({
           setLoadedVisit(visitResult);
           setVisit(visitResult);
           setSelectedClient({ id: visitResult.clientId, label: "Resolving client…" });
-          setSelectedRunner(
-            visitResult.performedByVolunteerId
-              ? visitVolunteer
-                ? volunteerSelection(visitVolunteer)
-                : { id: visitResult.performedByVolunteerId, label: "Resolving volunteer…" }
-              : null,
-          );
+          if (!visitResult.performedByVolunteerId) {
+            setSelectedRunner(null);
+          } else if (visitVolunteer) {
+            setSelectedRunner(volunteerSelection(visitVolunteer));
+          } else {
+            setSelectedRunner({
+              id: visitResult.performedByVolunteerId,
+              label: "Resolving volunteer…",
+            });
+          }
         } else {
           setLoadedVisit(null);
           setSelectedClient(initialClient ? clientSelection(initialClient) : null);
@@ -139,17 +161,17 @@ export default function VisitFormPage({
           });
         }
       } catch (reason) {
-        if (active) {
+        if (request.active) {
           setError(reason instanceof Error ? reason.message : "Unable to load visit details.");
         }
       } finally {
-        if (active) {
+        if (request.active) {
           setLoading(false);
         }
       }
     })();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [canManageOperations, initialClientId, visitId]);
 
@@ -159,7 +181,7 @@ export default function VisitFormPage({
 
   useEffect(() => {
     const serviceIds = selectedServiceIdsKey ? selectedServiceIdsKey.split("\u001f") : [];
-    let active = true;
+    const request = { active: true };
     if (visitId || !visit.clientId || serviceIds.length === 0) {
       setEligibilityWarnings([]);
       setEligibilityLoading(false);
@@ -174,13 +196,13 @@ export default function VisitFormPage({
         serviceIds,
       })
         .then(({ ineligibleCategories }) => {
-          if (active) {
+          if (request.active) {
             setEligibilityWarnings(ineligibleCategories);
           }
           return ineligibleCategories;
         })
         .catch((reason: unknown) => {
-          if (active) {
+          if (request.active) {
             setEligibilityWarnings([]);
             setEligibilityError(
               reason instanceof Error ? reason.message : "Unable to check service eligibility.",
@@ -188,14 +210,14 @@ export default function VisitFormPage({
           }
         })
         .finally(() => {
-          if (active) {
+          if (request.active) {
             setEligibilityLoading(false);
           }
         });
     }
 
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [selectedServiceIdsKey, visit.clientId, visit.occurredAt, visitId]);
 
@@ -253,43 +275,77 @@ export default function VisitFormPage({
   const performerField = fieldsByKey.get("performedByVolunteerId");
   const clientField = fieldsByKey.get("clientId");
 
+  const hasVisitTabs = Boolean(visitId && loadedVisit && !loading);
+
   return (
     <>
       <PageHeading title={isEditing ? "Edit visit" : "Add visit"} />
-      <AdminCard class="max-w-4xl space-y-6">
-        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/visits">
-          ← All visits
-        </a>
-        {(error || fieldsError || administrationFieldsError) && (
-          <Notice role="alert" tone="warning">
-            {error ?? fieldsError ?? administrationFieldsError}
-          </Notice>
-        )}
-        {loading || fieldsLoading || administrationFieldsLoading ? (
-          <p class="text-slate-500">Loading visit…</p>
-        ) : (
-          <form class="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
-            <section aria-labelledby="visit-administration-heading" class="space-y-5">
-              <h2 class="text-lg font-semibold text-slate-900" id="visit-administration-heading">
-                Visit administration
-              </h2>
-              <ConfiguredFieldRenderer
-                field={fieldsByKey.get("status")}
-                value={visit.status}
-                onChange={(value) => {
-                  const status = visitStatusSchema.safeParse(value);
-                  if (status.success) {
-                    setVisit((current) => ({ ...current, status: status.data }));
-                  }
-                }}
-              />
-              {performerField?.isVisible &&
-                (canManageOperations ? (
-                  <EntityPicker<Person>
-                    emptyMessage="No volunteers found."
-                    getDescription={(volunteer) => volunteer.email ?? ""}
-                    getId={(volunteer) => volunteer.id}
-                    getLabel={formatName}
+      {hasVisitTabs && (
+        <div
+          aria-label="Visit sections"
+          class="flex flex-wrap border-b border-slate-200"
+          role="tablist"
+        >
+          <Button
+            aria-controls="visit-details-panel"
+            aria-selected={activeTab === "details"}
+            id="visit-details-tab"
+            onClick={() => setActiveTab("details")}
+            role="tab"
+            type="button"
+            variant="tab"
+          >
+            Details
+          </Button>
+          <Button
+            aria-controls="visit-notes-files-panel"
+            aria-selected={activeTab === "notes-files"}
+            id="visit-notes-files-tab"
+            onClick={() => setActiveTab("notes-files")}
+            role="tab"
+            type="button"
+            variant="tab"
+          >
+            Notes &amp; files
+          </Button>
+        </div>
+      )}
+      <div
+        aria-labelledby={hasVisitTabs ? "visit-details-tab" : undefined}
+        hidden={hasVisitTabs && activeTab !== "details"}
+        id={hasVisitTabs ? "visit-details-panel" : undefined}
+        role={hasVisitTabs ? "tabpanel" : undefined}
+      >
+        <AdminCard class="max-w-4xl space-y-6">
+          <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/visits">
+            ← All visits
+          </a>
+          {(error || fieldsError || administrationFieldsError) && (
+            <Notice role="alert" tone="warning">
+              {error ?? fieldsError ?? administrationFieldsError}
+            </Notice>
+          )}
+          {loading || fieldsLoading || administrationFieldsLoading ? (
+            <p class="text-slate-500">Loading visit…</p>
+          ) : (
+            <form class="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
+              <section aria-labelledby="visit-administration-heading" class="space-y-5">
+                <h2 class="text-lg font-semibold text-slate-900" id="visit-administration-heading">
+                  Visit administration
+                </h2>
+                <ConfiguredFieldRenderer
+                  field={fieldsByKey.get("status")}
+                  value={visit.status}
+                  onChange={(value) => {
+                    const status = visitStatusSchema.safeParse(value);
+                    if (status.success) {
+                      setVisit((current) => ({ ...current, status: status.data }));
+                    }
+                  }}
+                />
+                {performerField?.isVisible && (
+                  <VolunteerPerformerField
+                    canManageOperations={canManageOperations}
                     label={performerField.label}
                     loadById={getPerson}
                     loadPage={loadVolunteerPage}
@@ -298,99 +354,105 @@ export default function VisitFormPage({
                       setVisit((current) => ({ ...current, performedByVolunteerId: volunteer.id }));
                     }}
                     selected={selectedRunner}
+                    unassignedLabel="No linked volunteer record"
                   />
-                ) : (
-                  <section aria-label="Volunteer performer" class="space-y-1.5">
-                    <span class="block text-sm font-semibold text-slate-700">
-                      {performerField.label}
-                    </span>
-                    <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                      {selectedRunner?.label ?? "No linked volunteer record"}
-                    </p>
-                  </section>
-                ))}
+                )}
 
-              {clientField?.isVisible && (
-                <EntityPicker<VisitClient>
-                  emptyMessage="No clients found."
-                  getDescription={clientDescription}
-                  getId={(client) => client.id}
-                  getLabel={formatName}
-                  label={clientField.label}
-                  loadById={getPerson}
-                  loadPage={loadClientPage}
-                  required={clientField.isRequired}
-                  onSelect={(client) => {
-                    setSelectedClient(clientSelection(client));
-                    setVisit((current) => ({ ...current, clientId: client.id }));
-                  }}
-                  selected={selectedClient}
-                />
-              )}
-            </section>
+                {clientField?.isVisible && (
+                  <EntityPicker<VisitClient>
+                    emptyMessage="No clients found."
+                    getDescription={clientDescription}
+                    getId={(client) => client.id}
+                    getLabel={formatName}
+                    label={clientField.label}
+                    loadById={getPerson}
+                    loadPage={loadClientPage}
+                    required={clientField.isRequired}
+                    onSelect={(client) => {
+                      setSelectedClient(clientSelection(client));
+                      setVisit((current) => ({ ...current, clientId: client.id }));
+                    }}
+                    selected={selectedClient}
+                  />
+                )}
+              </section>
 
-            <VisitEntryFields
-              administrationFields={administrationFields}
-              onChange={(patch) => setVisit((current) => ({ ...current, ...patch }))}
-              services={services}
-              value={visit}
-              visitFields={fields}
-            />
+              <VisitEntryFields
+                administrationFields={administrationFields}
+                onChange={(patch) => setVisit((current) => ({ ...current, ...patch }))}
+                services={services}
+                value={visit}
+                visitFields={fields}
+              />
 
-            <section class="space-y-4">
-              {!visitId && eligibilityLoading && (
-                <output class="text-sm text-slate-600">Checking service eligibility…</output>
-              )}
-              {!visitId && eligibilityError && (
-                <Notice role="alert" tone="warning">
-                  Unable to check service eligibility. You can still submit this visit.{" "}
-                  {eligibilityError}
-                </Notice>
-              )}
-              {!visitId && eligibilityWarnings.length > 0 && (
-                <Notice role="alert" tone="warning">
-                  <div class="space-y-2">
-                    <p>
-                      Eligibility warning: the frequency limit has been reached for these services.
-                    </p>
-                    <ul class="list-inside list-disc space-y-1">
-                      {eligibilityWarnings.map((warning) => (
-                        <li key={warning.categoryId}>
-                          <span class="font-semibold">{warning.serviceNames.join(", ")}</span> (
-                          {warning.categoryName}) is limited to {warning.times}{" "}
-                          {warning.times === 1 ? "time" : "times"} per {warning.per}{" "}
-                          {warning.periodUnit}
-                          {warning.per === 1 ? "" : "s"} per client. There{" "}
-                          {warning.previousUses === 1 ? "is" : "are"} already {warning.previousUses}{" "}
-                          qualifying {warning.previousUses === 1 ? "visit" : "visits"} in this
-                          period.
-                        </li>
-                      ))}
-                    </ul>
-                    <p>You can still continue and submit this visit.</p>
-                  </div>
-                </Notice>
-              )}
+              <section class="space-y-4">
+                {!visitId && eligibilityLoading && (
+                  <output class="text-sm text-slate-600">Checking service eligibility…</output>
+                )}
+                {!visitId && eligibilityError && (
+                  <Notice role="alert" tone="warning">
+                    Unable to check service eligibility. You can still submit this visit.{" "}
+                    {eligibilityError}
+                  </Notice>
+                )}
+                {!visitId && eligibilityWarnings.length > 0 && (
+                  <Notice role="alert" tone="warning">
+                    <div class="space-y-2">
+                      <p>
+                        Eligibility warning: the frequency limit has been reached for these
+                        services.
+                      </p>
+                      <ul class="list-inside list-disc space-y-1">
+                        {eligibilityWarnings.map((warning) => (
+                          <li key={warning.categoryId}>
+                            <span class="font-semibold">{warning.serviceNames.join(", ")}</span> (
+                            {warning.categoryName}) is limited to {warning.times}{" "}
+                            {warning.times === 1 ? "time" : "times"} per {warning.per}{" "}
+                            {warning.periodUnit}
+                            {warning.per === 1 ? "" : "s"} per client. There{" "}
+                            {warning.previousUses === 1 ? "is" : "are"} already{" "}
+                            {warning.previousUses} qualifying{" "}
+                            {warning.previousUses === 1 ? "visit" : "visits"} in this period.
+                          </li>
+                        ))}
+                      </ul>
+                      <p>You can still continue and submit this visit.</p>
+                    </div>
+                  </Notice>
+                )}
 
-              {!visit.clientId && (
-                <p class="text-sm font-medium text-amber-800">Select a client for this visit.</p>
-              )}
-            </section>
-            <Button variant="primary" disabled={busy || !visit.clientId} type="submit">
-              {busy ? "Saving…" : isEditing ? "Save changes" : "Create visit"}
-            </Button>
-          </form>
+                {!visit.clientId && (
+                  <p class="text-sm font-medium text-amber-800">Select a client for this visit.</p>
+                )}
+              </section>
+              <Button variant="primary" disabled={busy || !visit.clientId} type="submit">
+                {getSaveButtonLabel(busy, isEditing)}
+              </Button>
+            </form>
+          )}
+          {!loading && loadedVisit && <AuditMetadata audit={loadedVisit} label="Visit" />}
+        </AdminCard>
+        {visitId && loadedVisit && !loading && (
+          <DangerZone
+            buttonLabel="Delete visit"
+            className="mt-6 max-w-4xl"
+            description="The visit's service records will also be deleted."
+            disabled={busy}
+            onDelete={() => void handleDelete()}
+          />
         )}
-        {!loading && loadedVisit && <AuditMetadata audit={loadedVisit} label="Visit" />}
-      </AdminCard>
+      </div>
       {visitId && loadedVisit && !loading && (
-        <DangerZone
-          buttonLabel="Delete visit"
-          className="mt-6 max-w-4xl"
-          description="The visit's service records will also be deleted."
-          disabled={busy}
-          onDelete={() => void handleDelete()}
-        />
+        <div
+          aria-labelledby="visit-notes-files-tab"
+          hidden={activeTab !== "notes-files"}
+          id="visit-notes-files-panel"
+          role="tabpanel"
+        >
+          {activeTab === "notes-files" && (
+            <EntityNotesAndFilesPanel entityId={visitId} entityType="visit" />
+          )}
+        </div>
       )}
     </>
   );
@@ -398,6 +460,16 @@ export default function VisitFormPage({
 
 function clientSelection(client: Person): EntitySelection {
   return { id: client.id, label: formatName(client), description: clientDescription(client) };
+}
+
+function getSaveButtonLabel(busy: boolean, isEditing: boolean): string {
+  if (busy) {
+    return "Saving…";
+  }
+  if (isEditing) {
+    return "Save changes";
+  }
+  return "Create visit";
 }
 
 function volunteerSelection(volunteer: Person): EntitySelection {

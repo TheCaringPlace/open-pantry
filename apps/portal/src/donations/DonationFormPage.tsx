@@ -15,6 +15,7 @@ import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 import { listCampaignsPage, getCampaign } from "../campaigns/api.js";
 import { listFieldDefinitions } from "../fields/api.js";
 import { getPerson, listPeoplePage } from "../people/api.js";
@@ -158,7 +159,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
           <form class="space-y-5" onSubmit={(event) => void handleSubmit(event)}>
             <EntityPicker<Person>
               label="Person"
-              loadPage={listPeoplePage}
+              loadPage={(query) => listPeoplePage({ ...query, role: "donor" })}
               loadById={getPerson}
               getId={(person) => person.id}
               getLabel={(person) =>
@@ -245,7 +246,15 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
               </p>
             )}
             <Button variant="primary" disabled={busy} type="submit">
-              {busy ? "Saving…" : isEditing ? "Save changes" : "Add donation"}
+              {(() => {
+                if (busy) {
+                  return "Saving…";
+                }
+                if (isEditing) {
+                  return "Save changes";
+                }
+                return "Add donation";
+              })()}
             </Button>
           </form>
         )}
@@ -254,6 +263,9 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
         <div class="max-w-3xl">
           <AuditMetadata audit={loadedDonation} />
         </div>
+      )}
+      {donationId && loadedDonation && (
+        <EntityNotesPanel entityId={loadedDonation.id} entityType="donation" />
       )}
       {donationId && loadedDonation && (
         <div class="max-w-3xl">

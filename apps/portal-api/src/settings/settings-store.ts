@@ -13,11 +13,13 @@ import {
   type SystemConfiguration,
   type IncomeBandSettings,
   type FormsConfiguration,
+  type FormsConfigurationRequest,
   type RoleAccessSettings,
   roleAccessSettingsSchema,
   validateFormsConfiguration,
   reportsConfigurationSchema,
   type ReportsConfiguration,
+  type ReportsConfigurationRequest,
   financialBudgetSchema,
   financialBudgetsSchema,
   financialBudgetYearForDate,
@@ -26,6 +28,8 @@ import {
   type FinancialCategories,
   type FinancialBudget,
   type FinancialBudgets,
+  attachmentConfigurationSchema,
+  type AttachmentConfiguration,
 } from "@thecaringplace/open-pantry-contracts";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import defaultReports from "../reports/default-reports.json" with { type: "json" };
@@ -84,7 +88,7 @@ export class SettingsStore {
     return this.read("forms.json", { forms: [] }, formsConfigurationSchema);
   }
 
-  async writeForms(value: FormsConfiguration): Promise<FormsConfiguration> {
+  async writeForms(value: FormsConfigurationRequest): Promise<FormsConfiguration> {
     const validated = formsConfigurationSchema.parse(value);
     validateFormsConfiguration(validated);
     return this.write("forms.json", validated, formsConfigurationSchema);
@@ -95,7 +99,7 @@ export class SettingsStore {
     return this.read("reports.json", validatedDefault, reportsConfigurationSchema);
   }
 
-  async writeReports(value: ReportsConfiguration): Promise<ReportsConfiguration> {
+  async writeReports(value: ReportsConfigurationRequest): Promise<ReportsConfiguration> {
     return this.write("reports.json", value, reportsConfigurationSchema);
   }
 
@@ -170,6 +174,20 @@ export class SettingsStore {
     return this.write("financial-categories.json", value, financialCategoriesSchema);
   }
 
+  async readAttachmentConfiguration(): Promise<AttachmentConfiguration> {
+    return this.read(
+      "attachments.json",
+      attachmentConfigurationSchema.parse({}),
+      attachmentConfigurationSchema,
+    );
+  }
+
+  async writeAttachmentConfiguration(
+    value: AttachmentConfiguration,
+  ): Promise<AttachmentConfiguration> {
+    return this.write("attachments.json", value, attachmentConfigurationSchema);
+  }
+
   async readConfiguration(): Promise<SystemConfiguration> {
     return systemConfigurationSchema.parse({
       format: "open-pantry-configuration",
@@ -180,6 +198,7 @@ export class SettingsStore {
       roleAccess: await this.readRoleAccess(),
       financialCategories: await this.readFinancialCategories(),
       financialBudgets: await this.readFinancialBudgets(),
+      attachments: await this.readAttachmentConfiguration(),
     });
   }
 
@@ -193,6 +212,7 @@ export class SettingsStore {
     await this.writeForms(configuration.forms);
     await this.writeFinancialBudgets(configuration.financialBudgets);
     await this.writeFinancialCategories(configuration.financialCategories);
+    await this.writeAttachmentConfiguration(configuration.attachments);
     return this.readConfiguration();
   }
 
@@ -243,7 +263,11 @@ export class SettingsStore {
     return structuredClone(value);
   }
 
-  private async write<T>(filename: string, value: T, schema: { parse(value: unknown): T }) {
+  private async write<Output>(
+    filename: string,
+    value: unknown,
+    schema: { parse(value: unknown): Output },
+  ): Promise<Output> {
     const validated = schema.parse(value);
     await this.initialize();
     const target = join(this.directory, filename);

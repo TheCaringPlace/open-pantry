@@ -176,15 +176,7 @@ function FieldRenderer({
     field.fieldType === "date" ||
     field.fieldType === "datetime"
   ) {
-    const type: HTMLInputTypeAttribute =
-      field.inputType ??
-      (field.fieldType === "number"
-        ? "number"
-        : field.fieldType === "date"
-          ? "date"
-          : field.fieldType === "datetime"
-            ? "datetime-local"
-            : "text");
+    const type: HTMLInputTypeAttribute = field.inputType ?? getInputType(field.fieldType);
     const inputProps: LooseInputHTMLAttributes = {
       class: "min-h-11 w-full rounded-lg border border-slate-300 px-3",
       disabled,
@@ -196,17 +188,7 @@ function FieldRenderer({
       value: typeof value === "number" || typeof value === "string" ? value : "",
       onInput: (event) => {
         const rawValue = event.currentTarget.value;
-        onChange(
-          type === "number"
-            ? rawValue
-              ? Number(rawValue)
-              : field.isNullable
-                ? null
-                : 0
-            : field.isNullable && !rawValue
-              ? null
-              : rawValue,
-        );
+        onChange(parseInputValue(type, rawValue, field.isNullable));
       },
     };
     return (
@@ -221,4 +203,34 @@ function FieldRenderer({
   }
 
   return null;
+}
+
+function getInputType(fieldType: FormField["fieldType"]): HTMLInputTypeAttribute {
+  if (fieldType === "number") {
+    return "number";
+  }
+  if (fieldType === "date") {
+    return "date";
+  }
+  if (fieldType === "datetime") {
+    return "datetime-local";
+  }
+  return "text";
+}
+
+function parseInputValue(
+  type: HTMLInputTypeAttribute,
+  rawValue: string,
+  isNullable: boolean,
+): RenderedFieldValue {
+  if (type === "number") {
+    if (rawValue) {
+      return Number(rawValue);
+    }
+    return isNullable ? null : 0;
+  }
+  if (isNullable && !rawValue) {
+    return null;
+  }
+  return rawValue;
 }

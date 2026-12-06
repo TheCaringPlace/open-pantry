@@ -22,6 +22,21 @@ describe("campaign schema", () => {
     ).toMatchObject({ description: "" });
   });
 
+  it("accepts campaigns without either or both dates", () => {
+    expect(
+      campaignDetailsSchema.parse({
+        name: "Ongoing campaign",
+        target: 0,
+      }),
+    ).toMatchObject({ startDate: null, endDate: null });
+    expect(campaignDetailsSchema.parse({ ...validCampaign, startDate: null })).toMatchObject({
+      startDate: null,
+    });
+    expect(campaignDetailsSchema.parse({ ...validCampaign, endDate: null })).toMatchObject({
+      endDate: null,
+    });
+  });
+
   it("rejects reversed dates and negative targets", () => {
     expect(
       campaignDetailsSchema.safeParse({ ...validCampaign, endDate: "2026-11-30" }).success,

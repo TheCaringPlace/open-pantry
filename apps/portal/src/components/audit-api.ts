@@ -27,7 +27,7 @@ export async function resolveAuditActorNames(ids: string[]): Promise<Record<stri
   }
 
   const entries = await Promise.all(
-    uniqueIds.map(async (id) => [id, await actorNamePromises.get(id)!] as const),
+    uniqueIds.map(async (id) => [id, (await actorNamePromises.get(id)) ?? id] as const),
   );
   return Object.fromEntries(entries);
 }

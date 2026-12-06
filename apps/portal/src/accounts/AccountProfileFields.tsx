@@ -1,4 +1,4 @@
-import type { UserCreateInput } from "./api.js";
+import type { UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 import { useEffect, useState } from "preact/hooks";
 import { Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
@@ -26,13 +26,13 @@ export function AccountProfileFields({
 
   return (
     <div class="space-y-5">
-      {error ? (
+      {error && (
         <Notice role="alert" tone="warning">
           {error}
         </Notice>
-      ) : loading ? (
-        <p class="text-sm text-slate-500">Loading profile fields…</p>
-      ) : (
+      )}
+      {!error && loading && <p class="text-sm text-slate-500">Loading profile fields…</p>}
+      {!error && !loading && (
         <div class="space-y-6">
           <section aria-label="User information" class="space-y-3">
             <h2 class="text-lg font-semibold text-slate-900">User information</h2>

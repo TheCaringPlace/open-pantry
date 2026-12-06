@@ -10,7 +10,6 @@ import {
 } from "@fastify/type-provider-zod";
 import {
   applicationSchemaSql,
-  type Persistence,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
@@ -21,12 +20,14 @@ import Fastify from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { afterAll, beforeAll, describe, it } from "vitest";
+import { connectTestPersistence } from "./support/persistence.js";
 
 describe("recent items API", () => {
   let database: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
   let settingsDirectory: string;
+  let closePersistence: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
     database = new PGlite();
@@ -73,20 +74,9 @@ describe("recent items API", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = {
-      query: async () => ({
-        rows: [{ role: "admin", colorMode: "system", emailVerified: true, status: "active" }],
-      }),
-    };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(database);
+    const { persistence } = connected;
+    closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-recent-items-test-"));
     const settings = new SettingsStore(settingsDirectory);
@@ -99,8 +89,9 @@ describe("recent items API", () => {
   });
 
   afterAll(async () => {
-    await app?.close();
-    await db?.destroy();
+    await app.close();
+    await closePersistence?.();
+    await db.destroy();
     if (settingsDirectory) {
       await rm(settingsDirectory, { recursive: true, force: true });
     }

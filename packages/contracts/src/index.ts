@@ -1,6 +1,7 @@
 import type { Person } from "./people.js";
 
 export * from "./api.js";
+export * from "./attachments.js";
 export * from "./branding.js";
 export * from "./common.js";
 export * from "./client-visit-data.js";
@@ -14,6 +15,7 @@ export * from "./form-fields.js";
 export * from "./household-members.js";
 export * from "./income-bands.js";
 export * from "./personal-access-tokens.js";
+export * from "./notes.js";
 export * from "./people.js";
 export * from "./role-access.js";
 export * from "./reports.js";

@@ -56,19 +56,21 @@ export default function CampaignsPage() {
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
-            {loading && campaigns.length === 0 ? (
+            {loading && campaigns.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   Loading campaigns…
                 </td>
               </tr>
-            ) : campaigns.length === 0 ? (
+            )}
+            {!loading && campaigns.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   No campaigns have been added yet.
                 </td>
               </tr>
-            ) : (
+            )}
+            {campaigns.length > 0 &&
               campaigns.map((campaign) => (
                 <tr class="hover:bg-slate-50" key={campaign.id}>
                   <td class="px-4 py-4">
@@ -94,8 +96,7 @@ export default function CampaignsPage() {
                     </ActionLink>
                   </td>
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </Table>
         <PaginationControls
@@ -111,6 +112,9 @@ export default function CampaignsPage() {
   );
 }
 
-function formatDate(value: string) {
+function formatDate(value: string | null) {
+  if (value === null) {
+    return "—";
+  }
   return new Date(`${value}T00:00:00`).toLocaleDateString();
 }

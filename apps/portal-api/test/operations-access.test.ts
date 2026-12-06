@@ -12,7 +12,7 @@ import {
 import Fastify from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
-import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
@@ -21,6 +21,7 @@ import { registerServiceDefinitionRoutes } from "@thecaringplace/open-pantry-por
 import { registerCampaignRoutes } from "@thecaringplace/open-pantry-portal-api/campaigns/routes.js";
 import { registerDonationRoutes } from "@thecaringplace/open-pantry-portal-api/donations/routes.js";
 import { registerFieldDefinitionRoutes } from "@thecaringplace/open-pantry-portal-api/forms/routes.js";
+import { connectTestPersistence } from "./support/persistence.js";
 
 const now = "2026-12-01T10:00:00.000Z";
 const facilityHours = {
@@ -77,6 +78,7 @@ describe("operations API access", () => {
   let settings: SettingsStore;
   let settingsDirectory: string;
   let currentRole = "viewer";
+  let closePersistence: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
     pglite = new PGlite();
@@ -147,7 +149,8 @@ describe("operations API access", () => {
         id text primary key,
         "firstName" text,
         "middleName" text,
-        "lastName" text
+        "lastName" text,
+        roles text[] not null default '{}'
       );
       create table donations (
         id text primary key,
@@ -161,7 +164,8 @@ describe("operations API access", () => {
         "updatedBy" text,
         "updatedAt" timestamptz not null
       );
-      insert into people (id, "firstName", "lastName") values ('person-1', 'Avery', 'Donor');
+      insert into people (id, "firstName", "lastName", roles)
+      values ('person-1', 'Avery', 'Donor', array['donor']::text[]);
     `);
 
     await db
@@ -208,18 +212,14 @@ describe("operations API access", () => {
     // The test auth only implements the admin-session surface used by these routes.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const fakePool = {
-      query: async () => ({ rows: [{ role: currentRole }] }),
-    };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = fakePool as unknown as Persistence["pool"];
-    const persistence: Persistence = {
-      db,
-      pool,
-      checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
-      close: async () => undefined,
-    };
+    const connected = await connectTestPersistence(pglite, async () => ({
+      role: currentRole,
+      colorMode: "system",
+      emailVerified: true,
+      status: "active",
+    }));
+    const { persistence } = connected;
+    closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-operations-access-test-"));
     settings = new SettingsStore(settingsDirectory);
@@ -247,6 +247,7 @@ describe("operations API access", () => {
 
   afterAll(async () => {
     await app.close();
+    await closePersistence?.();
     await db.destroy();
     await rm(settingsDirectory, { recursive: true, force: true });
   });
@@ -400,6 +401,9 @@ describe("operations API access", () => {
     assert.equal(linkedDonations.length, 1);
     assert.equal(linkedDonations[0]?.id, donationId);
     assert.equal(linkedDonations[0]?.campaignName, campaignBody.name);
+    const personDonations = await app.inject({ url: "/donations?personId=person-1" });
+    assert.equal(personDonations.statusCode, 200, personDonations.body);
+    assert.equal(personDonations.json<{ items: unknown[] }>().items.length, 2);
     assert.equal(
       list.json<{ items: { personName: string; campaignName: string | null }[] }>().items[0]
         ?.personName,
@@ -442,6 +446,16 @@ describe("operations API access", () => {
           method: "POST",
           url: "/donations",
           payload: { ...donationBody, personId: "missing-person" },
+        })
+      ).statusCode,
+      400,
+    );
+    assert.equal(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/donations",
+          payload: { ...donationBody, personId: "facility-1" },
         })
       ).statusCode,
       400,

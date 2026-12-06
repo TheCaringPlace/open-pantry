@@ -1,21 +1,15 @@
 import {
   type PaginationQuery,
   type Visit,
+  type VisitInput,
   type VisitEligibilityResponse,
+  type VisitEligibilityQuery,
   type VisitIncomeBandPreviewRequest,
   type VisitIncomeBandPreviewResponse,
   type VisitListItem,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
-
-export type VisitCreateInput = NonNullable<
-  paths["/api/visits"]["post"]["requestBody"]
->["content"]["application/json"];
-export type VisitUpdateInput = NonNullable<
-  paths["/api/visits/{visitId}"]["patch"]["requestBody"]
->["content"]["application/json"];
 
 export async function listVisits(
   query: PaginationQuery & { clientId?: string },
@@ -36,13 +30,11 @@ export function getVisitEligibility({
   clientId,
   occurredAt,
   serviceIds,
-}: {
-  clientId: string;
-  occurredAt: string;
-  serviceIds: string[];
-}): Promise<VisitEligibilityResponse> {
+}: VisitEligibilityQuery): Promise<VisitEligibilityResponse> {
   return pantryApiClient
-    .GET("/api/visits/eligibility", { params: { query: { clientId, occurredAt, serviceIds } } })
+    .GET("/api/visits/eligibility", {
+      params: { query: { clientId, occurredAt, ...(serviceIds ? { serviceIds } : {}) } },
+    })
     .then(unwrapApiResponse);
 }
 
@@ -60,11 +52,11 @@ export async function getVisit(id: string): Promise<Visit> {
     .then(unwrapApiResponse);
 }
 
-export async function createVisit(input: VisitCreateInput): Promise<Visit> {
+export async function createVisit(input: VisitInput): Promise<Visit> {
   return pantryApiClient.POST("/api/visits", { body: input }).then(unwrapApiResponse);
 }
 
-export async function updateVisit(id: string, input: VisitUpdateInput): Promise<Visit> {
+export async function updateVisit(id: string, input: VisitInput): Promise<Visit> {
   return pantryApiClient
     .PATCH("/api/visits/{visitId}", {
       params: { path: { visitId: id } },

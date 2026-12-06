@@ -126,17 +126,15 @@ export function createCommonServer(options: {
       field: validationField(error.validationContext, issue.instancePath),
       message: issue.message ?? "Invalid value.",
     }));
-    return sendProblem(
-      reply,
-      status,
-      validationErrors?.length
-        ? "One or more request fields are invalid."
-        : status < 500
-          ? "The request could not be processed."
-          : "An unexpected error occurred.",
-      undefined,
-      validationErrors,
-    );
+    let detail: string;
+    if (validationErrors?.length) {
+      detail = "One or more request fields are invalid.";
+    } else if (status < 500) {
+      detail = "The request could not be processed.";
+    } else {
+      detail = "An unexpected error occurred.";
+    }
+    return sendProblem(reply, status, detail, undefined, validationErrors);
   });
   app.setNotFoundHandler((_request, reply) =>
     sendProblem(reply, 404, "The requested resource was not found."),
@@ -204,7 +202,7 @@ export type CommonServer = ReturnType<typeof createCommonServer>;
 
 function transformProblemResponses(document: Parameters<typeof jsonSchemaTransform>[0]) {
   const transformed = jsonSchemaTransform(document);
-  const sourceResponses = document.schema?.response;
+  const sourceResponses = document.schema.response;
   const transformedResponses = transformed.schema.response;
   if (!isRecord(sourceResponses) || !isRecord(transformedResponses)) {
     return transformed;
@@ -255,16 +253,16 @@ function problemResponseDescription(status: string): string {
 }
 
 function validationField(context: string | undefined, instancePath: string): string {
-  const prefix =
-    context === "querystring"
-      ? "query"
-      : context === "params"
-        ? "path"
-        : context === "headers"
-          ? "headers"
-          : context === "body"
-            ? "body"
-            : "request";
+  let prefix = "request";
+  if (context === "querystring") {
+    prefix = "query";
+  } else if (context === "params") {
+    prefix = "path";
+  } else if (context === "headers") {
+    prefix = "headers";
+  } else if (context === "body") {
+    prefix = "body";
+  }
   const fieldPath = instancePath
     .split("/")
     .slice(1)

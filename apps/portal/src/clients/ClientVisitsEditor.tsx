@@ -5,7 +5,6 @@ import {
   formatName,
   visitStatusSchema,
   type ClientVisitSnapshot,
-  type Facility,
   type Person,
   type ServiceDefinition,
   type Visit,
@@ -14,20 +13,20 @@ import {
 } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
-import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
+import { type EntitySelection } from "../components/EntityPicker.js";
+import { FacilityPickerField } from "../components/FacilityPickerField.js";
+import { ServiceAdministrationPicker } from "../components/ServiceAdministrationPicker.js";
+import { VolunteerPerformerField } from "../components/VolunteerPerformerField.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
-import { getFacility, listFacilitiesPage } from "../facilities/api.js";
+import { getFacility } from "../facilities/api.js";
 import { getPerson, listPeopleByRolePage } from "../people/api.js";
 import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
-import {
-  getServiceDefinition,
-  listServiceDefinitions,
-  listServiceDefinitionsPage,
-} from "../services/api.js";
+import { listServiceDefinitions } from "../services/api.js";
 import { IncomeExpenseEditor } from "./PersonFieldEditors.js";
 import VisitsPage from "../visits/VisitsPage.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import {
   createVisit,
   getVisit,
@@ -85,6 +84,7 @@ export function ClientVisitsEditor({
   } = useFormFields("service_administration");
   const [visit, setVisit] = useState<Visit | null>(null);
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
+  const [visitTab, setVisitTab] = useState<"details" | "notes-files">("details");
   const [refreshKey, setRefreshKey] = useState(0);
   const [loadingVisit, setLoadingVisit] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -104,14 +104,6 @@ export function ClientVisitsEditor({
   );
   const [incomeBandPreviewLoading, setIncomeBandPreviewLoading] = useState(false);
   const [incomeBandPreviewError, setIncomeBandPreviewError] = useState<string | null>(null);
-  const loadFacilityPage = useCallback(
-    (query: Parameters<typeof listFacilitiesPage>[0]) => listFacilitiesPage(query),
-    [],
-  );
-  const loadServicePage = useCallback(
-    (query: Parameters<typeof listServiceDefinitionsPage>[0]) => listServiceDefinitionsPage(query),
-    [],
-  );
   const loadVolunteerPage = useCallback(
     (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
     [],
@@ -134,6 +126,7 @@ export function ClientVisitsEditor({
     (updatePath = true) => {
       const now = new Date().toISOString();
       setSelectedVisitId(null);
+      setVisitTab("details");
       setVisit({
         ...emptyVisit,
         id: "",
@@ -158,9 +151,11 @@ export function ClientVisitsEditor({
       startNewVisit(false);
     } else if (initialVisitId) {
       setSelectedVisitId(initialVisitId);
+      setVisitTab("details");
       setVisit(null);
     } else {
       setSelectedVisitId(null);
+      setVisitTab("details");
       setVisit(null);
     }
   }, [initialVisitId, startNewVisit]);
@@ -327,13 +322,14 @@ export function ClientVisitsEditor({
     style: "currency",
     currency: incomeBandPreview?.currency ?? "USD",
   });
-  const incomeBracketLabel = incomeBandPreviewLoading
-    ? "Calculating…"
-    : incomeBandPreviewError
-      ? "Unavailable"
-      : incomeBandPreview
-        ? (incomeBandPreview.incomeBand?.label ?? "No matching bracket")
-        : "—";
+  let incomeBracketLabel = "—";
+  if (incomeBandPreviewLoading) {
+    incomeBracketLabel = "Calculating…";
+  } else if (incomeBandPreviewError) {
+    incomeBracketLabel = "Unavailable";
+  } else if (incomeBandPreview) {
+    incomeBracketLabel = incomeBandPreview.incomeBand?.label ?? "No matching bracket";
+  }
 
   useEffect(() => {
     let active = true;
@@ -441,6 +437,7 @@ export function ClientVisitsEditor({
       const sourceSnapshot = source.clientSnapshot ?? snapshotFromPerson(client);
       const now = new Date().toISOString();
       setSelectedVisitId(null);
+      setVisitTab("details");
       setVisit({
         ...source,
         id: "",
@@ -525,13 +522,8 @@ export function ClientVisitsEditor({
     }
     if (fieldKey === "facilityId") {
       return (
-        <EntityPicker<Facility>
-          emptyMessage="No facilities found."
-          getId={(facility) => facility.id}
-          getLabel={(facility) => facility.name || facility.id}
+        <FacilityPickerField
           label={field.label}
-          loadById={getFacility}
-          loadPage={loadFacilityPage}
           onClear={() => {
             setFacilitySelection(null);
             updateSnapshot({ facilityId: null });
@@ -638,6 +630,7 @@ export function ClientVisitsEditor({
           onSelectVisit={(id) => {
             if (id !== selectedVisitId) {
               setSelectedVisitId(id);
+              setVisitTab("details");
               setVisit(null);
             }
             updateVisitPath(id);
@@ -645,318 +638,354 @@ export function ClientVisitsEditor({
           selectedVisitId={selectedVisitId}
         />
       </aside>
-      <section aria-label="Visit editor" class="min-w-0">
-        {!visit && !loadingVisit ? (
-          error ? (
-            <Notice role="alert" tone="warning">
-              {error}
-            </Notice>
-          ) : (
-            <div class="rounded-lg border border-slate-200 p-4 text-sm text-slate-600">
-              Select a visit date or add a visit.
-            </div>
-          )
-        ) : loadingVisit || visitFieldsLoading || administrationFieldsLoading ? (
+      <section aria-label="Visit editor" class="min-w-0 space-y-4">
+        {!visit && !loadingVisit && error && (
+          <Notice role="alert" tone="warning">
+            {error}
+          </Notice>
+        )}
+        {!visit && !loadingVisit && !error && (
+          <div class="rounded-lg border border-slate-200 p-4 text-sm text-slate-600">
+            Select a visit date or add a visit.
+          </div>
+        )}
+        {(loadingVisit || visitFieldsLoading || administrationFieldsLoading) && (
           <p class="text-slate-600">Loading visit…</p>
-        ) : visit ? (
-          <AdminCard class="min-w-0" padding="compact">
-            <form class="space-y-4" onSubmit={(event) => void saveVisit(event)}>
-              {(error || visitFieldsError || administrationFieldsError) && (
-                <Notice role="alert" tone="warning">
-                  {error ?? visitFieldsError ?? administrationFieldsError}
-                </Notice>
-              )}
-              <section aria-label="Visit details" class="grid gap-3 md:grid-cols-3">
-                <ConfiguredFieldRenderer
-                  field={occurredAtField}
-                  value={toLocalDateTimeInput(visit.occurredAt)}
-                  onChange={(value) =>
-                    updateVisitValue({
-                      occurredAt: typeof value === "string" ? toIsoDateTime(value) : "",
-                    })
-                  }
-                />
-                <ConfiguredFieldRenderer
-                  field={statusField}
-                  value={visit.status}
-                  onChange={(value) => {
-                    const status = visitStatusSchema.safeParse(value);
-                    if (status.success) {
-                      updateVisitValue({ status: status.data });
-                    }
-                  }}
-                />
-                {performerField?.isVisible &&
-                  (canManageOperations ? (
-                    <EntityPicker<Person>
-                      emptyMessage="No volunteers found."
-                      getDescription={(volunteer) => volunteer.email ?? ""}
-                      getId={(volunteer) => volunteer.id}
-                      getLabel={formatName}
-                      label={performerField.label}
-                      loadById={getPerson}
-                      loadPage={loadVolunteerPage}
-                      onSelect={(volunteer) => {
-                        setSelectedVolunteer({ id: volunteer.id, label: formatName(volunteer) });
-                        updateVisitValue({ performedByVolunteerId: volunteer.id });
+        )}
+        {visit && !loadingVisit && !visitFieldsLoading && !administrationFieldsLoading && (
+          <>
+            {visit.id && (
+              <div
+                aria-label="Visit sections"
+                class="flex flex-wrap border-b border-slate-200"
+                role="tablist"
+              >
+                <Button
+                  aria-controls="client-visit-details-panel"
+                  aria-selected={visitTab === "details"}
+                  id="client-visit-details-tab"
+                  onClick={() => setVisitTab("details")}
+                  role="tab"
+                  type="button"
+                  variant="tab"
+                >
+                  Details
+                </Button>
+                <Button
+                  aria-controls="client-visit-notes-files-panel"
+                  aria-selected={visitTab === "notes-files"}
+                  id="client-visit-notes-files-tab"
+                  onClick={() => setVisitTab("notes-files")}
+                  role="tab"
+                  type="button"
+                  variant="tab"
+                >
+                  Notes &amp; files
+                </Button>
+              </div>
+            )}
+            <div
+              aria-labelledby={visit.id ? "client-visit-details-tab" : undefined}
+              hidden={Boolean(visit.id && visitTab !== "details")}
+              id={visit.id ? "client-visit-details-panel" : undefined}
+              role={visit.id ? "tabpanel" : undefined}
+            >
+              <AdminCard class="min-w-0" padding="compact">
+                <form class="space-y-4" onSubmit={(event) => void saveVisit(event)}>
+                  {(error || visitFieldsError || administrationFieldsError) && (
+                    <Notice role="alert" tone="warning">
+                      {error ?? visitFieldsError ?? administrationFieldsError}
+                    </Notice>
+                  )}
+                  <section aria-label="Visit details" class="grid gap-3 md:grid-cols-3">
+                    <ConfiguredFieldRenderer
+                      field={occurredAtField}
+                      value={toLocalDateTimeInput(visit.occurredAt)}
+                      onChange={(value) =>
+                        updateVisitValue({
+                          occurredAt: typeof value === "string" ? toIsoDateTime(value) : "",
+                        })
+                      }
+                    />
+                    <ConfiguredFieldRenderer
+                      field={statusField}
+                      value={visit.status}
+                      onChange={(value) => {
+                        const status = visitStatusSchema.safeParse(value);
+                        if (status.success) {
+                          updateVisitValue({ status: status.data });
+                        }
                       }}
-                      selected={selectedVolunteer}
                     />
-                  ) : (
-                    <div class="space-y-1">
-                      <span class="block text-sm font-semibold text-slate-700">
-                        {performerField.label}
-                      </span>
-                      <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                        {selectedVolunteer?.label ?? "Not assigned"}
-                      </p>
+                    {performerField?.isVisible && (
+                      <VolunteerPerformerField
+                        canManageOperations={canManageOperations}
+                        label={performerField.label}
+                        loadById={getPerson}
+                        loadPage={loadVolunteerPage}
+                        onSelect={(volunteer) => {
+                          setSelectedVolunteer({ id: volunteer.id, label: formatName(volunteer) });
+                          updateVisitValue({ performedByVolunteerId: volunteer.id });
+                        }}
+                        selected={selectedVolunteer}
+                        unassignedLabel="Not assigned"
+                      />
+                    )}
+                    <div class="md:col-start-1 md:row-span-2 md:row-start-2 [&_select]:!min-h-32">
+                      {renderSnapshotField("documentation")}
                     </div>
-                  ))}
-                <div class="md:col-start-1 md:row-span-2 md:row-start-2 [&_select]:!min-h-32">
-                  {renderSnapshotField("documentation")}
-                </div>
-                {renderSnapshotField("intakeDate")}
-                {renderSnapshotField("referralSource")}
-                {renderSnapshotField("foodStampStatus")}
-                {renderSnapshotField("presentingNeed")}
-              </section>
-              <section aria-label="Client visit information" class="space-y-3">
-                <div class="grid gap-3 md:grid-cols-2">
-                  {renderSnapshotField("facilityId")}
-                  <ConfiguredFieldRenderer
-                    field={visitLegacyIdField}
-                    value={visit.legacyId}
-                    onChange={(value) => updateVisitValue({ legacyId: String(value ?? "") })}
-                  />
-                </div>
-                <div class="grid gap-3 border-t border-slate-200 pt-3 md:grid-cols-2">
-                  {incomeField && (
-                    <IncomeExpenseEditor
-                      entries={snapshot?.income ?? []}
-                      field={incomeField}
-                      onChange={(income) => updateSnapshot({ income })}
-                    />
-                  )}
-                  {expenseField && (
-                    <IncomeExpenseEditor
-                      entries={snapshot?.expense ?? []}
-                      field={expenseField}
-                      onChange={(expense) => updateSnapshot({ expense })}
-                    />
-                  )}
-                </div>
-                <div class="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-200 pt-2 text-sm sm:grid-cols-4">
-                  <SummaryValue
-                    label="Monthly income total"
-                    value={currencyFormatter.format(monthlyIncomeTotal)}
-                  />
-                  <SummaryValue
-                    label="Monthly expense total"
-                    value={currencyFormatter.format(monthlyExpenseTotal)}
-                  />
-                  <SummaryValue label="Household size" value={String(householdSize)} />
-                  <SummaryValue label="Income bracket" value={incomeBracketLabel} />
-                </div>
-                {incomeBandPreviewError && (
-                  <p class="text-sm text-rose-700" role="alert">
-                    {incomeBandPreviewError}
-                  </p>
-                )}
-              </section>
-              <div class="grid gap-4 border-t border-slate-200 pt-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
-                <section aria-label="Household members" class="min-w-0 space-y-3">
-                  <h3 class="font-semibold text-slate-900">Household members</h3>
-                  <div class="rounded-md border border-slate-200 p-2">
-                    {snapshot?.householdMembers.length ? (
-                      <div class="space-y-1">
-                        {snapshot.householdMembers.map((member, index) => (
-                          <label
-                            class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"
-                            key={member.memberId ?? index}
+                    {renderSnapshotField("intakeDate")}
+                    {renderSnapshotField("referralSource")}
+                    {renderSnapshotField("foodStampStatus")}
+                    {renderSnapshotField("presentingNeed")}
+                  </section>
+                  <section aria-label="Client visit information" class="space-y-3">
+                    <div class="grid gap-3 md:grid-cols-2">
+                      {renderSnapshotField("facilityId")}
+                      <ConfiguredFieldRenderer
+                        field={visitLegacyIdField}
+                        value={visit.legacyId}
+                        onChange={(value) => updateVisitValue({ legacyId: String(value ?? "") })}
+                      />
+                    </div>
+                    <div class="grid gap-3 border-t border-slate-200 pt-3 md:grid-cols-2">
+                      {incomeField && (
+                        <IncomeExpenseEditor
+                          entries={snapshot?.income ?? []}
+                          field={incomeField}
+                          onChange={(income) => updateSnapshot({ income })}
+                        />
+                      )}
+                      {expenseField && (
+                        <IncomeExpenseEditor
+                          entries={snapshot?.expense ?? []}
+                          field={expenseField}
+                          onChange={(expense) => updateSnapshot({ expense })}
+                        />
+                      )}
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-200 pt-2 text-sm sm:grid-cols-4">
+                      <SummaryValue
+                        label="Monthly income total"
+                        value={currencyFormatter.format(monthlyIncomeTotal)}
+                      />
+                      <SummaryValue
+                        label="Monthly expense total"
+                        value={currencyFormatter.format(monthlyExpenseTotal)}
+                      />
+                      <SummaryValue label="Household size" value={String(householdSize)} />
+                      <SummaryValue label="Income bracket" value={incomeBracketLabel} />
+                    </div>
+                    {incomeBandPreviewError && (
+                      <p class="text-sm text-rose-700" role="alert">
+                        {incomeBandPreviewError}
+                      </p>
+                    )}
+                  </section>
+                  <div class="grid gap-4 border-t border-slate-200 pt-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
+                    <section aria-label="Household members" class="min-w-0 space-y-3">
+                      <h3 class="font-semibold text-slate-900">Household members</h3>
+                      <div class="rounded-md border border-slate-200 p-2">
+                        {snapshot?.householdMembers.length ? (
+                          <div class="space-y-1">
+                            {snapshot.householdMembers.map((member, index) => (
+                              <label
+                                class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"
+                                key={member.memberId ?? index}
+                              >
+                                <span class="truncate text-sm text-slate-800">{member.name}</span>
+                                <input
+                                  aria-label={`Active household member ${member.name}`}
+                                  checked={member.active}
+                                  class="h-4 w-4 accent-brand-primary"
+                                  type="checkbox"
+                                  onChange={(event) =>
+                                    updateSnapshot({
+                                      householdMembers: snapshot.householdMembers.map(
+                                        (current, i) =>
+                                          i === index
+                                            ? { ...current, active: event.currentTarget.checked }
+                                            : current,
+                                      ),
+                                    })
+                                  }
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        ) : (
+                          <p class="text-sm text-slate-600">No household members recorded.</p>
+                        )}
+                      </div>
+                    </section>
+                    <section aria-label="Services and notes" class="min-w-0 space-y-3">
+                      <h3 class="font-semibold text-slate-900">Services received</h3>
+                      {eligibilityLoading && (
+                        <output class="text-sm text-slate-600">Checking eligibility…</output>
+                      )}
+                      {eligibilityError && (
+                        <Notice role="alert" tone="warning">
+                          Unable to check eligibility: {eligibilityError}
+                        </Notice>
+                      )}
+                      {eligibilityWarnings.map((warning) => (
+                        <Notice key={warning.categoryId} tone="warning">
+                          {warning.serviceNames.join(", ")} has reached the {warning.times} per{" "}
+                          {warning.per} {warning.periodUnit} limit.
+                        </Notice>
+                      ))}
+                      <div class="space-y-2">
+                        {visit.administrations.map((administration) => (
+                          <div
+                            class="grid gap-2 rounded-md border border-slate-200 p-2 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-start"
+                            key={administration.serviceId}
                           >
-                            <span class="truncate text-sm text-slate-800">{member.name}</span>
-                            <input
-                              aria-label={`Active household member ${member.name}`}
-                              checked={member.active}
-                              class="h-4 w-4 accent-brand-primary"
-                              type="checkbox"
-                              onChange={(event) =>
-                                updateSnapshot({
-                                  householdMembers: snapshot.householdMembers.map((current, i) =>
-                                    i === index
-                                      ? { ...current, active: event.currentTarget.checked }
-                                      : current,
+                            <span class="block font-medium sm:col-span-3">
+                              {serviceById.get(administration.serviceId)?.name ??
+                                administration.serviceName}
+                            </span>
+                            <label class="block min-w-0 space-y-1.5">
+                              <span class="text-sm font-semibold text-slate-700">Comments</span>
+                              <textarea
+                                aria-label={`Comments for ${administration.serviceName}`}
+                                class="!h-24 !min-h-24 !max-h-none w-full resize-y rounded-md border border-slate-300 px-1.5 py-2 text-sm"
+                                maxLength={2000}
+                                onInput={(event) =>
+                                  updateVisitValue({
+                                    administrations: visit.administrations.map((item) =>
+                                      item.serviceId === administration.serviceId
+                                        ? { ...item, comments: event.currentTarget.value }
+                                        : item,
+                                    ),
+                                  })
+                                }
+                                rows={8}
+                                value={administration.comments ?? ""}
+                              />
+                            </label>
+                            <ConfiguredFieldRenderer
+                              field={administrationFieldsByKey.get("quantity")}
+                              value={administration.quantity}
+                              onChange={(quantity) =>
+                                updateVisitValue({
+                                  administrations: visit.administrations.map((item) =>
+                                    item.serviceId === administration.serviceId
+                                      ? {
+                                          ...item,
+                                          quantity: typeof quantity === "number" ? quantity : 1,
+                                        }
+                                      : item,
                                   ),
                                 })
                               }
                             />
-                          </label>
+                            <div class="sm:pt-5">
+                              <Button
+                                aria-label={`Remove ${administration.serviceName}`}
+                                onClick={() =>
+                                  updateVisitValue({
+                                    administrations: visit.administrations.filter(
+                                      (item) => item.serviceId !== administration.serviceId,
+                                    ),
+                                  })
+                                }
+                                size="icon"
+                                type="button"
+                                variant="danger-outline"
+                              >
+                                <Trash2 aria-hidden="true" size={16} />
+                              </Button>
+                            </div>
+                            <div class="grid w-full gap-2 sm:col-span-3 sm:grid-cols-2">
+                              <ConfiguredCustomFields
+                                fields={administrationFields}
+                                values={administration.customFields}
+                                onChange={(customFields) =>
+                                  updateVisitValue({
+                                    administrations: visit.administrations.map((item) =>
+                                      item.serviceId === administration.serviceId
+                                        ? { ...item, customFields }
+                                        : item,
+                                    ),
+                                  })
+                                }
+                              />
+                            </div>
+                          </div>
                         ))}
                       </div>
-                    ) : (
-                      <p class="text-sm text-slate-600">No household members recorded.</p>
-                    )}
-                  </div>
-                </section>
-                <section aria-label="Services and notes" class="min-w-0 space-y-3">
-                  <h3 class="font-semibold text-slate-900">Services received</h3>
-                  {eligibilityLoading && (
-                    <output class="text-sm text-slate-600">Checking eligibility…</output>
-                  )}
-                  {eligibilityError && (
-                    <Notice role="alert" tone="warning">
-                      Unable to check eligibility: {eligibilityError}
-                    </Notice>
-                  )}
-                  {eligibilityWarnings.map((warning) => (
-                    <Notice key={warning.categoryId} tone="warning">
-                      {warning.serviceNames.join(", ")} has reached the {warning.times} per{" "}
-                      {warning.per} {warning.periodUnit} limit.
-                    </Notice>
-                  ))}
-                  <div class="space-y-2">
-                    {visit.administrations.map((administration) => (
-                      <div
-                        class="grid gap-2 rounded-md border border-slate-200 p-2 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-start"
-                        key={administration.serviceId}
-                      >
-                        <span class="block font-medium sm:col-span-3">
-                          {serviceById.get(administration.serviceId)?.name ??
-                            administration.serviceName}
-                        </span>
-                        <label class="block min-w-0 space-y-1.5">
-                          <span class="text-sm font-semibold text-slate-700">Comments</span>
-                          <textarea
-                            aria-label={`Comments for ${administration.serviceName}`}
-                            class="!h-24 !min-h-24 !max-h-none w-full resize-y rounded-md border border-slate-300 px-1.5 py-2 text-sm"
-                            maxLength={2000}
-                            onInput={(event) =>
-                              updateVisitValue({
-                                administrations: visit.administrations.map((item) =>
-                                  item.serviceId === administration.serviceId
-                                    ? { ...item, comments: event.currentTarget.value }
-                                    : item,
-                                ),
-                              })
-                            }
-                            rows={8}
-                            value={administration.comments ?? ""}
-                          />
-                        </label>
-                        <ConfiguredFieldRenderer
-                          field={administrationFieldsByKey.get("quantity")}
-                          value={administration.quantity}
-                          onChange={(quantity) =>
-                            updateVisitValue({
-                              administrations: visit.administrations.map((item) =>
-                                item.serviceId === administration.serviceId
-                                  ? {
-                                      ...item,
-                                      quantity: typeof quantity === "number" ? quantity : 1,
-                                    }
-                                  : item,
-                              ),
-                            })
-                          }
-                        />
-                        <div class="sm:pt-5">
-                          <Button
-                            aria-label={`Remove ${administration.serviceName}`}
-                            onClick={() =>
-                              updateVisitValue({
-                                administrations: visit.administrations.filter(
-                                  (item) => item.serviceId !== administration.serviceId,
-                                ),
-                              })
-                            }
-                            size="icon"
-                            type="button"
-                            variant="danger-outline"
-                          >
-                            <Trash2 aria-hidden="true" size={16} />
-                          </Button>
+                      <div class="flex flex-wrap items-end gap-2">
+                        <div class="min-w-48 flex-1">
+                          {serviceField?.isVisible && (
+                            <ServiceAdministrationPicker
+                              administrations={visit.administrations}
+                              label={serviceField.label}
+                              onSelect={(service) => setPendingServiceId(service.id)}
+                              pendingService={pendingService}
+                              servicesById={serviceById}
+                            />
+                          )}
                         </div>
-                        <div class="grid w-full gap-2 sm:col-span-3 sm:grid-cols-2">
-                          <ConfiguredCustomFields
-                            fields={administrationFields}
-                            values={administration.customFields}
-                            onChange={(customFields) =>
-                              updateVisitValue({
-                                administrations: visit.administrations.map((item) =>
-                                  item.serviceId === administration.serviceId
-                                    ? { ...item, customFields }
-                                    : item,
-                                ),
-                              })
+                        <div class="w-24">
+                          <ConfiguredFieldRenderer
+                            field={quantityField}
+                            value={pendingQuantity}
+                            onChange={(value) =>
+                              setPendingQuantity(typeof value === "number" ? value : 1)
                             }
                           />
                         </div>
+                        <Button
+                          aria-label="Add service"
+                          disabled={!pendingServiceId}
+                          onClick={addService}
+                          size="icon"
+                          type="button"
+                          variant="primary-outline"
+                        >
+                          <Plus aria-hidden="true" size={18} />
+                        </Button>
                       </div>
-                    ))}
-                  </div>
-                  <div class="flex flex-wrap items-end gap-2">
-                    <div class="min-w-48 flex-1">
-                      {serviceField?.isVisible && (
-                        <EntityPicker<ServiceDefinition>
-                          emptyMessage="No services found."
-                          getId={(service) => service.id}
-                          getLabel={(service) =>
-                            `${service.name}${service.active ? "" : " · inactive"}`
-                          }
-                          label={serviceField.label}
-                          loadById={getServiceDefinition}
-                          loadPage={loadServicePage}
-                          onSelect={(service) => setPendingServiceId(service.id)}
-                          selected={
-                            pendingService
-                              ? { id: pendingService.id, label: pendingService.name }
-                              : null
-                          }
-                          selectedItems={visit.administrations.map((item) => ({
-                            id: item.serviceId,
-                            label: item.serviceName,
-                          }))}
-                        />
-                      )}
-                    </div>
-                    <div class="w-24">
-                      <ConfiguredFieldRenderer
-                        field={quantityField}
-                        value={pendingQuantity}
-                        onChange={(value) =>
-                          setPendingQuantity(typeof value === "number" ? value : 1)
-                        }
+                      <ConfiguredCustomFields
+                        fields={visitFields}
+                        values={visit.customFields}
+                        onChange={(customFields) => updateVisitValue({ customFields })}
                       />
-                    </div>
-                    <Button
-                      aria-label="Add service"
-                      disabled={!pendingServiceId}
-                      onClick={addService}
-                      size="icon"
-                      type="button"
-                      variant="primary-outline"
-                    >
-                      <Plus aria-hidden="true" size={18} />
-                    </Button>
+                    </section>
                   </div>
-                  <ConfiguredCustomFields
-                    fields={visitFields}
-                    values={visit.customFields}
-                    onChange={(customFields) => updateVisitValue({ customFields })}
-                  />
-                </section>
+                  {error && (
+                    <Notice role="alert" tone="warning">
+                      {error}
+                    </Notice>
+                  )}
+                  <Button disabled={saving || !canWriteContent} type="submit" variant="primary">
+                    {(() => {
+                      if (saving) {
+                        return "Saving…";
+                      }
+                      if (visit.id) {
+                        return "Save visit";
+                      }
+                      return "Create visit";
+                    })()}
+                  </Button>
+                </form>
+              </AdminCard>
+            </div>
+            {visit.id && (
+              <div
+                aria-labelledby="client-visit-notes-files-tab"
+                hidden={visitTab !== "notes-files"}
+                id="client-visit-notes-files-panel"
+                role="tabpanel"
+              >
+                {visitTab === "notes-files" && (
+                  <EntityNotesAndFilesPanel entityId={visit.id} entityType="visit" />
+                )}
               </div>
-              {error && (
-                <Notice role="alert" tone="warning">
-                  {error}
-                </Notice>
-              )}
-              <Button disabled={saving || !canWriteContent} type="submit" variant="primary">
-                {saving ? "Saving…" : visit.id ? "Save visit" : "Create visit"}
-              </Button>
-            </form>
-          </AdminCard>
-        ) : null}
+            )}
+          </>
+        )}
       </section>
     </div>
   );

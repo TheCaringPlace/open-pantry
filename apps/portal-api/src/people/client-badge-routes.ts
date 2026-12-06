@@ -21,8 +21,8 @@ export function registerClientBadgeRoutes(
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const { db, pool } = persistence;
-  const authorize = accessPreHandler(auth, pool, settings, "manageOperations");
+  const { clientBadgeRepository } = persistence;
+  const authorize = accessPreHandler(auth, persistence, settings, "manageOperations");
 
   app.get(
     "/people/:id/client-badge",
@@ -35,24 +35,15 @@ export function registerClientBadgeRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const person = await db
-        .selectFrom("people")
-        .select(["id", "roles"])
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
-      if (!person?.roles.includes("client")) {
+      const client = await clientBadgeRepository.getClient(request.params.id);
+      if (!client) {
         return sendProblem(
           reply.header("cache-control", "no-store"),
           404,
           "The requested client was not found.",
         );
       }
-      const badge = await db
-        .selectFrom("clientBadges")
-        .select("createdAt")
-        .where("personId", "=", person.id)
-        .where("revokedAt", "is", null)
-        .executeTakeFirst();
+      const badge = await clientBadgeRepository.getActive(client.id);
       return reply.header("cache-control", "no-store").send({
         active: Boolean(badge),
         createdAt: badge ? toISOString(badge.createdAt) : null,
@@ -74,34 +65,12 @@ export function registerClientBadgeRoutes(
       const token = Array.from({ length: 24 }, () => randomInt(0, 10)).join("");
       const tokenHash = createHash("sha256").update(token).digest("hex");
       const now = new Date().toISOString();
-      const issued = await db.transaction().execute(async (transaction) => {
-        const client = await transaction
-          .selectFrom("people")
-          .select(["id", "roles"])
-          .where("id", "=", request.params.id)
-          .forUpdate()
-          .executeTakeFirst();
-        if (!client?.roles.includes("client")) {
-          return false;
-        }
-        await transaction
-          .updateTable("clientBadges")
-          .set({ revokedAt: now })
-          .where("personId", "=", client.id)
-          .where("revokedAt", "is", null)
-          .execute();
-        await transaction
-          .insertInto("clientBadges")
-          .values({
-            id: randomUUID(),
-            personId: client.id,
-            tokenHash,
-            createdAt: now,
-            revokedAt: null,
-          })
-          .execute();
-        return true;
-      });
+      const issued = await clientBadgeRepository.issue(
+        request.params.id,
+        tokenHash,
+        randomUUID(),
+        now,
+      );
       if (!issued) {
         return sendProblem(
           reply.header("cache-control", "no-store"),
@@ -124,24 +93,17 @@ export function registerClientBadgeRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const client = await db
-        .selectFrom("people")
-        .select(["id", "roles"])
-        .where("id", "=", request.params.id)
-        .executeTakeFirst();
-      if (!client?.roles.includes("client")) {
+      const revoked = await clientBadgeRepository.revoke(
+        request.params.id,
+        new Date().toISOString(),
+      );
+      if (!revoked) {
         return sendProblem(
           reply.header("cache-control", "no-store"),
           404,
           "The requested client was not found.",
         );
       }
-      await db
-        .updateTable("clientBadges")
-        .set({ revokedAt: new Date().toISOString() })
-        .where("personId", "=", client.id)
-        .where("revokedAt", "is", null)
-        .execute();
       return reply.header("cache-control", "no-store").code(204).send(null);
     },
   );

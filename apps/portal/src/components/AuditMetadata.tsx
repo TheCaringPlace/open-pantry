@@ -1,7 +1,7 @@
 import { AdminCard } from "./AdminCard.js";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useMemo } from "preact/hooks";
 import type { User } from "@thecaringplace/open-pantry-contracts";
-import { resolveAuditActorNames } from "./audit-api.js";
+import { useAuditActorNames } from "./useAuditActorNames.js";
 
 export function AuditMetadata({
   audit,
@@ -18,27 +18,7 @@ export function AuditMetadata({
     ],
     [audit.createdBy, audit.updatedBy],
   );
-  const [actorNames, setActorNames] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    let active = true;
-    void resolveAuditActorNames(actorIds)
-      .then((names) => {
-        if (active) {
-          setActorNames(names);
-        }
-        return names;
-      })
-      .catch(() => {
-        if (active) {
-          setActorNames({});
-        }
-        return {};
-      });
-    return () => {
-      active = false;
-    };
-  }, [actorIds]);
+  const actorNames = useAuditActorNames(actorIds);
 
   return (
     <AdminCard aria-label={`${label} history`} padding="compact">

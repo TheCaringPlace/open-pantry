@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { requirePantryAuthContext } from "../auth/auth-context.js";
 import {
   campaignDetailsSchema,
-  campaignFieldsSchema,
+  campaignUpdateSchema,
   campaignListResponseSchema,
   campaignSchema,
   DEFAULT_PAGE_SIZE,
@@ -10,27 +10,27 @@ import {
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import { searchPattern } from "@thecaringplace/open-pantry-api-common/http/pagination.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryAuth } from "../auth/auth.js";
 import { fundraisingAccessPreHandler } from "../auth/routes.js";
 import type { SettingsStore } from "../settings/settings-store.js";
+import { createAuditedRecord } from "../shared/audited-record.js";
 import { z } from "zod";
 
 const campaignParams = z.object({ campaignId: z.string().min(1) }).strict();
 
 function normalizeCampaignDates<
   T extends {
-    startDate: string | Date;
-    endDate: string | Date;
+    startDate: string | Date | null;
+    endDate: string | Date | null;
     createdAt: string | Date;
     updatedAt: string | Date;
   },
 >(
   campaign: T,
 ): Omit<T, "startDate" | "endDate" | "createdAt" | "updatedAt"> & {
-  startDate: string;
-  endDate: string;
+  startDate: string | null;
+  endDate: string | null;
   createdAt: string;
   updatedAt: string;
 } {
@@ -57,8 +57,7 @@ export function registerCampaignRoutes(
   persistence: Persistence,
   settings: SettingsStore,
 ): void {
-  const { pool, db } = persistence;
-  const authorize = fundraisingAccessPreHandler(auth, pool, settings);
+  const authorize = fundraisingAccessPreHandler(auth, persistence, settings);
 
   app.get(
     "/campaigns",
@@ -73,22 +72,12 @@ export function registerCampaignRoutes(
     async (request) => {
       const { cursor, search } = request.query;
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
-      let query = db
-        .selectFrom("campaigns")
-        .selectAll()
-        .orderBy("id")
-        .limit(pageSize + 1);
-      if (cursor) {
-        query = query.where("id", ">", cursor);
-      }
-      if (search) {
-        query = query.where("name", "ilike", searchPattern(search));
-      }
-      const rows = await query.execute();
+      const rows = await persistence.campaignRepository.list({ cursor, search, pageSize });
       const items = rows.slice(0, pageSize);
+      const lastItem = items.at(-1);
       return {
         items: items.map(normalizeCampaignDates),
-        ...(rows.length > pageSize && items.length ? { cursor: items.at(-1)!.id } : {}),
+        ...(rows.length > pageSize && lastItem ? { cursor: lastItem.id } : {}),
       };
     },
   );
@@ -104,17 +93,9 @@ export function registerCampaignRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const actor = request.pantryAuthContext!.user.id;
-      const now = new Date().toISOString();
-      const row = {
-        ...request.body,
-        id: randomUUID(),
-        createdBy: actor,
-        createdAt: now,
-        updatedBy: actor,
-        updatedAt: now,
-      };
-      await db.insertInto("campaigns").values(row).execute();
+      const actor = requirePantryAuthContext(request).user.id;
+      const row = createAuditedRecord(request.body, actor);
+      await persistence.campaignRepository.create(row);
       return reply.code(201).send(row);
     },
   );
@@ -130,11 +111,7 @@ export function registerCampaignRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const row = await db
-        .selectFrom("campaigns")
-        .selectAll()
-        .where("id", "=", request.params.campaignId)
-        .executeTakeFirst();
+      const row = await persistence.campaignRepository.getById(request.params.campaignId);
       return row
         ? normalizeCampaignDates(row)
         : sendProblem(reply, 404, "The campaign was not found.");
@@ -147,17 +124,13 @@ export function registerCampaignRoutes(
       schema: {
         tags: ["campaigns"],
         params: campaignParams,
-        body: campaignFieldsSchema.partial(),
+        body: campaignUpdateSchema,
         response: { 200: campaignSchema, 400: problemDetailsSchema, 404: problemDetailsSchema },
       },
       preHandler: authorize,
     },
     async (request, reply) => {
-      const current = await db
-        .selectFrom("campaigns")
-        .selectAll()
-        .where("id", "=", request.params.campaignId)
-        .executeTakeFirst();
+      const current = await persistence.campaignRepository.getById(request.params.campaignId);
       if (!current) {
         return sendProblem(reply, 404, "The campaign was not found.");
       }
@@ -172,16 +145,11 @@ export function registerCampaignRoutes(
           parsed.error.issues[0]?.message ?? "Invalid campaign details.",
         );
       }
-      const row = await db
-        .updateTable("campaigns")
-        .set({
-          ...request.body,
-          updatedBy: request.pantryAuthContext!.user.id,
-          updatedAt: new Date().toISOString(),
-        })
-        .where("id", "=", request.params.campaignId)
-        .returningAll()
-        .executeTakeFirst();
+      const row = await persistence.campaignRepository.update(request.params.campaignId, {
+        ...request.body,
+        updatedBy: requirePantryAuthContext(request).user.id,
+        updatedAt: new Date().toISOString(),
+      });
       return row
         ? normalizeCampaignDates(row)
         : sendProblem(reply, 404, "The campaign was not found.");
@@ -199,10 +167,7 @@ export function registerCampaignRoutes(
       preHandler: authorize,
     },
     async (request, reply) => {
-      const result = await db
-        .deleteFrom("campaigns")
-        .where("id", "=", request.params.campaignId)
-        .executeTakeFirst();
+      const result = await persistence.campaignRepository.delete(request.params.campaignId);
       return Number(result.numDeletedRows)
         ? reply.code(204).send(null)
         : sendProblem(reply, 404, "The campaign was not found.");

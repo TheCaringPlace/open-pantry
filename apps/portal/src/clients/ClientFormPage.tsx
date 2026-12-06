@@ -4,13 +4,14 @@ import type { Facility } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
-import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
+import { type EntitySelection } from "../components/EntityPicker.js";
+import { FacilityPickerField } from "../components/FacilityPickerField.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
-import { getFacility, listFacilitiesPage } from "../facilities/api.js";
 import { createPerson, deletePerson, getPerson, updatePerson } from "../people/api.js";
+import DonationsPage from "../donations/DonationsPage.js";
 import { VolunteerTimeEntries } from "../volunteers/VolunteerTimeEntries.js";
 import { ClientServiceEligibility } from "./ClientServiceEligibility.js";
 import { ClientVisitHistory } from "./ClientVisitHistory.js";
@@ -18,6 +19,13 @@ import { ClientVisitsEditor } from "./ClientVisitsEditor.js";
 import { ClientBadgePanel } from "./ClientBadgePanel.js";
 import { HouseholdMembersEditor, IncomeExpenseEditor } from "./PersonFieldEditors.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
+import { PersonRoleControl } from "../people/PersonRoleControl.js";
+import {
+  clearPersonFormDraft,
+  getPersonFormDraft,
+  savePersonFormDraft,
+} from "../people/personFormDrafts.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 
 const clientFieldGroups = [
   {
@@ -63,13 +71,18 @@ const hiddenPersonFieldKeys = new Set([
 ]);
 const compactFieldGridClass =
   "grid gap-x-3 gap-y-2 md:grid-cols-3 lg:grid-cols-4 [&_label]:space-y-1 [&_label>span]:text-xs [&_input]:!min-h-9 [&_input]:!px-2 [&_input]:!py-1 [&_select]:!min-h-9 [&_select]:!px-2 [&_select]:!py-1";
-const personTabs = [
-  { id: "profile", label: "Basic demographics" },
+const clientRoleTabs = [
   { id: "visits", label: "Visits" },
   { id: "history-eligibility", label: "Visit history" },
 ] as const;
-type PersonEditTab = "profile" | "visits";
-type PersonTab = PersonEditTab | "history-eligibility" | "time-entries";
+const notesFilesTab = { id: "notes-files", label: "Notes & files" } as const;
+type PersonTab =
+  | "profile"
+  | "visits"
+  | "history-eligibility"
+  | "notes-files"
+  | "time-entries"
+  | "donations";
 
 const emptyClient: PersonCreate = {
   roles: ["client"],
@@ -105,23 +118,27 @@ const emptyClient: PersonCreate = {
 export default function ClientFormPage({
   canManageUsers = false,
   canManageOperations = false,
+  canManageFundraising = false,
   canReadContent = false,
   canWriteContent = false,
   clientId,
   initialTab = "profile",
   initialVisitId,
+  onPersonUpdated,
 }: {
   canManageUsers?: boolean;
   canManageOperations?: boolean;
+  canManageFundraising?: boolean;
   canReadContent?: boolean;
   canWriteContent?: boolean;
   clientId?: string;
-  initialTab?: "profile" | "visits" | "history-eligibility" | "time-entries";
+  initialTab?: PersonTab;
   initialVisitId?: string;
+  onPersonUpdated?: (person: Person) => void;
 }) {
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("person");
   const { fields: householdMemberFields } = useFormFields("household_member");
-  const [values, setValues] = useState(emptyClient);
+  const [values, setValuesState] = useState(emptyClient);
   const [loadedClient, setLoadedClient] = useState<Person | null>(null);
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
   const [activeTab, setActiveTab] = useState<PersonTab>(initialTab);
@@ -129,10 +146,6 @@ export default function ClientFormPage({
   const [loading, setLoading] = useState(Boolean(clientId));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const loadFacilityPage = useCallback(
-    (query: Parameters<typeof listFacilitiesPage>[0]) => listFacilitiesPage(query),
-    [],
-  );
   const visibleBuiltinFields = fields.filter(
     (field) => field.isVisible && !field.isCustom && !hiddenPersonFieldKeys.has(field.key),
   );
@@ -155,12 +168,44 @@ export default function ClientFormPage({
   const profileGroups = groupedFields.filter(({ title }) => title !== "Intake details");
   const visibleCustomFields = fields.some((field) => field.isCustom && field.isVisible);
   const canViewTimeEntries = Boolean(
-    clientId && canManageUsers && canReadContent && canWriteContent,
+    clientId &&
+    loadedClient?.roles.includes("volunteer") &&
+    canManageUsers &&
+    canReadContent &&
+    canWriteContent,
+  );
+  const canViewDonations = Boolean(
+    clientId && loadedClient?.roles.includes("donor") && canManageFundraising,
   );
   const availablePersonTabs: Array<{ id: PersonTab; label: string }> = [
-    ...personTabs,
+    { id: "profile", label: "Basic demographics" },
+    ...(loadedClient?.roles.includes("client") ? clientRoleTabs : []),
+    ...(clientId && loadedClient ? [notesFilesTab] : []),
     ...(canViewTimeEntries ? [{ id: "time-entries" as const, label: "Time entries" }] : []),
+    ...(canViewDonations ? [{ id: "donations" as const, label: "Donations" }] : []),
   ];
+  const visibleActiveTab = availablePersonTabs.some(({ id }) => id === activeTab)
+    ? activeTab
+    : "profile";
+
+  const updateValues = useCallback(
+    (next: PersonCreate | ((current: PersonCreate) => PersonCreate)) => {
+      setValuesState((current) => {
+        const updated = typeof next === "function" ? next(current) : next;
+        if (clientId) {
+          savePersonFormDraft(clientId, updated);
+        }
+        return updated;
+      });
+    },
+    [clientId],
+  );
+
+  function handlePersonUpdated(updated: Person) {
+    setLoadedClient(updated);
+    updateValues((current) => ({ ...current, roles: updated.roles }));
+    onPersonUpdated?.(updated);
+  }
 
   function renderGroups(groups: typeof groupedFields) {
     return groups.map(
@@ -195,7 +240,7 @@ export default function ClientFormPage({
           fields={householdMemberFields}
           members={values.householdMembers ?? []}
           onChange={(householdMembers) =>
-            setValues((current) => ({ ...current, householdMembers }))
+            updateValues((current) => ({ ...current, householdMembers }))
           }
         />
       </div>
@@ -220,7 +265,9 @@ export default function ClientFormPage({
               <ConfiguredCustomFields
                 fields={fields}
                 values={values.customFields ?? {}}
-                onChange={(customFields) => setValues((current) => ({ ...current, customFields }))}
+                onChange={(customFields) =>
+                  updateValues((current) => ({ ...current, customFields }))
+                }
               />
             </div>
           </section>
@@ -233,7 +280,15 @@ export default function ClientFormPage({
     return (
       <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
         <Button variant="primary" disabled={saving}>
-          {saving ? "Saving…" : clientId ? "Save person" : "Create person"}
+          {(() => {
+            if (saving) {
+              return "Saving…";
+            }
+            if (clientId) {
+              return "Save person";
+            }
+            return "Create person";
+          })()}
         </Button>
         <a
           class="inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-4 py-1 font-semibold"
@@ -246,7 +301,7 @@ export default function ClientFormPage({
   }
 
   function navigateToTab(tab: PersonTab) {
-    if (activeTab === tab) {
+    if (visibleActiveTab === tab) {
       return;
     }
     setActiveTab(tab);
@@ -258,13 +313,34 @@ export default function ClientFormPage({
       profile: "",
       visits: "/visits",
       "history-eligibility": "/visit-history",
+      "notes-files": "/notes-files",
       "time-entries": "/time-entries",
+      donations: "/donations",
     }[tab];
     const path = `/portal/people/${encodeURIComponent(clientId)}${tabPath}`;
     if (window.location.pathname !== path) {
       window.history.pushState({}, "", path);
     }
   }
+
+  useEffect(() => {
+    if (!clientId || !loadedClient || activeTab === visibleActiveTab) {
+      return;
+    }
+    setActiveTab(visibleActiveTab);
+    const tabPath = {
+      profile: "",
+      visits: "/visits",
+      "history-eligibility": "/visit-history",
+      "notes-files": "/notes-files",
+      "time-entries": "/time-entries",
+      donations: "/donations",
+    }[visibleActiveTab];
+    const path = `/portal/people/${encodeURIComponent(clientId)}${tabPath}`;
+    if (window.location.pathname !== path) {
+      window.history.replaceState({}, "", path);
+    }
+  }, [activeTab, clientId, loadedClient, visibleActiveTab]);
 
   function renderField(field: FormField) {
     const rawValue = Object.entries(values).find(([key]) => key === field.key)?.[1];
@@ -279,7 +355,7 @@ export default function ClientFormPage({
       if (Array.isArray(value)) {
         return;
       }
-      setValues((current) => ({ ...current, [field.key]: value }));
+      updateValues((current) => ({ ...current, [field.key]: value }));
     };
 
     if (field.fieldType === "income_expense") {
@@ -288,20 +364,15 @@ export default function ClientFormPage({
         <IncomeExpenseEditor
           entries={entries}
           field={field}
-          onChange={(next) => setValues((current) => ({ ...current, [field.key]: next }))}
+          onChange={(next) => updateValues((current) => ({ ...current, [field.key]: next }))}
         />
       );
     }
 
     if (field.fieldType === "relationship" && field.referenceTarget === "facilities") {
       return (
-        <EntityPicker<Facility>
-          emptyMessage="No facilities found."
-          getId={(facility) => facility.id}
-          getLabel={(facility) => facility.name || facility.id}
+        <FacilityPickerField
           label={field.label}
-          loadById={getFacility}
-          loadPage={loadFacilityPage}
           required={field.isRequired}
           onClear={() => {
             setSelectedFacility(null);
@@ -336,7 +407,11 @@ export default function ClientFormPage({
             return undefined;
           }
           setLoadedClient(client);
-          setValues(personFormValues(client));
+          updateValues({
+            ...personFormValues(client),
+            ...getPersonFormDraft(clientId),
+            roles: client.roles,
+          });
           setSelectedFacility(
             client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
           );
@@ -356,7 +431,7 @@ export default function ClientFormPage({
     return () => {
       active = false;
     };
-  }, [clientId, initialTab]);
+  }, [clientId, initialTab, updateValues]);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -389,12 +464,15 @@ export default function ClientFormPage({
     setError(null);
     try {
       if (clientId) {
-        await updatePerson(clientId, profilePersonValues(values));
+        await updatePerson(
+          clientId,
+          profilePersonValues({ ...values, roles: loadedClient?.roles ?? values.roles }),
+        );
         await reloadClient();
+        clearPersonFormDraft(clientId);
       } else {
         const created = await createPerson(profilePersonValues(values));
         window.location.assign(`/portal/people/${encodeURIComponent(created.id)}`);
-        return;
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save client.");
@@ -409,7 +487,7 @@ export default function ClientFormPage({
     }
     const client = await getPerson(clientId);
     setLoadedClient(client);
-    setValues(personFormValues(client));
+    updateValues(personFormValues(client));
   }
 
   async function remove() {
@@ -432,6 +510,20 @@ export default function ClientFormPage({
         </a>
       )}
       <PageHeading
+        action={
+          clientId &&
+          loadedClient &&
+          onPersonUpdated &&
+          (canManageOperations || canWriteContent || canManageFundraising) ? (
+            <PersonRoleControl
+              canManageFundraising={canManageFundraising}
+              canManageOperations={canManageOperations}
+              canWriteContent={canWriteContent}
+              onPersonUpdated={handlePersonUpdated}
+              person={loadedClient}
+            />
+          ) : undefined
+        }
         title={
           clientId ? `Manage ${loadedClient ? formatName(loadedClient) : "person"}` : "Add person"
         }
@@ -446,7 +538,7 @@ export default function ClientFormPage({
             {availablePersonTabs.map(({ id, label }) => (
               <Button
                 aria-controls={`client-${id}-panel`}
-                aria-selected={activeTab === id}
+                aria-selected={visibleActiveTab === id}
                 id={`client-${id}-tab`}
                 key={id}
                 onClick={() => navigateToTab(id)}
@@ -459,18 +551,18 @@ export default function ClientFormPage({
             ))}
           </div>
         )}
-        {loading || fieldsLoading ? (
-          <output class="text-slate-600">Loading person form…</output>
-        ) : fieldsError ? (
+        {(loading || fieldsLoading) && <output class="text-slate-600">Loading person form…</output>}
+        {!loading && !fieldsLoading && fieldsError && (
           <p class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
             {fieldsError}
           </p>
-        ) : clientId && loadedClient ? (
+        )}
+        {!loading && !fieldsLoading && !fieldsError && clientId && loadedClient && (
           <>
             <div
               aria-labelledby="client-profile-tab"
               class="space-y-6"
-              hidden={activeTab !== "profile"}
+              hidden={visibleActiveTab !== "profile"}
               id="client-profile-panel"
               role="tabpanel"
             >
@@ -488,45 +580,44 @@ export default function ClientFormPage({
                   {renderSaveActions()}
                 </form>
               </AdminCard>
-              {!loading && (
-                <AuditMetadata
-                  additionalDetails={[{ label: "Legacy ID", value: loadedClient.legacyId }]}
-                  audit={loadedClient}
-                />
-              )}
-              {canManageOperations && !loading && (
+              <AuditMetadata
+                additionalDetails={[{ label: "Legacy ID", value: loadedClient.legacyId }]}
+                audit={loadedClient}
+              />
+              {canManageOperations && (
                 <ClientBadgePanel clientId={clientId} displayName={formatName(loadedClient)} />
               )}
-              {!loading && (
-                <DangerZone
-                  buttonLabel="Delete person"
-                  className="max-w-7xl"
-                  disabled={saving}
-                  onDelete={() => void remove()}
-                />
-              )}
+              <DangerZone
+                buttonLabel="Delete person"
+                className="max-w-7xl"
+                disabled={saving}
+                onDelete={() => void remove()}
+              />
             </div>
-            <div
-              aria-labelledby="client-visits-tab"
-              hidden={activeTab !== "visits"}
-              id="client-visits-panel"
-              role="tabpanel"
-            >
-              {activeTab === "visits" && (
-                <ClientVisitsEditor
-                  canManageOperations={canManageOperations}
-                  canManageUsers={canManageUsers}
-                  canWriteContent={canWriteContent}
-                  client={loadedClient}
-                  onPersonUpdated={reloadClient}
-                  onRouteVisitChange={setRouteVisitId}
-                  personFields={fields}
-                  {...(routeVisitId ? { initialVisitId: routeVisitId } : {})}
-                />
-              )}
-            </div>
+            {loadedClient.roles.includes("client") && (
+              <div
+                aria-labelledby="client-visits-tab"
+                hidden={visibleActiveTab !== "visits"}
+                id="client-visits-panel"
+                role="tabpanel"
+              >
+                {visibleActiveTab === "visits" && (
+                  <ClientVisitsEditor
+                    canManageOperations={canManageOperations}
+                    canManageUsers={canManageUsers}
+                    canWriteContent={canWriteContent}
+                    client={loadedClient}
+                    onPersonUpdated={reloadClient}
+                    onRouteVisitChange={setRouteVisitId}
+                    personFields={fields}
+                    {...(routeVisitId ? { initialVisitId: routeVisitId } : {})}
+                  />
+                )}
+              </div>
+            )}
           </>
-        ) : (
+        )}
+        {!loading && !fieldsLoading && !fieldsError && (!clientId || !loadedClient) && (
           <AdminCard class="max-w-7xl">
             <form class="space-y-6" onSubmit={submit}>
               {error && (
@@ -545,7 +636,7 @@ export default function ClientFormPage({
                     checked={values.roles.includes("volunteer")}
                     type="checkbox"
                     onChange={(event) =>
-                      setValues((current) => ({
+                      updateValues((current) => ({
                         ...current,
                         roles: event.currentTarget.checked
                           ? [...new Set([...current.roles, "volunteer" as const])]
@@ -564,15 +655,15 @@ export default function ClientFormPage({
             </form>
           </AdminCard>
         )}
-        {clientId && loadedClient && (
+        {clientId && loadedClient?.roles.includes("client") && (
           <div
             aria-labelledby="client-history-eligibility-tab"
             class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-            hidden={activeTab !== "history-eligibility"}
+            hidden={visibleActiveTab !== "history-eligibility"}
             id="client-history-eligibility-panel"
             role="tabpanel"
           >
-            {activeTab === "history-eligibility" && (
+            {visibleActiveTab === "history-eligibility" && (
               <>
                 <ClientVisitHistory clientId={clientId} />
                 <ClientServiceEligibility clientId={loadedClient.id} />
@@ -583,11 +674,11 @@ export default function ClientFormPage({
         {canViewTimeEntries && clientId && loadedClient && (
           <div
             aria-labelledby="client-time-entries-tab"
-            hidden={activeTab !== "time-entries"}
+            hidden={visibleActiveTab !== "time-entries"}
             id="client-time-entries-panel"
             role="tabpanel"
           >
-            {activeTab === "time-entries" && (
+            {visibleActiveTab === "time-entries" && (
               <AdminCard class="max-w-7xl">
                 <VolunteerTimeEntries
                   canManageOperations={canManageOperations}
@@ -595,6 +686,28 @@ export default function ClientFormPage({
                   personId={clientId}
                 />
               </AdminCard>
+            )}
+          </div>
+        )}
+        {canViewDonations && clientId && (
+          <div
+            aria-labelledby="client-donations-tab"
+            hidden={visibleActiveTab !== "donations"}
+            id="client-donations-panel"
+            role="tabpanel"
+          >
+            {visibleActiveTab === "donations" && <DonationsPage personId={clientId} />}
+          </div>
+        )}
+        {clientId && loadedClient && (
+          <div
+            aria-labelledby="client-notes-files-tab"
+            hidden={visibleActiveTab !== "notes-files"}
+            id="client-notes-files-panel"
+            role="tabpanel"
+          >
+            {visibleActiveTab === "notes-files" && (
+              <EntityNotesAndFilesPanel entityId={clientId} entityType="person" />
             )}
           </div>
         )}
@@ -618,7 +731,7 @@ function facilitySelection(facility: Facility): EntitySelection {
   return { id: facility.id, label: facility.name || facility.id };
 }
 
-function personFieldTab(key: string): PersonEditTab {
+function personFieldTab(key: string): PersonTab {
   if (
     householdFinanceKeys.has(key) ||
     [

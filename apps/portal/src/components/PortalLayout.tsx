@@ -122,16 +122,16 @@ export function PortalLayout({
   }, [activePath]);
 
   useEffect(() => {
-    let active = true;
+    const request = { active: true };
     if (canAccessReports && inReports) {
       void (async () => {
         try {
           const catalog = await getReportsCatalog();
-          if (active) {
+          if (request.active) {
             setReports(catalog.reports);
           }
         } catch {
-          if (active) {
+          if (request.active) {
             setReports([]);
           }
         }
@@ -140,22 +140,22 @@ export function PortalLayout({
       setReports([]);
     }
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [activePath, canAccessReports, inReports]);
 
-  const navigation =
-    isHome || isPersonalPath
-      ? []
-      : inPeople
-        ? []
-        : inReports
-          ? getReportsNavigation(reports)
-          : inFinancials
-            ? getFinancialNavigation()
-            : inFundraising
-              ? getFundraisingNavigation()
-              : getAdminNavigation(access);
+  let navigation: NavigationGroup[];
+  if (isHome || isPersonalPath || inPeople) {
+    navigation = [];
+  } else if (inReports) {
+    navigation = getReportsNavigation(reports);
+  } else if (inFinancials) {
+    navigation = getFinancialNavigation();
+  } else if (inFundraising) {
+    navigation = getFundraisingNavigation();
+  } else {
+    navigation = getAdminNavigation(access);
+  }
   const initials = displayName
     .trim()
     .split(/\s+/)
@@ -291,7 +291,21 @@ export function PortalLayout({
         {navigation.length > 0 && (
           <aside class="shrink-0 border-b border-slate-200 bg-white md:w-64 md:border-b-0 md:border-r print:hidden">
             <nav
-              aria-label={`${inPeople ? "People" : inReports ? "Reports" : inFinancials ? "Financials" : inFundraising ? "Fundraising" : "Admin"} section navigation`}
+              aria-label={`${(() => {
+                if (inPeople) {
+                  return "People";
+                }
+                if (inReports) {
+                  return "Reports";
+                }
+                if (inFinancials) {
+                  return "Financials";
+                }
+                if (inFundraising) {
+                  return "Fundraising";
+                }
+                return "Admin";
+              })()} section navigation`}
               class="flex gap-2 overflow-x-auto p-3 md:sticky md:top-0 md:block md:space-y-6 md:p-4"
             >
               {navigation.map((group) => (

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import {
   serializerCompiler,
   validatorCompiler,
@@ -13,7 +14,10 @@ import {
   resolveForms,
   timeTrackerSetupResponseSchema,
 } from "@thecaringplace/open-pantry-contracts";
-import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import {
+  createPersistence,
+  type PersistenceDatabase,
+} from "@thecaringplace/open-pantry-persistence";
 import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
@@ -25,11 +29,15 @@ import { registerClientKioskRoutes } from "@thecaringplace/open-pantry-tracker-a
 
 describe("client visit kiosk API", () => {
   let pglite: PGlite;
+  let socketServer: PGLiteSocketServer;
+  let persistence: ReturnType<typeof createPersistence>;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
 
   before(async () => {
     pglite = new PGlite();
+    socketServer = new PGLiteSocketServer({ db: pglite, port: 0, maxConnections: 10 });
+    await socketServer.start();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
     await sql`create table facilities (
       id text primary key, name text not null, active boolean not null,
@@ -87,6 +95,10 @@ describe("client visit kiosk API", () => {
       .values({ id: "food-box", name: "Food box", active: true })
       .execute();
 
+    persistence = createPersistence(
+      `postgres://postgres:postgres@${socketServer.getServerConn()}/postgres`,
+    );
+
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
@@ -101,12 +113,14 @@ describe("client visit kiosk API", () => {
         },
       ],
     });
-    registerClientKioskRoutes(app, db, { read: async () => forms });
+    registerClientKioskRoutes(app, persistence, { read: async () => forms });
     await app.ready();
   });
 
   after(async () => {
     await app.close();
+    await persistence.close();
+    await socketServer.stop();
     await db.destroy();
   });
 

@@ -203,7 +203,15 @@ export default function ServiceDefinitionFormPage({
                 />
               </div>
               <Button variant="primary" disabled={busy} type="submit">
-                {busy ? "Saving…" : isEditing ? "Save changes" : "Add service type"}
+                {(() => {
+                  if (busy) {
+                    return "Saving…";
+                  }
+                  if (isEditing) {
+                    return "Save changes";
+                  }
+                  return "Add service type";
+                })()}
               </Button>
             </form>
             {loadedService && <AuditMetadata audit={loadedService} />}

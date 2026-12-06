@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import type { Pool } from "pg";
 import { startAutoClockOutWorker } from "../src/auto-clockout.js";
 
 describe("volunteer auto-clock-out worker", () => {
@@ -24,20 +23,26 @@ describe("volunteer auto-clock-out worker", () => {
     const queryFinished = new Promise<void>((resolve) => {
       finishQuery = resolve;
     });
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = {
-      query: async (query: string) => {
+    const stop = startAutoClockOutWorker(
+      async () => {
         try {
-          return await database.query(query);
+          await database.query(`
+          UPDATE "timeEntries"
+          SET "clockedOutAt" = "autoClockOutAt",
+              "loggedTime" = GREATEST(0, EXTRACT(EPOCH FROM ("autoClockOutAt" - "clockedInAt")) / 3600.0),
+              "autoClockOutAt" = NULL,
+              "updatedAt" = NOW(),
+              "updatedBy" = NULL
+          WHERE "clockedOutAt" IS NULL AND "autoClockOutAt" IS NOT NULL AND "autoClockOutAt" <= NOW()
+        `);
         } finally {
           finishQuery();
         }
       },
-    } as unknown as Pool;
-
-    const stop = startAutoClockOutWorker(pool, (error) => {
-      throw error;
-    });
+      (error) => {
+        throw error;
+      },
+    );
     try {
       await queryFinished;
       await new Promise<void>((resolve) => setImmediate(resolve));
@@ -65,13 +70,9 @@ describe("volunteer auto-clock-out worker", () => {
     const failed = new Promise<unknown>((resolve) => {
       reportFailure = resolve;
     });
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pool = {
-      query: async () => {
-        throw new Error("database unavailable");
-      },
-    } as unknown as Pool;
-    const worker = startAutoClockOutWorker(pool, reportFailure);
+    const worker = startAutoClockOutWorker(async () => {
+      throw new Error("database unavailable");
+    }, reportFailure);
     try {
       assert.match(String(await failed), /database unavailable/);
       assert.equal(worker.lastSuccessfulRun(), null);

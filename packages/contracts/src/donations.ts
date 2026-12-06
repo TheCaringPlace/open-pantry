@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginate } from "./api.js";
-import { text, persistedObjectFields } from "./common.js";
+import { text, persistedObjectFields, type ExactOptionalProperties } from "./common.js";
 import { financialAmountSchema } from "./financial-reports.js";
 
 const defaultDonationTypeOptions = [
@@ -50,6 +50,7 @@ export const donationFieldsSchema = z
   .strict();
 
 export const donationSchema = donationFieldsSchema.extend(persistedObjectFields);
+export const donationUpdateSchema = donationFieldsSchema.partial();
 
 export const donationListItemSchema = donationSchema.extend({
   personName: z.string(),
@@ -60,3 +61,5 @@ export const donationListResponseSchema = paginate(donationListItemSchema);
 
 export type Donation = z.infer<typeof donationSchema>;
 export type DonationListItem = z.infer<typeof donationListItemSchema>;
+export type DonationCreateInput = ExactOptionalProperties<z.input<typeof donationFieldsSchema>>;
+export type DonationUpdateInput = ExactOptionalProperties<z.input<typeof donationUpdateSchema>>;

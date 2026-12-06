@@ -105,43 +105,43 @@ export function ClientKioskApp() {
 
   useEffect(() => {
     if (!tracker) {
-      let active = true;
+      const request = { active: true };
       void (async () => {
         try {
           const items = await listFacilities();
-          if (active) {
+          if (request.active) {
             setFacilities(items);
           }
         } catch (reason) {
-          if (active) {
+          if (request.active) {
             setError(reason instanceof Error ? reason.message : "Unable to load locations.");
           }
         } finally {
-          if (active) {
+          if (request.active) {
             setFacilitiesLoading(false);
           }
         }
       })();
       return () => {
-        active = false;
+        request.active = false;
       };
     }
-    let active = true;
+    const request = { active: true };
     void (async () => {
       try {
         const result = await listServices(tracker.facility.id, tracker.token);
-        if (active) {
+        if (request.active) {
           setServices(result.services);
           setFormFields(result.forms);
         }
       } catch (reason) {
-        if (active) {
+        if (request.active) {
           setError(reason instanceof Error ? reason.message : "Unable to load visit services.");
         }
       }
     })();
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [tracker]);
 
@@ -237,7 +237,7 @@ export function ClientKioskApp() {
             serviceName: service?.name ?? item.serviceName,
             quantity: item.quantity,
             comments: item.comments ?? "",
-            customFields: item.customFields ?? {},
+            customFields: item.customFields,
           };
         }),
       });
@@ -349,14 +349,15 @@ export function ClientKioskApp() {
             <Notice>{notice}</Notice>
           </div>
         )}
-        {!tracker ? (
+        {!tracker && (
           <SetupForm
             busy={busy}
             facilities={facilities}
             loading={facilitiesLoading}
             onSetup={(facilityId, code) => void initialize(facilityId, code)}
           />
-        ) : client ? (
+        )}
+        {tracker && client && (
           <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="border-b border-slate-200 bg-slate-50 px-5 py-5 sm:px-7">
               <h2 class="flex items-center gap-3 text-2xl font-bold text-slate-900">
@@ -365,13 +366,14 @@ export function ClientKioskApp() {
               </h2>
             </div>
             <div class="space-y-5 p-5 sm:p-7">
-              {client.currentVisit ? (
+              {client.currentVisit && (
                 <VisitSummary
                   busy={busy}
                   visit={client.currentVisit}
                   onComplete={() => void finishVisit()}
                 />
-              ) : showVisitForm ? (
+              )}
+              {!client.currentVisit && showVisitForm && (
                 <form class="space-y-5" onSubmit={(event) => void submitVisit(event)}>
                   <h3 class="text-xl font-semibold">Start a visit</h3>
                   <VisitEntryFields
@@ -401,7 +403,8 @@ export function ClientKioskApp() {
                     </Button>
                   </div>
                 </form>
-              ) : (
+              )}
+              {!client.currentVisit && !showVisitForm && (
                 <>
                   <div class="rounded-xl border border-slate-200 p-4">
                     <p class="font-semibold text-slate-900">Would you like to start a visit?</p>
@@ -439,7 +442,8 @@ export function ClientKioskApp() {
               </Button>
             </div>
           </section>
-        ) : (
+        )}
+        {tracker && !client && (
           <section class="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-10">
             <h2 class="text-xl font-semibold text-slate-900">Scan your client badge</h2>
             <p class="mt-3 text-slate-600">Use your client badge to start or complete a visit.</p>

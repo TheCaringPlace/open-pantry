@@ -2,18 +2,14 @@ import {
   type PaginationQuery,
   type TimeEntry,
   type TimeEntryListItem,
+  type TimeEntryCreateInput,
+  type TimeEntryUpdateInput,
+  type MyTimeEntryUpdateInput,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
-import type { paths } from "@thecaringplace/open-pantry-contracts/generated/api";
 
 type TimeEntryListQuery = PaginationQuery & { personId?: string };
-export type TimeEntryCreateInput = NonNullable<
-  paths["/api/time-entries"]["post"]["requestBody"]
->["content"]["application/json"];
-export type TimeEntryUpdateInput = NonNullable<
-  paths["/api/time-entries/{id}"]["patch"]["requestBody"]
->["content"]["application/json"];
 
 export function listTimeEntries(
   query: TimeEntryListQuery,
@@ -69,7 +65,7 @@ export function updateTimeEntry(id: string, input: TimeEntryUpdateInput): Promis
     .then(unwrapApiResponse);
 }
 
-export function updateMyTimeEntry(id: string, input: TimeEntryUpdateInput): Promise<TimeEntry> {
+export function updateMyTimeEntry(id: string, input: MyTimeEntryUpdateInput): Promise<TimeEntry> {
   return pantryApiClient
     .PATCH("/api/my-time-entries/{id}", {
       params: { path: { id } },

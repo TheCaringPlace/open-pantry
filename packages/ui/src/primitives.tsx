@@ -21,9 +21,10 @@ export type ButtonVariant =
   | "danger-text"
   | "dark"
   | "quiet"
+  | "plain"
   | "text"
   | "tab";
-export type ButtonSize = "standard" | "icon" | "full";
+export type ButtonSize = "standard" | "icon" | "compact-icon" | "full";
 
 export type ButtonProps = Omit<ButtonHTMLAttributes, "class"> & {
   class?: string;
@@ -41,6 +42,7 @@ const buttonVariantClasses: Record<ButtonVariant, string> = {
   "danger-text": "text-slate-700 hover:text-red-800",
   dark: "rounded-lg bg-slate-800 text-white hover:bg-slate-900",
   quiet: "rounded-lg text-slate-700 hover:bg-slate-100",
+  plain: "cursor-pointer rounded-full text-current",
   text: "text-slate-700 underline underline-offset-2 hover:text-slate-900",
   tab: "rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 aria-selected:border-brand-primary aria-selected:text-brand-primary",
 };
@@ -48,6 +50,7 @@ const buttonVariantClasses: Record<ButtonVariant, string> = {
 const buttonSizeClasses: Record<ButtonSize, string> = {
   standard: "min-h-11 px-4",
   icon: "min-h-10 w-10 p-2",
+  "compact-icon": "min-h-6 w-6 p-1",
   full: "min-h-12 w-full px-5",
 };
 
@@ -57,7 +60,8 @@ export function Button({
   class: className = "",
   ...props
 }: ButtonProps) {
-  const classes = `inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${buttonVariantClasses[variant]} ${buttonSizeClasses[size]} ${className}`;
+  const interactionClasses = variant === "plain" ? "" : "transition-colors";
+  const classes = `inline-flex items-center justify-center gap-2 font-semibold ${interactionClasses} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${buttonVariantClasses[variant]} ${buttonSizeClasses[size]} ${className}`;
   return <button class={classes} {...props} />;
 }
 
