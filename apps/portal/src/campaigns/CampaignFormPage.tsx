@@ -20,8 +20,8 @@ type CampaignFormValues = Pick<
 const emptyCampaign: CampaignFormValues = {
   name: "",
   description: "",
-  startDate: "",
-  endDate: "",
+  startDate: null,
+  endDate: null,
   target: 0,
 };
 
