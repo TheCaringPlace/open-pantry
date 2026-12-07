@@ -62,7 +62,7 @@ export function registerTimeTrackerRoutes(
         );
       }
 
-      const facility = await persistence.facilityRepository.getActiveDetails(setupToken.facilityId);
+      const facility = await persistence.facilityRepository.getActiveById(setupToken.facilityId);
       if (!facility) {
         return sendProblem(
           reply.header("cache-control", "no-store"),

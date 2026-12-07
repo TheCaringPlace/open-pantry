@@ -96,13 +96,4 @@ export class FacilityRepository {
       .where("active", "=", true)
       .executeTakeFirst();
   }
-
-  getActiveDetails(id: string) {
-    return this.db
-      .selectFrom("facilities")
-      .select(["id", "name", "timezone", "hours"])
-      .where("id", "=", id)
-      .where("active", "=", true)
-      .executeTakeFirst();
-  }
 }

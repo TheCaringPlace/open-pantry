@@ -18,6 +18,19 @@ const personFilterFields = new Set(
   Object.keys(personSchema.shape).filter((key) => key !== "householdMembers"),
 );
 
+function withPersonJsonbValues<
+  T extends Insertable<PersistenceDatabase["people"]> | Updateable<PersistenceDatabase["people"]>,
+>(values: T) {
+  return {
+    ...values,
+    ...(values.income === undefined ? {} : { income: jsonb(values.income) }),
+    ...(values.expense === undefined ? {} : { expense: jsonb(values.expense) }),
+    ...(values.incomeBand === undefined ? {} : { incomeBand: jsonb(values.incomeBand) }),
+    ...(values.documentation === undefined ? {} : { documentation: jsonb(values.documentation) }),
+    ...(values.customFields === undefined ? {} : { customFields: jsonb(values.customFields) }),
+  };
+}
+
 export class PeopleRepository {
   constructor(private readonly db: Database) {}
 
@@ -29,17 +42,9 @@ export class PeopleRepository {
     now: string,
   ) {
     return this.db.transaction().execute(async (transaction) => {
-      const values = {
-        ...row,
-        ...(row.income === undefined ? {} : { income: jsonb(row.income) }),
-        ...(row.expense === undefined ? {} : { expense: jsonb(row.expense) }),
-        ...(row.incomeBand === undefined ? {} : { incomeBand: jsonb(row.incomeBand) }),
-        ...(row.documentation === undefined ? {} : { documentation: jsonb(row.documentation) }),
-        ...(row.customFields === undefined ? {} : { customFields: jsonb(row.customFields) }),
-      };
       const created = await transaction
         .insertInto("people")
-        .values(values)
+        .values(withPersonJsonbValues(row))
         .returningAll()
         .executeTakeFirstOrThrow();
       await replaceHouseholdMembers(transaction, personId, members, actorId, now);
@@ -194,17 +199,9 @@ export class PeopleRepository {
     now: string,
   ) {
     return this.db.transaction().execute(async (transaction) => {
-      const values = {
-        ...patch,
-        ...(patch.income === undefined ? {} : { income: jsonb(patch.income) }),
-        ...(patch.expense === undefined ? {} : { expense: jsonb(patch.expense) }),
-        ...(patch.incomeBand === undefined ? {} : { incomeBand: jsonb(patch.incomeBand) }),
-        ...(patch.documentation === undefined ? {} : { documentation: jsonb(patch.documentation) }),
-        ...(patch.customFields === undefined ? {} : { customFields: jsonb(patch.customFields) }),
-      };
       const row = await transaction
         .updateTable("people")
-        .set(values)
+        .set(withPersonJsonbValues(patch))
         .where("id", "=", id)
         .returningAll()
         .executeTakeFirstOrThrow();
@@ -234,17 +231,9 @@ export class PeopleRepository {
       .executeTakeFirst();
   }
   updateSelfVolunteer(userId: string, patch: Updateable<PersistenceDatabase["people"]>) {
-    const values = {
-      ...patch,
-      ...(patch.income === undefined ? {} : { income: jsonb(patch.income) }),
-      ...(patch.expense === undefined ? {} : { expense: jsonb(patch.expense) }),
-      ...(patch.incomeBand === undefined ? {} : { incomeBand: jsonb(patch.incomeBand) }),
-      ...(patch.documentation === undefined ? {} : { documentation: jsonb(patch.documentation) }),
-      ...(patch.customFields === undefined ? {} : { customFields: jsonb(patch.customFields) }),
-    };
     return this.db
       .updateTable("people")
-      .set(values)
+      .set(withPersonJsonbValues(patch))
       .where("userId", "=", userId)
       .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
       .returningAll()
