@@ -1,5 +1,6 @@
 {
   "ignoreIssues": {
+    "scripts/load-test.js": ["unlisted"],
     "apps/time-tracker/src/generated/api.ts": ["exports", "types"]
   }
 }

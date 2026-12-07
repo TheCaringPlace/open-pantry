@@ -11,6 +11,7 @@ import {
 import { personSchema, visitSchema } from "@thecaringplace/open-pantry-contracts";
 import {
   applicationSchemaSql,
+  type Persistence,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
 import Fastify from "fastify";
@@ -26,6 +27,7 @@ import { connectTestPersistence } from "./support/persistence.js";
 describe("visit list API", () => {
   let database: PGlite;
   let db: Kysely<PersistenceDatabase>;
+  let persistence: Persistence;
   let app: PantryFastifyInstance;
   let settingsDirectory: string;
   let closePersistence: (() => Promise<void>) | undefined;
@@ -87,7 +89,7 @@ describe("visit list API", () => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
     const connected = await connectTestPersistence(database);
-    const { persistence } = connected;
+    persistence = connected.persistence;
     closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-visits-list-test-"));
@@ -148,5 +150,14 @@ describe("visit list API", () => {
     const response = await app.inject("/visits?cursor=not-a-valid-cursor");
 
     assert.equal(response.statusCode, 400, response.body);
+  });
+
+  it("loads only the requested visit rows", async () => {
+    const visits = await persistence.visitRepository.loadRows(["visit-000"]);
+
+    assert.deepEqual(
+      visits.map(({ id }) => id),
+      ["visit-000"],
+    );
   });
 });

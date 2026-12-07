@@ -9,7 +9,11 @@ import {
 import { randomUUID } from "node:crypto";
 import { sql, type Kysely, type Transaction } from "kysely";
 import type { PersistenceDatabase } from "../index.js";
-import { advancedFilterCondition, searchPattern } from "../query-helpers.js";
+import {
+  advancedFilterCondition,
+  searchPattern,
+  timestampDateWindowCondition,
+} from "../query-helpers.js";
 import { jsonb } from "../sql.js";
 
 type Database = Kysely<PersistenceDatabase>;
@@ -104,7 +108,7 @@ export class VisitRepository {
       .innerJoin("people as client", "client.id", "v.clientId")
       .leftJoin("people as runner", "runner.id", "v.performedByVolunteerId")
       .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`)
-      .where(sql<boolean>`runner.id is null or runner.roles @> ARRAY['volunteer']::text[]`)
+      .where(sql<boolean>`(runner.id is null or runner.roles @> ARRAY['volunteer']::text[])`)
       .select([
         "v.id",
         "v.occurredAt",
@@ -339,6 +343,7 @@ export class VisitRepository {
       .select("client.id as clientId")
       .select(localDate.as("localDate"))
       .where("v.status", "=", "completed")
+      .where(timestampDateWindowCondition("v.occurredAt", previousFrom, to))
       .where(sql<boolean>`${localDate} >= ${previousFrom}`)
       .where(sql<boolean>`${localDate} <= ${to}`)
       .execute();

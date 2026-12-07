@@ -1,6 +1,10 @@
 import type { AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "../index.js";
-import { advancedFilterCondition, searchPattern } from "../query-helpers.js";
+import {
+  advancedFilterCondition,
+  searchPattern,
+  timestampDateWindowCondition,
+} from "../query-helpers.js";
 import {
   sql,
   type Kysely,
@@ -324,6 +328,7 @@ export class TimeEntryRepository {
       .select("entry.loggedTime")
       .select(localDate.as("localDate"))
       .where("entry.clockedOutAt", "is not", null)
+      .where(timestampDateWindowCondition("entry.clockedInAt", previousFrom, to))
       .where(sql<boolean>`${localDate} >= ${previousFrom}`)
       .where(sql<boolean>`${localDate} <= ${to}`)
       .execute()

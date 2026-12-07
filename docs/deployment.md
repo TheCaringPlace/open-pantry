@@ -67,7 +67,7 @@ PORTAL_PORT=127.0.0.1:8080
 TIME_TRACKER_PORT=127.0.0.1:8081
 ```
 
-Use your actual hostname and an administrator email you control. Compose defaults to the `latest` image tag; optionally set `IMAGE_TAG` to a `sha-<short-sha>` tag from a successful publish run to pin a specific build. The helper independently generates `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `BETTER_AUTH_SECRET`, `TIME_TRACKER_TOKEN_SECRET`, and `BOOTSTRAP_ADMIN_PASSWORD`; keep all generated values. Production requires both application secrets to be at least 32 characters. `BETTER_AUTH_SECRET` is used by the initializer and Portal only; `TIME_TRACKER_TOKEN_SECRET` is used by Portal and Time Tracker to sign kiosk credentials. Do not substitute one for the other. Treat `.env` like a password file: do not commit, email, or put it in a public backup. The helper creates it with owner-only permissions; preserve those permissions.
+Use your actual hostname and an administrator email you control. Application images are pinned by digest in `compose.yaml`, so deployments do not silently track mutable image tags. The helper independently generates `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `BETTER_AUTH_SECRET`, `TIME_TRACKER_TOKEN_SECRET`, and `BOOTSTRAP_ADMIN_PASSWORD`; keep all generated values. Production requires both application secrets to be at least 32 characters. `BETTER_AUTH_SECRET` is used by the initializer and Portal only; `TIME_TRACKER_TOKEN_SECRET` is used by Portal and Time Tracker to sign kiosk credentials. Do not substitute one for the other. Treat `.env` like a password file: do not commit, email, or put it in a public backup. The helper creates it with owner-only permissions; preserve those permissions.
 
 The bootstrap administrator is created only when the authentication database has no users. Set the intended email before the first launch, sign in with the generated bootstrap password, and then create individual staff accounts with appropriate roles. Public self-registration is disabled. Keep the bootstrap password in a secure password manager and do not share administrator accounts.
 
@@ -84,7 +84,7 @@ docker compose up -d
 docker compose ps
 ```
 
-The Portal, Tracker, and auto-clockout worker images use the same tag. By default, Compose uses `latest`; set `IMAGE_TAG` in `.env` to a `sha-<short-sha>` tag when you want to pin a specific successful publish.
+The Portal, Tracker, and auto-clockout worker images are pinned to immutable digests in `compose.yaml`; when updating to a new application release, update those digests from the published GHCR images. The Compose resource limits have conservative defaults and can be tuned with the `*_MEMORY_LIMIT` and `*_CPU_LIMIT` variables documented in [Environment variables](environment-variables.md).
 
 Compose first starts PostgreSQL, then runs the `init` service once. Initialization creates/updates the application schema, runs Better Auth migrations, initializes settings, and creates the bootstrap administrator if the authentication database has no users. The Portal, Time Tracker, and worker wait for successful completion. The initializer exits after completion; it is not a long-running service. Wait for the Portal and Time Tracker to become healthy, and inspect startup or runtime logs with:
 
@@ -95,6 +95,30 @@ docker compose logs --tail=100 time-tracker
 docker compose logs --tail=100 auto-clockout-worker
 docker compose logs --tail=100 postgres
 ```
+
+PostgreSQL preloads `pg_stat_statements`, and a fresh database is initialized with the extension enabled. For an existing persistent database, recreate the PostgreSQL container to apply the preload setting, then create the extension once as the PostgreSQL administrator:
+
+```sh
+docker compose up -d --force-recreate postgres
+docker compose exec postgres psql -U postgres -d pantry -c 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements;'
+```
+
+Review statements by cumulative execution time with:
+
+```sql
+SELECT calls,
+       round(total_exec_time::numeric, 1) AS total_ms,
+       round(mean_exec_time::numeric, 2) AS mean_ms,
+       rows,
+       shared_blks_hit,
+       shared_blks_read,
+       query
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC
+LIMIT 20;
+```
+
+Statistics begin accumulating after the extension is enabled; they do not include earlier activity.
 
 ### 6. Configure HTTPS and reverse proxy
 
@@ -141,7 +165,7 @@ The same `compose.yaml` can run on a small home server, NAS that supports Docker
 
 ### 1. Start the stack
 
-Install Docker Engine and Compose v2, clone the repository, and create `.env` as described in the cloud setup. Set your initial administrator email and choose the hostname you will actually use. For LAN/VPN hosting, an example might be:
+Install Docker Engine and Compose v2, clone the repository, and create `.env` as described in the cloud setup. Set your initial administrator email and the hostname you will actually use. For LAN/VPN hosting, an example might be:
 
 ```dotenv
 BOOTSTRAP_ADMIN_EMAIL=admin@your-real-domain.org

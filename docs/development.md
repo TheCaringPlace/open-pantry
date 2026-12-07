@@ -42,3 +42,4 @@ Each release is published as a GitHub Release with generated notes. Successful p
 - `pnpm contracts:generate` - regenerates the OpenAPI document and generated API types
 - `pnpm db:reset` - resets the local database
 - `pnpm db:seed:large` - creates sample data
+- `k6 run scripts/load-test.js` - runs the isolated API load-test profile; see [Load testing](load-testing.md)
