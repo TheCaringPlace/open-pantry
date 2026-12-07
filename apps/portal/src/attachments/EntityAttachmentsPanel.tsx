@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import { Download, Paperclip, Trash2 } from "lucide-preact";
+import { Check, Download, Pencil, Paperclip, Trash2, X } from "lucide-preact";
 import type { Attachment, AttachmentEntityType } from "@thecaringplace/open-pantry-contracts";
 import { attachmentSchema } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
@@ -103,7 +103,11 @@ export function EntityAttachmentsPanel({
     }
   }
 
-  async function updateAttachment(attachment: Attachment, nextDescription: string, tags: string[]) {
+  async function updateAttachment(
+    attachment: Attachment,
+    nextDescription: string,
+    tags: string[],
+  ): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {
@@ -113,8 +117,10 @@ export function EntityAttachmentsPanel({
         body: JSON.stringify({ description: nextDescription, tags }),
       });
       await refresh();
+      return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update attachment details.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -256,7 +262,7 @@ export function EntityAttachmentsPanel({
                 busy={busy}
                 onDelete={() => void deleteAttachment(attachment)}
                 onSave={(nextDescription, tags) =>
-                  void updateAttachment(attachment, nextDescription, tags)
+                  updateAttachment(attachment, nextDescription, tags)
                 }
                 tagOptions={tagOptions}
                 key={attachment.id}
@@ -278,50 +284,44 @@ function AttachmentItem({
   attachment: Attachment;
   tagOptions: string[];
   busy: boolean;
-  onSave: (description: string, tags: string[]) => void;
+  onSave: (description: string, tags: string[]) => Promise<boolean>;
   onDelete: () => void;
 }) {
   const [description, setDescription] = useState(attachment.description);
   const [tags, setTags] = useState(attachment.tags);
-  const dirty =
-    description !== attachment.description || tags.join("\0") !== attachment.tags.join("\0");
+  const [editing, setEditing] = useState(false);
+
+  function startEditing() {
+    setDescription(attachment.description);
+    setTags(attachment.tags);
+    setEditing(true);
+  }
+
+  function cancelEditing() {
+    setDescription(attachment.description);
+    setTags(attachment.tags);
+    setEditing(false);
+  }
+
+  async function saveEditing() {
+    if (await onSave(description, tags)) {
+      setEditing(false);
+    }
+  }
+
   return (
-    <article class="space-y-3 rounded-lg border border-slate-200 p-4">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0 flex-1">
-          <p class="break-all font-medium text-slate-900">{attachment.originalName}</p>
-          <p class="text-xs text-slate-500">
-            {formatBytes(attachment.sizeBytes)} · added{" "}
-            {new Date(attachment.createdAt).toLocaleDateString()}
-          </p>
-        </div>
-        <div class="flex gap-2">
-          <a
-            aria-label={`Download ${attachment.originalName}`}
-            class="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            href={`/api/attachments/${encodeURIComponent(attachment.id)}/download`}
-          >
-            <Download aria-hidden="true" size={16} /> Download
-          </a>
-          {attachment.canModify && (
-            <Button
-              aria-label={`Delete ${attachment.originalName}`}
-              disabled={busy}
-              onClick={onDelete}
-              size="icon"
-              type="button"
-              variant="danger-outline"
-            >
-              <Trash2 aria-hidden="true" size={16} />
-            </Button>
-          )}
-        </div>
-      </div>
-      {attachment.canModify ? (
+    <article class="space-y-2 rounded-lg border border-slate-200 p-4">
+      <p class="break-all font-medium text-slate-900">{attachment.originalName}</p>
+      <p class="text-xs text-slate-500">
+        {formatBytes(attachment.sizeBytes)} · added{" "}
+        {new Date(attachment.createdAt).toLocaleDateString()}
+      </p>
+      {editing ? (
         <div class="space-y-2">
           <label class="block space-y-1">
             <span class="text-xs font-semibold text-slate-700">Description</span>
             <input
+              aria-label={`Description for ${attachment.originalName}`}
               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               maxLength={2000}
               onInput={(event) => setDescription(event.currentTarget.value)}
@@ -354,31 +354,84 @@ function AttachmentItem({
               </div>
             </fieldset>
           )}
-          {dirty && (
+        </div>
+      ) : (
+        <>
+          <p class="break-words whitespace-pre-wrap text-sm text-slate-700">
+            {attachment.description || <span class="text-slate-400">No description</span>}
+          </p>
+          <p class="break-words text-sm text-slate-700">
+            {attachment.tags.length > 0 ? (
+              attachment.tags.join(", ")
+            ) : (
+              <span class="text-slate-400">No tags</span>
+            )}
+          </p>
+        </>
+      )}
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <a
+          aria-label={`Download ${attachment.originalName}`}
+          class="inline-flex size-9 items-center justify-center rounded-lg bg-brand-primary text-white hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+          data-native
+          href={`/api/attachments/${encodeURIComponent(attachment.id)}/download`}
+          title={`Download ${attachment.originalName}`}
+        >
+          <Download aria-hidden="true" size={16} />
+        </a>
+        {attachment.canModify &&
+          (editing ? (
+            <>
+              <Button
+                aria-label={`Save ${attachment.originalName}`}
+                disabled={busy}
+                onClick={() => void saveEditing()}
+                size="icon"
+                title="Save changes"
+                type="button"
+                variant="primary"
+              >
+                <Check aria-hidden="true" size={16} />
+              </Button>
+              <Button
+                aria-label={`Cancel editing ${attachment.originalName}`}
+                disabled={busy}
+                onClick={cancelEditing}
+                size="icon"
+                title="Cancel editing"
+                type="button"
+                variant="secondary"
+              >
+                <X aria-hidden="true" size={16} />
+              </Button>
+            </>
+          ) : (
             <Button
+              aria-label={`Edit ${attachment.originalName}`}
               disabled={busy}
-              onClick={() => onSave(description, tags)}
+              onClick={startEditing}
+              size="icon"
+              title="Edit attachment"
               type="button"
               variant="secondary"
             >
-              Save details
+              <Pencil aria-hidden="true" size={16} />
             </Button>
-          )}
-        </div>
-      ) : (
-        <div class="space-y-1 text-sm text-slate-700">
-          {attachment.description && <p class="whitespace-pre-wrap">{attachment.description}</p>}
-          {attachment.tags.length > 0 && (
-            <p class="flex flex-wrap gap-1">
-              {attachment.tags.map((tag) => (
-                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs" key={tag}>
-                  {tag}
-                </span>
-              ))}
-            </p>
-          )}
-        </div>
-      )}
+          ))}
+        {attachment.canModify && (
+          <Button
+            disabled={busy}
+            aria-label={`Delete ${attachment.originalName}`}
+            onClick={onDelete}
+            size="icon"
+            title="Delete attachment"
+            type="button"
+            variant="danger-outline"
+          >
+            <Trash2 aria-hidden="true" size={16} />
+          </Button>
+        )}
+      </div>
     </article>
   );
 }
