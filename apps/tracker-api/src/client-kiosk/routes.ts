@@ -53,7 +53,7 @@ export function registerClientKioskRoutes(
       const setup = verifyTimeTrackerToken(request.body.setupCode, "setup");
       const facility =
         setup?.facilityId === request.body.facilityId
-          ? await persistence.facilityRepository.getActiveDetails(setup.facilityId)
+          ? await persistence.facilityRepository.getActiveById(setup.facilityId)
           : undefined;
       if (!facility) {
         return sendProblem(
