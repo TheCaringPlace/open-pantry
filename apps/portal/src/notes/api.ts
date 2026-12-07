@@ -2,13 +2,26 @@ import type { Note, NoteEntityType, NoteInput } from "@thecaringplace/open-pantr
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 
 export function listNotes(entityType: NoteEntityType, entityId: string): Promise<Note[]> {
-  return entityType === "person"
-    ? pantryApiClient
+  switch (entityType) {
+    case "person":
+      return pantryApiClient
         .GET("/api/people/{entityId}/notes", { params: { path: { entityId } } })
-        .then(unwrapApiResponse)
-    : pantryApiClient
+        .then(unwrapApiResponse);
+    case "visit":
+      return pantryApiClient
         .GET("/api/visits/{entityId}/notes", { params: { path: { entityId } } })
         .then(unwrapApiResponse);
+    case "campaign":
+      return pantryApiClient
+        .GET("/api/campaigns/{entityId}/notes", { params: { path: { entityId } } })
+        .then(unwrapApiResponse);
+    case "donation":
+      return pantryApiClient
+        .GET("/api/donations/{entityId}/notes", { params: { path: { entityId } } })
+        .then(unwrapApiResponse);
+    default:
+      throw new Error("Unsupported note entity type.");
+  }
 }
 
 export function createNote(
@@ -17,19 +30,38 @@ export function createNote(
   note: string,
 ): Promise<Note> {
   const body: NoteInput = { note };
-  return entityType === "person"
-    ? pantryApiClient
+  switch (entityType) {
+    case "person":
+      return pantryApiClient
         .POST("/api/people/{entityId}/notes", {
           params: { path: { entityId } },
           body,
         })
-        .then(unwrapApiResponse)
-    : pantryApiClient
+        .then(unwrapApiResponse);
+    case "visit":
+      return pantryApiClient
         .POST("/api/visits/{entityId}/notes", {
           params: { path: { entityId } },
           body,
         })
         .then(unwrapApiResponse);
+    case "campaign":
+      return pantryApiClient
+        .POST("/api/campaigns/{entityId}/notes", {
+          params: { path: { entityId } },
+          body,
+        })
+        .then(unwrapApiResponse);
+    case "donation":
+      return pantryApiClient
+        .POST("/api/donations/{entityId}/notes", {
+          params: { path: { entityId } },
+          body,
+        })
+        .then(unwrapApiResponse);
+    default:
+      throw new Error("Unsupported note entity type.");
+  }
 }
 
 export function updateNote(noteId: string, note: string): Promise<Note> {
