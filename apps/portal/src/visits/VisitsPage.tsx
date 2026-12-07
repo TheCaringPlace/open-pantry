@@ -1,6 +1,6 @@
 import { useCallback } from "preact/hooks";
 import { Copy, Plus } from "lucide-preact";
-import { ActionLink, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ActionLink, Button } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
   visitListItemSchema,
@@ -12,6 +12,7 @@ import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
@@ -55,6 +56,7 @@ export default function VisitsPage({
     page,
     loading,
     error,
+    reload,
     loadAll,
   } = usePagedData<VisitListItem>(loadPage);
   return (
@@ -93,11 +95,7 @@ export default function VisitsPage({
             />
           </div>
         )}
-        {error && (
-          <Notice role="alert" tone="warning">
-            {error}
-          </Notice>
-        )}
+        {error && <PagedDataError error={error} onRetry={reload} />}
         {!clientId && (
           <AdvancedFilters
             searchControl={
@@ -141,7 +139,7 @@ export default function VisitsPage({
                 </td>
               </tr>
             )}
-            {!loading && visits.length === 0 && (
+            {!loading && !error && visits.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={clientId ? 1 : 6}>
                   {clientId

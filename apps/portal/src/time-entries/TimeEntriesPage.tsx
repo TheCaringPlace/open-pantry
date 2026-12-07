@@ -1,13 +1,14 @@
 import { AdminCard } from "../components/AdminCard.js";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { Clock3, Plus } from "lucide-preact";
-import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
   timeEntryListItemSchema,
   type TimeEntryListItem,
 } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
@@ -83,6 +84,7 @@ export default function TimeEntriesPage({
     page,
     loading,
     error,
+    reload,
     loadAll,
   } = usePagedData<TimeEntryListItem>(loadPage);
 
@@ -138,11 +140,7 @@ export default function TimeEntriesPage({
             ? "Review and correct volunteer clock-in and clock-out records."
             : "Review your clock-in and clock-out records."}
         </p>
-        {error && (
-          <Notice role="alert" tone="warning">
-            {error}
-          </Notice>
-        )}
+        {error && <PagedDataError error={error} onRetry={reload} />}
         <AdvancedFilters
           searchControl={
             <SearchField
@@ -174,7 +172,7 @@ export default function TimeEntriesPage({
                 </td>
               </tr>
             )}
-            {!loading && timeEntries.length === 0 && (
+            {!loading && !error && timeEntries.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={canManageEntries ? 6 : 5}>
                   No time entries have been recorded yet.

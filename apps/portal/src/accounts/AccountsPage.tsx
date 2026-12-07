@@ -5,6 +5,7 @@ import { userSchema, type User } from "@thecaringplace/open-pantry-contracts";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { deleteUsers, displayRole, listUsersPage } from "./api.js";
 import { PaginationControls } from "../components/PaginationControls.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
@@ -164,9 +165,10 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
         }
       />
       <section aria-label="Users list" class="space-y-5">
-        {(pageError || error) && (
+        {pageError && <PagedDataError error={pageError} onRetry={reload} />}
+        {error && (
           <Notice tone="warning" role="alert">
-            {error ?? pageError}
+            {error}
           </Notice>
         )}
         {notice && <Notice>{notice}</Notice>}
@@ -221,7 +223,7 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
                 </td>
               </tr>
             )}
-            {!loading && users.length === 0 && (
+            {!loading && !pageError && users.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={5}>
                   No users have been created.

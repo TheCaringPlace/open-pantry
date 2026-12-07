@@ -1,10 +1,11 @@
 import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
-import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import type { Campaign } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { useRecentItem } from "../home/useRecentItem.js";
@@ -27,6 +28,7 @@ export default function CampaignsPage() {
     page,
     loading,
     error,
+    reload,
   } = usePagedData<Campaign>(loadPage);
   return (
     <>
@@ -40,11 +42,7 @@ export default function CampaignsPage() {
         }
       />
       <section aria-label="Campaigns list" class="space-y-5">
-        {error && (
-          <Notice role="alert" tone="warning">
-            {error}
-          </Notice>
-        )}
+        {error && <PagedDataError error={error} onRetry={reload} />}
         <SearchField label="campaigns" onSearchChange={setSearch} search={search} />
         <Table>
           <TableHead>
@@ -63,7 +61,7 @@ export default function CampaignsPage() {
                 </td>
               </tr>
             )}
-            {!loading && campaigns.length === 0 && (
+            {!loading && !error && campaigns.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   No campaigns have been added yet.
