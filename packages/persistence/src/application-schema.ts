@@ -175,6 +175,20 @@ create unique index if not exists "volunteerBadges_active_person_unique"
 create index if not exists "volunteerBadges_personId_idx"
   on "volunteerBadges" ("personId");
 
+create table if not exists "clientBadges" (
+  id text primary key,
+  "personId" text not null references people (id) on delete cascade,
+  "tokenHash" text not null unique,
+  "createdAt" timestamptz not null default now(),
+  "revokedAt" timestamptz
+);
+
+create unique index if not exists "clientBadges_active_person_unique"
+  on "clientBadges" ("personId") where "revokedAt" is null;
+
+create index if not exists "clientBadges_personId_idx"
+  on "clientBadges" ("personId");
+
 create index if not exists "householdMembers_personId_idx"
   on "householdMembers" ("personId");
 

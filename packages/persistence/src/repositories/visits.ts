@@ -16,6 +16,17 @@ type Database = Kysely<PersistenceDatabase>;
 type VisitTransaction = Transaction<PersistenceDatabase>;
 export type VisitInput = Omit<Visit, "id" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt">;
 type VisitCursor = { occurredAt: string; id: string };
+type ClientKioskStartInput = {
+  clientId: string;
+  facilityId: string;
+  occurredAt: string;
+  legacyId: string;
+  customFields: Visit["customFields"];
+  administrations: Array<
+    Pick<Visit["administrations"][number], "serviceId" | "quantity" | "comments" | "customFields">
+  >;
+  now: string;
+};
 const visitFilterFields = new Set(Object.keys(visitSchema.shape));
 
 export class VisitRepository {
@@ -190,6 +201,132 @@ export class VisitRepository {
       .select("id")
       .where("clientId", "=", clientId)
       .executeTakeFirst();
+  }
+
+  getInProgressForClient(clientId: string) {
+    return this.db
+      .selectFrom("visits")
+      .selectAll()
+      .where("clientId", "=", clientId)
+      .where("status", "=", "in_progress")
+      .orderBy("occurredAt", "desc")
+      .executeTakeFirst();
+  }
+
+  startClientKioskVisit(input: ClientKioskStartInput) {
+    return this.db.transaction().execute(async (transaction) => {
+      const client = await transaction
+        .selectFrom("people")
+        .select("id")
+        .where("id", "=", input.clientId)
+        .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
+        .forUpdate()
+        .executeTakeFirst();
+      const facility = await transaction
+        .selectFrom("facilities")
+        .select("id")
+        .where("id", "=", input.facilityId)
+        .where("active", "=", true)
+        .executeTakeFirst();
+      if (!client || !facility) {
+        return { kind: "invalid-session" as const };
+      }
+
+      const existing = await transaction
+        .selectFrom("visits")
+        .select("id")
+        .where("clientId", "=", client.id)
+        .where("status", "=", "in_progress")
+        .executeTakeFirst();
+      if (existing) {
+        return { kind: "already-in-progress" as const };
+      }
+
+      const serviceIds = [...new Set(input.administrations.map(({ serviceId }) => serviceId))];
+      const services = serviceIds.length
+        ? await transaction
+            .selectFrom("serviceDefinitions")
+            .select(["id", "name"])
+            .where("id", "in", serviceIds)
+            .where("active", "=", true)
+            .execute()
+        : [];
+      if (services.length !== serviceIds.length) {
+        return { kind: "invalid-services" as const };
+      }
+      const names = new Map(services.map(({ id, name }) => [id, name]));
+      const administrations: Visit["administrations"] = [];
+      for (const item of input.administrations) {
+        const serviceName = names.get(item.serviceId);
+        if (!serviceName) {
+          return { kind: "invalid-services" as const };
+        }
+        administrations.push({ ...item, serviceName });
+      }
+      const visit: Visit = {
+        id: randomUUID(),
+        occurredAt: input.occurredAt,
+        performedByVolunteerId: null,
+        status: "in_progress",
+        legacyId: input.legacyId,
+        clientId: client.id,
+        administrations,
+        clientSnapshot: null,
+        customFields: input.customFields,
+        createdBy: client.id,
+        createdAt: input.now,
+        updatedBy: client.id,
+        updatedAt: input.now,
+      };
+      await transaction
+        .insertInto("visits")
+        .values({ ...visit, administrations: jsonb(visit.administrations) })
+        .execute();
+      return { kind: "started" as const, visit };
+    });
+  }
+
+  completeClientKioskVisit(input: {
+    clientId: string;
+    facilityId: string;
+    visitId: string;
+    completedAt: string;
+  }) {
+    return this.db.transaction().execute(async (transaction) => {
+      const client = await transaction
+        .selectFrom("people")
+        .select("id")
+        .where("id", "=", input.clientId)
+        .where(sql<boolean>`roles @> ARRAY['client']::text[]`)
+        .forUpdate()
+        .executeTakeFirst();
+      const facility = await transaction
+        .selectFrom("facilities")
+        .select("id")
+        .where("id", "=", input.facilityId)
+        .where("active", "=", true)
+        .executeTakeFirst();
+      if (!client || !facility) {
+        return { kind: "invalid-session" as const };
+      }
+      const visit = await transaction
+        .selectFrom("visits")
+        .select("id")
+        .where("id", "=", input.visitId)
+        .where("clientId", "=", client.id)
+        .where("status", "=", "in_progress")
+        .forUpdate()
+        .executeTakeFirst();
+      if (!visit) {
+        return { kind: "not-in-progress" as const };
+      }
+      await transaction
+        .updateTable("visits")
+        .set({ status: "completed", updatedBy: client.id, updatedAt: input.completedAt })
+        .where("id", "=", visit.id)
+        .execute();
+      return { kind: "completed" as const, visitId: visit.id };
+    });
   }
 
   dailyActivity(from: string, to: string, previousFrom: string) {

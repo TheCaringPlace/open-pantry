@@ -1,4 +1,3 @@
-const SCAN_PREFIX = "~OP1:";
 const MAX_BADGE_TOKEN_LENGTH = 24;
 const MAX_INTER_KEY_DELAY_MS = 1500;
 const BADGE_TOKEN_PATTERN = /^\d{24}$/;
@@ -8,12 +7,17 @@ function consumeKeyEvent(event: KeyboardEvent) {
   event.stopPropagation();
 }
 
-/** Capture the configured keyboard-wedge framing without requiring a focused input. */
-export function listenForVolunteerBadgeScans(
-  onScan: (token: string) => void,
-  target: Document,
-  onKey?: (key: string) => void,
-): () => void {
+export function listenForBadgeScans({
+  prefix,
+  onScan,
+  target,
+  onKey,
+}: {
+  prefix: string;
+  onScan: (token: string) => void;
+  target: Document;
+  onKey?: (key: string) => void;
+}): () => void {
   let prefixCandidate = "";
   let token = "";
   let scanning = false;
@@ -69,16 +73,16 @@ export function listenForVolunteerBadgeScans(
       return;
     }
 
-    if (!prefixCandidate && event.key !== SCAN_PREFIX[0]) {
+    if (!prefixCandidate && event.key !== prefix[0]) {
       return;
     }
     consumeKeyEvent(event);
     prefixCandidate += event.key;
-    if (!SCAN_PREFIX.startsWith(prefixCandidate)) {
+    if (!prefix.startsWith(prefixCandidate)) {
       reset();
       return;
     }
-    if (prefixCandidate === SCAN_PREFIX) {
+    if (prefixCandidate === prefix) {
       prefixCandidate = "";
       token = "";
       scanning = true;

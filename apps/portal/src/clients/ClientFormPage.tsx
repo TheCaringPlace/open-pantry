@@ -16,6 +16,7 @@ import { VolunteerTimeEntries } from "../volunteers/VolunteerTimeEntries.js";
 import { ClientServiceEligibility } from "./ClientServiceEligibility.js";
 import { ClientVisitHistory } from "./ClientVisitHistory.js";
 import { ClientVisitsEditor } from "./ClientVisitsEditor.js";
+import { ClientBadgePanel } from "./ClientBadgePanel.js";
 import { HouseholdMembersEditor, IncomeExpenseEditor } from "./PersonFieldEditors.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
 import { PersonRoleControl } from "../people/PersonRoleControl.js";
@@ -583,13 +584,15 @@ export default function ClientFormPage({
                 additionalDetails={[{ label: "Legacy ID", value: loadedClient.legacyId }]}
                 audit={loadedClient}
               />
+              {canManageOperations && (
+                <ClientBadgePanel clientId={clientId} displayName={formatName(loadedClient)} />
+              )}
               <DangerZone
                 buttonLabel="Delete person"
                 className="max-w-7xl"
                 disabled={saving}
                 onDelete={() => void remove()}
               />
-              <EntityNotesAndFilesPanel entityId={clientId} entityType="person" />
             </div>
             {loadedClient.roles.includes("client") && (
               <div

@@ -208,6 +208,45 @@ describe("TimeTrackingApp", () => {
     ).toBeTruthy();
   });
 
+  it("confirms changing locations while a volunteer shift is active", async () => {
+    localStorage.setItem("pantry-time-tracker", JSON.stringify(tracker));
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const path = requestPath(input);
+      if (path === "/api/time-tracking/badge-lookup") {
+        return jsonResponse({
+          facilityId: "facility-1",
+          sessionToken: "person-session-1",
+          displayName: "Avery Nguyen",
+          personId: "volunteer-1",
+          currentEntry: timeEntry,
+        });
+      }
+      if (path === "/api/time-tracking/facilities") {
+        return jsonResponse({ facilities: [{ id: "facility-1", name: "North Pantry" }] });
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(<TimeTrackingApp />);
+
+    for (const key of `~OP1:${"1".repeat(24)}`) {
+      fireEvent.keyDown(document, { key });
+    }
+    expect(await screen.findByRole("heading", { name: "Avery Nguyen" })).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText("Kiosk settings"));
+    const changeLocationButton = screen.getByRole("button", { name: "Change location" });
+    fireEvent.click(changeLocationButton);
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem("pantry-time-tracker")).toBe(JSON.stringify(tracker));
+
+    fireEvent.click(changeLocationButton);
+    expect(window.confirm).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem("pantry-time-tracker")).toBeNull();
+    expect(await screen.findByRole("combobox", { name: "Location" })).toBeTruthy();
+  });
+
   it("shows received keys in scanner debug mode", () => {
     window.history.replaceState({}, "", "/time-tracker/?scannerDebug=1");
     render(<TimeTrackingApp />);
@@ -218,5 +257,7 @@ describe("TimeTrackingApp", () => {
     fireEvent.keyDown(document, { key: "Enter" });
 
     expect(screen.getByText("~OP1:abc[Enter]")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByText("Waiting for keyboard input…")).toBeTruthy();
   });
 });

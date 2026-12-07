@@ -18,6 +18,15 @@ const serviceFields = new Set([
 export class ServiceDefinitionRepository {
   constructor(private readonly db: Database) {}
 
+  listActive() {
+    return this.db
+      .selectFrom("serviceDefinitions")
+      .select(["id", "name"])
+      .where("active", "=", true)
+      .orderBy("name")
+      .execute();
+  }
+
   async list(options: {
     cursor?: string | null | undefined;
     search?: string | null | undefined;

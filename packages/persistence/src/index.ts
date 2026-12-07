@@ -17,6 +17,7 @@ import { applicationSchemaSql } from "./application-schema.js";
 import type { InsertObject } from "kysely";
 import { AttachmentRepository } from "./repositories/attachments.js";
 import { CampaignRepository } from "./repositories/campaigns.js";
+import { ClientBadgeRepository } from "./repositories/client-badges.js";
 import { DonationRepository } from "./repositories/donations.js";
 import { FacilityRepository } from "./repositories/facilities.js";
 import { FinancialSummaryRepository } from "./repositories/financial-summaries.js";
@@ -91,6 +92,13 @@ export type PersistenceDatabase = {
     createdAt: ColumnType<string, string | undefined, string>;
     revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
   };
+  clientBadges: {
+    id: string;
+    personId: string;
+    tokenHash: string;
+    createdAt: ColumnType<string, string | undefined, string>;
+    revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
+  };
   visits: DatabaseRow<z.output<typeof visitSchema>>;
 };
 
@@ -98,6 +106,7 @@ export interface Persistence {
   readonly betterAuthPool: Pool;
   readonly attachmentRepository: AttachmentRepository;
   readonly campaignRepository: CampaignRepository;
+  readonly clientBadgeRepository: ClientBadgeRepository;
   readonly donationRepository: DonationRepository;
   readonly facilityRepository: FacilityRepository;
   readonly financialSummaryRepository: FinancialSummaryRepository;
@@ -142,6 +151,7 @@ export function createPersistence(databaseUrl: string): Persistence {
     betterAuthPool: pool,
     attachmentRepository: new AttachmentRepository(db),
     campaignRepository: new CampaignRepository(db),
+    clientBadgeRepository: new ClientBadgeRepository(db),
     donationRepository: new DonationRepository(db),
     facilityRepository: new FacilityRepository(db),
     financialSummaryRepository: new FinancialSummaryRepository(pool),

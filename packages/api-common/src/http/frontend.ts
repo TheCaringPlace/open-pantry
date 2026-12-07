@@ -4,13 +4,19 @@ import { extname, resolve } from "node:path";
 
 export function registerFrontend(
   app: FastifyInstance,
-  options: { basePath: "/portal" | "/time-tracker"; directory: string },
+  options: {
+    basePath: "/portal" | "/time-tracker" | "/client-kiosk";
+    directory: string;
+    redirectRoot?: boolean;
+  },
 ): void {
   const root = resolve(options.directory);
   const indexPath = resolve(root, "index.html");
   const basePath = options.basePath;
 
-  app.get("/", async (_request, reply) => reply.redirect(`${basePath}/`));
+  if (options.redirectRoot !== false) {
+    app.get("/", async (_request, reply) => reply.redirect(`${basePath}/`));
+  }
   app.get(basePath, async (_request, reply) => reply.redirect(`${basePath}/`));
   app.register(
     async (frontend) => {

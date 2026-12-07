@@ -1,7 +1,11 @@
 import type { TargetedEvent } from "preact";
 import { useCallback, useEffect, useState } from "preact/hooks";
-import { Plus, Trash2 } from "lucide-preact";
-import { Notice, Button } from "@thecaringplace/open-pantry-ui";
+import {
+  Button,
+  ConfiguredFieldRenderer,
+  Notice,
+  VisitEntryFields,
+} from "@thecaringplace/open-pantry-ui";
 import {
   formatName,
   visitStatusSchema,
@@ -16,15 +20,12 @@ import { AuditMetadata } from "../components/AuditMetadata.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
-import { ServiceAdministrationPicker } from "../components/ServiceAdministrationPicker.js";
-import { VolunteerPerformerField } from "../components/VolunteerPerformerField.js";
 import { PageHeading } from "../components/PageHeading.js";
-import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
-import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
+import { VolunteerPerformerField } from "../components/VolunteerPerformerField.js";
+import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { createVisit, deleteVisit, getVisit, getVisitEligibility, updateVisit } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
-import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import VisitReadOnlyPage from "./VisitReadOnlyPage.js";
 
 const emptyVisit: Visit = {
@@ -80,7 +81,6 @@ function VisitEditorPage({
   } = useFormFields("visit");
   const {
     fields: administrationFields,
-    fieldsByKey: administrationFieldsByKey,
     loading: administrationFieldsLoading,
     error: administrationFieldsError,
   } = useFormFields("service_administration");
@@ -104,8 +104,6 @@ function VisitEditorPage({
   const [loading, setLoading] = useState(isEditing || Boolean(initialClientId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pendingServiceId, setPendingServiceId] = useState("");
-  const [pendingQuantity, setPendingQuantity] = useState(1);
   const [eligibilityWarnings, setEligibilityWarnings] = useState<
     VisitEligibilityResponse["ineligibleCategories"]
   >([]);
@@ -141,18 +139,16 @@ function VisitEditorPage({
           setLoadedVisit(visitResult);
           setVisit(visitResult);
           setSelectedClient({ id: visitResult.clientId, label: "Resolving client…" });
-          let runnerSelection: EntitySelection | null = null;
-          if (visitResult.performedByVolunteerId) {
-            if (visitVolunteer) {
-              runnerSelection = volunteerSelection(visitVolunteer);
-            } else {
-              runnerSelection = {
-                id: visitResult.performedByVolunteerId,
-                label: "Resolving volunteer…",
-              };
-            }
+          if (!visitResult.performedByVolunteerId) {
+            setSelectedRunner(null);
+          } else if (visitVolunteer) {
+            setSelectedRunner(volunteerSelection(visitVolunteer));
+          } else {
+            setSelectedRunner({
+              id: visitResult.performedByVolunteerId,
+              label: "Resolving volunteer…",
+            });
           }
-          setSelectedRunner(runnerSelection);
         } else {
           setLoadedVisit(null);
           setSelectedClient(initialClient ? clientSelection(initialClient) : null);
@@ -185,7 +181,7 @@ function VisitEditorPage({
 
   useEffect(() => {
     const serviceIds = selectedServiceIdsKey ? selectedServiceIdsKey.split("\u001f") : [];
-    let active = true;
+    const request = { active: true };
     if (visitId || !visit.clientId || serviceIds.length === 0) {
       setEligibilityWarnings([]);
       setEligibilityLoading(false);
@@ -200,13 +196,13 @@ function VisitEditorPage({
         serviceIds,
       })
         .then(({ ineligibleCategories }) => {
-          if (active) {
+          if (request.active) {
             setEligibilityWarnings(ineligibleCategories);
           }
           return ineligibleCategories;
         })
         .catch((reason: unknown) => {
-          if (active) {
+          if (request.active) {
             setEligibilityWarnings([]);
             setEligibilityError(
               reason instanceof Error ? reason.message : "Unable to check service eligibility.",
@@ -214,68 +210,16 @@ function VisitEditorPage({
           }
         })
         .finally(() => {
-          if (active) {
+          if (request.active) {
             setEligibilityLoading(false);
           }
         });
     }
 
     return () => {
-      active = false;
+      request.active = false;
     };
   }, [selectedServiceIdsKey, visit.clientId, visit.occurredAt, visitId]);
-
-  function updateServiceQuantity(serviceId: string, quantity: number) {
-    setVisit((current) => ({
-      ...current,
-      administrations: current.administrations.map((administration) =>
-        administration.serviceId === serviceId ? { ...administration, quantity } : administration,
-      ),
-    }));
-  }
-
-  function updateAdministrationCustomFields(
-    serviceId: string,
-    customFields: Visit["administrations"][number]["customFields"],
-  ) {
-    setVisit((current) => ({
-      ...current,
-      administrations: current.administrations.map((administration) =>
-        administration.serviceId === serviceId
-          ? { ...administration, customFields }
-          : administration,
-      ),
-    }));
-  }
-
-  function addService() {
-    const service = services.find((item) => item.id === pendingServiceId);
-    if (!service || visit.administrations.some((item) => item.serviceId === service.id)) {
-      return;
-    }
-    setVisit((current) => ({
-      ...current,
-      administrations: [
-        ...current.administrations,
-        {
-          serviceId: service.id,
-          serviceName: service.name,
-          quantity: pendingQuantity,
-          comments: "",
-          customFields: {},
-        },
-      ],
-    }));
-    setPendingServiceId("");
-    setPendingQuantity(1);
-  }
-
-  function removeService(serviceId: string) {
-    setVisit((current) => ({
-      ...current,
-      administrations: current.administrations.filter((item) => item.serviceId !== serviceId),
-    }));
-  }
 
   async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
@@ -328,18 +272,15 @@ function VisitEditorPage({
     }
   }
 
-  const serviceById = new Map(services.map((service) => [service.id, service]));
   const performerField = fieldsByKey.get("performedByVolunteerId");
   const clientField = fieldsByKey.get("clientId");
-  const administrationsField = fieldsByKey.get("administrations");
-  const serviceField = administrationFieldsByKey.get("serviceId");
-  const quantityField = administrationFieldsByKey.get("quantity");
-  const pendingService = services.find(({ id }) => id === pendingServiceId);
+
+  const hasVisitTabs = Boolean(visitId && loadedVisit && !loading);
 
   return (
     <>
       <PageHeading title={isEditing ? "Edit visit" : "Add visit"} />
-      {visitId && loadedVisit && !loading && (
+      {hasVisitTabs && (
         <div
           aria-label="Visit sections"
           class="flex flex-wrap border-b border-slate-200"
@@ -370,10 +311,10 @@ function VisitEditorPage({
         </div>
       )}
       <div
-        aria-labelledby={visitId && loadedVisit && !loading ? "visit-details-tab" : undefined}
-        hidden={Boolean(visitId && loadedVisit && !loading && activeTab !== "details")}
-        id={visitId && loadedVisit && !loading ? "visit-details-panel" : undefined}
-        role={visitId && loadedVisit && !loading ? "tabpanel" : undefined}
+        aria-labelledby={hasVisitTabs ? "visit-details-tab" : undefined}
+        hidden={hasVisitTabs && activeTab !== "details"}
+        id={hasVisitTabs ? "visit-details-panel" : undefined}
+        role={hasVisitTabs ? "tabpanel" : undefined}
       >
         <AdminCard class="max-w-4xl space-y-6">
           <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/visits">
@@ -388,20 +329,10 @@ function VisitEditorPage({
             <p class="text-slate-500">Loading visit…</p>
           ) : (
             <form class="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
-              <section aria-labelledby="visit-details-heading" class="space-y-5">
-                <h2 class="text-lg font-semibold text-slate-900" id="visit-details-heading">
-                  Visit details
+              <section aria-labelledby="visit-administration-heading" class="space-y-5">
+                <h2 class="text-lg font-semibold text-slate-900" id="visit-administration-heading">
+                  Visit administration
                 </h2>
-                <ConfiguredFieldRenderer
-                  field={fieldsByKey.get("occurredAt")}
-                  value={toLocalDateTimeInput(visit.occurredAt)}
-                  onChange={(value) =>
-                    setVisit((current) => ({
-                      ...current,
-                      occurredAt: typeof value === "string" ? toIsoDateTime(value) : "",
-                    }))
-                  }
-                />
                 <ConfiguredFieldRenderer
                   field={fieldsByKey.get("status")}
                   value={visit.status}
@@ -412,14 +343,6 @@ function VisitEditorPage({
                     }
                   }}
                 />
-                <ConfiguredFieldRenderer
-                  field={fieldsByKey.get("legacyId")}
-                  value={visit.legacyId}
-                  onChange={(value) =>
-                    setVisit((current) => ({ ...current, legacyId: String(value ?? "") }))
-                  }
-                />
-
                 {performerField?.isVisible && (
                   <VolunteerPerformerField
                     canManageOperations={canManageOperations}
@@ -428,10 +351,7 @@ function VisitEditorPage({
                     loadPage={loadVolunteerPage}
                     onSelect={(volunteer) => {
                       setSelectedRunner(volunteerSelection(volunteer));
-                      setVisit((current) => ({
-                        ...current,
-                        performedByVolunteerId: volunteer.id,
-                      }));
+                      setVisit((current) => ({ ...current, performedByVolunteerId: volunteer.id }));
                     }}
                     selected={selectedRunner}
                     unassignedLabel="No linked volunteer record"
@@ -457,10 +377,15 @@ function VisitEditorPage({
                 )}
               </section>
 
-              <section aria-labelledby="visit-services-heading" class="space-y-5">
-                <h2 class="text-lg font-semibold text-slate-900" id="visit-services-heading">
-                  Services &amp; notes
-                </h2>
+              <VisitEntryFields
+                administrationFields={administrationFields}
+                onChange={(patch) => setVisit((current) => ({ ...current, ...patch }))}
+                services={services}
+                value={visit}
+                visitFields={fields}
+              />
+
+              <section class="space-y-4">
                 {!visitId && eligibilityLoading && (
                   <output class="text-sm text-slate-600">Checking service eligibility…</output>
                 )}
@@ -496,143 +421,12 @@ function VisitEditorPage({
                   </Notice>
                 )}
 
-                {administrationsField?.isVisible && (
-                  <fieldset class="space-y-4 border-t border-slate-200 pt-5">
-                    <legend class="text-lg font-semibold text-slate-900">
-                      {administrationsField.label}
-                    </legend>
-                    <p class="text-sm text-slate-600">
-                      Record each service and quantity provided to the selected client.
-                    </p>
-                    <div class="space-y-4">
-                      {visit.administrations.map((administration) => {
-                        const service = serviceById.get(administration.serviceId);
-                        return (
-                          <div
-                            class="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 p-2"
-                            key={administration.serviceId}
-                          >
-                            <div class="min-w-48 flex-1 space-y-1">
-                              <p class="font-medium text-slate-900">
-                                {service?.name ?? administration.serviceName}
-                                {service && !service.active ? " · inactive" : ""}
-                              </p>
-                              <label class="block space-y-0.5">
-                                <span class="text-xs font-medium text-slate-700">Comments</span>
-                                <textarea
-                                  aria-label={`Comments for ${administration.serviceName}`}
-                                  class="w-full rounded-md border border-slate-300 px-1.5 py-0.5 text-sm"
-                                  maxLength={2000}
-                                  onInput={(event) =>
-                                    setVisit((current) => ({
-                                      ...current,
-                                      administrations: current.administrations.map((item) =>
-                                        item.serviceId === administration.serviceId
-                                          ? { ...item, comments: event.currentTarget.value }
-                                          : item,
-                                      ),
-                                    }))
-                                  }
-                                  rows={8}
-                                  value={administration.comments ?? ""}
-                                />
-                              </label>
-                            </div>
-                            <div class="min-w-32 flex-1">
-                              <ConfiguredFieldRenderer
-                                field={quantityField}
-                                value={administration.quantity}
-                                onChange={(value) =>
-                                  updateServiceQuantity(
-                                    administration.serviceId,
-                                    typeof value === "number" ? value : 0,
-                                  )
-                                }
-                              />
-                            </div>
-                            <Button
-                              variant="danger-outline"
-                              size="icon"
-                              aria-label="Remove service"
-                              onClick={() => removeService(administration.serviceId)}
-                              type="button"
-                            >
-                              <Trash2 aria-hidden="true" size={18} />
-                            </Button>
-                            <div class="grid w-full gap-3 sm:grid-cols-2">
-                              <ConfiguredCustomFields
-                                fields={administrationFields}
-                                values={administration.customFields}
-                                onChange={(customFields) =>
-                                  updateAdministrationCustomFields(
-                                    administration.serviceId,
-                                    customFields,
-                                  )
-                                }
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {serviceField?.isVisible && (
-                      <div class="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
-                        <div class="min-w-56 flex-1">
-                          <ServiceAdministrationPicker
-                            administrations={visit.administrations}
-                            label={serviceField.label}
-                            onSelect={(service) => setPendingServiceId(service.id)}
-                            pendingService={pendingService}
-                            servicesById={serviceById}
-                          />
-                        </div>
-                        <div class="w-32">
-                          <ConfiguredFieldRenderer
-                            field={quantityField}
-                            value={pendingQuantity}
-                            onChange={(value) =>
-                              setPendingQuantity(typeof value === "number" && value > 0 ? value : 1)
-                            }
-                          />
-                        </div>
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          aria-label="Add service"
-                          disabled={!pendingServiceId}
-                          onClick={addService}
-                          type="button"
-                        >
-                          <Plus aria-hidden="true" size={18} />
-                        </Button>
-                      </div>
-                    )}
-                  </fieldset>
-                )}
-
                 {!visit.clientId && (
                   <p class="text-sm font-medium text-amber-800">Select a client for this visit.</p>
                 )}
-                <div class="grid gap-3 sm:grid-cols-2">
-                  <ConfiguredCustomFields
-                    fields={fields}
-                    values={visit.customFields}
-                    onChange={(customFields) =>
-                      setVisit((current) => ({ ...current, customFields }))
-                    }
-                  />
-                </div>
               </section>
               <Button variant="primary" disabled={busy || !visit.clientId} type="submit">
-                {(() => {
-                  if (busy) {
-                    return "Saving…";
-                  }
-                  if (isEditing) {
-                    return "Save changes";
-                  }
-                  return "Create visit";
-                })()}
+                {getSaveButtonLabel(busy, isEditing)}
               </Button>
             </form>
           )}
@@ -666,6 +460,16 @@ function VisitEditorPage({
 
 function clientSelection(client: Person): EntitySelection {
   return { id: client.id, label: formatName(client), description: clientDescription(client) };
+}
+
+function getSaveButtonLabel(busy: boolean, isEditing: boolean): string {
+  if (busy) {
+    return "Saving…";
+  }
+  if (isEditing) {
+    return "Save changes";
+  }
+  return "Create visit";
 }
 
 function volunteerSelection(volunteer: Person): EntitySelection {

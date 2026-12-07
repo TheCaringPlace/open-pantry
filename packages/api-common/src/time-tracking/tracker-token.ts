@@ -29,6 +29,19 @@ export type TimeTrackerTokenClaims =
       personId: string;
       action: "clock-out";
       entryId: string;
+    }
+  | {
+      purpose: "client-session";
+      facilityId: string;
+      clientId: string;
+      action: "start-visit";
+    }
+  | {
+      purpose: "client-session";
+      facilityId: string;
+      clientId: string;
+      action: "complete-visit";
+      visitId: string;
     };
 
 type VerifiedTimeTrackerTokenClaims = TimeTrackerTokenClaims & { exp: number };
@@ -64,6 +77,20 @@ const tokenClaimsSchema = z.union([
     personId: z.string(),
     action: z.literal("clock-out"),
     entryId: z.string(),
+  }),
+  z.object({
+    ...registeredTokenClaimsShape,
+    purpose: z.literal("client-session"),
+    clientId: z.string(),
+    action: z.literal("start-visit"),
+    visitId: z.undefined().optional(),
+  }),
+  z.object({
+    ...registeredTokenClaimsShape,
+    purpose: z.literal("client-session"),
+    clientId: z.string(),
+    action: z.literal("complete-visit"),
+    visitId: z.string(),
   }),
 ]);
 
@@ -181,6 +208,24 @@ function verifyTimeTrackerTokenClaims(
         personId: claims.personId,
         action: claims.action,
         entryId: claims.entryId,
+        exp: claims.exp,
+      };
+    case "client-session":
+      if (claims.action === "start-visit") {
+        return {
+          purpose: claims.purpose,
+          facilityId: claims.facilityId,
+          clientId: claims.clientId,
+          action: claims.action,
+          exp: claims.exp,
+        };
+      }
+      return {
+        purpose: claims.purpose,
+        facilityId: claims.facilityId,
+        clientId: claims.clientId,
+        action: claims.action,
+        visitId: claims.visitId,
         exp: claims.exp,
       };
   }

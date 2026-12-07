@@ -8,6 +8,8 @@ import {
 } from "./common.js";
 import { facilitySchema } from "./facilities.js";
 import { volunteerBadgeTokenSchema } from "./people.js";
+import { visitSchema } from "./visits.js";
+import { customFieldsSchema, formFieldSchema } from "./fields.js";
 
 const timestampSchema = z.iso.datetime({ offset: true });
 
@@ -145,6 +147,55 @@ export const clockOutResponseSchema = z.object({
   clockedOutAt: timestampSchema,
 });
 
+// Client visit kiosk
+export const clientKioskServicesResponseSchema = z.object({
+  services: z.array(z.object({ id: text(), name: text() })),
+  forms: z.object({
+    visit: z.array(formFieldSchema),
+    service_administration: z.array(formFieldSchema),
+  }),
+});
+export const clientKioskServicesRequestSchema = z.object({
+  facilityId: text(),
+  trackerToken: text(),
+});
+export const clientBadgeLookupRequestSchema = z.object({
+  facilityId: text(),
+  badgeToken: volunteerBadgeTokenSchema,
+  trackerToken: text(),
+});
+export const clientKioskLookupResponseSchema = z.object({
+  facilityId: text(),
+  sessionToken: text(),
+  clientId: text(),
+  displayName: text(),
+  currentVisit: visitSchema.nullable(),
+});
+export const clientKioskStartVisitRequestSchema = z.object({
+  sessionToken: text(),
+  occurredAt: timestampSchema,
+  legacyId: z.string().trim().max(80).default(""),
+  customFields: customFieldsSchema,
+  administrations: z.array(
+    z.object({
+      serviceId: text(),
+      serviceName: text(),
+      quantity: z.number(),
+      comments: z.string().max(2000),
+      customFields: customFieldsSchema,
+    }),
+  ),
+});
+export const clientKioskStartVisitResponseSchema = z.object({
+  visit: visitSchema,
+  sessionToken: text(),
+});
+export const clientKioskCompleteVisitRequestSchema = z.object({ sessionToken: text() });
+export const clientKioskCompleteVisitResponseSchema = z.object({
+  visitId: text(),
+  completedAt: timestampSchema,
+});
+
 export type TimeTrackerFacility = z.infer<typeof timeTrackerFacilitySchema>;
 export type TimeTrackerFacilityOption = z.infer<typeof nameIdSchema>;
 export type TimeTrackerSetupRequest = z.infer<typeof timeTrackerSetupRequestSchema>;
@@ -161,3 +212,12 @@ export type MyTimeEntryUpdateInput = ExactOptionalProperties<
 export type TimeEntryListItem = z.infer<typeof timeEntryListItemSchema>;
 export type ClockInResponse = z.infer<typeof clockInResponseSchema>;
 export type ClockOutResponse = z.infer<typeof clockOutResponseSchema>;
+export type ClientBadgeLookupRequest = z.infer<typeof clientBadgeLookupRequestSchema>;
+export type ClientKioskServicesRequest = z.infer<typeof clientKioskServicesRequestSchema>;
+export type ClientKioskServicesResponse = z.infer<typeof clientKioskServicesResponseSchema>;
+export type ClientKioskLookupResponse = z.infer<typeof clientKioskLookupResponseSchema>;
+export type ClientKioskStartVisitRequest = z.infer<typeof clientKioskStartVisitRequestSchema>;
+export type ClientKioskStartVisitResponse = z.infer<typeof clientKioskStartVisitResponseSchema>;
+export type ClientKioskCompleteVisitResponse = z.infer<
+  typeof clientKioskCompleteVisitResponseSchema
+>;

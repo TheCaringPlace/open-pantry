@@ -19,4 +19,4 @@ ENV NODE_ENV=production
 WORKDIR /workspace
 COPY --from=build /workspace/runtime ./
 USER node
-EXPOSE 3001
+EXPOSE 3002

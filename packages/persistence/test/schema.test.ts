@@ -31,6 +31,7 @@ describe("PostgreSQL persistence schema", () => {
       expect(tables.rows.map(({ table_name }) => table_name)).toEqual([
         "attachments",
         "campaigns",
+        "clientBadges",
         "donations",
         "facilities",
         "financialSummaries",
