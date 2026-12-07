@@ -1,9 +1,10 @@
 import { useCallback, useState } from "preact/hooks";
 import { Plus } from "lucide-preact";
 import { personSchema, type Person, type PersonRole } from "@thecaringplace/open-pantry-contracts";
-import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
 import { Table, TableHead, TH } from "../components/Table.js";
@@ -80,6 +81,7 @@ function PeopleDirectory({
     page,
     loading,
     error,
+    reload,
     resetPage,
     loadAll,
   } = usePagedData<Person>(loadPage);
@@ -130,11 +132,7 @@ function PeopleDirectory({
         }
       />
       <section aria-label="People list" class="space-y-5">
-        {error && (
-          <Notice role="alert" tone="warning">
-            {error}
-          </Notice>
-        )}
+        {error && <PagedDataError error={error} onRetry={reload} />}
         <AdvancedFilters
           searchControl={
             <SearchField
@@ -166,7 +164,7 @@ function PeopleDirectory({
                 </td>
               </tr>
             )}
-            {!loading && items.length === 0 && (
+            {!loading && !error && items.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   No people found.

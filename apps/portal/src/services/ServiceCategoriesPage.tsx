@@ -1,6 +1,6 @@
 import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
-import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import type { AdvancedFilterField } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { serviceCategorySchema, type ServiceCategory } from "@thecaringplace/open-pantry-contracts";
@@ -9,6 +9,7 @@ import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listServiceCategoriesPage } from "./api.js";
@@ -71,6 +72,7 @@ export default function ServiceCategoriesPage({
     page,
     loading,
     error,
+    reload,
     loadAll,
   } = usePagedData<ServiceCategory>(loadPage);
 
@@ -96,11 +98,7 @@ export default function ServiceCategoriesPage({
         }
       />
       <section aria-label="Service categories list" class="space-y-5">
-        {error && (
-          <Notice role="alert" tone="warning">
-            {error}
-          </Notice>
-        )}
+        {error && <PagedDataError error={error} onRetry={reload} />}
         <AdvancedFilters
           searchControl={
             <SearchField label="service categories" onSearchChange={setSearch} search={search} />
@@ -125,7 +123,7 @@ export default function ServiceCategoriesPage({
                 </td>
               </tr>
             )}
-            {!loading && categories.length === 0 && (
+            {!loading && !error && categories.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={3}>
                   No service categories have been added yet.

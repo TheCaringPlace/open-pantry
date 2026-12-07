@@ -103,6 +103,27 @@ describe("createPantryApiClient", () => {
     expect(result.data).toEqual({ authenticated: false });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("replaces a fetch network error with an actionable message", async () => {
+    const fetchError = new TypeError("Failed to fetch");
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(fetchError));
+
+    await expect(
+      createPantryApiClient("http://network-error.test").GET("/api/me"),
+    ).rejects.toMatchObject({
+      message: "Couldn't connect to Open Pantry. Check your connection and try again.",
+      cause: fetchError,
+    });
+  });
+
+  it("preserves abort errors from fetch", async () => {
+    const abortError = new DOMException("The request was aborted.", "AbortError");
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(abortError));
+
+    await expect(createPantryApiClient("http://aborted-request.test").GET("/api/me")).rejects.toBe(
+      abortError,
+    );
+  });
 });
 
 describe("unwrapApiResponse", () => {

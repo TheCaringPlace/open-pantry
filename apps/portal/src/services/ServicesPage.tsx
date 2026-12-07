@@ -8,6 +8,7 @@ import {
   type ServiceDefinition,
 } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
@@ -38,6 +39,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
     page,
     loading,
     error,
+    reload,
     loadAll,
   } = usePagedData<ServiceDefinition>(loadPage);
 
@@ -95,9 +97,10 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
         }
       />
       <section aria-label="Service types list" class="space-y-5">
-        {(error || categoryError) && (
+        {error && <PagedDataError error={error} onRetry={reload} />}
+        {categoryError && (
           <Notice role="alert" tone="warning">
-            {error ?? categoryError}
+            {categoryError}
           </Notice>
         )}
         <AdvancedFilters
@@ -125,7 +128,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
                 </td>
               </tr>
             )}
-            {!loading && services.length === 0 && (
+            {!loading && !error && services.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   No service types have been added yet.

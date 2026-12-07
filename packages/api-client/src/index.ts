@@ -4,6 +4,8 @@ import type { paths as ApiPaths } from "@thecaringplace/open-pantry-contracts/ge
 
 const defaultQuerySerializer = createQuerySerializer<Record<string, unknown>>();
 const rateLimitWaitUntil = new Map<string, number>();
+const connectionErrorMessage =
+  "Couldn't connect to Open Pantry. Check your connection and try again.";
 
 function originFor(input: RequestInfo | URL): string {
   const fallbackOrigin =
@@ -47,6 +49,18 @@ async function waitForRateLimit(origin: string, signal?: AbortSignal): Promise<v
   }
 }
 
+async function fetchResponse(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await globalThis.fetch(input, init);
+  } catch (reason) {
+    const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+    if (reason instanceof TypeError && !signal?.aborted) {
+      throw new Error(connectionErrorMessage, { cause: reason });
+    }
+    throw reason;
+  }
+}
+
 function recordRateLimit(response: Response, origin: string): void {
   const retryAfter = delayFromHeader(response.headers.get("retry-after"));
   const reset = delayFromHeader(response.headers.get("x-ratelimit-reset"));
@@ -72,11 +86,11 @@ async function rateLimitedFetch(input: RequestInfo | URL, init?: RequestInit): P
   const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
   await waitForRateLimit(origin, signal);
 
-  let response = await globalThis.fetch(input, init);
+  let response = await fetchResponse(input, init);
   recordRateLimit(response, origin);
   if (response.status === 429 && method === "GET") {
     await waitForRateLimit(origin, signal);
-    response = await globalThis.fetch(input, init);
+    response = await fetchResponse(input, init);
     recordRateLimit(response, origin);
   }
   return response;

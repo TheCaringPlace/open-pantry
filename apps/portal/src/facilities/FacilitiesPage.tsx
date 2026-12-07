@@ -1,11 +1,12 @@
 import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
-import { ActionLink, PrimaryActionLink, Notice } from "@thecaringplace/open-pantry-ui";
+import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
@@ -32,6 +33,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
     page,
     loading,
     error,
+    reload,
     loadAll,
   } = usePagedData<Facility>(loadPage);
 
@@ -57,11 +59,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
         }
       />
       <section aria-label="Facilities list" class="space-y-5">
-        {error && (
-          <Notice role="alert" tone="warning">
-            {error}
-          </Notice>
-        )}
+        {error && <PagedDataError error={error} onRetry={reload} />}
         <AdvancedFilters
           searchControl={
             <SearchField label="facilities" onSearchChange={setSearch} search={search} />
@@ -86,7 +84,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
                 </td>
               </tr>
             )}
-            {!loading && facilities.length === 0 && (
+            {!loading && !error && facilities.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={3}>
                   No facilities have been added yet.

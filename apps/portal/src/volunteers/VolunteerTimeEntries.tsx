@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { Plus, X } from "lucide-preact";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { Button } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
   timeEntryListItemSchema,
@@ -12,6 +12,7 @@ import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listTimeEntries } from "../time-entries/api.js";
 import TimeEntryFormPage from "../time-entries/TimeEntryFormPage.js";
@@ -83,11 +84,7 @@ export function VolunteerTimeEntries({
           loadRows={loadAll}
         />
       </div>
-      {error && (
-        <Notice role="alert" tone="warning">
-          {error}
-        </Notice>
-      )}
+      {error && <PagedDataError error={error} onRetry={reload} />}
       <AdvancedFilters
         searchControl={
           <SearchField label="time entries" onSearchChange={setSearch} search={search} />
@@ -115,7 +112,7 @@ export function VolunteerTimeEntries({
               </td>
             </tr>
           )}
-          {!loading && entries.length === 0 && (
+          {!loading && !error && entries.length === 0 && (
             <tr>
               <td class="px-4 py-8 text-slate-500" colSpan={canWriteContent ? 6 : 5}>
                 No time entries.

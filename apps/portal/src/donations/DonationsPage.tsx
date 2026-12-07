@@ -1,9 +1,10 @@
 import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
-import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import type { DonationListItem } from "@thecaringplace/open-pantry-contracts";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { PagedDataError } from "../components/PagedDataError.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
 import { Table, TableHead, TH } from "../components/Table.js";
@@ -41,6 +42,7 @@ export default function DonationsPage({
     page,
     loading,
     error,
+    reload,
   } = usePagedData<DonationListItem>(loadPage);
 
   return (
@@ -68,11 +70,7 @@ export default function DonationsPage({
         })()}
         class="space-y-5"
       >
-        {error && (
-          <Notice role="alert" tone="warning">
-            {error}
-          </Notice>
-        )}
+        {error && <PagedDataError error={error} onRetry={reload} />}
         <AdvancedFilters
           searchControl={
             <SearchField label="donations" onSearchChange={setSearch} search={search} />
@@ -100,7 +98,7 @@ export default function DonationsPage({
                 </td>
               </tr>
             )}
-            {!loading && donations.length === 0 && (
+            {!loading && !error && donations.length === 0 && (
               <tr>
                 <td class="px-4 py-8 text-slate-500" colSpan={campaignId ? 5 : 6}>
                   {(() => {

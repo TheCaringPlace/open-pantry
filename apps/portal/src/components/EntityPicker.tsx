@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { Check, Search, X } from "lucide-preact";
 import type { PageLoader } from "../shared/pagination.js";
 import { usePagedData } from "./usePagedData.js";
 import { PaginationControls } from "./PaginationControls.js";
+import { PagedDataError } from "./PagedDataError.js";
 import { SearchField } from "./SearchField.js";
 
 export interface EntitySelection {
@@ -52,6 +53,7 @@ export function EntityPicker<T>({
   const [firstPage, setFirstPage] = useState<T[]>([]);
   const [firstPageLoading, setFirstPageLoading] = useState(true);
   const [firstPageError, setFirstPageError] = useState<string | null>(null);
+  const [firstPageRetry, setFirstPageRetry] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [resolvedSelection, setResolvedSelection] = useState<EntitySelection | null>(null);
   const getIdRef = useRef(getId);
@@ -88,7 +90,7 @@ export function EntityPicker<T>({
     return () => {
       active = false;
     };
-  }, [loadPage]);
+  }, [firstPageRetry, loadPage]);
 
   const selectedId = selected?.id ?? null;
 
@@ -216,9 +218,10 @@ export function EntityPicker<T>({
         </Button>
       </div>
       {firstPageError && (
-        <Notice role="alert" tone="warning">
-          {firstPageError}
-        </Notice>
+        <PagedDataError
+          error={firstPageError}
+          onRetry={() => setFirstPageRetry((count) => count + 1)}
+        />
       )}
       {searchOpen && (
         <EntityPickerSearch<T>
@@ -345,15 +348,11 @@ function EntityPickerSearch<T>({
           </ul>
         )}
         <SearchField label={label} onSearchChange={data.setSearch} search={data.search} />
-        {data.error && (
-          <Notice role="alert" tone="warning">
-            {data.error}
-          </Notice>
-        )}
+        {data.error && <PagedDataError error={data.error} onRetry={data.reload} />}
         {data.loading && data.items.length === 0 && (
           <p class="text-sm text-slate-500">Loading {label.toLowerCase()}…</p>
         )}
-        {!data.loading && data.items.length === 0 && (
+        {!data.loading && !data.error && data.items.length === 0 && (
           <p class="text-sm text-slate-500">{emptyMessage ?? `No ${label.toLowerCase()} found.`}</p>
         )}
         {data.items.length > 0 && (
