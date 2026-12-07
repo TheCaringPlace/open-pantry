@@ -2,6 +2,7 @@ services:
   postgres:
     volumes: !override
       - postgres_local_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
 
   init:
     image: caring-place-pantry-portal:local

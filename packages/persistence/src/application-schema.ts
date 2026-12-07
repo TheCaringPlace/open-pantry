@@ -209,6 +209,13 @@ create table if not exists "timeEntries" (
   "loggedTime" numeric not null
 );
 
+create index if not exists "timeEntries_personId_idx"
+  on "timeEntries" ("personId");
+create index if not exists "timeEntries_clockedOutAt_id_idx"
+  on "timeEntries" ("clockedOutAt" desc, id desc);
+create index if not exists "timeEntries_completed_clockedInAt_idx"
+  on "timeEntries" ("clockedInAt") where "clockedOutAt" is not null;
+
 create table if not exists visits (
   id text primary key,
   "occurredAt" timestamptz not null,
@@ -224,6 +231,9 @@ create table if not exists visits (
   "customFields" jsonb not null default '{}'::jsonb,
   "clientSnapshot" jsonb
 );
+
+create index if not exists visits_clientId_idx on visits ("clientId");
+create index if not exists visits_occurredAt_id_idx on visits ("occurredAt" desc, id);
 
 create table if not exists notes (
   id text primary key,

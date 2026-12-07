@@ -5,6 +5,17 @@ export function searchPattern(search: string): string {
   return `%${search.replace(/[\\%_]/g, "\\$&")}%`;
 }
 
+export function timestampDateWindowCondition(
+  column: string,
+  from: string,
+  to: string,
+): RawBuilder<boolean> {
+  const timestamp = sql.ref(column);
+  // Keep the exact local-date predicate alongside this broad UTC bound. The extra UTC dates safely
+  // enclose civil time-zone conversions while allowing PostgreSQL to use a timestamp index.
+  return sql<boolean>`(${timestamp} >= (${from}::date - interval '1 day') and ${timestamp} < (${to}::date + interval '2 days'))`;
+}
+
 export function paginationConditions(options: {
   cursor?: string | null | undefined;
   search?: string | null | undefined;

@@ -47,6 +47,27 @@ describe("PostgreSQL persistence schema", () => {
         "volunteerBadges",
       ]);
 
+      const performanceIndexes = await database.query<{ indexname: string }>(`
+        select indexname
+        from pg_indexes
+        where schemaname = 'public'
+          and indexname in (
+            'timeEntries_personId_idx',
+            'timeEntries_clockedOutAt_id_idx',
+            'timeEntries_completed_clockedInAt_idx',
+            'visits_clientid_idx',
+            'visits_occurredat_id_idx'
+          )
+        order by indexname
+      `);
+      expect(performanceIndexes.rows.map(({ indexname }) => indexname)).toEqual([
+        "timeEntries_clockedOutAt_id_idx",
+        "timeEntries_completed_clockedInAt_idx",
+        "timeEntries_personId_idx",
+        "visits_clientid_idx",
+        "visits_occurredat_id_idx",
+      ]);
+
       const campaignColumns = await database.query<{ column_name: string }>(
         `select column_name
          from information_schema.columns
