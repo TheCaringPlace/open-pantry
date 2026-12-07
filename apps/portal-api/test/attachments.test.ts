@@ -133,6 +133,41 @@ describe("attachments API", () => {
     assert.equal(download.headers["x-content-type-options"], "nosniff");
     const metadata = await readFile(join(storageDirectory, `${upload.json().id}.pdf`));
     assert.deepEqual(metadata, file);
+    await db
+      .updateTable("attachments")
+      .set({ contentHash: null })
+      .where("id", "=", upload.json().id)
+      .execute();
+
+    const duplicateUpload = await app.inject({
+      method: "POST",
+      url: "/people/person-1/attachments",
+      headers: {
+        "content-type": "application/octet-stream",
+        "x-attachment-filename": "renamed-benefits.pdf",
+      },
+      payload: file,
+    });
+    assert.equal(duplicateUpload.statusCode, 409, duplicateUpload.body);
+    assert.match(duplicateUpload.json().detail, /already attached/);
+    assert.equal((await app.inject("/people/person-1/attachments")).json().length, 1);
+
+    const sameNameDifferentFile = await app.inject({
+      method: "POST",
+      url: "/people/person-1/attachments",
+      headers: {
+        "content-type": "application/octet-stream",
+        "x-attachment-filename": encodeURIComponent("Benefit résumé.pdf"),
+      },
+      payload: Buffer.from("%PDF-1.7\nDifferent attachment\n"),
+    });
+    assert.equal(sameNameDifferentFile.statusCode, 201, sameNameDifferentFile.body);
+    const backfilled = await db
+      .selectFrom("attachments")
+      .select("contentHash")
+      .where("id", "=", upload.json().id)
+      .executeTakeFirst();
+    assert.ok(backfilled?.contentHash);
 
     const visitUpload = await app.inject({
       method: "POST",
@@ -156,13 +191,15 @@ describe("attachments API", () => {
     heif.write("ftyp", 4);
     heif.write("mif1", 8);
     heif.writeUInt32BE(0, 12);
-    heif.write("heic", 16);
+    heif.write("heif", 16);
+    const heic = Buffer.from(heif);
+    heic.write("heic", 16);
     const supportedFiles = [
       ["notes.txt", Buffer.from("A plain text note."), "text/plain"],
       ["records.csv", Buffer.from("name,phone\nAlex,555-0100\n"), "text/csv"],
       ["records.tsv", Buffer.from("name\tphone\nAlex\t555-0100\n"), "text/tab-separated-values"],
       ["memo.rtf", Buffer.from("{\\rtf1\\ansi A formatted note.}"), "application/rtf"],
-      ["photo.heic", heif, "image/heic"],
+      ["photo.heic", heic, "image/heic"],
       ["photo.heif", heif, "image/heif"],
     ] as const;
 

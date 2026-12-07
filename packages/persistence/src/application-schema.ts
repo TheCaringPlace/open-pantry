@@ -269,6 +269,7 @@ create table if not exists attachments (
   "storageName" text not null unique,
   "contentType" text not null,
   "sizeBytes" integer not null check ("sizeBytes" > 0),
+  "contentHash" text,
   description text not null default '',
   tags text[] not null default '{}',
   "personId" text references people (id) on delete cascade,
@@ -282,10 +283,18 @@ create table if not exists attachments (
   )
 );
 
+alter table attachments add column if not exists "contentHash" text;
+
 create index if not exists attachments_personId_createdAt_idx
   on attachments ("personId", "createdAt" desc);
 create index if not exists attachments_visitId_createdAt_idx
   on attachments ("visitId", "createdAt" desc);
+create unique index if not exists attachments_person_content_hash_unique_idx
+  on attachments ("personId", "contentHash")
+  where "personId" is not null and "contentHash" is not null;
+create unique index if not exists attachments_visit_content_hash_unique_idx
+  on attachments ("visitId", "contentHash")
+  where "visitId" is not null and "contentHash" is not null;
 
 create table if not exists "personalAccessTokens" (
   id text primary key,

@@ -71,6 +71,7 @@ export type PersistenceDatabase = {
     storageName: string;
     contentType: string;
     sizeBytes: number;
+    contentHash: string | null;
     description: string;
     tags: string[];
     personId: string | null;

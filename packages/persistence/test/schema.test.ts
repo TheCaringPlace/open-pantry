@@ -20,6 +20,8 @@ describe("PostgreSQL persistence schema", () => {
 
     try {
       await database.exec(applicationSchemaSql);
+      await database.exec(`alter table attachments drop column "contentHash"`);
+      await database.exec(applicationSchemaSql);
       await database.exec(applicationSchemaSql);
 
       const tables = await database.query<{ table_name: string }>(
@@ -52,6 +54,8 @@ describe("PostgreSQL persistence schema", () => {
         from pg_indexes
         where schemaname = 'public'
           and indexname in (
+            'attachments_person_content_hash_unique_idx',
+            'attachments_visit_content_hash_unique_idx',
             'timeEntries_personId_idx',
             'timeEntries_clockedOutAt_id_idx',
             'timeEntries_completed_clockedInAt_idx',
@@ -61,6 +65,8 @@ describe("PostgreSQL persistence schema", () => {
         order by indexname
       `);
       expect(performanceIndexes.rows.map(({ indexname }) => indexname)).toEqual([
+        "attachments_person_content_hash_unique_idx",
+        "attachments_visit_content_hash_unique_idx",
         "timeEntries_clockedOutAt_id_idx",
         "timeEntries_completed_clockedInAt_idx",
         "timeEntries_personId_idx",

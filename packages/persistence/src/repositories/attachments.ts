@@ -43,6 +43,15 @@ export class AttachmentRepository {
       .executeTakeFirstOrThrow();
   }
 
+  updateContentHash(id: string, contentHash: string) {
+    return this.db
+      .updateTable("attachments")
+      .set({ contentHash })
+      .where("id", "=", id)
+      .where("contentHash", "is", null)
+      .execute();
+  }
+
   delete(id: string) {
     return this.db.deleteFrom("attachments").where("id", "=", id).execute();
   }

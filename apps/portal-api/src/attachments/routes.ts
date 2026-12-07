@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import {
@@ -33,6 +33,35 @@ const uploadHeadersSchema = z
 type AttachmentRow = NonNullable<
   Awaited<ReturnType<Persistence["attachmentRepository"]["getById"]>>
 >;
+
+const contentHashIndexes = new Set([
+  "attachments_person_content_hash_unique_idx",
+  "attachments_visit_content_hash_unique_idx",
+]);
+
+function getContentHash(contents: Buffer): string {
+  return createHash("sha256").update(contents).digest("hex");
+}
+
+function isContentHashConflict(error: unknown): boolean {
+  if (
+    typeof error !== "object" ||
+    error === null ||
+    !("code" in error) ||
+    !("constraint" in error)
+  ) {
+    return false;
+  }
+  return (
+    error.code === "23505" &&
+    typeof error.constraint === "string" &&
+    contentHashIndexes.has(error.constraint)
+  );
+}
+
+function isMissingFile(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
+}
 
 const acceptedTypes: Record<
   string,
@@ -143,6 +172,7 @@ export function registerAttachmentRoutes(
           response: {
             201: attachmentSchema,
             400: problemDetailsSchema,
+            409: problemDetailsSchema,
             404: problemDetailsSchema,
             413: problemDetailsSchema,
             415: problemDetailsSchema,
@@ -208,6 +238,36 @@ export function registerAttachmentRoutes(
         if (tags.some((tag) => !configuredTags.includes(tag))) {
           return sendProblem(reply, 400, "Choose tags from the configured attachment options.");
         }
+        const contentHash = getContentHash(request.body);
+        const existingRows = await attachments.listByEntity(entityType, request.params.entityId);
+        for (const existing of existingRows) {
+          let existingHash = existing.contentHash;
+          if (!existingHash) {
+            let existingContents: Buffer;
+            try {
+              existingContents = await readFile(join(storageDirectory, existing.storageName));
+            } catch (error) {
+              if (isMissingFile(error)) {
+                continue;
+              }
+              throw error;
+            }
+            existingHash = getContentHash(existingContents);
+            if (existingHash === contentHash) {
+              return sendProblem(reply, 409, "This file is already attached to this record.");
+            }
+            try {
+              await attachments.updateContentHash(existing.id, existingHash);
+            } catch (error) {
+              if (!isContentHashConflict(error)) {
+                throw error;
+              }
+            }
+          }
+          if (existingHash === contentHash) {
+            return sendProblem(reply, 409, "This file is already attached to this record.");
+          }
+        }
         const id = randomUUID();
         const storageName = `${id}${extension}`;
         await mkdir(storageDirectory, { recursive: true, mode: 0o700 });
@@ -223,6 +283,7 @@ export function registerAttachmentRoutes(
             storageName,
             contentType: fileType.contentType,
             sizeBytes: request.body.length,
+            contentHash,
             description: description.trim(),
             tags,
             personId: entityType === "person" ? request.params.entityId : null,
@@ -237,6 +298,9 @@ export function registerAttachmentRoutes(
             .send(serializeAttachment(row, entityType, actor.user.id, actor.roles));
         } catch (error) {
           await rm(join(storageDirectory, storageName), { force: true });
+          if (isContentHashConflict(error)) {
+            return sendProblem(reply, 409, "This file is already attached to this record.");
+          }
           throw error;
         }
       },
