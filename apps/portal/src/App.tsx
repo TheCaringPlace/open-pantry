@@ -50,6 +50,7 @@ const PersonDetailsRoute = lazyPage<
       | "history-eligibility"
       | "notes-files"
       | "time-entries"
+      | "badges"
       | "donations";
   } & PersonRoutePermissions
 >(() =>
@@ -441,6 +442,18 @@ function AuthenticatedPortalApp() {
             canWriteContent={canWriteContent}
             initialTab="notes-files"
             path="/portal/people/:personId/notes-files"
+          />
+        )}
+        {canManageOperations && (
+          <Route
+            component={PersonDetailsRoute}
+            canManageOperations={canManageOperations}
+            canManageUsers={canManageUsers}
+            canManageFundraising={canManageFundraising}
+            canReadContent={canReadContent}
+            canWriteContent={canWriteContent}
+            initialTab="badges"
+            path="/portal/people/:personId/badges"
           />
         )}
         {(canReadContent || canWriteContent || canManageOperations || canManageFundraising) && (

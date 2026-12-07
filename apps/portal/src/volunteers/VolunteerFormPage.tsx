@@ -108,7 +108,7 @@ export default function VolunteerFormPage({
   canReadContent?: boolean;
   canWriteContent?: boolean;
   personId?: string;
-  initialTab?: "profile" | "notes-files" | "time-entries";
+  initialTab?: "profile" | "notes-files" | "time-entries" | "badges";
   self?: boolean;
   onPersonUpdated?: (person: Person) => void;
 }) {
@@ -118,7 +118,7 @@ export default function VolunteerFormPage({
   const [loading, setLoading] = useState(Boolean(personId) || self);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"profile" | "notes-files" | "time-entries">(
+  const [activeTab, setActiveTab] = useState<"profile" | "notes-files" | "time-entries" | "badges">(
     initialTab,
   );
   const [badgeStatus, setBadgeStatus] = useState<VolunteerBadgeStatusResponse | null>(null);
@@ -133,11 +133,16 @@ export default function VolunteerFormPage({
     canWriteContent,
   );
   const canViewNotesFiles = Boolean(personId && volunteer && !self);
-  let visibleActiveTab: "profile" | "notes-files" | "time-entries" = "profile";
+  const canViewBadges = Boolean(
+    personId && !self && canManageOperations && volunteer?.roles.includes("volunteer"),
+  );
+  let visibleActiveTab: "profile" | "notes-files" | "time-entries" | "badges" = "profile";
   if (canViewNotesFiles && activeTab === "notes-files") {
     visibleActiveTab = "notes-files";
   } else if (canViewTimeEntries && activeTab === "time-entries") {
     visibleActiveTab = "time-entries";
+  } else if (canViewBadges && activeTab === "badges") {
+    visibleActiveTab = "badges";
   }
 
   const updateValues = useCallback(
@@ -159,7 +164,7 @@ export default function VolunteerFormPage({
     onPersonUpdated?.(updated);
   }
 
-  function navigateToTab(tab: "profile" | "notes-files" | "time-entries") {
+  function navigateToTab(tab: "profile" | "notes-files" | "time-entries" | "badges") {
     setActiveTab(tab);
     if (!personId) {
       return;
@@ -450,12 +455,25 @@ export default function VolunteerFormPage({
               Time entries
             </Button>
           )}
+          {canViewBadges && (
+            <Button
+              variant="tab"
+              aria-controls="volunteer-badges-panel"
+              aria-selected={visibleActiveTab === "badges"}
+              id="volunteer-badges-tab"
+              onClick={() => navigateToTab("badges")}
+              role="tab"
+              type="button"
+            >
+              Badges
+            </Button>
+          )}
         </div>
       )}
       <div
         aria-labelledby={canViewNotesFiles ? "volunteer-profile-tab" : undefined}
         class={canViewNotesFiles ? "space-y-6" : ""}
-        hidden={canViewNotesFiles && visibleActiveTab !== "profile"}
+        hidden={personId !== undefined && !self && visibleActiveTab !== "profile"}
         id={canViewNotesFiles ? "volunteer-profile-panel" : undefined}
         role={canViewNotesFiles ? "tabpanel" : undefined}
       >
@@ -556,65 +574,69 @@ export default function VolunteerFormPage({
           )}
           {volunteer && <AuditMetadata audit={volunteer} />}
         </AdminCard>
-        {canManageOperations &&
-          personId &&
-          volunteer?.roles.includes("volunteer") &&
-          (volunteer.status === "active" || badgeStatus?.active) && (
-            <AdminCard class="max-w-4xl space-y-4">
-              <h2 class="text-lg font-semibold">Volunteer badge</h2>
+      </div>
+      {canViewBadges && personId && volunteer && (
+        <div
+          aria-labelledby="volunteer-badges-tab"
+          hidden={visibleActiveTab !== "badges"}
+          id="volunteer-badges-panel"
+          role="tabpanel"
+        >
+          <AdminCard class="max-w-4xl space-y-4">
+            <h2 class="text-lg font-semibold">Volunteer badge</h2>
+            <p class="text-sm text-slate-600">
+              Create a printable badge volunteers can use to check in and out.
+            </p>
+            {badgeError && (
+              <Notice role="alert" tone="warning">
+                {badgeError}
+              </Notice>
+            )}
+            {badgeStatus?.active && (
               <p class="text-sm text-slate-600">
-                Create a printable badge volunteers can use to check in and out.
+                Badge active
+                {badgeStatus.createdAt
+                  ? ` · issued ${new Date(badgeStatus.createdAt).toLocaleString()}`
+                  : ""}
               </p>
-              {badgeError && (
-                <Notice role="alert" tone="warning">
-                  {badgeError}
-                </Notice>
-              )}
-              {badgeStatus?.active && (
-                <p class="text-sm text-slate-600">
-                  Badge active
-                  {badgeStatus.createdAt
-                    ? ` · issued ${new Date(badgeStatus.createdAt).toLocaleString()}`
-                    : ""}
-                </p>
-              )}
-              {volunteer.status === "active" ? (
-                <div class="flex flex-wrap gap-3">
+            )}
+            {volunteer.status === "active" ? (
+              <div class="flex flex-wrap gap-3">
+                <Button
+                  disabled={badgeLoading || !badgeStatus}
+                  onClick={() => void generateBadge()}
+                  type="button"
+                >
+                  {(() => {
+                    if (badgeLoading) {
+                      return "Generating…";
+                    }
+                    if (badgeStatus?.active) {
+                      return "Replace badge";
+                    }
+                    return "Generate badge";
+                  })()}
+                </Button>
+                {badgeStatus?.active && (
                   <Button
-                    disabled={badgeLoading || !badgeStatus}
-                    onClick={() => void generateBadge()}
+                    variant="secondary"
+                    disabled={badgeLoading}
+                    onClick={() => void revokeBadge()}
                     type="button"
                   >
-                    {(() => {
-                      if (badgeLoading) {
-                        return "Generating…";
-                      }
-                      if (badgeStatus?.active) {
-                        return "Replace badge";
-                      }
-                      return "Generate badge";
-                    })()}
+                    Revoke badge
                   </Button>
-                  {badgeStatus?.active && (
-                    <Button
-                      variant="secondary"
-                      disabled={badgeLoading}
-                      onClick={() => void revokeBadge()}
-                      type="button"
-                    >
-                      Revoke badge
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <p class="text-sm text-amber-800">Inactive volunteers cannot receive a badge.</p>
-              )}
-              {badgeToken && (
-                <VolunteerBadgePrint displayName={formatName(volunteer)} token={badgeToken} />
-              )}
-            </AdminCard>
-          )}
-      </div>
+                )}
+              </div>
+            ) : (
+              <p class="text-sm text-amber-800">Inactive volunteers cannot receive a badge.</p>
+            )}
+            {badgeToken && (
+              <VolunteerBadgePrint displayName={formatName(volunteer)} token={badgeToken} />
+            )}
+          </AdminCard>
+        </div>
+      )}
       {canViewNotesFiles && (
         <div
           aria-labelledby="volunteer-notes-files-tab"

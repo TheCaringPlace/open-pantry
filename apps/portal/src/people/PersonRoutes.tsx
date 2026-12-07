@@ -92,6 +92,7 @@ export function PersonDetailsRoute({
     | "history-eligibility"
     | "notes-files"
     | "time-entries"
+    | "badges"
     | "donations";
 }) {
   const personPath = `/portal/people/${encodeURIComponent(personId)}`;
@@ -266,7 +267,9 @@ export function PersonDetailsRoute({
     <VolunteerFormPage
       {...permissions}
       initialTab={
-        initialTab === "notes-files" || initialTab === "time-entries" ? initialTab : "profile"
+        initialTab === "notes-files" || initialTab === "time-entries" || initialTab === "badges"
+          ? initialTab
+          : "profile"
       }
       onPersonUpdated={setPerson}
       personId={personId}

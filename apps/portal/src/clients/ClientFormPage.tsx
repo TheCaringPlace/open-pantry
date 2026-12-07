@@ -82,6 +82,7 @@ type PersonTab =
   | "history-eligibility"
   | "notes-files"
   | "time-entries"
+  | "badges"
   | "donations";
 
 const emptyClient: PersonCreate = {
@@ -182,6 +183,9 @@ export default function ClientFormPage({
     ...(loadedClient?.roles.includes("client") ? clientRoleTabs : []),
     ...(clientId && loadedClient ? [notesFilesTab] : []),
     ...(canViewTimeEntries ? [{ id: "time-entries" as const, label: "Time entries" }] : []),
+    ...(canManageOperations && loadedClient?.roles.includes("client")
+      ? [{ id: "badges" as const, label: "Badges" }]
+      : []),
     ...(canViewDonations ? [{ id: "donations" as const, label: "Donations" }] : []),
   ];
   const visibleActiveTab = availablePersonTabs.some(({ id }) => id === activeTab)
@@ -315,6 +319,7 @@ export default function ClientFormPage({
       "history-eligibility": "/visit-history",
       "notes-files": "/notes-files",
       "time-entries": "/time-entries",
+      badges: "/badges",
       donations: "/donations",
     }[tab];
     const path = `/portal/people/${encodeURIComponent(clientId)}${tabPath}`;
@@ -334,6 +339,7 @@ export default function ClientFormPage({
       "history-eligibility": "/visit-history",
       "notes-files": "/notes-files",
       "time-entries": "/time-entries",
+      badges: "/badges",
       donations: "/donations",
     }[visibleActiveTab];
     const path = `/portal/people/${encodeURIComponent(clientId)}${tabPath}`;
@@ -584,9 +590,6 @@ export default function ClientFormPage({
                 additionalDetails={[{ label: "Legacy ID", value: loadedClient.legacyId }]}
                 audit={loadedClient}
               />
-              {canManageOperations && (
-                <ClientBadgePanel clientId={clientId} displayName={formatName(loadedClient)} />
-              )}
               <DangerZone
                 buttonLabel="Delete person"
                 className="max-w-7xl"
@@ -699,6 +702,21 @@ export default function ClientFormPage({
             {visibleActiveTab === "donations" && <DonationsPage personId={clientId} />}
           </div>
         )}
+        {canManageOperations &&
+          clientId &&
+          loadedClient &&
+          loadedClient.roles.includes("client") && (
+            <div
+              aria-labelledby="client-badges-tab"
+              hidden={visibleActiveTab !== "badges"}
+              id="client-badges-panel"
+              role="tabpanel"
+            >
+              {visibleActiveTab === "badges" && (
+                <ClientBadgePanel clientId={clientId} displayName={formatName(loadedClient)} />
+              )}
+            </div>
+          )}
         {clientId && loadedClient && (
           <div
             aria-labelledby="client-notes-files-tab"
