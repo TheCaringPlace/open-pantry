@@ -69,6 +69,9 @@ services:
           cpus: "${INIT_CPU_LIMIT:-0.50}"
 
   portal:
+    networks:
+      - default
+      - caddy_proxy
     image: ghcr.io/thecaringplace/open-pantry-portal-api@sha256:5ed6464c5d7f54259961821c889ebc3be6b22d3b0c44927a3e4ece043161691a
     command: ["node", "apps/portal-api/dist/start.js"]
     restart: unless-stopped
@@ -123,6 +126,9 @@ services:
           cpus: "${PORTAL_CPU_LIMIT:-1.0}"
 
   time-tracker:
+    networks:
+      - default
+      - caddy_proxy
     image: ghcr.io/thecaringplace/open-pantry-tracker-api@sha256:d32f565c62bd6d3a7a7df4492f946b7380558c892701b83b8befa44badd25ae1
     command: ["node", "apps/tracker-api/dist/tracker-start.js"]
     restart: unless-stopped
@@ -203,3 +209,9 @@ volumes:
   postgres_data:
   app_settings:
   attachment_data:
+
+networks:
+  default:
+  caddy_proxy:
+    name: caddy_proxy
+    external: true

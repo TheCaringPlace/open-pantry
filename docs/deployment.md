@@ -78,6 +78,7 @@ SMTP is optional. Configure the `SMTP_*` settings in `.env` if the application m
 Check the Compose configuration, pull the selected images, and start the services:
 
 ```sh
+docker network inspect caddy_proxy >/dev/null 2>&1 || docker network create caddy_proxy
 docker compose config --quiet
 docker compose pull
 docker compose up -d
@@ -179,6 +180,7 @@ Keep the loopback bindings when a reverse proxy runs on the same host. Do not ex
 Start and check the stack:
 
 ```sh
+docker network inspect caddy_proxy >/dev/null 2>&1 || docker network create caddy_proxy
 docker compose config --quiet
 docker compose pull
 docker compose up -d
