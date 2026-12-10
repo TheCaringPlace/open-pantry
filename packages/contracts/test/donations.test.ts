@@ -7,7 +7,7 @@ const validDonation = {
   campaignId: null,
   date: "2026-12-01",
   amount: 0,
-  type: "General",
+  type: "Food",
 };
 
 describe("donation schema", () => {
@@ -31,9 +31,14 @@ describe("donation schema", () => {
     );
     expect(typeField?.fieldType).toBe("select");
     expect(typeField?.options).toEqual([
-      { label: "General", value: "General" },
-      { label: "Pledge", value: "Pledge" },
-      { label: "Grant", value: "Grant" },
+      { label: "Car", value: "Car" },
+      { label: "Clothing", value: "Clothing" },
+      { label: "Food", value: "Food" },
+      { label: "Furniture", value: "Furniture" },
+      { label: "Household", value: "Household" },
+      { label: "Money500.00", value: "Money500.00" },
+      { label: "Other", value: "Other" },
+      { label: "School supplies", value: "School supplies" },
     ]);
   });
 
