@@ -195,10 +195,9 @@ export default function IncomeBandsPage() {
                 <table class="w-full min-w-max border-collapse text-left text-sm">
                   <thead>
                     <tr class="bg-slate-100">
-                      <th
-                        aria-label="Income limit category"
-                        class="min-w-36 border border-slate-300"
-                      />
+                      <th class="min-w-36 border border-slate-300" scope="col">
+                        <span class="sr-only">Income limit category</span>
+                      </th>
                       {Array.from({ length: settings.maxHouseholdSize }, (_, index) => (
                         <th
                           class="min-w-24 border border-slate-300 p-1.5 text-center font-semibold"

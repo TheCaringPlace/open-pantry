@@ -32,7 +32,7 @@ describe("IncomeBandsPage", () => {
     expect(currencySelect instanceof HTMLSelectElement && currencySelect.value).toBe("USD");
     expect(maxHouseholdSize instanceof HTMLInputElement && maxHouseholdSize.value).toBe("8");
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent.trim())).toEqual([
-      "",
+      "Income limit category",
       "1",
       "2",
       "3",
@@ -42,7 +42,9 @@ describe("IncomeBandsPage", () => {
       "7",
       "8",
     ]);
-    expect(screen.queryByText("Income limit category")).toBeNull();
+    expect(
+      screen.getByRole("columnheader", { name: "Income limit category" }).querySelector(".sr-only"),
+    ).toBeTruthy();
   });
 
   it("saves user-entered currency, household size, and annual band limit", async () => {
