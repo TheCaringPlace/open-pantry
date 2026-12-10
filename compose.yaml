@@ -51,7 +51,7 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?run pnpm secrets:init}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?required}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?run pnpm secrets:init}
-      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://pantry.example.org}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://pantry.thecaringplace.info}
       SETTINGS_DIRECTORY: /var/lib/pantry/settings
     volumes:
       - app_settings:/var/lib/pantry/settings:rw
@@ -84,7 +84,7 @@ services:
       DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?run pnpm secrets:init}
       TIME_TRACKER_TOKEN_SECRET: ${TIME_TRACKER_TOKEN_SECRET:?run pnpm secrets:init}
-      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://pantry.example.org}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://pantry.thecaringplace.info}
       SETTINGS_DIRECTORY: /var/lib/pantry/settings
       ATTACHMENTS_DIRECTORY: /var/lib/pantry/attachments
       PORTAL_STATIC_DIRECTORY: /workspace/static/portal
