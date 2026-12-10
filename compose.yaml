@@ -1,4 +1,4 @@
-name: caring-place-pantry
+name: open-pantry
 
 x-default-logging: &default-logging
   driver: local
