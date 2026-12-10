@@ -8013,36 +8013,48 @@
                                             "isProtected": false,
                                             "options": [
                                               {
-                                                "value": "spouse",
-                                                "label": "Spouse / partner"
+                                                "value": "Aunt / Uncle",
+                                                "label": "Aunt / Uncle"
                                               },
                                               {
-                                                "value": "child",
-                                                "label": "Child"
+                                                "value": "Brother / Sister",
+                                                "label": "Brother / Sister"
                                               },
                                               {
-                                                "value": "parent",
-                                                "label": "Parent"
+                                                "value": "Child / stepchild",
+                                                "label": "Child / stepchild"
                                               },
                                               {
-                                                "value": "sibling",
-                                                "label": "Sibling"
+                                                "value": "Cousin",
+                                                "label": "Cousin"
                                               },
                                               {
-                                                "value": "grandparent",
-                                                "label": "Grandparent"
-                                              },
-                                              {
-                                                "value": "grandchild",
+                                                "value": "Grandchild",
                                                 "label": "Grandchild"
                                               },
                                               {
-                                                "value": "other_relative",
-                                                "label": "Other relative"
+                                                "value": "Grandniece / grandnephew",
+                                                "label": "Grandniece / grandnephew"
                                               },
                                               {
-                                                "value": "other",
-                                                "label": "Other"
+                                                "value": "Niece / nephew",
+                                                "label": "Niece / nephew"
+                                              },
+                                              {
+                                                "value": "Parent",
+                                                "label": "Parent"
+                                              },
+                                              {
+                                                "value": "Partner / spouse",
+                                                "label": "Partner / spouse"
+                                              },
+                                              {
+                                                "value": "Roommates",
+                                                "label": "Roommates"
+                                              },
+                                              {
+                                                "value": "Sibling",
+                                                "label": "Sibling"
                                               }
                                             ],
                                             "type": [
@@ -9145,36 +9157,48 @@
                                         "isProtected": false,
                                         "options": [
                                           {
-                                            "value": "spouse",
-                                            "label": "Spouse / partner"
+                                            "value": "Aunt / Uncle",
+                                            "label": "Aunt / Uncle"
                                           },
                                           {
-                                            "value": "child",
-                                            "label": "Child"
+                                            "value": "Brother / Sister",
+                                            "label": "Brother / Sister"
                                           },
                                           {
-                                            "value": "parent",
-                                            "label": "Parent"
+                                            "value": "Child / stepchild",
+                                            "label": "Child / stepchild"
                                           },
                                           {
-                                            "value": "sibling",
-                                            "label": "Sibling"
+                                            "value": "Cousin",
+                                            "label": "Cousin"
                                           },
                                           {
-                                            "value": "grandparent",
-                                            "label": "Grandparent"
-                                          },
-                                          {
-                                            "value": "grandchild",
+                                            "value": "Grandchild",
                                             "label": "Grandchild"
                                           },
                                           {
-                                            "value": "other_relative",
-                                            "label": "Other relative"
+                                            "value": "Grandniece / grandnephew",
+                                            "label": "Grandniece / grandnephew"
                                           },
                                           {
-                                            "value": "other",
-                                            "label": "Other"
+                                            "value": "Niece / nephew",
+                                            "label": "Niece / nephew"
+                                          },
+                                          {
+                                            "value": "Parent",
+                                            "label": "Parent"
+                                          },
+                                          {
+                                            "value": "Partner / spouse",
+                                            "label": "Partner / spouse"
+                                          },
+                                          {
+                                            "value": "Roommates",
+                                            "label": "Roommates"
+                                          },
+                                          {
+                                            "value": "Sibling",
+                                            "label": "Sibling"
                                           }
                                         ],
                                         "type": [
