@@ -46,7 +46,7 @@ describe("visit list API", () => {
       lastName: "Client",
       birthday: null,
       gender: null,
-      nationalityRace: null,
+      raceEthnicity: null,
       maritalStatus: null,
       facilityId: null,
       legacyId: null,
