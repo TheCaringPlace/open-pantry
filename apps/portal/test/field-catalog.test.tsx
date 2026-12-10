@@ -124,9 +124,7 @@ describe("Field catalog", () => {
     fireEvent.input(key, { target: { value: "Invalid-key" } });
     fireEvent.input(label, { target: { value: "Preferred name" } });
     submit();
-    expect(screen.getByRole("alert").textContent).toContain(
-      "Use a key starting with a lowercase letter",
-    );
+    expect(screen.getByRole("alert").textContent).toContain("Use a key starting with a letter");
 
     fireEvent.input(key, { target: { value: "income" } });
     submit();
@@ -134,7 +132,7 @@ describe("Field catalog", () => {
       "A field with this key already exists for this record type.",
     );
 
-    fireEvent.input(key, { target: { value: "preferred_name" } });
+    fireEvent.input(key, { target: { value: "intakeUpdated" } });
     fireEvent.input(label, { target: { value: "" } });
     submit();
     expect(screen.getByRole("alert").textContent).toBe(
@@ -154,7 +152,7 @@ describe("Field catalog", () => {
     fireEvent.input(label, { target: { value: "Preferred name" } });
     submit();
 
-    expect(await screen.findByText("preferred_name")).toBeTruthy();
+    expect(await screen.findByText("intakeUpdated")).toBeTruthy();
     expect(screen.getByDisplayValue("Preferred name")).toBeTruthy();
   });
 });

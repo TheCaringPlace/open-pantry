@@ -478,9 +478,7 @@ function AddCustomFieldForm({
     setError(null);
     const parsedKey = customFieldKeySchema.safeParse(key.trim());
     if (!parsedKey.success) {
-      setError(
-        "Use a key starting with a lowercase letter, followed by lowercase letters, numbers, or underscores.",
-      );
+      setError("Use a key starting with a letter, followed by letters, numbers, or underscores.");
       return;
     }
     if (existingKeys.has(parsedKey.data)) {
@@ -540,7 +538,7 @@ function AddCustomFieldForm({
           <input
             class="min-h-11 w-full rounded-lg border border-slate-300 px-3 font-mono"
             onInput={(event) => setKey(event.currentTarget.value)}
-            pattern="[a-z][a-z0-9_]{0,63}"
+            pattern="[a-zA-Z][a-zA-Z0-9_]{0,63}"
             placeholder="preferred_name"
             required
             value={key}
