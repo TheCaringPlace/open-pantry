@@ -85,4 +85,76 @@ describe("Field catalog", () => {
 
     expect(onChange).toHaveBeenCalledWith([{ label: "retired_category", amount: 30 }]);
   });
+
+  it("reorders and removes configurable options", async () => {
+    render(<FieldCatalogPage />);
+
+    const categories = await screen.findByRole("group", { name: "Income categories" });
+    expect(
+      within(categories).getByRole<HTMLInputElement>("textbox", { name: "Option 1 label" }).value,
+    ).toBe("Child support");
+
+    fireEvent.click(within(categories).getByRole("button", { name: "Move option 1 down" }));
+    expect(
+      within(categories).getByRole<HTMLInputElement>("textbox", { name: "Option 1 label" }).value,
+    ).toBe("Employment income");
+    fireEvent.click(within(categories).getByRole("button", { name: "Move option 2 up" }));
+    expect(
+      within(categories).getByRole<HTMLInputElement>("textbox", { name: "Option 1 label" }).value,
+    ).toBe("Child support");
+
+    fireEvent.click(within(categories).getByRole("button", { name: "Remove option 1" }));
+    expect(within(categories).queryByRole("textbox", { name: "Option 17 label" })).toBeNull();
+    expect(within(categories).getByRole("textbox", { name: "Option 16 label" })).toBeTruthy();
+  });
+
+  it("validates custom field inputs and adds a text field", async () => {
+    render(<FieldCatalogPage />);
+
+    await screen.findByRole("group", { name: "Income categories" });
+    const form = screen.getByRole("button", { name: "Add field" }).closest("form");
+    if (!(form instanceof HTMLFormElement)) {
+      throw new Error("The custom field form should exist.");
+    }
+
+    const key = within(form).getByLabelText("Field key");
+    const label = within(form).getByLabelText("Label");
+    const submit = () => fireEvent.submit(form);
+
+    fireEvent.input(key, { target: { value: "Invalid-key" } });
+    fireEvent.input(label, { target: { value: "Preferred name" } });
+    submit();
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Use a key starting with a lowercase letter",
+    );
+
+    fireEvent.input(key, { target: { value: "income" } });
+    submit();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "A field with this key already exists for this record type.",
+    );
+
+    fireEvent.input(key, { target: { value: "preferred_name" } });
+    fireEvent.input(label, { target: { value: "" } });
+    submit();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Enter a label and valid options before adding the field.",
+    );
+
+    fireEvent.input(label, { target: { value: "Preferred name" } });
+    fireEvent.change(within(form).getByLabelText("Field type"), {
+      target: { value: "select" },
+    });
+    submit();
+    expect(screen.getByRole("alert").textContent).toBe("Select fields need at least one option.");
+
+    fireEvent.change(within(form).getByLabelText("Field type"), {
+      target: { value: "text" },
+    });
+    fireEvent.input(label, { target: { value: "Preferred name" } });
+    submit();
+
+    expect(await screen.findByText("preferred_name")).toBeTruthy();
+    expect(screen.getByDisplayValue("Preferred name")).toBeTruthy();
+  });
 });
