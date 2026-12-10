@@ -19,18 +19,27 @@ export function IncomeExpenseEditor({
   onChange: (entries: Array<{ label: string; amount: number }>) => void;
 }) {
   const amounts = new Map(entries.map(({ label, amount }) => [label, amount]));
+  const configuredValues = new Set(field.options.map(({ value }) => value));
+  const options = [
+    ...field.options.map((option) => ({ ...option, isPreviouslyRecorded: false })),
+    ...Array.from(new Set(entries.map(({ label }) => label)))
+      .filter((value) => !configuredValues.has(value))
+      .map((value) => ({ label: value, value, isPreviouslyRecorded: true })),
+  ];
   return (
     <fieldset class="space-y-2 rounded-lg border border-slate-200 p-3">
       <legend class="px-1 font-semibold">{field.label}</legend>
       <div class="grid gap-y-2">
-        {field.options.map((option) => (
+        {options.map((option) => (
           <label
             class="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_7rem]"
             key={option.value}
           >
-            <span class="text-sm font-medium">{option.label}</span>
+            <span class="text-sm font-medium">
+              {option.isPreviouslyRecorded ? `Previously recorded: ${option.label}` : option.label}
+            </span>
             <input
-              aria-label={`${option.label} amount`}
+              aria-label={`${option.isPreviouslyRecorded ? "Previously recorded " : ""}${option.label} amount`}
               class="min-h-9 w-full rounded-md border border-slate-300 px-2 py-1"
               min={field.min}
               onInput={(event) => {
