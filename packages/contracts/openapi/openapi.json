@@ -22119,8 +22119,12 @@
                     "isProtected": false,
                     "options": [
                       {
-                        "value": "single",
-                        "label": "Single"
+                        "value": "divorced",
+                        "label": "Divorced"
+                      },
+                      {
+                        "value": "domestic_partnered",
+                        "label": "Domestic partnered"
                       },
                       {
                         "value": "married",
@@ -22131,8 +22135,8 @@
                         "label": "Separated"
                       },
                       {
-                        "value": "divorced",
-                        "label": "Divorced"
+                        "value": "single",
+                        "label": "Single"
                       },
                       {
                         "value": "widowed",
@@ -22436,24 +22440,40 @@
                     "isProtected": false,
                     "options": [
                       {
-                        "value": "self",
-                        "label": "Self"
+                        "value": "Church",
+                        "label": "Church"
                       },
                       {
-                        "value": "friend_family",
-                        "label": "Friend or family"
+                        "value": "Family member",
+                        "label": "Family member"
                       },
                       {
-                        "value": "agency",
-                        "label": "Agency"
+                        "value": "Friend / neighbor",
+                        "label": "Friend / neighbor"
                       },
                       {
-                        "value": "faith_community",
-                        "label": "Faith community"
-                      },
-                      {
-                        "value": "other",
+                        "value": "Other",
                         "label": "Other"
+                      },
+                      {
+                        "value": "Other social service staff",
+                        "label": "Other social service staff"
+                      },
+                      {
+                        "value": "Police",
+                        "label": "Police"
+                      },
+                      {
+                        "value": "Previous client",
+                        "label": "Previous client"
+                      },
+                      {
+                        "value": "School",
+                        "label": "School"
+                      },
+                      {
+                        "value": "Self",
+                        "label": "Self"
                       }
                     ],
                     "anyOf": [
@@ -22804,36 +22824,48 @@
                           "isProtected": false,
                           "options": [
                             {
-                              "value": "spouse",
-                              "label": "Spouse / partner"
+                              "value": "Aunt / Uncle",
+                              "label": "Aunt / Uncle"
                             },
                             {
-                              "value": "child",
-                              "label": "Child"
+                              "value": "Brother / Sister",
+                              "label": "Brother / Sister"
                             },
                             {
-                              "value": "parent",
-                              "label": "Parent"
+                              "value": "Child / stepchild",
+                              "label": "Child / stepchild"
                             },
                             {
-                              "value": "sibling",
-                              "label": "Sibling"
+                              "value": "Cousin",
+                              "label": "Cousin"
                             },
                             {
-                              "value": "grandparent",
-                              "label": "Grandparent"
-                            },
-                            {
-                              "value": "grandchild",
+                              "value": "Grandchild",
                               "label": "Grandchild"
                             },
                             {
-                              "value": "other_relative",
-                              "label": "Other relative"
+                              "value": "Grandniece / grandnephew",
+                              "label": "Grandniece / grandnephew"
                             },
                             {
-                              "value": "other",
-                              "label": "Other"
+                              "value": "Niece / nephew",
+                              "label": "Niece / nephew"
+                            },
+                            {
+                              "value": "Parent",
+                              "label": "Parent"
+                            },
+                            {
+                              "value": "Partner / spouse",
+                              "label": "Partner / spouse"
+                            },
+                            {
+                              "value": "Roommates",
+                              "label": "Roommates"
+                            },
+                            {
+                              "value": "Sibling",
+                              "label": "Sibling"
                             }
                           ],
                           "type": [
@@ -23180,8 +23212,12 @@
                       "isProtected": false,
                       "options": [
                         {
-                          "value": "single",
-                          "label": "Single"
+                          "value": "divorced",
+                          "label": "Divorced"
+                        },
+                        {
+                          "value": "domestic_partnered",
+                          "label": "Domestic partnered"
                         },
                         {
                           "value": "married",
@@ -23192,8 +23228,8 @@
                           "label": "Separated"
                         },
                         {
-                          "value": "divorced",
-                          "label": "Divorced"
+                          "value": "single",
+                          "label": "Single"
                         },
                         {
                           "value": "widowed",
@@ -23501,24 +23537,40 @@
                       "isProtected": false,
                       "options": [
                         {
-                          "value": "self",
-                          "label": "Self"
+                          "value": "Church",
+                          "label": "Church"
                         },
                         {
-                          "value": "friend_family",
-                          "label": "Friend or family"
+                          "value": "Family member",
+                          "label": "Family member"
                         },
                         {
-                          "value": "agency",
-                          "label": "Agency"
+                          "value": "Friend / neighbor",
+                          "label": "Friend / neighbor"
                         },
                         {
-                          "value": "faith_community",
-                          "label": "Faith community"
-                        },
-                        {
-                          "value": "other",
+                          "value": "Other",
                           "label": "Other"
+                        },
+                        {
+                          "value": "Other social service staff",
+                          "label": "Other social service staff"
+                        },
+                        {
+                          "value": "Police",
+                          "label": "Police"
+                        },
+                        {
+                          "value": "Previous client",
+                          "label": "Previous client"
+                        },
+                        {
+                          "value": "School",
+                          "label": "School"
+                        },
+                        {
+                          "value": "Self",
+                          "label": "Self"
                         }
                       ],
                       "anyOf": [
@@ -23939,36 +23991,48 @@
                             "isProtected": false,
                             "options": [
                               {
-                                "value": "spouse",
-                                "label": "Spouse / partner"
+                                "value": "Aunt / Uncle",
+                                "label": "Aunt / Uncle"
                               },
                               {
-                                "value": "child",
-                                "label": "Child"
+                                "value": "Brother / Sister",
+                                "label": "Brother / Sister"
                               },
                               {
-                                "value": "parent",
-                                "label": "Parent"
+                                "value": "Child / stepchild",
+                                "label": "Child / stepchild"
                               },
                               {
-                                "value": "sibling",
-                                "label": "Sibling"
+                                "value": "Cousin",
+                                "label": "Cousin"
                               },
                               {
-                                "value": "grandparent",
-                                "label": "Grandparent"
-                              },
-                              {
-                                "value": "grandchild",
+                                "value": "Grandchild",
                                 "label": "Grandchild"
                               },
                               {
-                                "value": "other_relative",
-                                "label": "Other relative"
+                                "value": "Grandniece / grandnephew",
+                                "label": "Grandniece / grandnephew"
                               },
                               {
-                                "value": "other",
-                                "label": "Other"
+                                "value": "Niece / nephew",
+                                "label": "Niece / nephew"
+                              },
+                              {
+                                "value": "Parent",
+                                "label": "Parent"
+                              },
+                              {
+                                "value": "Partner / spouse",
+                                "label": "Partner / spouse"
+                              },
+                              {
+                                "value": "Roommates",
+                                "label": "Roommates"
+                              },
+                              {
+                                "value": "Sibling",
+                                "label": "Sibling"
                               }
                             ],
                             "type": [
@@ -24810,8 +24874,12 @@
                             "isProtected": false,
                             "options": [
                               {
-                                "value": "single",
-                                "label": "Single"
+                                "value": "divorced",
+                                "label": "Divorced"
+                              },
+                              {
+                                "value": "domestic_partnered",
+                                "label": "Domestic partnered"
                               },
                               {
                                 "value": "married",
@@ -24822,8 +24890,8 @@
                                 "label": "Separated"
                               },
                               {
-                                "value": "divorced",
-                                "label": "Divorced"
+                                "value": "single",
+                                "label": "Single"
                               },
                               {
                                 "value": "widowed",
@@ -25131,24 +25199,40 @@
                             "isProtected": false,
                             "options": [
                               {
-                                "value": "self",
-                                "label": "Self"
+                                "value": "Church",
+                                "label": "Church"
                               },
                               {
-                                "value": "friend_family",
-                                "label": "Friend or family"
+                                "value": "Family member",
+                                "label": "Family member"
                               },
                               {
-                                "value": "agency",
-                                "label": "Agency"
+                                "value": "Friend / neighbor",
+                                "label": "Friend / neighbor"
                               },
                               {
-                                "value": "faith_community",
-                                "label": "Faith community"
-                              },
-                              {
-                                "value": "other",
+                                "value": "Other",
                                 "label": "Other"
+                              },
+                              {
+                                "value": "Other social service staff",
+                                "label": "Other social service staff"
+                              },
+                              {
+                                "value": "Police",
+                                "label": "Police"
+                              },
+                              {
+                                "value": "Previous client",
+                                "label": "Previous client"
+                              },
+                              {
+                                "value": "School",
+                                "label": "School"
+                              },
+                              {
+                                "value": "Self",
+                                "label": "Self"
                               }
                             ],
                             "anyOf": [
@@ -25569,36 +25653,48 @@
                                   "isProtected": false,
                                   "options": [
                                     {
-                                      "value": "spouse",
-                                      "label": "Spouse / partner"
+                                      "value": "Aunt / Uncle",
+                                      "label": "Aunt / Uncle"
                                     },
                                     {
-                                      "value": "child",
-                                      "label": "Child"
+                                      "value": "Brother / Sister",
+                                      "label": "Brother / Sister"
                                     },
                                     {
-                                      "value": "parent",
-                                      "label": "Parent"
+                                      "value": "Child / stepchild",
+                                      "label": "Child / stepchild"
                                     },
                                     {
-                                      "value": "sibling",
-                                      "label": "Sibling"
+                                      "value": "Cousin",
+                                      "label": "Cousin"
                                     },
                                     {
-                                      "value": "grandparent",
-                                      "label": "Grandparent"
-                                    },
-                                    {
-                                      "value": "grandchild",
+                                      "value": "Grandchild",
                                       "label": "Grandchild"
                                     },
                                     {
-                                      "value": "other_relative",
-                                      "label": "Other relative"
+                                      "value": "Grandniece / grandnephew",
+                                      "label": "Grandniece / grandnephew"
                                     },
                                     {
-                                      "value": "other",
-                                      "label": "Other"
+                                      "value": "Niece / nephew",
+                                      "label": "Niece / nephew"
+                                    },
+                                    {
+                                      "value": "Parent",
+                                      "label": "Parent"
+                                    },
+                                    {
+                                      "value": "Partner / spouse",
+                                      "label": "Partner / spouse"
+                                    },
+                                    {
+                                      "value": "Roommates",
+                                      "label": "Roommates"
+                                    },
+                                    {
+                                      "value": "Sibling",
+                                      "label": "Sibling"
                                     }
                                   ],
                                   "type": [
@@ -26350,8 +26446,12 @@
                       "isProtected": false,
                       "options": [
                         {
-                          "value": "single",
-                          "label": "Single"
+                          "value": "divorced",
+                          "label": "Divorced"
+                        },
+                        {
+                          "value": "domestic_partnered",
+                          "label": "Domestic partnered"
                         },
                         {
                           "value": "married",
@@ -26362,8 +26462,8 @@
                           "label": "Separated"
                         },
                         {
-                          "value": "divorced",
-                          "label": "Divorced"
+                          "value": "single",
+                          "label": "Single"
                         },
                         {
                           "value": "widowed",
@@ -26671,24 +26771,40 @@
                       "isProtected": false,
                       "options": [
                         {
-                          "value": "self",
-                          "label": "Self"
+                          "value": "Church",
+                          "label": "Church"
                         },
                         {
-                          "value": "friend_family",
-                          "label": "Friend or family"
+                          "value": "Family member",
+                          "label": "Family member"
                         },
                         {
-                          "value": "agency",
-                          "label": "Agency"
+                          "value": "Friend / neighbor",
+                          "label": "Friend / neighbor"
                         },
                         {
-                          "value": "faith_community",
-                          "label": "Faith community"
-                        },
-                        {
-                          "value": "other",
+                          "value": "Other",
                           "label": "Other"
+                        },
+                        {
+                          "value": "Other social service staff",
+                          "label": "Other social service staff"
+                        },
+                        {
+                          "value": "Police",
+                          "label": "Police"
+                        },
+                        {
+                          "value": "Previous client",
+                          "label": "Previous client"
+                        },
+                        {
+                          "value": "School",
+                          "label": "School"
+                        },
+                        {
+                          "value": "Self",
+                          "label": "Self"
                         }
                       ],
                       "anyOf": [
@@ -27109,36 +27225,48 @@
                             "isProtected": false,
                             "options": [
                               {
-                                "value": "spouse",
-                                "label": "Spouse / partner"
+                                "value": "Aunt / Uncle",
+                                "label": "Aunt / Uncle"
                               },
                               {
-                                "value": "child",
-                                "label": "Child"
+                                "value": "Brother / Sister",
+                                "label": "Brother / Sister"
                               },
                               {
-                                "value": "parent",
-                                "label": "Parent"
+                                "value": "Child / stepchild",
+                                "label": "Child / stepchild"
                               },
                               {
-                                "value": "sibling",
-                                "label": "Sibling"
+                                "value": "Cousin",
+                                "label": "Cousin"
                               },
                               {
-                                "value": "grandparent",
-                                "label": "Grandparent"
-                              },
-                              {
-                                "value": "grandchild",
+                                "value": "Grandchild",
                                 "label": "Grandchild"
                               },
                               {
-                                "value": "other_relative",
-                                "label": "Other relative"
+                                "value": "Grandniece / grandnephew",
+                                "label": "Grandniece / grandnephew"
                               },
                               {
-                                "value": "other",
-                                "label": "Other"
+                                "value": "Niece / nephew",
+                                "label": "Niece / nephew"
+                              },
+                              {
+                                "value": "Parent",
+                                "label": "Parent"
+                              },
+                              {
+                                "value": "Partner / spouse",
+                                "label": "Partner / spouse"
+                              },
+                              {
+                                "value": "Roommates",
+                                "label": "Roommates"
+                              },
+                              {
+                                "value": "Sibling",
+                                "label": "Sibling"
                               }
                             ],
                             "type": [
@@ -27911,8 +28039,12 @@
                     "isProtected": false,
                     "options": [
                       {
-                        "value": "single",
-                        "label": "Single"
+                        "value": "divorced",
+                        "label": "Divorced"
+                      },
+                      {
+                        "value": "domestic_partnered",
+                        "label": "Domestic partnered"
                       },
                       {
                         "value": "married",
@@ -27923,8 +28055,8 @@
                         "label": "Separated"
                       },
                       {
-                        "value": "divorced",
-                        "label": "Divorced"
+                        "value": "single",
+                        "label": "Single"
                       },
                       {
                         "value": "widowed",
@@ -28228,24 +28360,40 @@
                     "isProtected": false,
                     "options": [
                       {
-                        "value": "self",
-                        "label": "Self"
+                        "value": "Church",
+                        "label": "Church"
                       },
                       {
-                        "value": "friend_family",
-                        "label": "Friend or family"
+                        "value": "Family member",
+                        "label": "Family member"
                       },
                       {
-                        "value": "agency",
-                        "label": "Agency"
+                        "value": "Friend / neighbor",
+                        "label": "Friend / neighbor"
                       },
                       {
-                        "value": "faith_community",
-                        "label": "Faith community"
-                      },
-                      {
-                        "value": "other",
+                        "value": "Other",
                         "label": "Other"
+                      },
+                      {
+                        "value": "Other social service staff",
+                        "label": "Other social service staff"
+                      },
+                      {
+                        "value": "Police",
+                        "label": "Police"
+                      },
+                      {
+                        "value": "Previous client",
+                        "label": "Previous client"
+                      },
+                      {
+                        "value": "School",
+                        "label": "School"
+                      },
+                      {
+                        "value": "Self",
+                        "label": "Self"
                       }
                     ],
                     "anyOf": [
@@ -28595,36 +28743,48 @@
                           "isProtected": false,
                           "options": [
                             {
-                              "value": "spouse",
-                              "label": "Spouse / partner"
+                              "value": "Aunt / Uncle",
+                              "label": "Aunt / Uncle"
                             },
                             {
-                              "value": "child",
-                              "label": "Child"
+                              "value": "Brother / Sister",
+                              "label": "Brother / Sister"
                             },
                             {
-                              "value": "parent",
-                              "label": "Parent"
+                              "value": "Child / stepchild",
+                              "label": "Child / stepchild"
                             },
                             {
-                              "value": "sibling",
-                              "label": "Sibling"
+                              "value": "Cousin",
+                              "label": "Cousin"
                             },
                             {
-                              "value": "grandparent",
-                              "label": "Grandparent"
-                            },
-                            {
-                              "value": "grandchild",
+                              "value": "Grandchild",
                               "label": "Grandchild"
                             },
                             {
-                              "value": "other_relative",
-                              "label": "Other relative"
+                              "value": "Grandniece / grandnephew",
+                              "label": "Grandniece / grandnephew"
                             },
                             {
-                              "value": "other",
-                              "label": "Other"
+                              "value": "Niece / nephew",
+                              "label": "Niece / nephew"
+                            },
+                            {
+                              "value": "Parent",
+                              "label": "Parent"
+                            },
+                            {
+                              "value": "Partner / spouse",
+                              "label": "Partner / spouse"
+                            },
+                            {
+                              "value": "Roommates",
+                              "label": "Roommates"
+                            },
+                            {
+                              "value": "Sibling",
+                              "label": "Sibling"
                             }
                           ],
                           "type": [
@@ -28980,8 +29140,12 @@
                       "isProtected": false,
                       "options": [
                         {
-                          "value": "single",
-                          "label": "Single"
+                          "value": "divorced",
+                          "label": "Divorced"
+                        },
+                        {
+                          "value": "domestic_partnered",
+                          "label": "Domestic partnered"
                         },
                         {
                           "value": "married",
@@ -28992,8 +29156,8 @@
                           "label": "Separated"
                         },
                         {
-                          "value": "divorced",
-                          "label": "Divorced"
+                          "value": "single",
+                          "label": "Single"
                         },
                         {
                           "value": "widowed",
@@ -29301,24 +29465,40 @@
                       "isProtected": false,
                       "options": [
                         {
-                          "value": "self",
-                          "label": "Self"
+                          "value": "Church",
+                          "label": "Church"
                         },
                         {
-                          "value": "friend_family",
-                          "label": "Friend or family"
+                          "value": "Family member",
+                          "label": "Family member"
                         },
                         {
-                          "value": "agency",
-                          "label": "Agency"
+                          "value": "Friend / neighbor",
+                          "label": "Friend / neighbor"
                         },
                         {
-                          "value": "faith_community",
-                          "label": "Faith community"
-                        },
-                        {
-                          "value": "other",
+                          "value": "Other",
                           "label": "Other"
+                        },
+                        {
+                          "value": "Other social service staff",
+                          "label": "Other social service staff"
+                        },
+                        {
+                          "value": "Police",
+                          "label": "Police"
+                        },
+                        {
+                          "value": "Previous client",
+                          "label": "Previous client"
+                        },
+                        {
+                          "value": "School",
+                          "label": "School"
+                        },
+                        {
+                          "value": "Self",
+                          "label": "Self"
                         }
                       ],
                       "anyOf": [
@@ -29739,36 +29919,48 @@
                             "isProtected": false,
                             "options": [
                               {
-                                "value": "spouse",
-                                "label": "Spouse / partner"
+                                "value": "Aunt / Uncle",
+                                "label": "Aunt / Uncle"
                               },
                               {
-                                "value": "child",
-                                "label": "Child"
+                                "value": "Brother / Sister",
+                                "label": "Brother / Sister"
                               },
                               {
-                                "value": "parent",
-                                "label": "Parent"
+                                "value": "Child / stepchild",
+                                "label": "Child / stepchild"
                               },
                               {
-                                "value": "sibling",
-                                "label": "Sibling"
+                                "value": "Cousin",
+                                "label": "Cousin"
                               },
                               {
-                                "value": "grandparent",
-                                "label": "Grandparent"
-                              },
-                              {
-                                "value": "grandchild",
+                                "value": "Grandchild",
                                 "label": "Grandchild"
                               },
                               {
-                                "value": "other_relative",
-                                "label": "Other relative"
+                                "value": "Grandniece / grandnephew",
+                                "label": "Grandniece / grandnephew"
                               },
                               {
-                                "value": "other",
-                                "label": "Other"
+                                "value": "Niece / nephew",
+                                "label": "Niece / nephew"
+                              },
+                              {
+                                "value": "Parent",
+                                "label": "Parent"
+                              },
+                              {
+                                "value": "Partner / spouse",
+                                "label": "Partner / spouse"
+                              },
+                              {
+                                "value": "Roommates",
+                                "label": "Roommates"
+                              },
+                              {
+                                "value": "Sibling",
+                                "label": "Sibling"
                               }
                             ],
                             "type": [
@@ -31366,8 +31558,12 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "single",
-                                  "label": "Single"
+                                  "value": "divorced",
+                                  "label": "Divorced"
+                                },
+                                {
+                                  "value": "domestic_partnered",
+                                  "label": "Domestic partnered"
                                 },
                                 {
                                   "value": "married",
@@ -31378,8 +31574,8 @@
                                   "label": "Separated"
                                 },
                                 {
-                                  "value": "divorced",
-                                  "label": "Divorced"
+                                  "value": "single",
+                                  "label": "Single"
                                 },
                                 {
                                   "value": "widowed",
@@ -31687,24 +31883,40 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "self",
-                                  "label": "Self"
+                                  "value": "Church",
+                                  "label": "Church"
                                 },
                                 {
-                                  "value": "friend_family",
-                                  "label": "Friend or family"
+                                  "value": "Family member",
+                                  "label": "Family member"
                                 },
                                 {
-                                  "value": "agency",
-                                  "label": "Agency"
+                                  "value": "Friend / neighbor",
+                                  "label": "Friend / neighbor"
                                 },
                                 {
-                                  "value": "faith_community",
-                                  "label": "Faith community"
-                                },
-                                {
-                                  "value": "other",
+                                  "value": "Other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "Other social service staff",
+                                  "label": "Other social service staff"
+                                },
+                                {
+                                  "value": "Police",
+                                  "label": "Police"
+                                },
+                                {
+                                  "value": "Previous client",
+                                  "label": "Previous client"
+                                },
+                                {
+                                  "value": "School",
+                                  "label": "School"
+                                },
+                                {
+                                  "value": "Self",
+                                  "label": "Self"
                                 }
                               ],
                               "anyOf": [
@@ -32125,36 +32337,48 @@
                                     "isProtected": false,
                                     "options": [
                                       {
-                                        "value": "spouse",
-                                        "label": "Spouse / partner"
+                                        "value": "Aunt / Uncle",
+                                        "label": "Aunt / Uncle"
                                       },
                                       {
-                                        "value": "child",
-                                        "label": "Child"
+                                        "value": "Brother / Sister",
+                                        "label": "Brother / Sister"
                                       },
                                       {
-                                        "value": "parent",
-                                        "label": "Parent"
+                                        "value": "Child / stepchild",
+                                        "label": "Child / stepchild"
                                       },
                                       {
-                                        "value": "sibling",
-                                        "label": "Sibling"
+                                        "value": "Cousin",
+                                        "label": "Cousin"
                                       },
                                       {
-                                        "value": "grandparent",
-                                        "label": "Grandparent"
-                                      },
-                                      {
-                                        "value": "grandchild",
+                                        "value": "Grandchild",
                                         "label": "Grandchild"
                                       },
                                       {
-                                        "value": "other_relative",
-                                        "label": "Other relative"
+                                        "value": "Grandniece / grandnephew",
+                                        "label": "Grandniece / grandnephew"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "Niece / nephew",
+                                        "label": "Niece / nephew"
+                                      },
+                                      {
+                                        "value": "Parent",
+                                        "label": "Parent"
+                                      },
+                                      {
+                                        "value": "Partner / spouse",
+                                        "label": "Partner / spouse"
+                                      },
+                                      {
+                                        "value": "Roommates",
+                                        "label": "Roommates"
+                                      },
+                                      {
+                                        "value": "Sibling",
+                                        "label": "Sibling"
                                       }
                                     ],
                                     "type": [
@@ -32814,8 +33038,12 @@
                     "isProtected": false,
                     "options": [
                       {
-                        "value": "single",
-                        "label": "Single"
+                        "value": "divorced",
+                        "label": "Divorced"
+                      },
+                      {
+                        "value": "domestic_partnered",
+                        "label": "Domestic partnered"
                       },
                       {
                         "value": "married",
@@ -32826,8 +33054,8 @@
                         "label": "Separated"
                       },
                       {
-                        "value": "divorced",
-                        "label": "Divorced"
+                        "value": "single",
+                        "label": "Single"
                       },
                       {
                         "value": "widowed",
@@ -33100,24 +33328,40 @@
                     "isProtected": false,
                     "options": [
                       {
-                        "value": "self",
-                        "label": "Self"
+                        "value": "Church",
+                        "label": "Church"
                       },
                       {
-                        "value": "friend_family",
-                        "label": "Friend or family"
+                        "value": "Family member",
+                        "label": "Family member"
                       },
                       {
-                        "value": "agency",
-                        "label": "Agency"
+                        "value": "Friend / neighbor",
+                        "label": "Friend / neighbor"
                       },
                       {
-                        "value": "faith_community",
-                        "label": "Faith community"
-                      },
-                      {
-                        "value": "other",
+                        "value": "Other",
                         "label": "Other"
+                      },
+                      {
+                        "value": "Other social service staff",
+                        "label": "Other social service staff"
+                      },
+                      {
+                        "value": "Police",
+                        "label": "Police"
+                      },
+                      {
+                        "value": "Previous client",
+                        "label": "Previous client"
+                      },
+                      {
+                        "value": "School",
+                        "label": "School"
+                      },
+                      {
+                        "value": "Self",
+                        "label": "Self"
                       }
                     ],
                     "anyOf": [
@@ -33649,8 +33893,12 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "single",
-                                  "label": "Single"
+                                  "value": "divorced",
+                                  "label": "Divorced"
+                                },
+                                {
+                                  "value": "domestic_partnered",
+                                  "label": "Domestic partnered"
                                 },
                                 {
                                   "value": "married",
@@ -33661,8 +33909,8 @@
                                   "label": "Separated"
                                 },
                                 {
-                                  "value": "divorced",
-                                  "label": "Divorced"
+                                  "value": "single",
+                                  "label": "Single"
                                 },
                                 {
                                   "value": "widowed",
@@ -33970,24 +34218,40 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "self",
-                                  "label": "Self"
+                                  "value": "Church",
+                                  "label": "Church"
                                 },
                                 {
-                                  "value": "friend_family",
-                                  "label": "Friend or family"
+                                  "value": "Family member",
+                                  "label": "Family member"
                                 },
                                 {
-                                  "value": "agency",
-                                  "label": "Agency"
+                                  "value": "Friend / neighbor",
+                                  "label": "Friend / neighbor"
                                 },
                                 {
-                                  "value": "faith_community",
-                                  "label": "Faith community"
-                                },
-                                {
-                                  "value": "other",
+                                  "value": "Other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "Other social service staff",
+                                  "label": "Other social service staff"
+                                },
+                                {
+                                  "value": "Police",
+                                  "label": "Police"
+                                },
+                                {
+                                  "value": "Previous client",
+                                  "label": "Previous client"
+                                },
+                                {
+                                  "value": "School",
+                                  "label": "School"
+                                },
+                                {
+                                  "value": "Self",
+                                  "label": "Self"
                                 }
                               ],
                               "anyOf": [
@@ -34408,36 +34672,48 @@
                                     "isProtected": false,
                                     "options": [
                                       {
-                                        "value": "spouse",
-                                        "label": "Spouse / partner"
+                                        "value": "Aunt / Uncle",
+                                        "label": "Aunt / Uncle"
                                       },
                                       {
-                                        "value": "child",
-                                        "label": "Child"
+                                        "value": "Brother / Sister",
+                                        "label": "Brother / Sister"
                                       },
                                       {
-                                        "value": "parent",
-                                        "label": "Parent"
+                                        "value": "Child / stepchild",
+                                        "label": "Child / stepchild"
                                       },
                                       {
-                                        "value": "sibling",
-                                        "label": "Sibling"
+                                        "value": "Cousin",
+                                        "label": "Cousin"
                                       },
                                       {
-                                        "value": "grandparent",
-                                        "label": "Grandparent"
-                                      },
-                                      {
-                                        "value": "grandchild",
+                                        "value": "Grandchild",
                                         "label": "Grandchild"
                                       },
                                       {
-                                        "value": "other_relative",
-                                        "label": "Other relative"
+                                        "value": "Grandniece / grandnephew",
+                                        "label": "Grandniece / grandnephew"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "Niece / nephew",
+                                        "label": "Niece / nephew"
+                                      },
+                                      {
+                                        "value": "Parent",
+                                        "label": "Parent"
+                                      },
+                                      {
+                                        "value": "Partner / spouse",
+                                        "label": "Partner / spouse"
+                                      },
+                                      {
+                                        "value": "Roommates",
+                                        "label": "Roommates"
+                                      },
+                                      {
+                                        "value": "Sibling",
+                                        "label": "Sibling"
                                       }
                                     ],
                                     "type": [
@@ -35252,8 +35528,12 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "single",
-                                  "label": "Single"
+                                  "value": "divorced",
+                                  "label": "Divorced"
+                                },
+                                {
+                                  "value": "domestic_partnered",
+                                  "label": "Domestic partnered"
                                 },
                                 {
                                   "value": "married",
@@ -35264,8 +35544,8 @@
                                   "label": "Separated"
                                 },
                                 {
-                                  "value": "divorced",
-                                  "label": "Divorced"
+                                  "value": "single",
+                                  "label": "Single"
                                 },
                                 {
                                   "value": "widowed",
@@ -35573,24 +35853,40 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "self",
-                                  "label": "Self"
+                                  "value": "Church",
+                                  "label": "Church"
                                 },
                                 {
-                                  "value": "friend_family",
-                                  "label": "Friend or family"
+                                  "value": "Family member",
+                                  "label": "Family member"
                                 },
                                 {
-                                  "value": "agency",
-                                  "label": "Agency"
+                                  "value": "Friend / neighbor",
+                                  "label": "Friend / neighbor"
                                 },
                                 {
-                                  "value": "faith_community",
-                                  "label": "Faith community"
-                                },
-                                {
-                                  "value": "other",
+                                  "value": "Other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "Other social service staff",
+                                  "label": "Other social service staff"
+                                },
+                                {
+                                  "value": "Police",
+                                  "label": "Police"
+                                },
+                                {
+                                  "value": "Previous client",
+                                  "label": "Previous client"
+                                },
+                                {
+                                  "value": "School",
+                                  "label": "School"
+                                },
+                                {
+                                  "value": "Self",
+                                  "label": "Self"
                                 }
                               ],
                               "anyOf": [
@@ -36011,36 +36307,48 @@
                                     "isProtected": false,
                                     "options": [
                                       {
-                                        "value": "spouse",
-                                        "label": "Spouse / partner"
+                                        "value": "Aunt / Uncle",
+                                        "label": "Aunt / Uncle"
                                       },
                                       {
-                                        "value": "child",
-                                        "label": "Child"
+                                        "value": "Brother / Sister",
+                                        "label": "Brother / Sister"
                                       },
                                       {
-                                        "value": "parent",
-                                        "label": "Parent"
+                                        "value": "Child / stepchild",
+                                        "label": "Child / stepchild"
                                       },
                                       {
-                                        "value": "sibling",
-                                        "label": "Sibling"
+                                        "value": "Cousin",
+                                        "label": "Cousin"
                                       },
                                       {
-                                        "value": "grandparent",
-                                        "label": "Grandparent"
-                                      },
-                                      {
-                                        "value": "grandchild",
+                                        "value": "Grandchild",
                                         "label": "Grandchild"
                                       },
                                       {
-                                        "value": "other_relative",
-                                        "label": "Other relative"
+                                        "value": "Grandniece / grandnephew",
+                                        "label": "Grandniece / grandnephew"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "Niece / nephew",
+                                        "label": "Niece / nephew"
+                                      },
+                                      {
+                                        "value": "Parent",
+                                        "label": "Parent"
+                                      },
+                                      {
+                                        "value": "Partner / spouse",
+                                        "label": "Partner / spouse"
+                                      },
+                                      {
+                                        "value": "Roommates",
+                                        "label": "Roommates"
+                                      },
+                                      {
+                                        "value": "Sibling",
+                                        "label": "Sibling"
                                       }
                                     ],
                                     "type": [
@@ -36824,8 +37132,12 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "single",
-                                  "label": "Single"
+                                  "value": "divorced",
+                                  "label": "Divorced"
+                                },
+                                {
+                                  "value": "domestic_partnered",
+                                  "label": "Domestic partnered"
                                 },
                                 {
                                   "value": "married",
@@ -36836,8 +37148,8 @@
                                   "label": "Separated"
                                 },
                                 {
-                                  "value": "divorced",
-                                  "label": "Divorced"
+                                  "value": "single",
+                                  "label": "Single"
                                 },
                                 {
                                   "value": "widowed",
@@ -37145,24 +37457,40 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "self",
-                                  "label": "Self"
+                                  "value": "Church",
+                                  "label": "Church"
                                 },
                                 {
-                                  "value": "friend_family",
-                                  "label": "Friend or family"
+                                  "value": "Family member",
+                                  "label": "Family member"
                                 },
                                 {
-                                  "value": "agency",
-                                  "label": "Agency"
+                                  "value": "Friend / neighbor",
+                                  "label": "Friend / neighbor"
                                 },
                                 {
-                                  "value": "faith_community",
-                                  "label": "Faith community"
-                                },
-                                {
-                                  "value": "other",
+                                  "value": "Other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "Other social service staff",
+                                  "label": "Other social service staff"
+                                },
+                                {
+                                  "value": "Police",
+                                  "label": "Police"
+                                },
+                                {
+                                  "value": "Previous client",
+                                  "label": "Previous client"
+                                },
+                                {
+                                  "value": "School",
+                                  "label": "School"
+                                },
+                                {
+                                  "value": "Self",
+                                  "label": "Self"
                                 }
                               ],
                               "anyOf": [
@@ -37583,36 +37911,48 @@
                                     "isProtected": false,
                                     "options": [
                                       {
-                                        "value": "spouse",
-                                        "label": "Spouse / partner"
+                                        "value": "Aunt / Uncle",
+                                        "label": "Aunt / Uncle"
                                       },
                                       {
-                                        "value": "child",
-                                        "label": "Child"
+                                        "value": "Brother / Sister",
+                                        "label": "Brother / Sister"
                                       },
                                       {
-                                        "value": "parent",
-                                        "label": "Parent"
+                                        "value": "Child / stepchild",
+                                        "label": "Child / stepchild"
                                       },
                                       {
-                                        "value": "sibling",
-                                        "label": "Sibling"
+                                        "value": "Cousin",
+                                        "label": "Cousin"
                                       },
                                       {
-                                        "value": "grandparent",
-                                        "label": "Grandparent"
-                                      },
-                                      {
-                                        "value": "grandchild",
+                                        "value": "Grandchild",
                                         "label": "Grandchild"
                                       },
                                       {
-                                        "value": "other_relative",
-                                        "label": "Other relative"
+                                        "value": "Grandniece / grandnephew",
+                                        "label": "Grandniece / grandnephew"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "Niece / nephew",
+                                        "label": "Niece / nephew"
+                                      },
+                                      {
+                                        "value": "Parent",
+                                        "label": "Parent"
+                                      },
+                                      {
+                                        "value": "Partner / spouse",
+                                        "label": "Partner / spouse"
+                                      },
+                                      {
+                                        "value": "Roommates",
+                                        "label": "Roommates"
+                                      },
+                                      {
+                                        "value": "Sibling",
+                                        "label": "Sibling"
                                       }
                                     ],
                                     "type": [
@@ -40762,16 +41102,36 @@
                             "isProtected": false,
                             "options": [
                               {
-                                "label": "General",
-                                "value": "General"
+                                "label": "Car",
+                                "value": "Car"
                               },
                               {
-                                "label": "Pledge",
-                                "value": "Pledge"
+                                "label": "Clothing",
+                                "value": "Clothing"
                               },
                               {
-                                "label": "Grant",
-                                "value": "Grant"
+                                "label": "Food",
+                                "value": "Food"
+                              },
+                              {
+                                "label": "Furniture",
+                                "value": "Furniture"
+                              },
+                              {
+                                "label": "Household",
+                                "value": "Household"
+                              },
+                              {
+                                "label": "Money",
+                                "value": "Money"
+                              },
+                              {
+                                "label": "Other",
+                                "value": "Other"
+                              },
+                              {
+                                "label": "School supplies",
+                                "value": "School supplies"
                               }
                             ],
                             "x-field-required": true
@@ -41199,16 +41559,36 @@
                     "isProtected": false,
                     "options": [
                       {
-                        "label": "General",
-                        "value": "General"
+                        "label": "Car",
+                        "value": "Car"
                       },
                       {
-                        "label": "Pledge",
-                        "value": "Pledge"
+                        "label": "Clothing",
+                        "value": "Clothing"
                       },
                       {
-                        "label": "Grant",
-                        "value": "Grant"
+                        "label": "Food",
+                        "value": "Food"
+                      },
+                      {
+                        "label": "Furniture",
+                        "value": "Furniture"
+                      },
+                      {
+                        "label": "Household",
+                        "value": "Household"
+                      },
+                      {
+                        "label": "Money",
+                        "value": "Money"
+                      },
+                      {
+                        "label": "Other",
+                        "value": "Other"
+                      },
+                      {
+                        "label": "School supplies",
+                        "value": "School supplies"
                       }
                     ],
                     "x-field-required": true
@@ -41297,16 +41677,36 @@
                       "isProtected": false,
                       "options": [
                         {
-                          "label": "General",
-                          "value": "General"
+                          "label": "Car",
+                          "value": "Car"
                         },
                         {
-                          "label": "Pledge",
-                          "value": "Pledge"
+                          "label": "Clothing",
+                          "value": "Clothing"
                         },
                         {
-                          "label": "Grant",
-                          "value": "Grant"
+                          "label": "Food",
+                          "value": "Food"
+                        },
+                        {
+                          "label": "Furniture",
+                          "value": "Furniture"
+                        },
+                        {
+                          "label": "Household",
+                          "value": "Household"
+                        },
+                        {
+                          "label": "Money",
+                          "value": "Money"
+                        },
+                        {
+                          "label": "Other",
+                          "value": "Other"
+                        },
+                        {
+                          "label": "School supplies",
+                          "value": "School supplies"
                         }
                       ],
                       "x-field-required": true
@@ -41738,16 +42138,36 @@
                       "isProtected": false,
                       "options": [
                         {
-                          "label": "General",
-                          "value": "General"
+                          "label": "Car",
+                          "value": "Car"
                         },
                         {
-                          "label": "Pledge",
-                          "value": "Pledge"
+                          "label": "Clothing",
+                          "value": "Clothing"
                         },
                         {
-                          "label": "Grant",
-                          "value": "Grant"
+                          "label": "Food",
+                          "value": "Food"
+                        },
+                        {
+                          "label": "Furniture",
+                          "value": "Furniture"
+                        },
+                        {
+                          "label": "Household",
+                          "value": "Household"
+                        },
+                        {
+                          "label": "Money",
+                          "value": "Money"
+                        },
+                        {
+                          "label": "Other",
+                          "value": "Other"
+                        },
+                        {
+                          "label": "School supplies",
+                          "value": "School supplies"
                         }
                       ],
                       "x-field-required": true
@@ -42210,16 +42630,36 @@
                     "isProtected": false,
                     "options": [
                       {
-                        "label": "General",
-                        "value": "General"
+                        "label": "Car",
+                        "value": "Car"
                       },
                       {
-                        "label": "Pledge",
-                        "value": "Pledge"
+                        "label": "Clothing",
+                        "value": "Clothing"
                       },
                       {
-                        "label": "Grant",
-                        "value": "Grant"
+                        "label": "Food",
+                        "value": "Food"
+                      },
+                      {
+                        "label": "Furniture",
+                        "value": "Furniture"
+                      },
+                      {
+                        "label": "Household",
+                        "value": "Household"
+                      },
+                      {
+                        "label": "Money",
+                        "value": "Money"
+                      },
+                      {
+                        "label": "Other",
+                        "value": "Other"
+                      },
+                      {
+                        "label": "School supplies",
+                        "value": "School supplies"
                       }
                     ],
                     "x-field-required": true
@@ -42313,16 +42753,36 @@
                       "isProtected": false,
                       "options": [
                         {
-                          "label": "General",
-                          "value": "General"
+                          "label": "Car",
+                          "value": "Car"
                         },
                         {
-                          "label": "Pledge",
-                          "value": "Pledge"
+                          "label": "Clothing",
+                          "value": "Clothing"
                         },
                         {
-                          "label": "Grant",
-                          "value": "Grant"
+                          "label": "Food",
+                          "value": "Food"
+                        },
+                        {
+                          "label": "Furniture",
+                          "value": "Furniture"
+                        },
+                        {
+                          "label": "Household",
+                          "value": "Household"
+                        },
+                        {
+                          "label": "Money",
+                          "value": "Money"
+                        },
+                        {
+                          "label": "Other",
+                          "value": "Other"
+                        },
+                        {
+                          "label": "School supplies",
+                          "value": "School supplies"
                         }
                       ],
                       "x-field-required": true
@@ -65272,24 +65732,40 @@
                                     "isProtected": false,
                                     "options": [
                                       {
-                                        "value": "self",
-                                        "label": "Self"
+                                        "value": "Church",
+                                        "label": "Church"
                                       },
                                       {
-                                        "value": "friend_family",
-                                        "label": "Friend or family"
+                                        "value": "Family member",
+                                        "label": "Family member"
                                       },
                                       {
-                                        "value": "agency",
-                                        "label": "Agency"
+                                        "value": "Friend / neighbor",
+                                        "label": "Friend / neighbor"
                                       },
                                       {
-                                        "value": "faith_community",
-                                        "label": "Faith community"
-                                      },
-                                      {
-                                        "value": "other",
+                                        "value": "Other",
                                         "label": "Other"
+                                      },
+                                      {
+                                        "value": "Other social service staff",
+                                        "label": "Other social service staff"
+                                      },
+                                      {
+                                        "value": "Police",
+                                        "label": "Police"
+                                      },
+                                      {
+                                        "value": "Previous client",
+                                        "label": "Previous client"
+                                      },
+                                      {
+                                        "value": "School",
+                                        "label": "School"
+                                      },
+                                      {
+                                        "value": "Self",
+                                        "label": "Self"
                                       }
                                     ],
                                     "anyOf": [
@@ -65559,36 +66035,48 @@
                                           "isProtected": false,
                                           "options": [
                                             {
-                                              "value": "spouse",
-                                              "label": "Spouse / partner"
+                                              "value": "Aunt / Uncle",
+                                              "label": "Aunt / Uncle"
                                             },
                                             {
-                                              "value": "child",
-                                              "label": "Child"
+                                              "value": "Brother / Sister",
+                                              "label": "Brother / Sister"
                                             },
                                             {
-                                              "value": "parent",
-                                              "label": "Parent"
+                                              "value": "Child / stepchild",
+                                              "label": "Child / stepchild"
                                             },
                                             {
-                                              "value": "sibling",
-                                              "label": "Sibling"
+                                              "value": "Cousin",
+                                              "label": "Cousin"
                                             },
                                             {
-                                              "value": "grandparent",
-                                              "label": "Grandparent"
-                                            },
-                                            {
-                                              "value": "grandchild",
+                                              "value": "Grandchild",
                                               "label": "Grandchild"
                                             },
                                             {
-                                              "value": "other_relative",
-                                              "label": "Other relative"
+                                              "value": "Grandniece / grandnephew",
+                                              "label": "Grandniece / grandnephew"
                                             },
                                             {
-                                              "value": "other",
-                                              "label": "Other"
+                                              "value": "Niece / nephew",
+                                              "label": "Niece / nephew"
+                                            },
+                                            {
+                                              "value": "Parent",
+                                              "label": "Parent"
+                                            },
+                                            {
+                                              "value": "Partner / spouse",
+                                              "label": "Partner / spouse"
+                                            },
+                                            {
+                                              "value": "Roommates",
+                                              "label": "Roommates"
+                                            },
+                                            {
+                                              "value": "Sibling",
+                                              "label": "Sibling"
                                             }
                                           ],
                                           "type": [
@@ -66471,24 +66959,40 @@
                             "isProtected": false,
                             "options": [
                               {
-                                "value": "self",
-                                "label": "Self"
+                                "value": "Church",
+                                "label": "Church"
                               },
                               {
-                                "value": "friend_family",
-                                "label": "Friend or family"
+                                "value": "Family member",
+                                "label": "Family member"
                               },
                               {
-                                "value": "agency",
-                                "label": "Agency"
+                                "value": "Friend / neighbor",
+                                "label": "Friend / neighbor"
                               },
                               {
-                                "value": "faith_community",
-                                "label": "Faith community"
-                              },
-                              {
-                                "value": "other",
+                                "value": "Other",
                                 "label": "Other"
+                              },
+                              {
+                                "value": "Other social service staff",
+                                "label": "Other social service staff"
+                              },
+                              {
+                                "value": "Police",
+                                "label": "Police"
+                              },
+                              {
+                                "value": "Previous client",
+                                "label": "Previous client"
+                              },
+                              {
+                                "value": "School",
+                                "label": "School"
+                              },
+                              {
+                                "value": "Self",
+                                "label": "Self"
                               }
                             ],
                             "anyOf": [
@@ -66758,36 +67262,48 @@
                                   "isProtected": false,
                                   "options": [
                                     {
-                                      "value": "spouse",
-                                      "label": "Spouse / partner"
+                                      "value": "Aunt / Uncle",
+                                      "label": "Aunt / Uncle"
                                     },
                                     {
-                                      "value": "child",
-                                      "label": "Child"
+                                      "value": "Brother / Sister",
+                                      "label": "Brother / Sister"
                                     },
                                     {
-                                      "value": "parent",
-                                      "label": "Parent"
+                                      "value": "Child / stepchild",
+                                      "label": "Child / stepchild"
                                     },
                                     {
-                                      "value": "sibling",
-                                      "label": "Sibling"
+                                      "value": "Cousin",
+                                      "label": "Cousin"
                                     },
                                     {
-                                      "value": "grandparent",
-                                      "label": "Grandparent"
-                                    },
-                                    {
-                                      "value": "grandchild",
+                                      "value": "Grandchild",
                                       "label": "Grandchild"
                                     },
                                     {
-                                      "value": "other_relative",
-                                      "label": "Other relative"
+                                      "value": "Grandniece / grandnephew",
+                                      "label": "Grandniece / grandnephew"
                                     },
                                     {
-                                      "value": "other",
-                                      "label": "Other"
+                                      "value": "Niece / nephew",
+                                      "label": "Niece / nephew"
+                                    },
+                                    {
+                                      "value": "Parent",
+                                      "label": "Parent"
+                                    },
+                                    {
+                                      "value": "Partner / spouse",
+                                      "label": "Partner / spouse"
+                                    },
+                                    {
+                                      "value": "Roommates",
+                                      "label": "Roommates"
+                                    },
+                                    {
+                                      "value": "Sibling",
+                                      "label": "Sibling"
                                     }
                                   ],
                                   "type": [
@@ -67259,24 +67775,40 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "self",
-                                  "label": "Self"
+                                  "value": "Church",
+                                  "label": "Church"
                                 },
                                 {
-                                  "value": "friend_family",
-                                  "label": "Friend or family"
+                                  "value": "Family member",
+                                  "label": "Family member"
                                 },
                                 {
-                                  "value": "agency",
-                                  "label": "Agency"
+                                  "value": "Friend / neighbor",
+                                  "label": "Friend / neighbor"
                                 },
                                 {
-                                  "value": "faith_community",
-                                  "label": "Faith community"
-                                },
-                                {
-                                  "value": "other",
+                                  "value": "Other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "Other social service staff",
+                                  "label": "Other social service staff"
+                                },
+                                {
+                                  "value": "Police",
+                                  "label": "Police"
+                                },
+                                {
+                                  "value": "Previous client",
+                                  "label": "Previous client"
+                                },
+                                {
+                                  "value": "School",
+                                  "label": "School"
+                                },
+                                {
+                                  "value": "Self",
+                                  "label": "Self"
                                 }
                               ],
                               "anyOf": [
@@ -67546,36 +68078,48 @@
                                     "isProtected": false,
                                     "options": [
                                       {
-                                        "value": "spouse",
-                                        "label": "Spouse / partner"
+                                        "value": "Aunt / Uncle",
+                                        "label": "Aunt / Uncle"
                                       },
                                       {
-                                        "value": "child",
-                                        "label": "Child"
+                                        "value": "Brother / Sister",
+                                        "label": "Brother / Sister"
                                       },
                                       {
-                                        "value": "parent",
-                                        "label": "Parent"
+                                        "value": "Child / stepchild",
+                                        "label": "Child / stepchild"
                                       },
                                       {
-                                        "value": "sibling",
-                                        "label": "Sibling"
+                                        "value": "Cousin",
+                                        "label": "Cousin"
                                       },
                                       {
-                                        "value": "grandparent",
-                                        "label": "Grandparent"
-                                      },
-                                      {
-                                        "value": "grandchild",
+                                        "value": "Grandchild",
                                         "label": "Grandchild"
                                       },
                                       {
-                                        "value": "other_relative",
-                                        "label": "Other relative"
+                                        "value": "Grandniece / grandnephew",
+                                        "label": "Grandniece / grandnephew"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "Niece / nephew",
+                                        "label": "Niece / nephew"
+                                      },
+                                      {
+                                        "value": "Parent",
+                                        "label": "Parent"
+                                      },
+                                      {
+                                        "value": "Partner / spouse",
+                                        "label": "Partner / spouse"
+                                      },
+                                      {
+                                        "value": "Roommates",
+                                        "label": "Roommates"
+                                      },
+                                      {
+                                        "value": "Sibling",
+                                        "label": "Sibling"
                                       }
                                     ],
                                     "type": [
@@ -68828,24 +69372,40 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "self",
-                                  "label": "Self"
+                                  "value": "Church",
+                                  "label": "Church"
                                 },
                                 {
-                                  "value": "friend_family",
-                                  "label": "Friend or family"
+                                  "value": "Family member",
+                                  "label": "Family member"
                                 },
                                 {
-                                  "value": "agency",
-                                  "label": "Agency"
+                                  "value": "Friend / neighbor",
+                                  "label": "Friend / neighbor"
                                 },
                                 {
-                                  "value": "faith_community",
-                                  "label": "Faith community"
-                                },
-                                {
-                                  "value": "other",
+                                  "value": "Other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "Other social service staff",
+                                  "label": "Other social service staff"
+                                },
+                                {
+                                  "value": "Police",
+                                  "label": "Police"
+                                },
+                                {
+                                  "value": "Previous client",
+                                  "label": "Previous client"
+                                },
+                                {
+                                  "value": "School",
+                                  "label": "School"
+                                },
+                                {
+                                  "value": "Self",
+                                  "label": "Self"
                                 }
                               ],
                               "anyOf": [
@@ -69115,36 +69675,48 @@
                                     "isProtected": false,
                                     "options": [
                                       {
-                                        "value": "spouse",
-                                        "label": "Spouse / partner"
+                                        "value": "Aunt / Uncle",
+                                        "label": "Aunt / Uncle"
                                       },
                                       {
-                                        "value": "child",
-                                        "label": "Child"
+                                        "value": "Brother / Sister",
+                                        "label": "Brother / Sister"
                                       },
                                       {
-                                        "value": "parent",
-                                        "label": "Parent"
+                                        "value": "Child / stepchild",
+                                        "label": "Child / stepchild"
                                       },
                                       {
-                                        "value": "sibling",
-                                        "label": "Sibling"
+                                        "value": "Cousin",
+                                        "label": "Cousin"
                                       },
                                       {
-                                        "value": "grandparent",
-                                        "label": "Grandparent"
-                                      },
-                                      {
-                                        "value": "grandchild",
+                                        "value": "Grandchild",
                                         "label": "Grandchild"
                                       },
                                       {
-                                        "value": "other_relative",
-                                        "label": "Other relative"
+                                        "value": "Grandniece / grandnephew",
+                                        "label": "Grandniece / grandnephew"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "Niece / nephew",
+                                        "label": "Niece / nephew"
+                                      },
+                                      {
+                                        "value": "Parent",
+                                        "label": "Parent"
+                                      },
+                                      {
+                                        "value": "Partner / spouse",
+                                        "label": "Partner / spouse"
+                                      },
+                                      {
+                                        "value": "Roommates",
+                                        "label": "Roommates"
+                                      },
+                                      {
+                                        "value": "Sibling",
+                                        "label": "Sibling"
                                       }
                                     ],
                                     "type": [
@@ -70006,24 +70578,40 @@
                             "isProtected": false,
                             "options": [
                               {
-                                "value": "self",
-                                "label": "Self"
+                                "value": "Church",
+                                "label": "Church"
                               },
                               {
-                                "value": "friend_family",
-                                "label": "Friend or family"
+                                "value": "Family member",
+                                "label": "Family member"
                               },
                               {
-                                "value": "agency",
-                                "label": "Agency"
+                                "value": "Friend / neighbor",
+                                "label": "Friend / neighbor"
                               },
                               {
-                                "value": "faith_community",
-                                "label": "Faith community"
-                              },
-                              {
-                                "value": "other",
+                                "value": "Other",
                                 "label": "Other"
+                              },
+                              {
+                                "value": "Other social service staff",
+                                "label": "Other social service staff"
+                              },
+                              {
+                                "value": "Police",
+                                "label": "Police"
+                              },
+                              {
+                                "value": "Previous client",
+                                "label": "Previous client"
+                              },
+                              {
+                                "value": "School",
+                                "label": "School"
+                              },
+                              {
+                                "value": "Self",
+                                "label": "Self"
                               }
                             ],
                             "anyOf": [
@@ -70293,36 +70881,48 @@
                                   "isProtected": false,
                                   "options": [
                                     {
-                                      "value": "spouse",
-                                      "label": "Spouse / partner"
+                                      "value": "Aunt / Uncle",
+                                      "label": "Aunt / Uncle"
                                     },
                                     {
-                                      "value": "child",
-                                      "label": "Child"
+                                      "value": "Brother / Sister",
+                                      "label": "Brother / Sister"
                                     },
                                     {
-                                      "value": "parent",
-                                      "label": "Parent"
+                                      "value": "Child / stepchild",
+                                      "label": "Child / stepchild"
                                     },
                                     {
-                                      "value": "sibling",
-                                      "label": "Sibling"
+                                      "value": "Cousin",
+                                      "label": "Cousin"
                                     },
                                     {
-                                      "value": "grandparent",
-                                      "label": "Grandparent"
-                                    },
-                                    {
-                                      "value": "grandchild",
+                                      "value": "Grandchild",
                                       "label": "Grandchild"
                                     },
                                     {
-                                      "value": "other_relative",
-                                      "label": "Other relative"
+                                      "value": "Grandniece / grandnephew",
+                                      "label": "Grandniece / grandnephew"
                                     },
                                     {
-                                      "value": "other",
-                                      "label": "Other"
+                                      "value": "Niece / nephew",
+                                      "label": "Niece / nephew"
+                                    },
+                                    {
+                                      "value": "Parent",
+                                      "label": "Parent"
+                                    },
+                                    {
+                                      "value": "Partner / spouse",
+                                      "label": "Partner / spouse"
+                                    },
+                                    {
+                                      "value": "Roommates",
+                                      "label": "Roommates"
+                                    },
+                                    {
+                                      "value": "Sibling",
+                                      "label": "Sibling"
                                     }
                                   ],
                                   "type": [
@@ -70805,24 +71405,40 @@
                               "isProtected": false,
                               "options": [
                                 {
-                                  "value": "self",
-                                  "label": "Self"
+                                  "value": "Church",
+                                  "label": "Church"
                                 },
                                 {
-                                  "value": "friend_family",
-                                  "label": "Friend or family"
+                                  "value": "Family member",
+                                  "label": "Family member"
                                 },
                                 {
-                                  "value": "agency",
-                                  "label": "Agency"
+                                  "value": "Friend / neighbor",
+                                  "label": "Friend / neighbor"
                                 },
                                 {
-                                  "value": "faith_community",
-                                  "label": "Faith community"
-                                },
-                                {
-                                  "value": "other",
+                                  "value": "Other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "Other social service staff",
+                                  "label": "Other social service staff"
+                                },
+                                {
+                                  "value": "Police",
+                                  "label": "Police"
+                                },
+                                {
+                                  "value": "Previous client",
+                                  "label": "Previous client"
+                                },
+                                {
+                                  "value": "School",
+                                  "label": "School"
+                                },
+                                {
+                                  "value": "Self",
+                                  "label": "Self"
                                 }
                               ],
                               "anyOf": [
@@ -71092,36 +71708,48 @@
                                     "isProtected": false,
                                     "options": [
                                       {
-                                        "value": "spouse",
-                                        "label": "Spouse / partner"
+                                        "value": "Aunt / Uncle",
+                                        "label": "Aunt / Uncle"
                                       },
                                       {
-                                        "value": "child",
-                                        "label": "Child"
+                                        "value": "Brother / Sister",
+                                        "label": "Brother / Sister"
                                       },
                                       {
-                                        "value": "parent",
-                                        "label": "Parent"
+                                        "value": "Child / stepchild",
+                                        "label": "Child / stepchild"
                                       },
                                       {
-                                        "value": "sibling",
-                                        "label": "Sibling"
+                                        "value": "Cousin",
+                                        "label": "Cousin"
                                       },
                                       {
-                                        "value": "grandparent",
-                                        "label": "Grandparent"
-                                      },
-                                      {
-                                        "value": "grandchild",
+                                        "value": "Grandchild",
                                         "label": "Grandchild"
                                       },
                                       {
-                                        "value": "other_relative",
-                                        "label": "Other relative"
+                                        "value": "Grandniece / grandnephew",
+                                        "label": "Grandniece / grandnephew"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "Niece / nephew",
+                                        "label": "Niece / nephew"
+                                      },
+                                      {
+                                        "value": "Parent",
+                                        "label": "Parent"
+                                      },
+                                      {
+                                        "value": "Partner / spouse",
+                                        "label": "Partner / spouse"
+                                      },
+                                      {
+                                        "value": "Roommates",
+                                        "label": "Roommates"
+                                      },
+                                      {
+                                        "value": "Sibling",
+                                        "label": "Sibling"
                                       }
                                     ],
                                     "type": [

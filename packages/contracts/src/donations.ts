@@ -4,9 +4,14 @@ import { text, persistedObjectFields, type ExactOptionalProperties } from "./com
 import { financialAmountSchema } from "./financial-reports.js";
 
 const defaultDonationTypeOptions = [
-  { label: "General", value: "General" },
-  { label: "Pledge", value: "Pledge" },
-  { label: "Grant", value: "Grant" },
+  { label: "Car", value: "Car" },
+  { label: "Clothing", value: "Clothing" },
+  { label: "Food", value: "Food" },
+  { label: "Furniture", value: "Furniture" },
+  { label: "Household", value: "Household" },
+  { label: "Money", value: "Money" },
+  { label: "Other", value: "Other" },
+  { label: "School supplies", value: "School supplies" },
 ];
 
 export const donationFieldsSchema = z

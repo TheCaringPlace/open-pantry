@@ -16,6 +16,18 @@ const foodStampStatusOptions = [
   { value: "not_applicable", label: "Not applicable" },
 ];
 
+export const referralSourceOptions = [
+  { value: "Church", label: "Church" },
+  { value: "Family member", label: "Family member" },
+  { value: "Friend / neighbor", label: "Friend / neighbor" },
+  { value: "Other", label: "Other" },
+  { value: "Other social service staff", label: "Other social service staff" },
+  { value: "Police", label: "Police" },
+  { value: "Previous client", label: "Previous client" },
+  { value: "School", label: "School" },
+  { value: "Self", label: "Self" },
+] as const;
+
 export const clientVisitDataFieldsSchema = z.object({
   facilityId: nullableText().default(null).meta({
     title: "Facility",
@@ -93,21 +105,13 @@ export const clientVisitDataFieldsSchema = z.object({
         { label: "Transportation", value: "transportation" },
       ],
     }),
-  referralSource: nullableText()
-    .default(null)
-    .meta({
-      title: "Referral source",
-      fieldType: "select",
-      nullable: true,
-      isProtected: false,
-      options: [
-        { value: "self", label: "Self" },
-        { value: "friend_family", label: "Friend or family" },
-        { value: "agency", label: "Agency" },
-        { value: "faith_community", label: "Faith community" },
-        { value: "other", label: "Other" },
-      ],
-    }),
+  referralSource: nullableText().default(null).meta({
+    title: "Referral source",
+    fieldType: "select",
+    nullable: true,
+    isProtected: false,
+    options: referralSourceOptions,
+  }),
   presentingNeed: nullableText()
     .default(null)
     .meta({
