@@ -22172,15 +22172,15 @@
                     "options": [
                       {
                         "value": "drivers_license",
-                        "label": "Driver's license"
-                      },
-                      {
-                        "value": "state_id",
-                        "label": "State ID"
+                        "label": "Drivers license"
                       },
                       {
                         "value": "other",
                         "label": "Other"
+                      },
+                      {
+                        "value": "state_id",
+                        "label": "State ID"
                       }
                     ],
                     "anyOf": [
@@ -23149,15 +23149,15 @@
                       "options": [
                         {
                           "value": "drivers_license",
-                          "label": "Driver's license"
-                        },
-                        {
-                          "value": "state_id",
-                          "label": "State ID"
+                          "label": "Drivers license"
                         },
                         {
                           "value": "other",
                           "label": "Other"
+                        },
+                        {
+                          "value": "state_id",
+                          "label": "State ID"
                         }
                       ],
                       "anyOf": [
@@ -24695,15 +24695,15 @@
                             "options": [
                               {
                                 "value": "drivers_license",
-                                "label": "Driver's license"
-                              },
-                              {
-                                "value": "state_id",
-                                "label": "State ID"
+                                "label": "Drivers license"
                               },
                               {
                                 "value": "other",
                                 "label": "Other"
+                              },
+                              {
+                                "value": "state_id",
+                                "label": "State ID"
                               }
                             ],
                             "anyOf": [
@@ -26151,15 +26151,15 @@
                       "options": [
                         {
                           "value": "drivers_license",
-                          "label": "Driver's license"
-                        },
-                        {
-                          "value": "state_id",
-                          "label": "State ID"
+                          "label": "Drivers license"
                         },
                         {
                           "value": "other",
                           "label": "Other"
+                        },
+                        {
+                          "value": "state_id",
+                          "label": "State ID"
                         }
                       ],
                       "anyOf": [
@@ -27628,15 +27628,15 @@
                     "options": [
                       {
                         "value": "drivers_license",
-                        "label": "Driver's license"
-                      },
-                      {
-                        "value": "state_id",
-                        "label": "State ID"
+                        "label": "Drivers license"
                       },
                       {
                         "value": "other",
                         "label": "Other"
+                      },
+                      {
+                        "value": "state_id",
+                        "label": "State ID"
                       }
                     ],
                     "anyOf": [
@@ -28613,15 +28613,15 @@
                       "options": [
                         {
                           "value": "drivers_license",
-                          "label": "Driver's license"
-                        },
-                        {
-                          "value": "state_id",
-                          "label": "State ID"
+                          "label": "Drivers license"
                         },
                         {
                           "value": "other",
                           "label": "Other"
+                        },
+                        {
+                          "value": "state_id",
+                          "label": "State ID"
                         }
                       ],
                       "anyOf": [
@@ -30915,15 +30915,15 @@
                               "options": [
                                 {
                                   "value": "drivers_license",
-                                  "label": "Driver's license"
-                                },
-                                {
-                                  "value": "state_id",
-                                  "label": "State ID"
+                                  "label": "Drivers license"
                                 },
                                 {
                                   "value": "other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "state_id",
+                                  "label": "State ID"
                                 }
                               ],
                               "anyOf": [
@@ -32264,15 +32264,15 @@
                     "options": [
                       {
                         "value": "drivers_license",
-                        "label": "Driver's license"
-                      },
-                      {
-                        "value": "state_id",
-                        "label": "State ID"
+                        "label": "Drivers license"
                       },
                       {
                         "value": "other",
                         "label": "Other"
+                      },
+                      {
+                        "value": "state_id",
+                        "label": "State ID"
                       }
                     ],
                     "anyOf": [
@@ -33030,15 +33030,15 @@
                               "options": [
                                 {
                                   "value": "drivers_license",
-                                  "label": "Driver's license"
-                                },
-                                {
-                                  "value": "state_id",
-                                  "label": "State ID"
+                                  "label": "Drivers license"
                                 },
                                 {
                                   "value": "other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "state_id",
+                                  "label": "State ID"
                                 }
                               ],
                               "anyOf": [
@@ -34549,15 +34549,15 @@
                               "options": [
                                 {
                                   "value": "drivers_license",
-                                  "label": "Driver's license"
-                                },
-                                {
-                                  "value": "state_id",
-                                  "label": "State ID"
+                                  "label": "Drivers license"
                                 },
                                 {
                                   "value": "other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "state_id",
+                                  "label": "State ID"
                                 }
                               ],
                               "anyOf": [
@@ -36037,15 +36037,15 @@
                               "options": [
                                 {
                                   "value": "drivers_license",
-                                  "label": "Driver's license"
-                                },
-                                {
-                                  "value": "state_id",
-                                  "label": "State ID"
+                                  "label": "Drivers license"
                                 },
                                 {
                                   "value": "other",
                                   "label": "Other"
+                                },
+                                {
+                                  "value": "state_id",
+                                  "label": "State ID"
                                 }
                               ],
                               "anyOf": [

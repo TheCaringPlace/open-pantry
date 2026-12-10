@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { personSchema, volunteerBadgeTokenSchema } from "../src/index.js";
+import { resolveForms } from "../src/form-fields.js";
 
 const person = {
   id: "person-1",
@@ -21,6 +22,19 @@ describe("person participation roles", () => {
     expect(personSchema.parse({ ...person, roles: ["volunteer"] }).roles).toEqual(["volunteer"]);
     const roles = ["client", "volunteer"];
     expect(personSchema.parse({ ...person, roles }).roles).toEqual(roles);
+  });
+});
+
+describe("person form defaults", () => {
+  it("exposes ID type options matching the source ID types", () => {
+    const idTypeField = resolveForms({ forms: [] }).forms.person.fields.find(
+      ({ key }) => key === "idType",
+    );
+    expect(idTypeField?.options).toEqual([
+      { value: "drivers_license", label: "Drivers license" },
+      { value: "other", label: "Other" },
+      { value: "state_id", label: "State ID" },
+    ]);
   });
 });
 

@@ -119,9 +119,9 @@ export const personProfileSchema = z.object({
       nullable: true,
       isProtected: false,
       options: [
-        { value: "drivers_license", label: "Driver's license" },
-        { value: "state_id", label: "State ID" },
+        { value: "drivers_license", label: "Drivers license" },
         { value: "other", label: "Other" },
+        { value: "state_id", label: "State ID" },
       ],
     }),
   idJurisdiction: nullableText().default(null).meta({
