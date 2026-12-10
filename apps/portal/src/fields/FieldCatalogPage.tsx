@@ -324,10 +324,17 @@ function FieldEditor({
             />
           </label>
           {field.fieldType === "income_expense" && (
-            <p class="text-sm text-slate-600">
-              Categories:{" "}
-              {field.options.map((option) => option.label).join(", ") || "None configured"}
-            </p>
+            <>
+              <OptionEditor
+                legend={`${field.label} categories`}
+                options={field.options}
+                onChange={(options) => onChange({ ...field, options })}
+              />
+              <p class="text-sm text-slate-600">
+                Existing client records keep their saved category values. Renamed or removed
+                categories remain visible on those records as previously recorded entries.
+              </p>
+            </>
           )}
           {field.fieldType !== "income_expense" && optionsManagedExternally && (
             <p class="text-sm text-slate-600">Role values are managed in Roles & permissions.</p>
@@ -336,6 +343,7 @@ function FieldEditor({
             !optionsManagedExternally &&
             (field.options.length > 0 || field.fieldType === "select") && (
               <OptionEditor
+                legend="Options"
                 options={field.options}
                 onChange={(options) => onChange({ ...field, options })}
               />
@@ -352,9 +360,11 @@ function FieldEditor({
 }
 
 function OptionEditor({
+  legend,
   options,
   onChange,
 }: {
+  legend: string;
   options: FieldOption[];
   onChange: (options: FieldOption[]) => void;
 }) {
@@ -373,7 +383,7 @@ function OptionEditor({
 
   return (
     <fieldset class="space-y-3">
-      <legend class="text-sm font-semibold text-slate-800">Options</legend>
+      <legend class="text-sm font-semibold text-slate-800">{legend}</legend>
       {options.map((option, index) => (
         <div class="grid gap-2 sm:grid-cols-[1fr_1fr_auto]" key={`option-${index}`}>
           <label class="space-y-1 text-sm">
@@ -571,7 +581,9 @@ function AddCustomFieldForm({
           </select>
         </label>
       </div>
-      {fieldType === "select" && <OptionEditor options={options} onChange={setOptions} />}
+      {fieldType === "select" && (
+        <OptionEditor legend="Options" options={options} onChange={setOptions} />
+      )}
       <Button variant="secondary" size="icon" aria-label="Add field" type="submit">
         <Plus aria-hidden="true" size={18} />
       </Button>
