@@ -36,7 +36,7 @@ describe("donation schema", () => {
       { label: "Food", value: "Food" },
       { label: "Furniture", value: "Furniture" },
       { label: "Household", value: "Household" },
-      { label: "Money500.00", value: "Money500.00" },
+      { label: "Money", value: "Money" },
       { label: "Other", value: "Other" },
       { label: "School supplies", value: "School supplies" },
     ]);
