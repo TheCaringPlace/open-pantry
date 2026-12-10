@@ -17211,6 +17211,10 @@
                     "referenceTarget": "facilities",
                     "isProtected": true,
                     "x-field-required": true
+                  },
+                  "loggedTime": {
+                    "type": "number",
+                    "minimum": 0
                   }
                 },
                 "required": [
@@ -18268,6 +18272,10 @@
                     "referenceTarget": "facilities",
                     "isProtected": true,
                     "x-field-required": true
+                  },
+                  "loggedTime": {
+                    "type": "number",
+                    "minimum": 0
                   }
                 }
               }
@@ -19761,6 +19769,10 @@
                     "referenceTarget": "facilities",
                     "isProtected": true,
                     "x-field-required": true
+                  },
+                  "loggedTime": {
+                    "type": "number",
+                    "minimum": 0
                   }
                 },
                 "required": [
@@ -20762,6 +20774,10 @@
                     "referenceTarget": "facilities",
                     "isProtected": true,
                     "x-field-required": true
+                  },
+                  "loggedTime": {
+                    "type": "number",
+                    "minimum": 0
                   }
                 },
                 "required": [

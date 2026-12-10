@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import {
   formatName,
-  timeEntryDetailSchema,
+  roundTimeEntryDuration,
+  timeEntryCreateSchema,
   type Person,
 } from "@thecaringplace/open-pantry-contracts";
 import {
@@ -78,6 +79,7 @@ export default function TimeEntryFormPage({
     clockedOutAt: "",
     autoClockOutAt: "",
   }));
+  const [loggedTimeOverride, setLoggedTimeOverride] = useState<string | null>(null);
   const [selectedVolunteer, setSelectedVolunteer] = useState<EntitySelection | null>(null);
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
   const [loading, setLoading] = useState(true);
@@ -118,6 +120,7 @@ export default function TimeEntryFormPage({
             clockedOutAt: entry.clockedOutAt ? toLocalDateTime(entry.clockedOutAt) : "",
             autoClockOutAt: entry.autoClockOutAt ? toLocalDateTime(entry.autoClockOutAt) : "",
           });
+          setLoggedTimeOverride(entry.clockedOutAt ? String(entry.loggedTime) : null);
         }
         return true;
       });
@@ -235,29 +238,32 @@ export default function TimeEntryFormPage({
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     setError(null);
-    const parsed = timeEntryDetailSchema.safeParse({
+    const parsed = timeEntryCreateSchema.safeParse({
       personId: values.personId,
       facilityId: values.facilityId,
       clockedInAt: toIsoTimestamp(values.clockedInAt),
       clockedOutAt: values.clockedOutAt ? toIsoTimestamp(values.clockedOutAt) : null,
       autoClockOutAt: values.autoClockOutAt ? toIsoTimestamp(values.autoClockOutAt) : null,
+      ...(loggedTimeOverride === null ? {} : { loggedTime: Number(loggedTimeOverride) }),
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the time-entry details.");
       return;
     }
+    const { loggedTime, ...timeEntryInput } = parsed.data;
+    const input = loggedTime === undefined ? timeEntryInput : { ...timeEntryInput, loggedTime };
     setSaving(true);
     try {
       if (timeEntryId) {
         if (myTimeEntriesOnly) {
-          await updateMyTimeEntry(timeEntryId, parsed.data);
+          await updateMyTimeEntry(timeEntryId, input);
         } else {
-          await updateTimeEntry(timeEntryId, parsed.data);
+          await updateTimeEntry(timeEntryId, input);
         }
       } else if (myTimeEntriesOnly) {
-        await createMyTimeEntry(parsed.data);
+        await createMyTimeEntry(input);
       } else {
-        await createTimeEntry(parsed.data);
+        await createTimeEntry(input);
       }
       if (onSaved) {
         onSaved();
@@ -311,6 +317,31 @@ export default function TimeEntryFormPage({
           {fields.map((field) => (
             <div key={field.key}>{renderField(field)}</div>
           ))}
+          {values.clockedOutAt && (
+            <label class="block space-y-1.5">
+              <span class="block text-sm font-semibold text-slate-700">Duration (hours)</span>
+              <input
+                class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
+                min="0"
+                step="any"
+                type="number"
+                value={
+                  loggedTimeOverride ??
+                  String(
+                    roundTimeEntryDuration(
+                      toIsoTimestamp(values.clockedInAt),
+                      toIsoTimestamp(values.clockedOutAt),
+                    ),
+                  )
+                }
+                onInput={(event) =>
+                  setLoggedTimeOverride(
+                    event.currentTarget.value === "" ? null : event.currentTarget.value,
+                  )
+                }
+              />
+            </label>
+          )}
           <div class="flex flex-wrap gap-3">
             <Button variant="primary" disabled={saving}>
               {(() => {

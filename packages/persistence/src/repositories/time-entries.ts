@@ -1,4 +1,4 @@
-import type { AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
+import { roundTimeEntryDuration, type AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "../index.js";
 import {
   advancedFilterCondition,
@@ -256,10 +256,7 @@ export class TimeEntryRepository {
           .set({
             clockedOutAt,
             autoClockOutAt: null,
-            loggedTime: Math.max(
-              0,
-              (Date.parse(clockedOutAt) - Date.parse(entry.clockedInAt)) / 3_600_000,
-            ),
+            loggedTime: roundTimeEntryDuration(entry.clockedInAt, clockedOutAt),
             updatedBy: volunteer.id,
             updatedAt: input.now,
           })
@@ -306,10 +303,18 @@ export class TimeEntryRepository {
       .query(
         `UPDATE "timeEntries"
          SET "clockedOutAt" = "autoClockOutAt",
-             "loggedTime" = GREATEST(
-               0,
-               EXTRACT(EPOCH FROM ("autoClockOutAt" - "clockedInAt")) / 3600.0
-             ),
+              "loggedTime" = (
+                FLOOR(
+                  GREATEST(0, EXTRACT(EPOCH FROM ("autoClockOutAt" - "clockedInAt")) / 60.0) / 15
+                ) * 15
+                + CASE
+                    WHEN MOD(
+                      GREATEST(0, EXTRACT(EPOCH FROM ("autoClockOutAt" - "clockedInAt")) / 60.0),
+                      15
+                    ) >= 5 THEN 15
+                    ELSE 0
+                  END
+              ) / 60.0,
              "autoClockOutAt" = NULL,
              "updatedAt" = NOW(),
              "updatedBy" = NULL
