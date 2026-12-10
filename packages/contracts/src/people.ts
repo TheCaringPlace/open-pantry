@@ -36,11 +36,12 @@ export const clientBadgeIssueResponseSchema =
 export type ClientBadgeStatusResponse = z.output<typeof clientBadgeStatusResponseSchema>;
 export type ClientBadgeIssueResponse = z.output<typeof clientBadgeIssueResponseSchema>;
 
-const maritalStatusOptions = [
-  { value: "single", label: "Single" },
+export const maritalStatusOptions = [
+  { value: "divorced", label: "Divorced" },
+  { value: "domestic_partnered", label: "Domestic partnered" },
   { value: "married", label: "Married" },
   { value: "separated", label: "Separated" },
-  { value: "divorced", label: "Divorced" },
+  { value: "single", label: "Single" },
   { value: "widowed", label: "Widowed" },
 ];
 

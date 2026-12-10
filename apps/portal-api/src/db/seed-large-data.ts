@@ -52,7 +52,7 @@ const enumValues = {
     "other",
     "prefer_not_to_answer",
   ],
-  maritalStatuses: ["single", "married", "separated", "divorced", "widowed"],
+  maritalStatuses: ["divorced", "domestic_partnered", "married", "separated", "single", "widowed"],
   visitStatuses: ["completed", "completed", "completed", "completed", "in_progress", "cancelled"],
   periodUnits: ["day", "week", "month", "year"],
 } as const;
