@@ -1,23 +1,27 @@
-import { AdminCard } from "../components/AdminCard.js";
+import { Plus, Trash2 } from "lucide-preact";
 import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { Plus, Trash2 } from "lucide-preact";
 import {
   defaultIncomeBandSettings,
   incomeBandSettingsSchema,
   supportedCurrencies,
+  supportedCurrencyCodeSchema,
   type IncomeBand,
   type IncomeBandSettings,
 } from "@thecaringplace/open-pantry-contracts";
 import { Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
-import { useRecentItem } from "../home/useRecentItem.js";
+import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { useRecentItem } from "../home/useRecentItem.js";
 import { currencySymbol, type CurrencyCode } from "../shared/currency.js";
 import { getIncomeBandSettings, saveIncomeBandSettings } from "./api.js";
 
 export default function IncomeBandsPage() {
   useRecentItem({ type: "page", link: "/portal/income-bands" });
   const [settings, setSettings] = useState<IncomeBandSettings>(defaultIncomeBandSettings);
+  const [maxHouseholdSizeDraft, setMaxHouseholdSizeDraft] = useState(
+    String(defaultIncomeBandSettings.maxHouseholdSize),
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +33,7 @@ export default function IncomeBandsPage() {
       .then((loaded) => {
         if (active) {
           setSettings(loaded);
+          setMaxHouseholdSizeDraft(String(loaded.maxHouseholdSize));
         }
         return loaded;
       })
@@ -54,16 +59,45 @@ export default function IncomeBandsPage() {
     }));
   }
 
-  function updateGuideline(index: number, value: number) {
+  function updateBandLimit(bandIndex: number, sizeIndex: number, value: number) {
     setSettings((current) => ({
       ...current,
-      annualGuidelines: {
-        ...current.annualGuidelines,
-        householdSizes1To8: current.annualGuidelines.householdSizes1To8.map((amount, item) =>
-          item === index ? value : amount,
-        ),
-      },
+      bands: current.bands.map((band, index) =>
+        index === bandIndex
+          ? {
+              ...band,
+              annualIncomeLimits: band.annualIncomeLimits.map((amount, item) =>
+                item === sizeIndex ? value : amount,
+              ),
+            }
+          : band,
+      ),
     }));
+  }
+
+  function updateMaxHouseholdSize(value: number) {
+    setMaxHouseholdSizeDraft(String(value));
+    setSettings((current) => resizeHouseholdLimits(current, value));
+  }
+
+  function addBand() {
+    setSettings((current) => {
+      const previous = current.bands.at(-1);
+      return {
+        ...current,
+        bands: [
+          ...current.bands,
+          {
+            id: `band-${crypto.randomUUID()}`,
+            label: "",
+            annualIncomeLimits: Array.from({ length: current.maxHouseholdSize }, (_, index) => {
+              const priorLimit = previous?.annualIncomeLimits[index];
+              return priorLimit === undefined ? 0 : priorLimit + 1;
+            }),
+          },
+        ],
+      };
+    });
   }
 
   async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
@@ -71,16 +105,26 @@ export default function IncomeBandsPage() {
     setSaving(true);
     setError(null);
     setNotice(null);
-    const parsed = incomeBandSettingsSchema.safeParse(settings);
+    const maxHouseholdSize =
+      maxHouseholdSizeDraft.trim() === "" ? 8 : Number(maxHouseholdSizeDraft);
+    if (!Number.isInteger(maxHouseholdSize) || maxHouseholdSize < 1 || maxHouseholdSize > 100) {
+      setError("Maximum household size must be between 1 and 100.");
+      setSaving(false);
+      return;
+    }
+    const parsed = incomeBandSettingsSchema.safeParse(
+      resizeHouseholdLimits(settings, maxHouseholdSize),
+    );
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the guideline and percentage ranges.");
+      setError(parsed.error.issues[0]?.message ?? "Check the income band settings.");
       setSaving(false);
       return;
     }
     try {
       const saved = await saveIncomeBandSettings(parsed.data);
       setSettings(saved);
-      setNotice("Guidelines and income bands saved. Household bands have been recalculated.");
+      setMaxHouseholdSizeDraft(String(saved.maxHouseholdSize));
+      setNotice("Income bands saved.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save income bands.");
     } finally {
@@ -89,182 +133,141 @@ export default function IncomeBandsPage() {
   }
 
   return (
-    <div class="max-w-4xl space-y-6">
+    <div class="max-w-6xl space-y-4">
       <PageHeading title="Income bands" />
-      <AdminCard class="space-y-2">
-        <h2 class="text-lg font-semibold text-slate-900">Federal poverty guidelines</h2>
-        <p class="text-sm text-slate-600">
-          Enter annual amounts in {settings.currency}. The default amounts are based on the 2026 HHS
-          guidelines for the 48 contiguous states. For households over 8 members, the
-          additional-member amount is added for each person beyond 8.
-        </p>
-        <p class="text-sm">
-          <a
-            class="font-medium text-brand-primary underline"
-            href="https://www.fns.usda.gov/tefap/income-guidelines"
-            rel="noreferrer"
-            target="_blank"
-          >
-            USDA TEFAP income guidelines
-          </a>
-          <span class="text-slate-600">
-            {" "}
-            (state-set eligibility standards based on HHS guidelines)
-          </span>
-        </p>
-      </AdminCard>
       {loading ? (
-        <p class="text-slate-500">Loading income bands…</p>
+        <p class="text-slate-500">Loading…</p>
       ) : (
-        <form class="space-y-6" onSubmit={(event) => void handleSubmit(event)}>
-          <AdminCard class="space-y-5">
-            <label class="block w-full space-y-1.5 text-sm font-medium">
-              <span>
-                Currency
-                <RequiredIndicator />
-              </span>
-              <select
-                class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-                onChange={(event) => {
-                  const currency = supportedCurrencies.find(
-                    ({ code }) => code === event.currentTarget.value,
-                  );
-                  if (currency) {
-                    setSettings((current) => ({ ...current, currency: currency.code }));
-                  }
-                }}
-                required
-                value={settings.currency}
-              >
-                {supportedCurrencies.map(({ code, currency }) => (
-                  <option key={code} value={code}>
-                    {code} — {currency}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div class="grid gap-4">
-              {settings.annualGuidelines.householdSizes1To8.map((amount, index) => (
-                <MoneyInput
-                  currency={settings.currency}
-                  key={index}
-                  label={`${index + 1} ${index === 0 ? "member" : "members"} / year`}
-                  onValue={(value) => {
-                    if (value !== null) {
-                      updateGuideline(index, value);
-                    }
-                  }}
-                  value={amount}
-                />
-              ))}
-              <MoneyInput
-                currency={settings.currency}
-                label="Each additional member / year (over 8)"
-                onValue={(value) => {
-                  if (value !== null) {
+        <form class="space-y-3" onSubmit={(event) => void handleSubmit(event)}>
+          <AdminCard class="space-y-3 !p-3 sm:!p-4">
+            <div class="flex flex-wrap items-end gap-3">
+              <label class="block w-48 space-y-1 text-sm font-medium">
+                <span>Currency</span>
+                <select
+                  class="h-9 w-full rounded-lg border border-slate-300 px-2"
+                  onChange={(event) => {
+                    const parsed = supportedCurrencyCodeSchema.safeParse(event.currentTarget.value);
                     setSettings((current) => ({
                       ...current,
-                      annualGuidelines: {
-                        ...current.annualGuidelines,
-                        additionalMember: value,
-                      },
+                      currency: parsed.success ? parsed.data : "USD",
                     }));
-                  }
-                }}
-                value={settings.annualGuidelines.additionalMember}
-              />
+                  }}
+                  value={settings.currency}
+                >
+                  {supportedCurrencies.map(({ code, currency }) => (
+                    <option key={code} value={code}>
+                      {currency} ({code})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label class="block w-44 space-y-1 text-sm font-medium">
+                <span>Maximum household size</span>
+                <input
+                  class="h-9 w-full rounded-lg border border-slate-300 px-2"
+                  min="1"
+                  max="100"
+                  onInput={(event) => setMaxHouseholdSizeDraft(event.currentTarget.value)}
+                  onBlur={() => {
+                    const value =
+                      maxHouseholdSizeDraft.trim() === "" ? 8 : Number(maxHouseholdSizeDraft);
+                    if (Number.isInteger(value) && value > 0 && value <= 100) {
+                      updateMaxHouseholdSize(value);
+                    } else {
+                      setMaxHouseholdSizeDraft(String(settings.maxHouseholdSize));
+                    }
+                  }}
+                  type="number"
+                  value={maxHouseholdSizeDraft}
+                />
+              </label>
+              <a
+                class="pb-2 text-sm font-medium text-brand-primary underline underline-offset-2"
+                href="https://www.huduser.gov/portal/datasets/il.html"
+                rel="noreferrer"
+                target="_blank"
+              >
+                HUD reference
+              </a>
             </div>
-          </AdminCard>
-          <AdminCard class="space-y-5">
-            <div>
-              <h2 class="text-lg font-semibold text-slate-900">Named percentage bands</h2>
-              <p class="mt-1 text-sm text-slate-600">
-                Household income is compared with the guideline for its household size. Each band
-                includes its minimum and excludes its maximum; gaps leave households unbanded.
-                Saving recalculates existing household bands.
-              </p>
-            </div>
-            {settings.bands.length === 0 ? (
-              <p class="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-600">
-                No percentage bands are configured. Add the categories approved for your pantry;
-                households remain unbanded until a matching range is added.
-              </p>
-            ) : (
-              <div class="space-y-4">
-                {settings.bands.map((band, index) => (
-                  <fieldset
-                    class="grid items-end gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-[1.2fr_1fr_1fr_auto]"
-                    key={band.id}
-                  >
-                    <legend class="sr-only">Income band {index + 1}</legend>
-                    <label class="block space-y-1.5 text-sm font-medium">
-                      <span>
-                        Band name
-                        <RequiredIndicator />
-                      </span>
-                      <input
-                        class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-                        maxLength={120}
-                        onInput={(event) => updateBand(index, { label: event.currentTarget.value })}
-                        required
-                        value={band.label}
+            {settings.maxHouseholdSize > 0 && (
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-max border-collapse text-left text-sm">
+                  <thead>
+                    <tr class="bg-slate-100">
+                      <th
+                        aria-label="Income limit category"
+                        class="min-w-36 border border-slate-300"
                       />
-                    </label>
-                    <PercentInput
-                      label="Minimum % (inclusive)"
-                      onValue={(value) => {
-                        if (value !== null) {
-                          updateBand(index, { minPercent: value });
-                        }
-                      }}
-                      value={band.minPercent}
-                    />
-                    <PercentInput
-                      label="Maximum % (exclusive)"
-                      onValue={(value) => updateBand(index, { maxPercent: value })}
-                      value={band.maxPercent}
-                      allowNoMaximum
-                    />
-                    <Button
-                      variant="danger-outline"
-                      size="icon"
-                      aria-label={`Remove ${band.label} income band`}
-                      class="self-end"
-                      onClick={() =>
-                        setSettings((current) => ({
-                          ...current,
-                          bands: current.bands.filter((_, item) => item !== index),
-                        }))
-                      }
-                      type="button"
-                    >
-                      <Trash2 aria-hidden="true" size={18} />
-                    </Button>
-                  </fieldset>
-                ))}
+                      {Array.from({ length: settings.maxHouseholdSize }, (_, index) => (
+                        <th
+                          class="min-w-24 border border-slate-300 p-1.5 text-center font-semibold"
+                          key={index}
+                        >
+                          {index + 1}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {settings.bands.map((band, bandIndex) => (
+                      <tr key={band.id}>
+                        <th class="border border-slate-300 p-1.5 align-middle font-medium">
+                          <div class="flex items-center gap-1.5">
+                            <label class="sr-only" htmlFor={`income-band-${band.id}`}>
+                              Income limit category
+                            </label>
+                            <input
+                              class="h-8 min-w-0 flex-1 rounded-md border border-slate-300 px-1.5 text-sm"
+                              id={`income-band-${band.id}`}
+                              maxLength={120}
+                              onInput={(event) =>
+                                updateBand(bandIndex, { label: event.currentTarget.value })
+                              }
+                              placeholder="Category"
+                              required
+                              value={band.label}
+                            />
+                            <Button
+                              variant="danger-outline"
+                              size="compact-icon"
+                              class="!h-8 !w-8 !min-h-8 !min-w-8 !p-1"
+                              aria-label={`Remove ${band.label || `band ${bandIndex + 1}`}`}
+                              onClick={() =>
+                                setSettings((current) => ({
+                                  ...current,
+                                  bands: current.bands.filter((_, index) => index !== bandIndex),
+                                }))
+                              }
+                              type="button"
+                            >
+                              <Trash2 aria-hidden="true" size={16} />
+                            </Button>
+                          </div>
+                        </th>
+                        {Array.from({ length: settings.maxHouseholdSize }, (_, sizeIndex) => (
+                          <td class="border border-slate-300 p-1" key={sizeIndex}>
+                            <MoneyInput
+                              currency={settings.currency}
+                              label={`${band.label || `Band ${bandIndex + 1}`}, household size ${sizeIndex + 1}`}
+                              onValue={(value) => {
+                                if (value !== null) {
+                                  updateBandLimit(bandIndex, sizeIndex, value);
+                                }
+                              }}
+                              value={band.annualIncomeLimits[sizeIndex] ?? 0}
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label="Add percentage band"
-              onClick={() =>
-                setSettings((current) => ({
-                  ...current,
-                  bands: [
-                    ...current.bands,
-                    {
-                      id: `band-${crypto.randomUUID()}`,
-                      label: "",
-                      minPercent: 0,
-                      maxPercent: null,
-                    },
-                  ],
-                }))
-              }
-              type="button"
-            >
+            <Button variant="secondary" size="standard" onClick={addBand} type="button">
               <Plus aria-hidden="true" size={18} />
+              Add category
             </Button>
           </AdminCard>
           {error && (
@@ -273,14 +276,8 @@ export default function IncomeBandsPage() {
             </Notice>
           )}
           {notice && <Notice>{notice}</Notice>}
-          <Button
-            variant="primary"
-            size="standard"
-
-            disabled={saving}
-            type="submit"
-          >
-            {saving ? "Saving…" : "Save guidelines and bands"}
+          <Button variant="primary" size="standard" disabled={saving} type="submit">
+            {saving ? "Saving…" : "Save"}
           </Button>
         </form>
       )}
@@ -300,27 +297,27 @@ function MoneyInput({
   onValue: (value: number | null) => void;
 }) {
   return (
-    <label class="block space-y-1.5 text-sm font-medium">
-      <span>
+    <label class="block text-sm font-medium">
+      <span class="sr-only">
         {label}
         <RequiredIndicator />
       </span>
       <div class="relative">
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+          class="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-xs text-slate-500"
         >
           {currencySymbol(currency)}
         </span>
         <input
-          class="min-h-11 w-full rounded-lg border border-slate-300 px-3 pl-14"
-          min="1"
+          class="h-8 w-full rounded-md border border-slate-300 pl-6 pr-1.5 text-sm tabular-nums"
+          min="0"
           onInput={(event) => {
             const text = event.currentTarget.value;
             onValue(text === "" ? null : Number(text));
           }}
           required
-          step="1"
+          step="any"
           type="number"
           value={String(value)}
         />
@@ -329,36 +326,16 @@ function MoneyInput({
   );
 }
 
-function PercentInput({
-  label,
-  value,
-  onValue,
-  allowNoMaximum = false,
-}: {
-  label: string;
-  value: number | null;
-  onValue: (value: number | null) => void;
-  allowNoMaximum?: boolean;
-}) {
-  return (
-    <label class="block space-y-1.5 text-sm font-medium">
-      <span>
-        {label}
-        {!allowNoMaximum && <RequiredIndicator />}
-      </span>
-      <input
-        class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-        min="0"
-        onInput={(event) => {
-          const text = event.currentTarget.value;
-          onValue(allowNoMaximum && text === "" ? null : Number(text));
-        }}
-        placeholder={allowNoMaximum ? "No limit" : undefined}
-        required={!allowNoMaximum}
-        step="0.01"
-        type="number"
-        value={value === null ? "" : String(value)}
-      />
-    </label>
-  );
+function resizeHouseholdLimits(current: IncomeBandSettings, value: number): IncomeBandSettings {
+  return {
+    ...current,
+    maxHouseholdSize: value,
+    bands: current.bands.map((band) => {
+      const limits = band.annualIncomeLimits.slice(0, value);
+      while (limits.length < value) {
+        limits.push((limits.at(-1) ?? 0) + 1);
+      }
+      return { ...band, annualIncomeLimits: limits };
+    }),
+  };
 }

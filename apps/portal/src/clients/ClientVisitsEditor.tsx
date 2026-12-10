@@ -318,10 +318,12 @@ export function ClientVisitsEditor({
   const householdSize =
     1 + (snapshot?.householdMembers.filter((member) => member.active).length ?? 0);
   const hasSnapshot = snapshot !== null;
-  const currencyFormatter = new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: incomeBandPreview?.currency ?? "USD",
-  });
+  const currencyFormatter = incomeBandPreview
+    ? new Intl.NumberFormat(undefined, {
+        style: "currency",
+        currency: incomeBandPreview.currency,
+      })
+    : new Intl.NumberFormat(undefined, { style: "decimal", maximumFractionDigits: 2 });
   let incomeBracketLabel = "—";
   if (incomeBandPreviewLoading) {
     incomeBracketLabel = "Calculating…";
