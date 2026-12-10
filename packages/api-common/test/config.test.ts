@@ -10,10 +10,17 @@ describe("environment configuration", () => {
 
     assert.equal(config.nodeEnv, "development");
     assert.equal(config.port, 3000);
+    assert.equal(config.disableRateLimiting, false);
     assert.equal(config.smtp.port, 587);
     assert.equal(config.smtp.secure, false);
     assert.equal(config.smtp.requireTls, true);
     assert.equal(config.databaseUrl, "postgres://pantry:secret@127.0.0.1:5433/pantry");
+  });
+
+  it("allows API rate limiting to be disabled with an environment variable", () => {
+    const config = parseConfig({ DISABLE_RATE_LIMITING: "true" });
+
+    assert.equal(config.disableRateLimiting, true);
   });
 
   it("requires paired SMTP settings when email configuration is partially supplied", () => {

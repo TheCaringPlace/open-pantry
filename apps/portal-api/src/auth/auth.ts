@@ -35,7 +35,7 @@ function getAuthOptions(database: Pool) {
       cookieCache: { enabled: false },
     },
     rateLimit: {
-      enabled: true,
+      enabled: !config.disableRateLimiting,
       window: 60,
       max: 60,
       customRules: {
