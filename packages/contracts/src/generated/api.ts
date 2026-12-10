@@ -6178,6 +6178,7 @@ export interface paths {
                         autoClockOutAt?: string | null;
                         /** Facility */
                         facilityId: string;
+                        loggedTime?: number;
                     };
                 };
             };
@@ -6757,6 +6758,7 @@ export interface paths {
                         autoClockOutAt?: string | null;
                         /** Facility */
                         facilityId?: string;
+                        loggedTime?: number;
                     };
                 };
             };
@@ -7162,6 +7164,7 @@ export interface paths {
                         autoClockOutAt?: string | null;
                         /** Facility */
                         facilityId: string;
+                        loggedTime?: number;
                     };
                 };
             };
@@ -7718,6 +7721,7 @@ export interface paths {
                         autoClockOutAt?: string | null;
                         /** Facility */
                         facilityId: string;
+                        loggedTime?: number;
                     };
                 };
             };

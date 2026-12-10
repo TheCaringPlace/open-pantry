@@ -79,7 +79,7 @@ const timeEntryDetailFields = z.object({
   }),
 });
 
-export const timeEntryDetailSchema = timeEntryDetailFields.superRefine((entry, context) => {
+function validateTimeEntry(entry: z.infer<typeof timeEntryDetailFields>, context: z.RefinementCtx) {
   const clockedInAt = Date.parse(entry.clockedInAt);
   if (entry.clockedOutAt && Date.parse(entry.clockedOutAt) < clockedInAt) {
     context.addIssue({
@@ -95,8 +95,15 @@ export const timeEntryDetailSchema = timeEntryDetailFields.superRefine((entry, c
       message: "Auto clock-out time must be after clock-in time.",
     });
   }
-});
-export const timeEntryDetailPatchSchema = timeEntryDetailFields.partial();
+}
+
+export const timeEntryDetailSchema = timeEntryDetailFields.superRefine(validateTimeEntry);
+export const timeEntryCreateSchema = timeEntryDetailFields
+  .extend({ loggedTime: z.number().min(0).optional() })
+  .superRefine(validateTimeEntry);
+export const timeEntryDetailPatchSchema = timeEntryDetailFields
+  .partial()
+  .extend({ loggedTime: z.number().min(0).optional() });
 
 export const timeEntrySchema = timeEntryDetailSchema.extend({
   ...persistedObjectFields,
@@ -112,6 +119,19 @@ export const timeEntryTotalResponseSchema = z.object({ totalHours: z.number().mi
 export const timeEntryListQuerySchema = paginationQuerySchema.extend({
   personId: text().optional(),
 });
+
+export function roundTimeEntryDuration(clockedInAt: string, clockedOutAt: string | null): number {
+  if (!clockedOutAt) {
+    return 0;
+  }
+  const elapsedMinutes = (Date.parse(clockedOutAt) - Date.parse(clockedInAt)) / 60_000;
+  if (!Number.isFinite(elapsedMinutes)) {
+    return 0;
+  }
+  const wholeQuarters = Math.floor(Math.max(0, elapsedMinutes) / 15);
+  const remainderMinutes = Math.max(0, elapsedMinutes) - wholeQuarters * 15;
+  return (wholeQuarters * 15 + (remainderMinutes >= 5 ? 15 : 0)) / 60;
+}
 
 // Volunteer Lookup
 export const personLookupRequestSchema = z.object({
@@ -204,8 +224,8 @@ export type PersonLookupRequest = z.infer<typeof personLookupRequestSchema>;
 export type PersonLookupResponse = z.infer<typeof personLookupResponseSchema>;
 export type VolunteerBadgeLookupRequest = z.infer<typeof volunteerBadgeLookupRequestSchema>;
 export type TimeEntry = z.infer<typeof timeEntrySchema>;
-export type TimeEntryCreateInput = ExactOptionalProperties<z.input<typeof timeEntryDetailSchema>>;
-export type TimeEntryUpdateInput = ExactOptionalProperties<z.input<typeof timeEntryDetailSchema>>;
+export type TimeEntryCreateInput = ExactOptionalProperties<z.input<typeof timeEntryCreateSchema>>;
+export type TimeEntryUpdateInput = ExactOptionalProperties<z.input<typeof timeEntryCreateSchema>>;
 export type MyTimeEntryUpdateInput = ExactOptionalProperties<
   z.input<typeof timeEntryDetailPatchSchema>
 >;
