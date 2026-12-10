@@ -22421,10 +22421,6 @@
                         "label": "Housing"
                       },
                       {
-                        "value": "utilities",
-                        "label": "Utilities"
-                      },
-                      {
                         "value": "clothing",
                         "label": "Clothing"
                       },
@@ -23440,10 +23436,6 @@
                         {
                           "value": "housing",
                           "label": "Housing"
-                        },
-                        {
-                          "value": "utilities",
-                          "label": "Utilities"
                         },
                         {
                           "value": "clothing",
@@ -25028,10 +25020,6 @@
                                 "label": "Housing"
                               },
                               {
-                                "value": "utilities",
-                                "label": "Utilities"
-                              },
-                              {
                                 "value": "clothing",
                                 "label": "Clothing"
                               },
@@ -26522,10 +26510,6 @@
                         {
                           "value": "housing",
                           "label": "Housing"
-                        },
-                        {
-                          "value": "utilities",
-                          "label": "Utilities"
                         },
                         {
                           "value": "clothing",
@@ -28037,10 +28021,6 @@
                         "label": "Housing"
                       },
                       {
-                        "value": "utilities",
-                        "label": "Utilities"
-                      },
-                      {
                         "value": "clothing",
                         "label": "Clothing"
                       },
@@ -29064,10 +29044,6 @@
                         {
                           "value": "housing",
                           "label": "Housing"
-                        },
-                        {
-                          "value": "utilities",
-                          "label": "Utilities"
                         },
                         {
                           "value": "clothing",
@@ -31408,10 +31384,6 @@
                                   "label": "Housing"
                                 },
                                 {
-                                  "value": "utilities",
-                                  "label": "Utilities"
-                                },
-                                {
                                   "value": "clothing",
                                   "label": "Clothing"
                                 },
@@ -32777,10 +32749,6 @@
                         "label": "Housing"
                       },
                       {
-                        "value": "utilities",
-                        "label": "Utilities"
-                      },
-                      {
                         "value": "clothing",
                         "label": "Clothing"
                       },
@@ -33585,10 +33553,6 @@
                                 {
                                   "value": "housing",
                                   "label": "Housing"
-                                },
-                                {
-                                  "value": "utilities",
-                                  "label": "Utilities"
                                 },
                                 {
                                   "value": "clothing",
@@ -35146,10 +35110,6 @@
                                   "label": "Housing"
                                 },
                                 {
-                                  "value": "utilities",
-                                  "label": "Utilities"
-                                },
-                                {
                                   "value": "clothing",
                                   "label": "Clothing"
                                 },
@@ -36672,10 +36632,6 @@
                                 {
                                   "value": "housing",
                                   "label": "Housing"
-                                },
-                                {
-                                  "value": "utilities",
-                                  "label": "Utilities"
                                 },
                                 {
                                   "value": "clothing",
@@ -64869,10 +64825,6 @@
                                         "label": "Housing"
                                       },
                                       {
-                                        "value": "utilities",
-                                        "label": "Utilities"
-                                      },
-                                      {
                                         "value": "clothing",
                                         "label": "Clothing"
                                       },
@@ -66016,10 +65968,6 @@
                                 "label": "Housing"
                               },
                               {
-                                "value": "utilities",
-                                "label": "Utilities"
-                              },
-                              {
                                 "value": "clothing",
                                 "label": "Clothing"
                               },
@@ -66750,10 +66698,6 @@
                                 {
                                   "value": "housing",
                                   "label": "Housing"
-                                },
-                                {
-                                  "value": "utilities",
-                                  "label": "Utilities"
                                 },
                                 {
                                   "value": "clothing",
@@ -68269,10 +68213,6 @@
                                   "label": "Housing"
                                 },
                                 {
-                                  "value": "utilities",
-                                  "label": "Utilities"
-                                },
-                                {
                                   "value": "clothing",
                                   "label": "Clothing"
                                 },
@@ -69395,10 +69335,6 @@
                                 "label": "Housing"
                               },
                               {
-                                "value": "utilities",
-                                "label": "Utilities"
-                              },
-                              {
                                 "value": "clothing",
                                 "label": "Clothing"
                               },
@@ -70140,10 +70076,6 @@
                                 {
                                   "value": "housing",
                                   "label": "Housing"
-                                },
-                                {
-                                  "value": "utilities",
-                                  "label": "Utilities"
                                 },
                                 {
                                   "value": "clothing",
