@@ -28,6 +28,14 @@ export const referralSourceOptions = [
   { value: "Self", label: "Self" },
 ] as const;
 
+export const presentingNeedOptions = [
+  { value: "food", label: "Food" },
+  { value: "housing", label: "Housing" },
+  { value: "clothing", label: "Clothing" },
+  { value: "transportation", label: "Transportation" },
+  { value: "other", label: "Other" },
+];
+
 export const clientVisitDataFieldsSchema = z.object({
   facilityId: nullableText().default(null).meta({
     title: "Facility",
@@ -79,22 +87,13 @@ export const clientVisitDataFieldsSchema = z.object({
     isProtected: false,
     options: referralSourceOptions,
   }),
-  presentingNeed: nullableText()
-    .default(null)
-    .meta({
-      title: "Presenting need",
-      fieldType: "select",
-      nullable: true,
-      isProtected: false,
-      options: [
-        { value: "food", label: "Food" },
-        { value: "housing", label: "Housing" },
-        { value: "utilities", label: "Utilities" },
-        { value: "clothing", label: "Clothing" },
-        { value: "transportation", label: "Transportation" },
-        { value: "other", label: "Other" },
-      ],
-    }),
+  presentingNeed: nullableText().default(null).meta({
+    title: "Presenting need",
+    fieldType: "select",
+    nullable: true,
+    isProtected: false,
+    options: presentingNeedOptions,
+  }),
   intakeDate: z.iso.date().nullable().default(null).meta({
     title: "Intake date",
     fieldType: "date",

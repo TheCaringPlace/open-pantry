@@ -107,7 +107,7 @@ test.describe("Portal accessibility", () => {
 
 test("Time Tracker setup page", async ({ page }) => {
   await mockApi(page);
-  await page.goto("http://127.0.0.1:5175/time-tracker/");
+  await page.goto(`http://127.0.0.1:${process.env.TIME_TRACKER_TEST_PORT}/time-tracker/`);
   await expect(page.getByRole("heading", { name: "Time Tracker", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: /set up this time tracker/i })).toBeVisible();
   await expectNoAxeViolations(page);

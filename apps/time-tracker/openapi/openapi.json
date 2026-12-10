@@ -7787,10 +7787,6 @@
                                           "label": "Housing"
                                         },
                                         {
-                                          "value": "utilities",
-                                          "label": "Utilities"
-                                        },
-                                        {
                                           "value": "clothing",
                                           "label": "Clothing"
                                         },
@@ -8945,10 +8941,6 @@
                                     {
                                       "value": "housing",
                                       "label": "Housing"
-                                    },
-                                    {
-                                      "value": "utilities",
-                                      "label": "Utilities"
                                     },
                                     {
                                       "value": "clothing",
