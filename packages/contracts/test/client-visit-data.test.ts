@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clientVisitDataFieldsSchema } from "../src/client-visit-data.js";
-import { resolveForms } from "../src/form-fields.js";
+import { getBuiltinFieldDefinitions, resolveForms } from "../src/form-fields.js";
 
 function categoryLabels(key: "income" | "expense"): string[] {
   const field = resolveForms({ forms: [] }).forms.person.fields.find((item) => item.key === key);
@@ -67,6 +67,34 @@ describe("client visit data fields", () => {
       { value: "Previous client", label: "Previous client" },
       { value: "School", label: "School" },
       { value: "Self", label: "Self" },
+    ]);
+  });
+});
+
+describe("presenting need field options", () => {
+  it("matches the source presenting-need list", () => {
+    const field = getBuiltinFieldDefinitions("person").find(({ key }) => key === "presentingNeed");
+
+    expect(field?.options).toEqual([
+      { value: "food", label: "Food" },
+      { value: "housing", label: "Housing" },
+      { value: "clothing", label: "Clothing" },
+      { value: "transportation", label: "Transportation" },
+      { value: "other", label: "Other" },
+    ]);
+  });
+});
+
+describe("presenting need field options", () => {
+  it("matches the source presenting-need list", () => {
+    const field = getBuiltinFieldDefinitions("person").find(({ key }) => key === "presentingNeed");
+
+    expect(field?.options).toEqual([
+      { value: "food", label: "Food" },
+      { value: "housing", label: "Housing" },
+      { value: "clothing", label: "Clothing" },
+      { value: "transportation", label: "Transportation" },
+      { value: "other", label: "Other" },
     ]);
   });
 });

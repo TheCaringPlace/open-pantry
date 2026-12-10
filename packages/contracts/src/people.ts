@@ -12,7 +12,7 @@ import {
 import { customFieldsSchema } from "./fields.js";
 import { clientVisitDataFieldsSchema } from "./client-visit-data.js";
 import { householdMemberDetailsSchema, householdMemberSchema } from "./household-members.js";
-import { genderOptions, nationalityRaceOptions } from "./profile-options.js";
+import { genderOptions, raceEthnicityOptions } from "./profile-options.js";
 
 export const personRoleSchema = z.enum(["client", "volunteer", "donor"]);
 export const personRolesSchema = z.array(personRoleSchema).default([]);
@@ -92,12 +92,12 @@ export const personProfileSchema = z.object({
     isProtected: false,
     options: genderOptions,
   }),
-  nationalityRace: nullableText().default(null).meta({
+  raceEthnicity: nullableText().default(null).meta({
     title: "Race / ethnicity",
     fieldType: "select",
     nullable: true,
     isProtected: false,
-    options: nationalityRaceOptions,
+    options: raceEthnicityOptions,
   }),
   maritalStatus: nullableText().default(null).meta({
     title: "Marital status",

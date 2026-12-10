@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { faker } from "@faker-js/faker";
 import {
+  presentingNeedOptions,
   referralSourceOptions,
   resolveForms,
   type ClientVisitSnapshot,
@@ -46,10 +47,11 @@ const enumValues = {
     "asian",
     "black_or_african_american",
     "hispanic_or_latino",
-    "native_hawaiian_or_other_pacific_islander",
+    "middle_eastern_or_north_african",
+    "native_hawaiian_or_pacific_islander",
     "white",
-    "more_than_one_race",
-    "other",
+    "two_or_more_races",
+    "some_other_race",
     "prefer_not_to_answer",
   ],
   maritalStatuses: ["divorced", "domestic_partnered", "married", "separated", "single", "widowed"],
@@ -374,14 +376,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
     const expense = [{ label: "housing", amount: faker.number.int({ min: 0, max: 2_500 }) }];
     const facilityId = faker.helpers.arrayElement(facilityIds);
     const referralSource = faker.helpers.arrayElement(referralSourceOptions).value;
-    const presentingNeed = faker.helpers.arrayElement([
-      "food",
-      "housing",
-      "utilities",
-      "clothing",
-      "transportation",
-      "other",
-    ]);
+    const presentingNeed = faker.helpers.arrayElement(presentingNeedOptions).value;
     const intakeDate = faker.date.recent({ days: 365 }).toISOString().slice(0, 10);
     clientSnapshots.set(clientId, {
       facilityId,
@@ -405,7 +400,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
       lastName,
       birthday: faker.date.birthdate({ min: 1, max: 95, mode: "age" }).toISOString().slice(0, 10),
       gender: faker.helpers.arrayElement(enumValues.genders),
-      nationalityRace: faker.helpers.arrayElement(enumValues.races),
+      raceEthnicity: faker.helpers.arrayElement(enumValues.races),
       maritalStatus: faker.helpers.arrayElement(enumValues.maritalStatuses),
       facilityId,
       legacyId: `SYN-${runTag}-${index}`,
@@ -441,7 +436,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
         .toISOString()
         .slice(0, 10);
       const gender = faker.helpers.arrayElement(enumValues.genders);
-      const nationalityRace = faker.helpers.arrayElement(enumValues.races);
+      const raceEthnicity = faker.helpers.arrayElement(enumValues.races);
       const relation = faker.helpers.arrayElement([
         "spouse",
         "child",
@@ -462,7 +457,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
         name,
         dateOfBirth,
         gender,
-        nationalityRace,
+        raceEthnicity,
         relation,
         active,
       });
@@ -472,7 +467,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
         name,
         dateOfBirth,
         gender,
-        nationalityRace,
+        raceEthnicity,
         relation,
         active,
       };

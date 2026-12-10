@@ -30,7 +30,7 @@ import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel
 const clientFieldGroups = [
   {
     title: "Personal details",
-    keys: ["birthday", "gender", "maritalStatus", "nationalityRace"],
+    keys: ["birthday", "gender", "maritalStatus", "raceEthnicity"],
   },
   {
     title: "Contact information",
@@ -92,7 +92,7 @@ const emptyClient: PersonCreate = {
   lastName: "",
   birthday: null,
   gender: null,
-  nationalityRace: null,
+  raceEthnicity: null,
   maritalStatus: null,
   facilityId: null,
   legacyId: null,
