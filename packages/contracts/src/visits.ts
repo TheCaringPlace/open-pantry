@@ -3,7 +3,7 @@ import { paginate, paginationQuerySchema } from "./api.js";
 import { persistedObjectFields, text, type ExactOptionalProperties } from "./common.js";
 import { clientVisitSnapshotSchema } from "./client-visit-data.js";
 import { customFieldsSchema } from "./fields.js";
-import { incomeBandResponseSchema } from "./income-bands.js";
+import { incomeBandResponseSchema, supportedCurrencyCodeSchema } from "./income-bands.js";
 
 export const visitStatusSchema = z.enum(["in_progress", "completed", "cancelled"]);
 
@@ -41,7 +41,7 @@ export const visitIncomeBandPreviewRequestSchema = z
 export const visitIncomeBandPreviewResponseSchema = z
   .object({
     incomeBand: incomeBandResponseSchema,
-    currency: z.string().regex(/^[A-Z]{3}$/),
+    currency: supportedCurrencyCodeSchema,
   })
   .strict();
 

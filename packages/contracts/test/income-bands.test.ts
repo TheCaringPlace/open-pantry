@@ -29,12 +29,22 @@ describe("income band currencies", () => {
     expect(supportedCurrencyCodes).not.toContain("BOV");
   });
 
-  it("validates currency settings against the active currency list", () => {
+  it("defaults currency and household size while allowing them to be changed", () => {
+    expect(defaultIncomeBandSettings).toEqual({ currency: "USD", maxHouseholdSize: 8, bands: [] });
+    expect(incomeBandSettingsSchema.parse({ bands: [] })).toEqual(defaultIncomeBandSettings);
     expect(
-      supportedCurrencyCodes.every(
-        (currency) =>
-          incomeBandSettingsSchema.safeParse({ ...defaultIncomeBandSettings, currency }).success,
-      ),
+      incomeBandSettingsSchema.safeParse({
+        ...defaultIncomeBandSettings,
+        currency: "CAD",
+        maxHouseholdSize: 1,
+        bands: [
+          {
+            id: "support",
+            label: "Support",
+            annualIncomeLimits: [10],
+          },
+        ],
+      }).success,
     ).toBe(true);
     expect(
       incomeBandSettingsSchema.safeParse({ ...defaultIncomeBandSettings, currency: "ZZZ" }).success,

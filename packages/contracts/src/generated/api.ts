@@ -328,15 +328,12 @@ export interface paths {
                         "application/json": {
                             /** @default USD */
                             currency: string;
-                            annualGuidelines: {
-                                householdSizes1To8: number[];
-                                additionalMember: number;
-                            };
+                            /** @default 8 */
+                            maxHouseholdSize: number;
                             bands: {
                                 id: string;
                                 label: string;
-                                minPercent: number;
-                                maxPercent: number | null;
+                                annualIncomeLimits: number[];
                             }[];
                         };
                     };
@@ -447,15 +444,12 @@ export interface paths {
                     "application/json": {
                         /** @default USD */
                         currency?: string;
-                        annualGuidelines: {
-                            householdSizes1To8: number[];
-                            additionalMember: number;
-                        };
+                        /** @default 8 */
+                        maxHouseholdSize?: number;
                         bands: {
                             id: string;
                             label: string;
-                            minPercent: number;
-                            maxPercent: number | null;
+                            annualIncomeLimits: number[];
                         }[];
                     };
                 };
@@ -470,15 +464,12 @@ export interface paths {
                         "application/json": {
                             /** @default USD */
                             currency: string;
-                            annualGuidelines: {
-                                householdSizes1To8: number[];
-                                additionalMember: number;
-                            };
+                            /** @default 8 */
+                            maxHouseholdSize: number;
                             bands: {
                                 id: string;
                                 label: string;
-                                minPercent: number;
-                                maxPercent: number | null;
+                                annualIncomeLimits: number[];
                             }[];
                         };
                     };
@@ -634,7 +625,7 @@ export interface paths {
                             /** @enum {string} */
                             format: "open-pantry-configuration";
                             /** @enum {number} */
-                            version: 3;
+                            version: 1;
                             branding: {
                                 pantryName: string;
                                 primaryColor: string;
@@ -671,15 +662,12 @@ export interface paths {
                             incomeBands: {
                                 /** @default USD */
                                 currency: string;
-                                annualGuidelines: {
-                                    householdSizes1To8: number[];
-                                    additionalMember: number;
-                                };
+                                /** @default 8 */
+                                maxHouseholdSize: number;
                                 bands: {
                                     id: string;
                                     label: string;
-                                    minPercent: number;
-                                    maxPercent: number | null;
+                                    annualIncomeLimits: number[];
                                 }[];
                             };
                             roleAccess: {
@@ -847,7 +835,7 @@ export interface paths {
                         /** @enum {string} */
                         format: "open-pantry-configuration";
                         /** @enum {number} */
-                        version: 3;
+                        version: 1;
                         branding: {
                             pantryName: string;
                             primaryColor: string;
@@ -884,15 +872,12 @@ export interface paths {
                         incomeBands: {
                             /** @default USD */
                             currency?: string;
-                            annualGuidelines: {
-                                householdSizes1To8: number[];
-                                additionalMember: number;
-                            };
+                            /** @default 8 */
+                            maxHouseholdSize?: number;
                             bands: {
                                 id: string;
                                 label: string;
-                                minPercent: number;
-                                maxPercent: number | null;
+                                annualIncomeLimits: number[];
                             }[];
                         };
                         roleAccess: {
@@ -963,7 +948,7 @@ export interface paths {
                             /** @enum {string} */
                             format: "open-pantry-configuration";
                             /** @enum {number} */
-                            version: 3;
+                            version: 1;
                             branding: {
                                 pantryName: string;
                                 primaryColor: string;
@@ -1000,15 +985,12 @@ export interface paths {
                             incomeBands: {
                                 /** @default USD */
                                 currency: string;
-                                annualGuidelines: {
-                                    householdSizes1To8: number[];
-                                    additionalMember: number;
-                                };
+                                /** @default 8 */
+                                maxHouseholdSize: number;
                                 bands: {
                                     id: string;
                                     label: string;
-                                    minPercent: number;
-                                    maxPercent: number | null;
+                                    annualIncomeLimits: number[];
                                 }[];
                             };
                             roleAccess: {

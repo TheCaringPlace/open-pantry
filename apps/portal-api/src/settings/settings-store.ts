@@ -191,7 +191,7 @@ export class SettingsStore {
   async readConfiguration(): Promise<SystemConfiguration> {
     return systemConfigurationSchema.parse({
       format: "open-pantry-configuration",
-      version: 3,
+      version: 1,
       branding: await this.readBranding(),
       forms: await this.readForms(),
       incomeBands: await this.readIncomeBands(),

@@ -77,7 +77,7 @@ export default function ConfigurationTransferPage() {
       <PageHeading title="Import/Export" />
       <AdminCard class="space-y-5">
         <p class="text-sm leading-6 text-slate-600">
-          Export or import the version 3 settings that define how this pantry is configured. A
+          Export or import the version 1 settings that define how this pantry is configured. A
           backup includes branding, form definitions, income bands, role permissions, financial
           categories and names, annual budgets, and attachment tag options. Importing requires
           settings and user management access; changing financial settings also requires Financials

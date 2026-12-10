@@ -665,33 +665,13 @@
                   "properties": {
                     "currency": {
                       "default": "USD",
-                      "type": "string",
-                      "pattern": "^[A-Z]{3}$"
+                      "type": "string"
                     },
-                    "annualGuidelines": {
-                      "type": "object",
-                      "properties": {
-                        "householdSizes1To8": {
-                          "minItems": 8,
-                          "maxItems": 8,
-                          "type": "array",
-                          "items": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0,
-                            "maximum": 59999999999
-                          }
-                        },
-                        "additionalMember": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 59999999999
-                        }
-                      },
-                      "required": [
-                        "householdSizes1To8",
-                        "additionalMember"
-                      ],
-                      "additionalProperties": false
+                    "maxHouseholdSize": {
+                      "default": 8,
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 100
                     },
                     "bands": {
                       "maxItems": 100,
@@ -709,29 +689,20 @@
                             "minLength": 1,
                             "maxLength": 120
                           },
-                          "minPercent": {
-                            "type": "number",
-                            "minimum": 0,
-                            "maximum": 10000
-                          },
-                          "maxPercent": {
-                            "anyOf": [
-                              {
-                                "type": "number",
-                                "minimum": 0,
-                                "maximum": 10000
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                          "annualIncomeLimits": {
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 59999999999
+                            }
                           }
                         },
                         "required": [
                           "id",
                           "label",
-                          "minPercent",
-                          "maxPercent"
+                          "annualIncomeLimits"
                         ],
                         "additionalProperties": false
                       }
@@ -739,7 +710,7 @@
                   },
                   "required": [
                     "currency",
-                    "annualGuidelines",
+                    "maxHouseholdSize",
                     "bands"
                   ],
                   "additionalProperties": false
@@ -986,33 +957,13 @@
                 "properties": {
                   "currency": {
                     "default": "USD",
-                    "type": "string",
-                    "pattern": "^[A-Z]{3}$"
+                    "type": "string"
                   },
-                  "annualGuidelines": {
-                    "type": "object",
-                    "properties": {
-                      "householdSizes1To8": {
-                        "minItems": 8,
-                        "maxItems": 8,
-                        "type": "array",
-                        "items": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 59999999999
-                        }
-                      },
-                      "additionalMember": {
-                        "type": "integer",
-                        "exclusiveMinimum": 0,
-                        "maximum": 59999999999
-                      }
-                    },
-                    "required": [
-                      "householdSizes1To8",
-                      "additionalMember"
-                    ],
-                    "additionalProperties": false
+                  "maxHouseholdSize": {
+                    "default": 8,
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100
                   },
                   "bands": {
                     "maxItems": 100,
@@ -1030,36 +981,26 @@
                           "minLength": 1,
                           "maxLength": 120
                         },
-                        "minPercent": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 10000
-                        },
-                        "maxPercent": {
-                          "anyOf": [
-                            {
-                              "type": "number",
-                              "minimum": 0,
-                              "maximum": 10000
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                        "annualIncomeLimits": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 59999999999
+                          }
                         }
                       },
                       "required": [
                         "id",
                         "label",
-                        "minPercent",
-                        "maxPercent"
+                        "annualIncomeLimits"
                       ],
                       "additionalProperties": false
                     }
                   }
                 },
                 "required": [
-                  "annualGuidelines",
                   "bands"
                 ],
                 "additionalProperties": false
@@ -1088,33 +1029,13 @@
                   "properties": {
                     "currency": {
                       "default": "USD",
-                      "type": "string",
-                      "pattern": "^[A-Z]{3}$"
+                      "type": "string"
                     },
-                    "annualGuidelines": {
-                      "type": "object",
-                      "properties": {
-                        "householdSizes1To8": {
-                          "minItems": 8,
-                          "maxItems": 8,
-                          "type": "array",
-                          "items": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0,
-                            "maximum": 59999999999
-                          }
-                        },
-                        "additionalMember": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 59999999999
-                        }
-                      },
-                      "required": [
-                        "householdSizes1To8",
-                        "additionalMember"
-                      ],
-                      "additionalProperties": false
+                    "maxHouseholdSize": {
+                      "default": 8,
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 100
                     },
                     "bands": {
                       "maxItems": 100,
@@ -1132,29 +1053,20 @@
                             "minLength": 1,
                             "maxLength": 120
                           },
-                          "minPercent": {
-                            "type": "number",
-                            "minimum": 0,
-                            "maximum": 10000
-                          },
-                          "maxPercent": {
-                            "anyOf": [
-                              {
-                                "type": "number",
-                                "minimum": 0,
-                                "maximum": 10000
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                          "annualIncomeLimits": {
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 59999999999
+                            }
                           }
                         },
                         "required": [
                           "id",
                           "label",
-                          "minPercent",
-                          "maxPercent"
+                          "annualIncomeLimits"
                         ],
                         "additionalProperties": false
                       }
@@ -1162,7 +1074,7 @@
                   },
                   "required": [
                     "currency",
-                    "annualGuidelines",
+                    "maxHouseholdSize",
                     "bands"
                   ],
                   "additionalProperties": false
@@ -1487,7 +1399,7 @@
                     "version": {
                       "type": "number",
                       "enum": [
-                        3
+                        1
                       ]
                     },
                     "branding": {
@@ -1674,33 +1586,13 @@
                       "properties": {
                         "currency": {
                           "default": "USD",
-                          "type": "string",
-                          "pattern": "^[A-Z]{3}$"
+                          "type": "string"
                         },
-                        "annualGuidelines": {
-                          "type": "object",
-                          "properties": {
-                            "householdSizes1To8": {
-                              "minItems": 8,
-                              "maxItems": 8,
-                              "type": "array",
-                              "items": {
-                                "type": "integer",
-                                "exclusiveMinimum": 0,
-                                "maximum": 59999999999
-                              }
-                            },
-                            "additionalMember": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0,
-                              "maximum": 59999999999
-                            }
-                          },
-                          "required": [
-                            "householdSizes1To8",
-                            "additionalMember"
-                          ],
-                          "additionalProperties": false
+                        "maxHouseholdSize": {
+                          "default": 8,
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 100
                         },
                         "bands": {
                           "maxItems": 100,
@@ -1718,29 +1610,20 @@
                                 "minLength": 1,
                                 "maxLength": 120
                               },
-                              "minPercent": {
-                                "type": "number",
-                                "minimum": 0,
-                                "maximum": 10000
-                              },
-                              "maxPercent": {
-                                "anyOf": [
-                                  {
-                                    "type": "number",
-                                    "minimum": 0,
-                                    "maximum": 10000
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                              "annualIncomeLimits": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 59999999999
+                                }
                               }
                             },
                             "required": [
                               "id",
                               "label",
-                              "minPercent",
-                              "maxPercent"
+                              "annualIncomeLimits"
                             ],
                             "additionalProperties": false
                           }
@@ -1748,7 +1631,7 @@
                       },
                       "required": [
                         "currency",
-                        "annualGuidelines",
+                        "maxHouseholdSize",
                         "bands"
                       ],
                       "additionalProperties": false
@@ -2238,7 +2121,7 @@
                   "version": {
                     "type": "number",
                     "enum": [
-                      3
+                      1
                     ]
                   },
                   "branding": {
@@ -2422,33 +2305,13 @@
                     "properties": {
                       "currency": {
                         "default": "USD",
-                        "type": "string",
-                        "pattern": "^[A-Z]{3}$"
+                        "type": "string"
                       },
-                      "annualGuidelines": {
-                        "type": "object",
-                        "properties": {
-                          "householdSizes1To8": {
-                            "minItems": 8,
-                            "maxItems": 8,
-                            "type": "array",
-                            "items": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0,
-                              "maximum": 59999999999
-                            }
-                          },
-                          "additionalMember": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0,
-                            "maximum": 59999999999
-                          }
-                        },
-                        "required": [
-                          "householdSizes1To8",
-                          "additionalMember"
-                        ],
-                        "additionalProperties": false
+                      "maxHouseholdSize": {
+                        "default": 8,
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 100
                       },
                       "bands": {
                         "maxItems": 100,
@@ -2466,36 +2329,26 @@
                               "minLength": 1,
                               "maxLength": 120
                             },
-                            "minPercent": {
-                              "type": "number",
-                              "minimum": 0,
-                              "maximum": 10000
-                            },
-                            "maxPercent": {
-                              "anyOf": [
-                                {
-                                  "type": "number",
-                                  "minimum": 0,
-                                  "maximum": 10000
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                            "annualIncomeLimits": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 59999999999
+                              }
                             }
                           },
                           "required": [
                             "id",
                             "label",
-                            "minPercent",
-                            "maxPercent"
+                            "annualIncomeLimits"
                           ],
                           "additionalProperties": false
                         }
                       }
                     },
                     "required": [
-                      "annualGuidelines",
                       "bands"
                     ],
                     "additionalProperties": false
@@ -2760,7 +2613,7 @@
                     "version": {
                       "type": "number",
                       "enum": [
-                        3
+                        1
                       ]
                     },
                     "branding": {
@@ -2947,33 +2800,13 @@
                       "properties": {
                         "currency": {
                           "default": "USD",
-                          "type": "string",
-                          "pattern": "^[A-Z]{3}$"
+                          "type": "string"
                         },
-                        "annualGuidelines": {
-                          "type": "object",
-                          "properties": {
-                            "householdSizes1To8": {
-                              "minItems": 8,
-                              "maxItems": 8,
-                              "type": "array",
-                              "items": {
-                                "type": "integer",
-                                "exclusiveMinimum": 0,
-                                "maximum": 59999999999
-                              }
-                            },
-                            "additionalMember": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0,
-                              "maximum": 59999999999
-                            }
-                          },
-                          "required": [
-                            "householdSizes1To8",
-                            "additionalMember"
-                          ],
-                          "additionalProperties": false
+                        "maxHouseholdSize": {
+                          "default": 8,
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 100
                         },
                         "bands": {
                           "maxItems": 100,
@@ -2991,29 +2824,20 @@
                                 "minLength": 1,
                                 "maxLength": 120
                               },
-                              "minPercent": {
-                                "type": "number",
-                                "minimum": 0,
-                                "maximum": 10000
-                              },
-                              "maxPercent": {
-                                "anyOf": [
-                                  {
-                                    "type": "number",
-                                    "minimum": 0,
-                                    "maximum": 10000
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
+                              "annualIncomeLimits": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 59999999999
+                                }
                               }
                             },
                             "required": [
                               "id",
                               "label",
-                              "minPercent",
-                              "maxPercent"
+                              "annualIncomeLimits"
                             ],
                             "additionalProperties": false
                           }
@@ -3021,7 +2845,7 @@
                       },
                       "required": [
                         "currency",
-                        "annualGuidelines",
+                        "maxHouseholdSize",
                         "bands"
                       ],
                       "additionalProperties": false
@@ -63997,8 +63821,7 @@
                       ]
                     },
                     "currency": {
-                      "type": "string",
-                      "pattern": "^[A-Z]{3}$"
+                      "type": "string"
                     }
                   },
                   "required": [
