@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { faker } from "@faker-js/faker";
 import {
+  referralSourceOptions,
   resolveForms,
   type ClientVisitSnapshot,
   type PersonRole,
@@ -372,13 +373,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
     const income = [{ label: "salary", amount: faker.number.int({ min: 0, max: 4_000 }) }];
     const expense = [{ label: "housing", amount: faker.number.int({ min: 0, max: 2_500 }) }];
     const facilityId = faker.helpers.arrayElement(facilityIds);
-    const referralSource = faker.helpers.arrayElement([
-      "self",
-      "friend_family",
-      "agency",
-      "faith_community",
-      "other",
-    ]);
+    const referralSource = faker.helpers.arrayElement(referralSourceOptions).value;
     const presentingNeed = faker.helpers.arrayElement([
       "food",
       "housing",
