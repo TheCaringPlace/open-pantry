@@ -96,7 +96,7 @@ export function HouseholdMembersEditor({
                 name: "",
                 dateOfBirth: null,
                 gender: null,
-                nationalityRace: null,
+                raceEthnicity: null,
                 relation: null,
                 active: true,
               },
@@ -203,7 +203,7 @@ function householdMemberFieldKey(value: string): keyof HouseholdMemberDetailsInp
     case "name":
     case "dateOfBirth":
     case "gender":
-    case "nationalityRace":
+    case "raceEthnicity":
     case "relation":
     case "active":
       return value;
@@ -220,7 +220,7 @@ function householdMemberColumnWidth(key: keyof HouseholdMemberDetailsInput): str
       return "w-[13%]";
     case "gender":
       return "w-[13%]";
-    case "nationalityRace":
+    case "raceEthnicity":
       return "w-[15%]";
     case "relation":
       return "w-[17%]";

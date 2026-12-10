@@ -1009,7 +1009,7 @@ function snapshotFromPerson(person: Person): ClientVisitSnapshot {
         name: member.name,
         dateOfBirth: member.dateOfBirth,
         gender: member.gender,
-        nationalityRace: member.nationalityRace,
+        raceEthnicity: member.raceEthnicity,
         relation: member.relation,
         active: true,
       })),

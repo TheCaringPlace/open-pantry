@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { persistedObjectFields, text } from "./common.js";
-import { genderOptions, nationalityRaceOptions } from "./profile-options.js";
+import { genderOptions, raceEthnicityOptions } from "./profile-options.js";
 
 export const householdMemberDetailsSchema = z.object({
   name: text().meta({ title: "Name", fieldType: "text", required: true, isProtected: true }),
@@ -18,12 +18,12 @@ export const householdMemberDetailsSchema = z.object({
     isProtected: false,
     options: genderOptions,
   }),
-  nationalityRace: z.string().nullable().default(null).meta({
+  raceEthnicity: z.string().nullable().default(null).meta({
     title: "Race / ethnicity",
     fieldType: "select",
     nullable: true,
     isProtected: false,
-    options: nationalityRaceOptions,
+    options: raceEthnicityOptions,
   }),
   relation: z
     .string()

@@ -22059,7 +22059,7 @@
                       }
                     ]
                   },
-                  "nationalityRace": {
+                  "raceEthnicity": {
                     "default": null,
                     "title": "Race / ethnicity",
                     "fieldType": "select",
@@ -22082,20 +22082,24 @@
                         "label": "Hispanic or Latino"
                       },
                       {
-                        "value": "native_hawaiian_or_other_pacific_islander",
-                        "label": "Native Hawaiian or Other Pacific Islander"
+                        "value": "middle_eastern_or_north_african",
+                        "label": "Middle Eastern or North African"
+                      },
+                      {
+                        "value": "native_hawaiian_or_pacific_islander",
+                        "label": "Native Hawaiian or Pacific Islander"
                       },
                       {
                         "value": "white",
                         "label": "White"
                       },
                       {
-                        "value": "more_than_one_race",
-                        "label": "More than one race"
+                        "value": "two_or_more_races",
+                        "label": "Two or more races"
                       },
                       {
-                        "value": "other",
-                        "label": "Other"
+                        "value": "some_other_race",
+                        "label": "Some other race"
                       },
                       {
                         "value": "prefer_not_to_answer",
@@ -22665,7 +22669,7 @@
                             "null"
                           ]
                         },
-                        "nationalityRace": {
+                        "raceEthnicity": {
                           "default": null,
                           "title": "Race / ethnicity",
                           "fieldType": "select",
@@ -22688,20 +22692,24 @@
                               "label": "Hispanic or Latino"
                             },
                             {
-                              "value": "native_hawaiian_or_other_pacific_islander",
-                              "label": "Native Hawaiian or Other Pacific Islander"
+                              "value": "middle_eastern_or_north_african",
+                              "label": "Middle Eastern or North African"
+                            },
+                            {
+                              "value": "native_hawaiian_or_pacific_islander",
+                              "label": "Native Hawaiian or Pacific Islander"
                             },
                             {
                               "value": "white",
                               "label": "White"
                             },
                             {
-                              "value": "more_than_one_race",
-                              "label": "More than one race"
+                              "value": "two_or_more_races",
+                              "label": "Two or more races"
                             },
                             {
-                              "value": "other",
-                              "label": "Other"
+                              "value": "some_other_race",
+                              "label": "Some other race"
                             },
                             {
                               "value": "prefer_not_to_answer",
@@ -23036,7 +23044,7 @@
                         }
                       ]
                     },
-                    "nationalityRace": {
+                    "raceEthnicity": {
                       "default": null,
                       "title": "Race / ethnicity",
                       "fieldType": "select",
@@ -23059,20 +23067,24 @@
                           "label": "Hispanic or Latino"
                         },
                         {
-                          "value": "native_hawaiian_or_other_pacific_islander",
-                          "label": "Native Hawaiian or Other Pacific Islander"
+                          "value": "middle_eastern_or_north_african",
+                          "label": "Middle Eastern or North African"
+                        },
+                        {
+                          "value": "native_hawaiian_or_pacific_islander",
+                          "label": "Native Hawaiian or Pacific Islander"
                         },
                         {
                           "value": "white",
                           "label": "White"
                         },
                         {
-                          "value": "more_than_one_race",
-                          "label": "More than one race"
+                          "value": "two_or_more_races",
+                          "label": "Two or more races"
                         },
                         {
-                          "value": "other",
-                          "label": "Other"
+                          "value": "some_other_race",
+                          "label": "Some other race"
                         },
                         {
                           "value": "prefer_not_to_answer",
@@ -23716,7 +23728,7 @@
                               "null"
                             ]
                           },
-                          "nationalityRace": {
+                          "raceEthnicity": {
                             "default": null,
                             "title": "Race / ethnicity",
                             "fieldType": "select",
@@ -23739,20 +23751,24 @@
                                 "label": "Hispanic or Latino"
                               },
                               {
-                                "value": "native_hawaiian_or_other_pacific_islander",
-                                "label": "Native Hawaiian or Other Pacific Islander"
+                                "value": "middle_eastern_or_north_african",
+                                "label": "Middle Eastern or North African"
+                              },
+                              {
+                                "value": "native_hawaiian_or_pacific_islander",
+                                "label": "Native Hawaiian or Pacific Islander"
                               },
                               {
                                 "value": "white",
                                 "label": "White"
                               },
                               {
-                                "value": "more_than_one_race",
-                                "label": "More than one race"
+                                "value": "two_or_more_races",
+                                "label": "Two or more races"
                               },
                               {
-                                "value": "other",
-                                "label": "Other"
+                                "value": "some_other_race",
+                                "label": "Some other race"
                               },
                               {
                                 "value": "prefer_not_to_answer",
@@ -23862,7 +23878,7 @@
                           "name",
                           "dateOfBirth",
                           "gender",
-                          "nationalityRace",
+                          "raceEthnicity",
                           "relation",
                           "active",
                           "id",
@@ -23891,7 +23907,7 @@
                     "alternatePhone",
                     "roles",
                     "gender",
-                    "nationalityRace",
+                    "raceEthnicity",
                     "maritalStatus",
                     "legacyId",
                     "idType",
@@ -24582,7 +24598,7 @@
                               }
                             ]
                           },
-                          "nationalityRace": {
+                          "raceEthnicity": {
                             "default": null,
                             "title": "Race / ethnicity",
                             "fieldType": "select",
@@ -24605,20 +24621,24 @@
                                 "label": "Hispanic or Latino"
                               },
                               {
-                                "value": "native_hawaiian_or_other_pacific_islander",
-                                "label": "Native Hawaiian or Other Pacific Islander"
+                                "value": "middle_eastern_or_north_african",
+                                "label": "Middle Eastern or North African"
+                              },
+                              {
+                                "value": "native_hawaiian_or_pacific_islander",
+                                "label": "Native Hawaiian or Pacific Islander"
                               },
                               {
                                 "value": "white",
                                 "label": "White"
                               },
                               {
-                                "value": "more_than_one_race",
-                                "label": "More than one race"
+                                "value": "two_or_more_races",
+                                "label": "Two or more races"
                               },
                               {
-                                "value": "other",
-                                "label": "Other"
+                                "value": "some_other_race",
+                                "label": "Some other race"
                               },
                               {
                                 "value": "prefer_not_to_answer",
@@ -25262,7 +25282,7 @@
                                     "null"
                                   ]
                                 },
-                                "nationalityRace": {
+                                "raceEthnicity": {
                                   "default": null,
                                   "title": "Race / ethnicity",
                                   "fieldType": "select",
@@ -25285,20 +25305,24 @@
                                       "label": "Hispanic or Latino"
                                     },
                                     {
-                                      "value": "native_hawaiian_or_other_pacific_islander",
-                                      "label": "Native Hawaiian or Other Pacific Islander"
+                                      "value": "middle_eastern_or_north_african",
+                                      "label": "Middle Eastern or North African"
+                                    },
+                                    {
+                                      "value": "native_hawaiian_or_pacific_islander",
+                                      "label": "Native Hawaiian or Pacific Islander"
                                     },
                                     {
                                       "value": "white",
                                       "label": "White"
                                     },
                                     {
-                                      "value": "more_than_one_race",
-                                      "label": "More than one race"
+                                      "value": "two_or_more_races",
+                                      "label": "Two or more races"
                                     },
                                     {
-                                      "value": "other",
-                                      "label": "Other"
+                                      "value": "some_other_race",
+                                      "label": "Some other race"
                                     },
                                     {
                                       "value": "prefer_not_to_answer",
@@ -25408,7 +25432,7 @@
                                 "name",
                                 "dateOfBirth",
                                 "gender",
-                                "nationalityRace",
+                                "raceEthnicity",
                                 "relation",
                                 "active",
                                 "id",
@@ -25437,7 +25461,7 @@
                           "alternatePhone",
                           "roles",
                           "gender",
-                          "nationalityRace",
+                          "raceEthnicity",
                           "maritalStatus",
                           "legacyId",
                           "idType",
@@ -26038,7 +26062,7 @@
                         }
                       ]
                     },
-                    "nationalityRace": {
+                    "raceEthnicity": {
                       "default": null,
                       "title": "Race / ethnicity",
                       "fieldType": "select",
@@ -26061,20 +26085,24 @@
                           "label": "Hispanic or Latino"
                         },
                         {
-                          "value": "native_hawaiian_or_other_pacific_islander",
-                          "label": "Native Hawaiian or Other Pacific Islander"
+                          "value": "middle_eastern_or_north_african",
+                          "label": "Middle Eastern or North African"
+                        },
+                        {
+                          "value": "native_hawaiian_or_pacific_islander",
+                          "label": "Native Hawaiian or Pacific Islander"
                         },
                         {
                           "value": "white",
                           "label": "White"
                         },
                         {
-                          "value": "more_than_one_race",
-                          "label": "More than one race"
+                          "value": "two_or_more_races",
+                          "label": "Two or more races"
                         },
                         {
-                          "value": "other",
-                          "label": "Other"
+                          "value": "some_other_race",
+                          "label": "Some other race"
                         },
                         {
                           "value": "prefer_not_to_answer",
@@ -26718,7 +26746,7 @@
                               "null"
                             ]
                           },
-                          "nationalityRace": {
+                          "raceEthnicity": {
                             "default": null,
                             "title": "Race / ethnicity",
                             "fieldType": "select",
@@ -26741,20 +26769,24 @@
                                 "label": "Hispanic or Latino"
                               },
                               {
-                                "value": "native_hawaiian_or_other_pacific_islander",
-                                "label": "Native Hawaiian or Other Pacific Islander"
+                                "value": "middle_eastern_or_north_african",
+                                "label": "Middle Eastern or North African"
+                              },
+                              {
+                                "value": "native_hawaiian_or_pacific_islander",
+                                "label": "Native Hawaiian or Pacific Islander"
                               },
                               {
                                 "value": "white",
                                 "label": "White"
                               },
                               {
-                                "value": "more_than_one_race",
-                                "label": "More than one race"
+                                "value": "two_or_more_races",
+                                "label": "Two or more races"
                               },
                               {
-                                "value": "other",
-                                "label": "Other"
+                                "value": "some_other_race",
+                                "label": "Some other race"
                               },
                               {
                                 "value": "prefer_not_to_answer",
@@ -26864,7 +26896,7 @@
                           "name",
                           "dateOfBirth",
                           "gender",
-                          "nationalityRace",
+                          "raceEthnicity",
                           "relation",
                           "active",
                           "id",
@@ -26893,7 +26925,7 @@
                     "alternatePhone",
                     "roles",
                     "gender",
-                    "nationalityRace",
+                    "raceEthnicity",
                     "maritalStatus",
                     "legacyId",
                     "idType",
@@ -27515,7 +27547,7 @@
                       }
                     ]
                   },
-                  "nationalityRace": {
+                  "raceEthnicity": {
                     "default": null,
                     "title": "Race / ethnicity",
                     "fieldType": "select",
@@ -27538,20 +27570,24 @@
                         "label": "Hispanic or Latino"
                       },
                       {
-                        "value": "native_hawaiian_or_other_pacific_islander",
-                        "label": "Native Hawaiian or Other Pacific Islander"
+                        "value": "middle_eastern_or_north_african",
+                        "label": "Middle Eastern or North African"
+                      },
+                      {
+                        "value": "native_hawaiian_or_pacific_islander",
+                        "label": "Native Hawaiian or Pacific Islander"
                       },
                       {
                         "value": "white",
                         "label": "White"
                       },
                       {
-                        "value": "more_than_one_race",
-                        "label": "More than one race"
+                        "value": "two_or_more_races",
+                        "label": "Two or more races"
                       },
                       {
-                        "value": "other",
-                        "label": "Other"
+                        "value": "some_other_race",
+                        "label": "Some other race"
                       },
                       {
                         "value": "prefer_not_to_answer",
@@ -28120,7 +28156,7 @@
                             "null"
                           ]
                         },
-                        "nationalityRace": {
+                        "raceEthnicity": {
                           "default": null,
                           "title": "Race / ethnicity",
                           "fieldType": "select",
@@ -28143,20 +28179,24 @@
                               "label": "Hispanic or Latino"
                             },
                             {
-                              "value": "native_hawaiian_or_other_pacific_islander",
-                              "label": "Native Hawaiian or Other Pacific Islander"
+                              "value": "middle_eastern_or_north_african",
+                              "label": "Middle Eastern or North African"
+                            },
+                            {
+                              "value": "native_hawaiian_or_pacific_islander",
+                              "label": "Native Hawaiian or Pacific Islander"
                             },
                             {
                               "value": "white",
                               "label": "White"
                             },
                             {
-                              "value": "more_than_one_race",
-                              "label": "More than one race"
+                              "value": "two_or_more_races",
+                              "label": "Two or more races"
                             },
                             {
-                              "value": "other",
-                              "label": "Other"
+                              "value": "some_other_race",
+                              "label": "Some other race"
                             },
                             {
                               "value": "prefer_not_to_answer",
@@ -28500,7 +28540,7 @@
                         }
                       ]
                     },
-                    "nationalityRace": {
+                    "raceEthnicity": {
                       "default": null,
                       "title": "Race / ethnicity",
                       "fieldType": "select",
@@ -28523,20 +28563,24 @@
                           "label": "Hispanic or Latino"
                         },
                         {
-                          "value": "native_hawaiian_or_other_pacific_islander",
-                          "label": "Native Hawaiian or Other Pacific Islander"
+                          "value": "middle_eastern_or_north_african",
+                          "label": "Middle Eastern or North African"
+                        },
+                        {
+                          "value": "native_hawaiian_or_pacific_islander",
+                          "label": "Native Hawaiian or Pacific Islander"
                         },
                         {
                           "value": "white",
                           "label": "White"
                         },
                         {
-                          "value": "more_than_one_race",
-                          "label": "More than one race"
+                          "value": "two_or_more_races",
+                          "label": "Two or more races"
                         },
                         {
-                          "value": "other",
-                          "label": "Other"
+                          "value": "some_other_race",
+                          "label": "Some other race"
                         },
                         {
                           "value": "prefer_not_to_answer",
@@ -29180,7 +29224,7 @@
                               "null"
                             ]
                           },
-                          "nationalityRace": {
+                          "raceEthnicity": {
                             "default": null,
                             "title": "Race / ethnicity",
                             "fieldType": "select",
@@ -29203,20 +29247,24 @@
                                 "label": "Hispanic or Latino"
                               },
                               {
-                                "value": "native_hawaiian_or_other_pacific_islander",
-                                "label": "Native Hawaiian or Other Pacific Islander"
+                                "value": "middle_eastern_or_north_african",
+                                "label": "Middle Eastern or North African"
+                              },
+                              {
+                                "value": "native_hawaiian_or_pacific_islander",
+                                "label": "Native Hawaiian or Pacific Islander"
                               },
                               {
                                 "value": "white",
                                 "label": "White"
                               },
                               {
-                                "value": "more_than_one_race",
-                                "label": "More than one race"
+                                "value": "two_or_more_races",
+                                "label": "Two or more races"
                               },
                               {
-                                "value": "other",
-                                "label": "Other"
+                                "value": "some_other_race",
+                                "label": "Some other race"
                               },
                               {
                                 "value": "prefer_not_to_answer",
@@ -29326,7 +29374,7 @@
                           "name",
                           "dateOfBirth",
                           "gender",
-                          "nationalityRace",
+                          "raceEthnicity",
                           "relation",
                           "active",
                           "id",
@@ -29355,7 +29403,7 @@
                     "alternatePhone",
                     "roles",
                     "gender",
-                    "nationalityRace",
+                    "raceEthnicity",
                     "maritalStatus",
                     "legacyId",
                     "idType",
@@ -30802,7 +30850,7 @@
                                 }
                               ]
                             },
-                            "nationalityRace": {
+                            "raceEthnicity": {
                               "default": null,
                               "title": "Race / ethnicity",
                               "fieldType": "select",
@@ -30825,20 +30873,24 @@
                                   "label": "Hispanic or Latino"
                                 },
                                 {
-                                  "value": "native_hawaiian_or_other_pacific_islander",
-                                  "label": "Native Hawaiian or Other Pacific Islander"
+                                  "value": "middle_eastern_or_north_african",
+                                  "label": "Middle Eastern or North African"
+                                },
+                                {
+                                  "value": "native_hawaiian_or_pacific_islander",
+                                  "label": "Native Hawaiian or Pacific Islander"
                                 },
                                 {
                                   "value": "white",
                                   "label": "White"
                                 },
                                 {
-                                  "value": "more_than_one_race",
-                                  "label": "More than one race"
+                                  "value": "two_or_more_races",
+                                  "label": "Two or more races"
                                 },
                                 {
-                                  "value": "other",
-                                  "label": "Other"
+                                  "value": "some_other_race",
+                                  "label": "Some other race"
                                 },
                                 {
                                   "value": "prefer_not_to_answer",
@@ -31482,7 +31534,7 @@
                                       "null"
                                     ]
                                   },
-                                  "nationalityRace": {
+                                  "raceEthnicity": {
                                     "default": null,
                                     "title": "Race / ethnicity",
                                     "fieldType": "select",
@@ -31505,20 +31557,24 @@
                                         "label": "Hispanic or Latino"
                                       },
                                       {
-                                        "value": "native_hawaiian_or_other_pacific_islander",
-                                        "label": "Native Hawaiian or Other Pacific Islander"
+                                        "value": "middle_eastern_or_north_african",
+                                        "label": "Middle Eastern or North African"
+                                      },
+                                      {
+                                        "value": "native_hawaiian_or_pacific_islander",
+                                        "label": "Native Hawaiian or Pacific Islander"
                                       },
                                       {
                                         "value": "white",
                                         "label": "White"
                                       },
                                       {
-                                        "value": "more_than_one_race",
-                                        "label": "More than one race"
+                                        "value": "two_or_more_races",
+                                        "label": "Two or more races"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "some_other_race",
+                                        "label": "Some other race"
                                       },
                                       {
                                         "value": "prefer_not_to_answer",
@@ -31628,7 +31684,7 @@
                                   "name",
                                   "dateOfBirth",
                                   "gender",
-                                  "nationalityRace",
+                                  "raceEthnicity",
                                   "relation",
                                   "active",
                                   "id",
@@ -31657,7 +31713,7 @@
                             "alternatePhone",
                             "roles",
                             "gender",
-                            "nationalityRace",
+                            "raceEthnicity",
                             "maritalStatus",
                             "legacyId",
                             "idType",
@@ -32166,7 +32222,7 @@
                       }
                     ]
                   },
-                  "nationalityRace": {
+                  "raceEthnicity": {
                     "default": null,
                     "title": "Race / ethnicity",
                     "fieldType": "select",
@@ -32189,20 +32245,24 @@
                         "label": "Hispanic or Latino"
                       },
                       {
-                        "value": "native_hawaiian_or_other_pacific_islander",
-                        "label": "Native Hawaiian or Other Pacific Islander"
+                        "value": "middle_eastern_or_north_african",
+                        "label": "Middle Eastern or North African"
+                      },
+                      {
+                        "value": "native_hawaiian_or_pacific_islander",
+                        "label": "Native Hawaiian or Pacific Islander"
                       },
                       {
                         "value": "white",
                         "label": "White"
                       },
                       {
-                        "value": "more_than_one_race",
-                        "label": "More than one race"
+                        "value": "two_or_more_races",
+                        "label": "Two or more races"
                       },
                       {
-                        "value": "other",
-                        "label": "Other"
+                        "value": "some_other_race",
+                        "label": "Some other race"
                       },
                       {
                         "value": "prefer_not_to_answer",
@@ -32917,7 +32977,7 @@
                                 }
                               ]
                             },
-                            "nationalityRace": {
+                            "raceEthnicity": {
                               "default": null,
                               "title": "Race / ethnicity",
                               "fieldType": "select",
@@ -32940,20 +33000,24 @@
                                   "label": "Hispanic or Latino"
                                 },
                                 {
-                                  "value": "native_hawaiian_or_other_pacific_islander",
-                                  "label": "Native Hawaiian or Other Pacific Islander"
+                                  "value": "middle_eastern_or_north_african",
+                                  "label": "Middle Eastern or North African"
+                                },
+                                {
+                                  "value": "native_hawaiian_or_pacific_islander",
+                                  "label": "Native Hawaiian or Pacific Islander"
                                 },
                                 {
                                   "value": "white",
                                   "label": "White"
                                 },
                                 {
-                                  "value": "more_than_one_race",
-                                  "label": "More than one race"
+                                  "value": "two_or_more_races",
+                                  "label": "Two or more races"
                                 },
                                 {
-                                  "value": "other",
-                                  "label": "Other"
+                                  "value": "some_other_race",
+                                  "label": "Some other race"
                                 },
                                 {
                                   "value": "prefer_not_to_answer",
@@ -33597,7 +33661,7 @@
                                       "null"
                                     ]
                                   },
-                                  "nationalityRace": {
+                                  "raceEthnicity": {
                                     "default": null,
                                     "title": "Race / ethnicity",
                                     "fieldType": "select",
@@ -33620,20 +33684,24 @@
                                         "label": "Hispanic or Latino"
                                       },
                                       {
-                                        "value": "native_hawaiian_or_other_pacific_islander",
-                                        "label": "Native Hawaiian or Other Pacific Islander"
+                                        "value": "middle_eastern_or_north_african",
+                                        "label": "Middle Eastern or North African"
+                                      },
+                                      {
+                                        "value": "native_hawaiian_or_pacific_islander",
+                                        "label": "Native Hawaiian or Pacific Islander"
                                       },
                                       {
                                         "value": "white",
                                         "label": "White"
                                       },
                                       {
-                                        "value": "more_than_one_race",
-                                        "label": "More than one race"
+                                        "value": "two_or_more_races",
+                                        "label": "Two or more races"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "some_other_race",
+                                        "label": "Some other race"
                                       },
                                       {
                                         "value": "prefer_not_to_answer",
@@ -33743,7 +33811,7 @@
                                   "name",
                                   "dateOfBirth",
                                   "gender",
-                                  "nationalityRace",
+                                  "raceEthnicity",
                                   "relation",
                                   "active",
                                   "id",
@@ -33772,7 +33840,7 @@
                             "alternatePhone",
                             "roles",
                             "gender",
-                            "nationalityRace",
+                            "raceEthnicity",
                             "maritalStatus",
                             "legacyId",
                             "idType",
@@ -34436,7 +34504,7 @@
                                 }
                               ]
                             },
-                            "nationalityRace": {
+                            "raceEthnicity": {
                               "default": null,
                               "title": "Race / ethnicity",
                               "fieldType": "select",
@@ -34459,20 +34527,24 @@
                                   "label": "Hispanic or Latino"
                                 },
                                 {
-                                  "value": "native_hawaiian_or_other_pacific_islander",
-                                  "label": "Native Hawaiian or Other Pacific Islander"
+                                  "value": "middle_eastern_or_north_african",
+                                  "label": "Middle Eastern or North African"
+                                },
+                                {
+                                  "value": "native_hawaiian_or_pacific_islander",
+                                  "label": "Native Hawaiian or Pacific Islander"
                                 },
                                 {
                                   "value": "white",
                                   "label": "White"
                                 },
                                 {
-                                  "value": "more_than_one_race",
-                                  "label": "More than one race"
+                                  "value": "two_or_more_races",
+                                  "label": "Two or more races"
                                 },
                                 {
-                                  "value": "other",
-                                  "label": "Other"
+                                  "value": "some_other_race",
+                                  "label": "Some other race"
                                 },
                                 {
                                   "value": "prefer_not_to_answer",
@@ -35116,7 +35188,7 @@
                                       "null"
                                     ]
                                   },
-                                  "nationalityRace": {
+                                  "raceEthnicity": {
                                     "default": null,
                                     "title": "Race / ethnicity",
                                     "fieldType": "select",
@@ -35139,20 +35211,24 @@
                                         "label": "Hispanic or Latino"
                                       },
                                       {
-                                        "value": "native_hawaiian_or_other_pacific_islander",
-                                        "label": "Native Hawaiian or Other Pacific Islander"
+                                        "value": "middle_eastern_or_north_african",
+                                        "label": "Middle Eastern or North African"
+                                      },
+                                      {
+                                        "value": "native_hawaiian_or_pacific_islander",
+                                        "label": "Native Hawaiian or Pacific Islander"
                                       },
                                       {
                                         "value": "white",
                                         "label": "White"
                                       },
                                       {
-                                        "value": "more_than_one_race",
-                                        "label": "More than one race"
+                                        "value": "two_or_more_races",
+                                        "label": "Two or more races"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "some_other_race",
+                                        "label": "Some other race"
                                       },
                                       {
                                         "value": "prefer_not_to_answer",
@@ -35262,7 +35338,7 @@
                                   "name",
                                   "dateOfBirth",
                                   "gender",
-                                  "nationalityRace",
+                                  "raceEthnicity",
                                   "relation",
                                   "active",
                                   "id",
@@ -35291,7 +35367,7 @@
                             "alternatePhone",
                             "roles",
                             "gender",
-                            "nationalityRace",
+                            "raceEthnicity",
                             "maritalStatus",
                             "legacyId",
                             "idType",
@@ -35924,7 +36000,7 @@
                                 }
                               ]
                             },
-                            "nationalityRace": {
+                            "raceEthnicity": {
                               "default": null,
                               "title": "Race / ethnicity",
                               "fieldType": "select",
@@ -35947,20 +36023,24 @@
                                   "label": "Hispanic or Latino"
                                 },
                                 {
-                                  "value": "native_hawaiian_or_other_pacific_islander",
-                                  "label": "Native Hawaiian or Other Pacific Islander"
+                                  "value": "middle_eastern_or_north_african",
+                                  "label": "Middle Eastern or North African"
+                                },
+                                {
+                                  "value": "native_hawaiian_or_pacific_islander",
+                                  "label": "Native Hawaiian or Pacific Islander"
                                 },
                                 {
                                   "value": "white",
                                   "label": "White"
                                 },
                                 {
-                                  "value": "more_than_one_race",
-                                  "label": "More than one race"
+                                  "value": "two_or_more_races",
+                                  "label": "Two or more races"
                                 },
                                 {
-                                  "value": "other",
-                                  "label": "Other"
+                                  "value": "some_other_race",
+                                  "label": "Some other race"
                                 },
                                 {
                                   "value": "prefer_not_to_answer",
@@ -36604,7 +36684,7 @@
                                       "null"
                                     ]
                                   },
-                                  "nationalityRace": {
+                                  "raceEthnicity": {
                                     "default": null,
                                     "title": "Race / ethnicity",
                                     "fieldType": "select",
@@ -36627,20 +36707,24 @@
                                         "label": "Hispanic or Latino"
                                       },
                                       {
-                                        "value": "native_hawaiian_or_other_pacific_islander",
-                                        "label": "Native Hawaiian or Other Pacific Islander"
+                                        "value": "middle_eastern_or_north_african",
+                                        "label": "Middle Eastern or North African"
+                                      },
+                                      {
+                                        "value": "native_hawaiian_or_pacific_islander",
+                                        "label": "Native Hawaiian or Pacific Islander"
                                       },
                                       {
                                         "value": "white",
                                         "label": "White"
                                       },
                                       {
-                                        "value": "more_than_one_race",
-                                        "label": "More than one race"
+                                        "value": "two_or_more_races",
+                                        "label": "Two or more races"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "some_other_race",
+                                        "label": "Some other race"
                                       },
                                       {
                                         "value": "prefer_not_to_answer",
@@ -36750,7 +36834,7 @@
                                   "name",
                                   "dateOfBirth",
                                   "gender",
-                                  "nationalityRace",
+                                  "raceEthnicity",
                                   "relation",
                                   "active",
                                   "id",
@@ -36779,7 +36863,7 @@
                             "alternatePhone",
                             "roles",
                             "gender",
-                            "nationalityRace",
+                            "raceEthnicity",
                             "maritalStatus",
                             "legacyId",
                             "idType",
@@ -64496,7 +64580,7 @@
                                             "null"
                                           ]
                                         },
-                                        "nationalityRace": {
+                                        "raceEthnicity": {
                                           "default": null,
                                           "title": "Race / ethnicity",
                                           "fieldType": "select",
@@ -64519,20 +64603,24 @@
                                               "label": "Hispanic or Latino"
                                             },
                                             {
-                                              "value": "native_hawaiian_or_other_pacific_islander",
-                                              "label": "Native Hawaiian or Other Pacific Islander"
+                                              "value": "middle_eastern_or_north_african",
+                                              "label": "Middle Eastern or North African"
+                                            },
+                                            {
+                                              "value": "native_hawaiian_or_pacific_islander",
+                                              "label": "Native Hawaiian or Pacific Islander"
                                             },
                                             {
                                               "value": "white",
                                               "label": "White"
                                             },
                                             {
-                                              "value": "more_than_one_race",
-                                              "label": "More than one race"
+                                              "value": "two_or_more_races",
+                                              "label": "Two or more races"
                                             },
                                             {
-                                              "value": "other",
-                                              "label": "Other"
+                                              "value": "some_other_race",
+                                              "label": "Some other race"
                                             },
                                             {
                                               "value": "prefer_not_to_answer",
@@ -64615,7 +64703,7 @@
                                         "name",
                                         "dateOfBirth",
                                         "gender",
-                                        "nationalityRace",
+                                        "raceEthnicity",
                                         "relation",
                                         "active",
                                         "memberId"
@@ -65611,7 +65699,7 @@
                                     "null"
                                   ]
                                 },
-                                "nationalityRace": {
+                                "raceEthnicity": {
                                   "default": null,
                                   "title": "Race / ethnicity",
                                   "fieldType": "select",
@@ -65634,20 +65722,24 @@
                                       "label": "Hispanic or Latino"
                                     },
                                     {
-                                      "value": "native_hawaiian_or_other_pacific_islander",
-                                      "label": "Native Hawaiian or Other Pacific Islander"
+                                      "value": "middle_eastern_or_north_african",
+                                      "label": "Middle Eastern or North African"
+                                    },
+                                    {
+                                      "value": "native_hawaiian_or_pacific_islander",
+                                      "label": "Native Hawaiian or Pacific Islander"
                                     },
                                     {
                                       "value": "white",
                                       "label": "White"
                                     },
                                     {
-                                      "value": "more_than_one_race",
-                                      "label": "More than one race"
+                                      "value": "two_or_more_races",
+                                      "label": "Two or more races"
                                     },
                                     {
-                                      "value": "other",
-                                      "label": "Other"
+                                      "value": "some_other_race",
+                                      "label": "Some other race"
                                     },
                                     {
                                       "value": "prefer_not_to_answer",
@@ -66315,7 +66407,7 @@
                                       "null"
                                     ]
                                   },
-                                  "nationalityRace": {
+                                  "raceEthnicity": {
                                     "default": null,
                                     "title": "Race / ethnicity",
                                     "fieldType": "select",
@@ -66338,20 +66430,24 @@
                                         "label": "Hispanic or Latino"
                                       },
                                       {
-                                        "value": "native_hawaiian_or_other_pacific_islander",
-                                        "label": "Native Hawaiian or Other Pacific Islander"
+                                        "value": "middle_eastern_or_north_african",
+                                        "label": "Middle Eastern or North African"
+                                      },
+                                      {
+                                        "value": "native_hawaiian_or_pacific_islander",
+                                        "label": "Native Hawaiian or Pacific Islander"
                                       },
                                       {
                                         "value": "white",
                                         "label": "White"
                                       },
                                       {
-                                        "value": "more_than_one_race",
-                                        "label": "More than one race"
+                                        "value": "two_or_more_races",
+                                        "label": "Two or more races"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "some_other_race",
+                                        "label": "Some other race"
                                       },
                                       {
                                         "value": "prefer_not_to_answer",
@@ -66434,7 +66530,7 @@
                                   "name",
                                   "dateOfBirth",
                                   "gender",
-                                  "nationalityRace",
+                                  "raceEthnicity",
                                   "relation",
                                   "active",
                                   "memberId"
@@ -67800,7 +67896,7 @@
                                       "null"
                                     ]
                                   },
-                                  "nationalityRace": {
+                                  "raceEthnicity": {
                                     "default": null,
                                     "title": "Race / ethnicity",
                                     "fieldType": "select",
@@ -67823,20 +67919,24 @@
                                         "label": "Hispanic or Latino"
                                       },
                                       {
-                                        "value": "native_hawaiian_or_other_pacific_islander",
-                                        "label": "Native Hawaiian or Other Pacific Islander"
+                                        "value": "middle_eastern_or_north_african",
+                                        "label": "Middle Eastern or North African"
+                                      },
+                                      {
+                                        "value": "native_hawaiian_or_pacific_islander",
+                                        "label": "Native Hawaiian or Pacific Islander"
                                       },
                                       {
                                         "value": "white",
                                         "label": "White"
                                       },
                                       {
-                                        "value": "more_than_one_race",
-                                        "label": "More than one race"
+                                        "value": "two_or_more_races",
+                                        "label": "Two or more races"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "some_other_race",
+                                        "label": "Some other race"
                                       },
                                       {
                                         "value": "prefer_not_to_answer",
@@ -67919,7 +68019,7 @@
                                   "name",
                                   "dateOfBirth",
                                   "gender",
-                                  "nationalityRace",
+                                  "raceEthnicity",
                                   "relation",
                                   "active",
                                   "memberId"
@@ -68894,7 +68994,7 @@
                                     "null"
                                   ]
                                 },
-                                "nationalityRace": {
+                                "raceEthnicity": {
                                   "default": null,
                                   "title": "Race / ethnicity",
                                   "fieldType": "select",
@@ -68917,20 +69017,24 @@
                                       "label": "Hispanic or Latino"
                                     },
                                     {
-                                      "value": "native_hawaiian_or_other_pacific_islander",
-                                      "label": "Native Hawaiian or Other Pacific Islander"
+                                      "value": "middle_eastern_or_north_african",
+                                      "label": "Middle Eastern or North African"
+                                    },
+                                    {
+                                      "value": "native_hawaiian_or_pacific_islander",
+                                      "label": "Native Hawaiian or Pacific Islander"
                                     },
                                     {
                                       "value": "white",
                                       "label": "White"
                                     },
                                     {
-                                      "value": "more_than_one_race",
-                                      "label": "More than one race"
+                                      "value": "two_or_more_races",
+                                      "label": "Two or more races"
                                     },
                                     {
-                                      "value": "other",
-                                      "label": "Other"
+                                      "value": "some_other_race",
+                                      "label": "Some other race"
                                     },
                                     {
                                       "value": "prefer_not_to_answer",
@@ -69609,7 +69713,7 @@
                                       "null"
                                     ]
                                   },
-                                  "nationalityRace": {
+                                  "raceEthnicity": {
                                     "default": null,
                                     "title": "Race / ethnicity",
                                     "fieldType": "select",
@@ -69632,20 +69736,24 @@
                                         "label": "Hispanic or Latino"
                                       },
                                       {
-                                        "value": "native_hawaiian_or_other_pacific_islander",
-                                        "label": "Native Hawaiian or Other Pacific Islander"
+                                        "value": "middle_eastern_or_north_african",
+                                        "label": "Middle Eastern or North African"
+                                      },
+                                      {
+                                        "value": "native_hawaiian_or_pacific_islander",
+                                        "label": "Native Hawaiian or Pacific Islander"
                                       },
                                       {
                                         "value": "white",
                                         "label": "White"
                                       },
                                       {
-                                        "value": "more_than_one_race",
-                                        "label": "More than one race"
+                                        "value": "two_or_more_races",
+                                        "label": "Two or more races"
                                       },
                                       {
-                                        "value": "other",
-                                        "label": "Other"
+                                        "value": "some_other_race",
+                                        "label": "Some other race"
                                       },
                                       {
                                         "value": "prefer_not_to_answer",
@@ -69728,7 +69836,7 @@
                                   "name",
                                   "dateOfBirth",
                                   "gender",
-                                  "nationalityRace",
+                                  "raceEthnicity",
                                   "relation",
                                   "active",
                                   "memberId"
