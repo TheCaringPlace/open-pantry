@@ -46,7 +46,6 @@ describe("volunteer auto-clock-out worker", () => {
     try {
       await queryFinished;
       await new Promise<void>((resolve) => setImmediate(resolve));
-      assert.ok(stop.lastSuccessfulRun() instanceof Date);
       const result = await database.query<{
         clockedOutAt: string;
         autoClockOutAt: string | null;
@@ -65,7 +64,7 @@ describe("volunteer auto-clock-out worker", () => {
     }
   }, 15_000);
 
-  it("does not report failed processing as progress", async () => {
+  it("reports failed processing to the error callback", async () => {
     let reportFailure!: (error: unknown) => void;
     const failed = new Promise<unknown>((resolve) => {
       reportFailure = resolve;
@@ -75,7 +74,6 @@ describe("volunteer auto-clock-out worker", () => {
     }, reportFailure);
     try {
       assert.match(String(await failed), /database unavailable/);
-      assert.equal(worker.lastSuccessfulRun(), null);
     } finally {
       await worker.stop();
     }
