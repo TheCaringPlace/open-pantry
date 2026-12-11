@@ -36,6 +36,12 @@ export function getMyTimeTotal(): Promise<{ totalHours: number }> {
   return pantryApiClient.GET("/api/my-time-total").then(unwrapApiResponse);
 }
 
+export function getTimeEntryTotal(personId: string): Promise<{ totalHours: number }> {
+  return pantryApiClient
+    .GET("/api/time-entry-total", { params: { query: { personId } } })
+    .then(unwrapApiResponse);
+}
+
 export function getTimeEntry(id: string): Promise<TimeEntry> {
   return pantryApiClient
     .GET("/api/time-entries/{id}", { params: { path: { id } } })

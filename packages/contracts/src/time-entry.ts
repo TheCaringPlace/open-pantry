@@ -119,6 +119,7 @@ export const timeEntryTotalResponseSchema = z.object({ totalHours: z.number().mi
 export const timeEntryListQuerySchema = paginationQuerySchema.extend({
   personId: text().optional(),
 });
+export const timeEntryTotalQuerySchema = z.object({ personId: text() });
 
 export function roundTimeEntryDuration(clockedInAt: string, clockedOutAt: string | null): number {
   if (!clockedOutAt) {
