@@ -196,7 +196,7 @@ describe("people list API", () => {
     }
   });
 
-  it("sorts configured custom fields numerically across cursor pages", async () => {
+  it("does not sort by unsupported custom fields", async () => {
     const now = new Date().toISOString();
     const people = [
       ["custom-sort-low", 2],
@@ -224,7 +224,7 @@ describe("people list API", () => {
       assert.equal(firstPage.statusCode, 200, firstPage.body);
       assert.deepEqual(
         firstPage.json().items.map((person: { id: string }) => person.id),
-        ["custom-sort-low", "custom-sort-middle"],
+        ["custom-sort-high", "custom-sort-low"],
       );
       assert.equal(typeof firstPage.json().cursor, "string");
 
@@ -235,7 +235,7 @@ describe("people list API", () => {
       assert.equal(secondPage.statusCode, 200, secondPage.body);
       assert.deepEqual(
         secondPage.json().items.map((person: { id: string }) => person.id),
-        ["custom-sort-high"],
+        ["custom-sort-middle"],
       );
     } finally {
       await db

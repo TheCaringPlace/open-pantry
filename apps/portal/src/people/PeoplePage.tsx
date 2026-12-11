@@ -1,7 +1,11 @@
 import { useCallback, useState } from "preact/hooks";
 import { Plus } from "lucide-preact";
 import { personSchema, type Person, type PersonRole } from "@thecaringplace/open-pantry-contracts";
-import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import {
+  ActionLink,
+  PrimaryActionLink,
+  type AdvancedFilterField,
+} from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PagedDataError } from "../components/PagedDataError.js";
@@ -20,6 +24,11 @@ type PeoplePageProps = {
   canManageFundraising: boolean;
   canWriteContent: boolean;
 };
+
+const peopleSortFields: AdvancedFilterField[] = [
+  { key: "lastName", label: "Person" },
+  { key: "updatedAt", label: "Updated", valueType: "datetime" },
+];
 
 function updateRoleQuery(role: PersonRole | "all") {
   const url = new URL(window.location.href);
@@ -152,7 +161,7 @@ function PeopleDirectory({
           }
           sortControl={
             sorting ? (
-              <TableSortControl fields={filterFields} sorting={sorting} onChange={setSorting} />
+              <TableSortControl fields={peopleSortFields} sorting={sorting} onChange={setSorting} />
             ) : undefined
           }
           {...(roleControl ? { roleControl } : {})}
