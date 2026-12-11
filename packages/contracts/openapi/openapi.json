@@ -9193,6 +9193,39 @@
           },
           {
             "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -16635,6 +16668,39 @@
           },
           {
             "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -19189,6 +19255,39 @@
             },
             "in": "query",
             "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
             "required": false
           },
           {
@@ -24334,6 +24433,39 @@
             },
             "in": "query",
             "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
             "required": false
           },
           {
@@ -38415,6 +38547,39 @@
           },
           {
             "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -40835,6 +41000,39 @@
             },
             "in": "query",
             "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
             "required": false
           },
           {
@@ -44636,6 +44834,39 @@
             },
             "in": "query",
             "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
             "required": false
           },
           {
@@ -60034,6 +60265,39 @@
           },
           {
             "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
+            "required": false
+          },
+          {
+            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -62491,6 +62755,39 @@
             },
             "in": "query",
             "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
             "required": false
           },
           {
@@ -65161,6 +65458,39 @@
             },
             "in": "query",
             "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "in": "query",
+            "name": "sortDirection",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number"
+              ]
+            },
+            "in": "query",
+            "name": "sortType",
             "required": false
           },
           {

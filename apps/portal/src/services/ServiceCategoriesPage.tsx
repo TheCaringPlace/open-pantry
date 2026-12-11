@@ -7,6 +7,7 @@ import { serviceCategorySchema, type ServiceCategory } from "@thecaringplace/ope
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
+import { TableSortControl } from "../components/TableSort.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PagedDataError } from "../components/PagedDataError.js";
@@ -74,7 +75,13 @@ export default function ServiceCategoriesPage({
     error,
     reload,
     loadAll,
-  } = usePagedData<ServiceCategory>(loadPage);
+    sorting,
+    setSorting,
+  } = usePagedData<ServiceCategory>(loadPage, "", {
+    sortBy: "name",
+    sortDirection: "asc",
+    sortType: "text",
+  });
 
   return (
     <>
@@ -101,7 +108,21 @@ export default function ServiceCategoriesPage({
         {error && <PagedDataError error={error} onRetry={reload} />}
         <AdvancedFilters
           searchControl={
-            <SearchField label="service categories" onSearchChange={setSearch} search={search} />
+            <SearchField
+              label="service categories"
+              onSearchChange={setSearch}
+              search={search}
+              className="min-w-[min(100%,16rem)] flex-1"
+            />
+          }
+          sortControl={
+            sorting ? (
+              <TableSortControl
+                fields={categoryFilterFields}
+                sorting={sorting}
+                onChange={setSorting}
+              />
+            ) : undefined
           }
           fields={categoryFilterFields}
           filters={filters}

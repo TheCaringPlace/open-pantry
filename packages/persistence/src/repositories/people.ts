@@ -4,12 +4,18 @@ import {
   type AdvancedFilter,
   type HouseholdMemberDetails,
   type IncomeBandSettings,
+  type PaginationCursor,
   type Person,
 } from "@thecaringplace/open-pantry-contracts";
 import { randomUUID } from "node:crypto";
 import { sql, type Insertable, type Kysely, type Transaction, type Updateable } from "kysely";
 import type { PersistenceDatabase } from "../index.js";
-import { advancedFilterCondition, searchPattern } from "../query-helpers.js";
+import {
+  advancedFilterCondition,
+  searchPattern,
+  sortableCursorCondition,
+  sortableFieldExpression,
+} from "../query-helpers.js";
 import { jsonb } from "../sql.js";
 
 type Database = Kysely<PersistenceDatabase>;
@@ -52,20 +58,32 @@ export class PeopleRepository {
     });
   }
   list(options: {
-    cursor?: string | null | undefined;
+    cursor?: PaginationCursor | null | undefined;
     pageSize: number;
     role?: Person["roles"][number] | undefined;
     visibleRoles: Person["roles"][number][] | null;
     search?: string | null | undefined;
     filters?: AdvancedFilter[] | undefined;
+    sortBy?: string | undefined;
+    sortDirection?: "asc" | "desc" | undefined;
+    sortType?: "text" | "number" | undefined;
   }) {
+    const sortBy = options.sortBy ?? "updatedAt";
+    const sortDirection = options.sortDirection ?? "desc";
+    const sortType = options.sortType ?? "text";
+    const sortValue = sortableFieldExpression("people", sortBy, sortType, personFilterFields);
     let query = this.db
       .selectFrom("people")
       .selectAll("people")
-      .orderBy("people.id")
+      .select(sortValue.as("sortValue"))
+      .orderBy(sql<boolean>`(${sortValue} is null)`, "asc")
+      .orderBy(sortValue, sortDirection)
+      .orderBy("people.id", "asc")
       .limit(options.pageSize + 1);
     if (options.cursor) {
-      query = query.where("people.id", ">", options.cursor);
+      query = query.where(
+        sortableCursorCondition("people", sortValue, options.cursor, sortDirection, sortType),
+      );
     }
     if (options.visibleRoles) {
       const visibleRoles = options.visibleRoles;

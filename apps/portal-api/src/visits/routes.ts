@@ -22,24 +22,9 @@ import { contentAccessPreHandler, resourceAccessPreHandler } from "../auth/route
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import type { SettingsStore } from "../settings/settings-store.js";
+import { decodePaginationCursor, encodePaginationCursor } from "../shared/pagination-cursor.js";
 
 const visitIdParamsSchema = z.object({ visitId: z.string().min(1) }).strict();
-const visitCursorSchema = z
-  .object({ occurredAt: z.iso.datetime({ offset: true }), id: z.string().min(1) })
-  .strict();
-function encodeVisitCursor(cursor: z.infer<typeof visitCursorSchema>): string {
-  return Buffer.from(JSON.stringify(cursor)).toString("base64url");
-}
-
-function decodeVisitCursor(cursor: string) {
-  try {
-    const value: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
-    const result = visitCursorSchema.safeParse(value);
-    return result.success ? result.data : null;
-  } catch {
-    return null;
-  }
-}
 
 export function registerVisitRoutes(
   app: PantryFastifyInstance,
@@ -91,7 +76,12 @@ export function registerVisitRoutes(
     async (request, reply) => {
       const query = request.query;
       const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
-      const cursor = query.cursor ? decodeVisitCursor(query.cursor) : null;
+      const sorting = {
+        sortBy: query.sortBy ?? "createdAt",
+        sortDirection: query.sortDirection ?? "desc",
+        sortType: query.sortType ?? "text",
+      } as const;
+      const cursor = query.cursor ? decodePaginationCursor(query.cursor, sorting) : null;
       if (query.cursor && !cursor) {
         return sendProblem(reply, 400, "The visit cursor is invalid.");
       }
@@ -101,6 +91,7 @@ export function registerVisitRoutes(
         search: query.search,
         clientId: query.clientId,
         filters: query.filters,
+        ...sorting,
       });
       const page = rows.slice(0, pageSize);
       const visits = await loadVisits(
@@ -112,9 +103,10 @@ export function registerVisitRoutes(
         items: visits,
         ...(rows.length > pageSize && lastVisit
           ? {
-              cursor: encodeVisitCursor({
+              cursor: encodePaginationCursor({
                 id: lastVisit.id,
-                occurredAt: new Date(lastVisit.occurredAt).toISOString(),
+                sortValue: lastVisit.sortValue === null ? null : String(lastVisit.sortValue),
+                ...sorting,
               }),
             }
           : {}),

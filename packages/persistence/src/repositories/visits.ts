@@ -4,6 +4,7 @@ import {
   type AdvancedFilter,
   type ClientVisitSnapshot,
   type IncomeBandSettings,
+  type PaginationCursor,
   type Visit,
 } from "@thecaringplace/open-pantry-contracts";
 import { randomUUID } from "node:crypto";
@@ -12,6 +13,8 @@ import type { PersistenceDatabase } from "../index.js";
 import {
   advancedFilterCondition,
   searchPattern,
+  sortableCursorCondition,
+  sortableFieldExpression,
   timestampDateWindowCondition,
 } from "../query-helpers.js";
 import { jsonb } from "../sql.js";
@@ -19,7 +22,6 @@ import { jsonb } from "../sql.js";
 type Database = Kysely<PersistenceDatabase>;
 type VisitTransaction = Transaction<PersistenceDatabase>;
 export type VisitInput = Omit<Visit, "id" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt">;
-type VisitCursor = { occurredAt: string; id: string };
 type ClientKioskStartInput = {
   clientId: string;
   facilityId: string;
@@ -37,12 +39,19 @@ export class VisitRepository {
   constructor(private readonly db: Database) {}
 
   listIds(options: {
-    cursor?: VisitCursor | null | undefined;
+    cursor?: PaginationCursor | null | undefined;
     pageSize: number;
     search?: string | null | undefined;
     clientId?: string | null | undefined;
     filters?: AdvancedFilter[] | null | undefined;
+    sortBy?: string | undefined;
+    sortDirection?: "asc" | "desc" | undefined;
+    sortType?: "text" | "number" | undefined;
   }) {
+    const sortBy = options.sortBy ?? "createdAt";
+    const sortDirection = options.sortDirection ?? "desc";
+    const sortType = options.sortType ?? "text";
+    const sortValue = sortableFieldExpression("v", sortBy, sortType, visitFilterFields);
     const pattern = searchPattern(options.search ?? "");
     let query = this.db
       .selectFrom("visits as v")
@@ -71,21 +80,16 @@ export class VisitRepository {
       query = query.where(advancedFilterCondition("v", filter, visitFilterFields));
     }
     if (options.cursor) {
-      const cursor = options.cursor;
-      query = query.where((expression) =>
-        expression.or([
-          expression("v.occurredAt", "<", cursor.occurredAt),
-          expression.and([
-            expression("v.occurredAt", "=", cursor.occurredAt),
-            expression("v.id", ">", cursor.id),
-          ]),
-        ]),
+      query = query.where(
+        sortableCursorCondition("v", sortValue, options.cursor, sortDirection, sortType),
       );
     }
     return query
       .select(["v.id", "v.occurredAt"])
-      .orderBy("v.occurredAt", "desc")
-      .orderBy("v.id")
+      .select(sortValue.as("sortValue"))
+      .orderBy(sql<boolean>`(${sortValue} is null)`, "asc")
+      .orderBy(sortValue, sortDirection)
+      .orderBy("v.id", "asc")
       .limit(options.pageSize + 1)
       .execute();
   }

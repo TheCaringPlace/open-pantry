@@ -152,6 +152,29 @@ describe("visit list API", () => {
     assert.equal(response.statusCode, 400, response.body);
   });
 
+  it("sorts by a supported field and keeps that order across pages", async () => {
+    const firstPage = await app.inject("/visits?sortBy=occurredAt&sortDirection=asc");
+
+    assert.equal(firstPage.statusCode, 200, firstPage.body);
+    const firstResult = firstPage.json();
+    assert.equal(firstResult.items[0].id, "visit-100");
+    assert.equal(firstResult.items.at(-1).id, "visit-051");
+    assert.equal(typeof firstResult.cursor, "string");
+
+    const secondPage = await app.inject(
+      `/visits?sortBy=occurredAt&sortDirection=asc&cursor=${encodeURIComponent(firstResult.cursor)}`,
+    );
+
+    assert.equal(secondPage.statusCode, 200, secondPage.body);
+    assert.equal(secondPage.json().items[0].id, "visit-050");
+    assert.equal(secondPage.json().items.at(-1).id, "visit-001");
+
+    const changedSort = await app.inject(
+      `/visits?sortBy=occurredAt&sortDirection=desc&cursor=${encodeURIComponent(firstResult.cursor)}`,
+    );
+    assert.equal(changedSort.statusCode, 400, changedSort.body);
+  });
+
   it("loads only the requested visit rows", async () => {
     const visits = await persistence.visitRepository.loadRows(["visit-000"]);
 

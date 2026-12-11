@@ -11,6 +11,7 @@ import { PaginationControls } from "../components/PaginationControls.js";
 import { PagedDataError } from "../components/PagedDataError.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
+import { TableSortControl } from "../components/TableSort.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
@@ -41,7 +42,13 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
     error,
     reload,
     loadAll,
-  } = usePagedData<ServiceDefinition>(loadPage);
+    sorting,
+    setSorting,
+  } = usePagedData<ServiceDefinition>(loadPage, "", {
+    sortBy: "name",
+    sortDirection: "asc",
+    sortType: "text",
+  });
 
   useEffect(() => {
     let active = true;
@@ -105,7 +112,17 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
         )}
         <AdvancedFilters
           searchControl={
-            <SearchField label="service types" onSearchChange={setSearch} search={search} />
+            <SearchField
+              label="service types"
+              onSearchChange={setSearch}
+              search={search}
+              className="min-w-[min(100%,16rem)] flex-1"
+            />
+          }
+          sortControl={
+            sorting ? (
+              <TableSortControl fields={filterFields} sorting={sorting} onChange={setSorting} />
+            ) : undefined
           }
           fields={filterFields}
           filters={filters}
