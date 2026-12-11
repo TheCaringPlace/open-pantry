@@ -81,6 +81,7 @@ services:
       SERVICE_ROLE: portal
       PORT: 3000
       LOG_LEVEL: info
+      DISABLE_RATE_LIMITING: ${DISABLE_RATE_LIMITING:-false}
       DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?run pnpm secrets:init}
       TIME_TRACKER_TOKEN_SECRET: ${TIME_TRACKER_TOKEN_SECRET:?run pnpm secrets:init}
@@ -138,6 +139,7 @@ services:
       SERVICE_ROLE: tracker
       PORT: 3000
       LOG_LEVEL: info
+      DISABLE_RATE_LIMITING: ${DISABLE_RATE_LIMITING:-false}
       DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
       TIME_TRACKER_TOKEN_SECRET: ${TIME_TRACKER_TOKEN_SECRET:?run pnpm secrets:init}
       SETTINGS_DIRECTORY: /var/lib/pantry/settings
