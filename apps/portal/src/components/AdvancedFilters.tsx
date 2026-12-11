@@ -75,6 +75,7 @@ const referenceDefinitions: Record<string, ReferenceDefinition> = {
 };
 export function AdvancedFilters({
   searchControl,
+  sortControl,
   roleControl,
   fields,
   filters,
@@ -82,6 +83,7 @@ export function AdvancedFilters({
   disabled,
 }: {
   searchControl: ComponentChildren;
+  sortControl?: ComponentChildren;
   roleControl?: ComponentChildren;
   fields: AdvancedFilterField[];
   filters: AdvancedFilter[];
@@ -90,8 +92,9 @@ export function AdvancedFilters({
 }) {
   return (
     <BaseAdvancedFilters
-      searchControl={searchControl}
+      searchControl={<div class="min-w-[min(100%,16rem)] flex-1">{searchControl}</div>}
       {...(roleControl !== undefined ? { roleControl } : {})}
+      {...(sortControl !== undefined ? { trailingControl: sortControl } : {})}
       fields={fields}
       filters={filters}
       onApply={onApply}

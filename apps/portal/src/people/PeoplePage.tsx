@@ -9,6 +9,7 @@ import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
+import { TableSortControl } from "../components/TableSort.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
@@ -84,7 +85,13 @@ function PeopleDirectory({
     reload,
     resetPage,
     loadAll,
-  } = usePagedData<Person>(loadPage);
+    sorting,
+    setSorting,
+  } = usePagedData<Person>(loadPage, "", {
+    sortBy: "updatedAt",
+    sortDirection: "desc",
+    sortType: "text",
+  });
   const canManagePeople = canWriteContent || canManageOperations || canManageFundraising;
   const roleControl =
     canManageOperations || canWriteContent || canManageFundraising ? (
@@ -139,8 +146,13 @@ function PeopleDirectory({
               label="people"
               onSearchChange={setSearch}
               search={search}
-              className="w-full"
+              className="min-w-[min(100%,16rem)] flex-1"
             />
+          }
+          sortControl={
+            sorting ? (
+              <TableSortControl fields={filterFields} sorting={sorting} onChange={setSorting} />
+            ) : undefined
           }
           {...(roleControl ? { roleControl } : {})}
           fields={filterFields}
@@ -153,20 +165,21 @@ function PeopleDirectory({
               <TH>Person</TH>
               <TH>Roles</TH>
               <TH>Contact</TH>
+              <TH>Updated</TH>
               <TH class="text-right">Manage</TH>
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && items.length === 0 && (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={4}>
+                <td class="px-4 py-8 text-slate-500" colSpan={5}>
                   Loading people…
                 </td>
               </tr>
             )}
             {!loading && !error && items.length === 0 && (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={4}>
+                <td class="px-4 py-8 text-slate-500" colSpan={5}>
                   No people found.
                 </td>
               </tr>
@@ -175,8 +188,13 @@ function PeopleDirectory({
               items.map((person) => (
                 <tr class="hover:bg-slate-50" key={person.id}>
                   <td class="px-4 py-4 font-semibold text-slate-900">
-                    {person.firstName} {person.middleName && `${person.middleName} `}
-                    {person.lastName}
+                    <a
+                      class="text-brand-primary underline-offset-2 hover:underline"
+                      href={`/portal/people/${encodeURIComponent(person.id)}`}
+                    >
+                      {person.firstName} {person.middleName && `${person.middleName} `}
+                      {person.lastName}
+                    </a>
                   </td>
                   <td class="px-4 py-4 capitalize text-slate-700">
                     {person.roles.join(" · ") || "Person"}
@@ -184,6 +202,9 @@ function PeopleDirectory({
                   <td class="px-4 py-4 text-slate-700">
                     <div>{person.email || "—"}</div>
                     <div class="text-xs text-slate-500">{person.phone}</div>
+                  </td>
+                  <td class="px-4 py-4 text-slate-700">
+                    {new Date(person.updatedAt).toLocaleDateString()}
                   </td>
                   <td class="px-4 py-4 text-right">
                     <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>

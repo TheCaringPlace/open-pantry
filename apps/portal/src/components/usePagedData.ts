@@ -2,7 +2,17 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import type { AdvancedFilter, PaginationQuery } from "@thecaringplace/open-pantry-contracts";
 import { fetchAllPages, type PageLoader } from "../shared/pagination.js";
 
-export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
+export type TableSort = {
+  sortBy: string;
+  sortDirection: "asc" | "desc";
+  sortType: "text" | "number";
+};
+
+export function usePagedData<T>(
+  loadPage: PageLoader<T>,
+  initialSearch = "",
+  initialSort?: TableSort,
+) {
   const [items, setItems] = useState<T[]>([]);
   const [nextCursor, setNextCursor] = useState<string>();
   const [cursorHistory, setCursorHistory] = useState<(string | null)[]>([null]);
@@ -11,6 +21,7 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
   const [filters, setFiltersValue] = useState<AdvancedFilter[]>([]);
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
+  const [sorting, setSortingValue] = useState<TableSort | undefined>(initialSort);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,6 +37,7 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
     const query: PaginationQuery = {
       cursor: cursorHistory[page - 1] ?? null,
       search: debouncedSearch || null,
+      ...(sorting ? sorting : {}),
       ...(filters.length ? { filters } : {}),
     };
     void loadPage(query)
@@ -50,7 +62,7 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
     return () => {
       active = false;
     };
-  }, [cursorHistory, debouncedSearch, filters, loadPage, page, reloadKey]);
+  }, [cursorHistory, debouncedSearch, filters, loadPage, page, reloadKey, sorting]);
 
   const setSearch = useCallback((value: string) => {
     setSearchValue(value);
@@ -63,6 +75,11 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
   }, []);
   const setFilters = useCallback((value: AdvancedFilter[]) => {
     setFiltersValue(value);
+    setCursorHistory([null]);
+    setPage(1);
+  }, []);
+  const setSorting = useCallback((value: TableSort) => {
+    setSortingValue(value);
     setCursorHistory([null]);
     setPage(1);
   }, []);
@@ -84,11 +101,12 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
         {
           search: debouncedSearch || null,
           pageSize: 100,
+          ...(sorting ? sorting : {}),
           ...(filters.length ? { filters } : {}),
         },
         onProgress,
       ),
-    [debouncedSearch, filters, loadPage],
+    [debouncedSearch, filters, loadPage, sorting],
   );
 
   return {
@@ -97,6 +115,8 @@ export function usePagedData<T>(loadPage: PageLoader<T>, initialSearch = "") {
     setSearch,
     filters,
     setFilters,
+    sorting,
+    setSorting,
     page,
     hasPrevious: page > 1,
     hasNext: Boolean(nextCursor),

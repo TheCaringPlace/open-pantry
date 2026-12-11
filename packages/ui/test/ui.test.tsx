@@ -46,6 +46,22 @@ describe("BirthdayField", () => {
 });
 
 describe("AdvancedFilters", () => {
+  it("renders trailing controls after the filter button", () => {
+    render(
+      <AdvancedFilters
+        searchControl={<input aria-label="Search" />}
+        trailingControl={<select aria-label="Sort field" />}
+        fields={[]}
+        filters={[]}
+        onApply={vi.fn()}
+      />,
+    );
+
+    const filterButton = screen.getByRole("button", { name: "Filter" });
+    const sortControl = screen.getByRole("combobox", { name: "Sort field" });
+    expect(filterButton.parentElement?.lastElementChild).toBe(sortControl);
+  });
+
   it("supports numeric and date comparisons with typed inputs", () => {
     const onApply = vi.fn();
     render(

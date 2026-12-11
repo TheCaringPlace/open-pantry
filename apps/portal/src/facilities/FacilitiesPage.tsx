@@ -5,6 +5,7 @@ import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
+import { TableSortControl } from "../components/TableSort.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
@@ -35,7 +36,13 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
     error,
     reload,
     loadAll,
-  } = usePagedData<Facility>(loadPage);
+    sorting,
+    setSorting,
+  } = usePagedData<Facility>(loadPage, "", {
+    sortBy: "name",
+    sortDirection: "asc",
+    sortType: "text",
+  });
 
   return (
     <>
@@ -62,7 +69,17 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
         {error && <PagedDataError error={error} onRetry={reload} />}
         <AdvancedFilters
           searchControl={
-            <SearchField label="facilities" onSearchChange={setSearch} search={search} />
+            <SearchField
+              label="facilities"
+              onSearchChange={setSearch}
+              search={search}
+              className="min-w-[min(100%,16rem)] flex-1"
+            />
+          }
+          sortControl={
+            sorting ? (
+              <TableSortControl fields={filterFields} sorting={sorting} onChange={setSorting} />
+            ) : undefined
           }
           fields={filterFields}
           filters={filters}

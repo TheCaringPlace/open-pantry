@@ -1,7 +1,13 @@
-import type { AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
+import type { AdvancedFilter, PaginationCursor } from "@thecaringplace/open-pantry-contracts";
 import type { Insertable, Kysely, Updateable } from "kysely";
 import type { PersistenceDatabase } from "../index.js";
-import { advancedFilterCondition, paginationConditions } from "../query-helpers.js";
+import {
+  advancedFilterCondition,
+  searchPattern,
+  sortableCursorCondition,
+  sortableFieldExpression,
+} from "../query-helpers.js";
+import { sql } from "kysely";
 import { jsonb } from "../sql.js";
 
 type Database = Kysely<PersistenceDatabase>;
@@ -44,18 +50,33 @@ export class FacilityRepository {
   }
 
   async list(options: {
-    cursor?: string | null | undefined;
+    cursor?: PaginationCursor | null | undefined;
     search?: string | null | undefined;
     pageSize: number;
     filters?: AdvancedFilter[] | undefined;
+    sortBy?: string | undefined;
+    sortDirection?: "asc" | "desc" | undefined;
+    sortType?: "text" | "number" | undefined;
   }) {
+    const sortBy = options.sortBy ?? "name";
+    const sortDirection = options.sortDirection ?? "asc";
+    const sortType = options.sortType ?? "text";
+    const sortValue = sortableFieldExpression("facilities", sortBy, sortType, facilityFields);
     let query = this.db
       .selectFrom("facilities")
       .selectAll()
-      .orderBy("id")
+      .select(sortValue.as("sortValue"))
+      .orderBy(sql<boolean>`(${sortValue} is null)`, "asc")
+      .orderBy(sortValue, sortDirection)
+      .orderBy("facilities.id", "asc")
       .limit(options.pageSize + 1);
-    for (const condition of paginationConditions(options)) {
-      query = query.where(condition);
+    if (options.search) {
+      query = query.where("facilities.name", "ilike", searchPattern(options.search));
+    }
+    if (options.cursor) {
+      query = query.where(
+        sortableCursorCondition("facilities", sortValue, options.cursor, sortDirection, sortType),
+      );
     }
     for (const filter of options.filters ?? []) {
       query = query.where(advancedFilterCondition("facilities", filter, facilityFields));

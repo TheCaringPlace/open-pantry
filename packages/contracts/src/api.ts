@@ -81,6 +81,12 @@ export const paginationQuerySchema = z.object({
   cursor: nullableText(),
   search: nullableText(),
   pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).optional(),
+  sortBy: z
+    .string()
+    .regex(/^[a-zA-Z][a-zA-Z0-9_.]{0,127}$/)
+    .optional(),
+  sortDirection: z.enum(["asc", "desc"]).optional(),
+  sortType: z.enum(["text", "number"]).optional(),
   filters: z
     .preprocess((value) => {
       if (typeof value !== "string") {
@@ -95,9 +101,20 @@ export const paginationQuerySchema = z.object({
     .optional(),
 });
 
+export const paginationCursorSchema = z
+  .object({
+    sortValue: z.string().nullable(),
+    id: z.string().min(1),
+    sortBy: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_.]{0,127}$/),
+    sortDirection: z.enum(["asc", "desc"]),
+    sortType: z.enum(["text", "number"]),
+  })
+  .strict();
+
 export type AdvancedFilter = z.infer<typeof advancedFilterSchema>;
 export type AdvancedFilterValueType = z.infer<typeof advancedFilterValueTypeSchema>;
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
+export type PaginationCursor = z.infer<typeof paginationCursorSchema>;
 
 export function paginate<O, I>(type: z.ZodType<O, I>) {
   return z.object({

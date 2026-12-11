@@ -34,6 +34,11 @@ import {
 import type { PermissionContext } from "../auth/permissions.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { z } from "zod";
+import {
+  decodePaginationCursor,
+  nextPaginationCursor,
+  paginationSorting,
+} from "../shared/pagination-cursor.js";
 
 const idParams = z.object({ id: z.string().min(1) }).strict();
 const DONOR_PROFILE_FIELDS = new Set([
@@ -163,8 +168,17 @@ export function registerPeopleRoutes(
       },
       preHandler: authorizeRead,
     },
-    async (request) => {
-      const { cursor, role, search } = request.query;
+    async (request, reply) => {
+      const { cursor: encodedCursor, role, search } = request.query;
+      const sorting = paginationSorting(request.query, {
+        sortBy: "updatedAt",
+        sortDirection: "desc",
+        sortType: "text",
+      });
+      const decodedCursor = encodedCursor ? decodePaginationCursor(encodedCursor, sorting) : null;
+      if (encodedCursor && !decodedCursor) {
+        return sendProblem(reply, 400, "The people cursor is invalid.");
+      }
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       let visibleRoles: Person["roles"][number][] | null;
       if (canManageOperations(request.pantryAuthContext)) {
@@ -176,20 +190,21 @@ export function registerPeopleRoutes(
         ];
       }
       const rows = await persistence.peopleRepository.list({
-        cursor,
+        cursor: decodedCursor,
         pageSize,
         role,
         visibleRoles,
         search,
         filters: request.query.filters,
+        ...sorting,
       });
       const items = await Promise.all(
         rows.slice(0, pageSize).map((row) => loadVisiblePerson(persistence, row, request)),
       );
-      const lastItem = items.at(-1);
+      const nextCursor = nextPaginationCursor(rows, pageSize, sorting);
       return {
         items,
-        ...(rows.length > pageSize && lastItem ? { cursor: lastItem.id } : {}),
+        ...(nextCursor ? { cursor: nextCursor } : {}),
       };
     },
   );

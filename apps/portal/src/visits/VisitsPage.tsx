@@ -10,6 +10,7 @@ import {
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
+import { TableSortControl } from "../components/TableSort.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PagedDataError } from "../components/PagedDataError.js";
@@ -58,7 +59,13 @@ export default function VisitsPage({
     error,
     reload,
     loadAll,
-  } = usePagedData<VisitListItem>(loadPage);
+    sorting,
+    setSorting,
+  } = usePagedData<VisitListItem>(loadPage, "", {
+    sortBy: "createdAt",
+    sortDirection: "desc",
+    sortType: "text",
+  });
   return (
     <>
       {!clientId && (
@@ -99,12 +106,25 @@ export default function VisitsPage({
         {!clientId && (
           <AdvancedFilters
             searchControl={
-              <SearchField label="visits" onSearchChange={setSearch} search={search} />
+              <SearchField
+                label="visits"
+                onSearchChange={setSearch}
+                search={search}
+                className="min-w-[min(100%,16rem)] flex-1"
+              />
+            }
+            sortControl={
+              sorting ? (
+                <TableSortControl fields={filterFields} sorting={sorting} onChange={setSorting} />
+              ) : undefined
             }
             fields={filterFields}
             filters={filters}
             onApply={setFilters}
           />
+        )}
+        {clientId && sorting && (
+          <TableSortControl fields={filterFields} sorting={sorting} onChange={setSorting} />
         )}
         <Table>
           <TableHead>

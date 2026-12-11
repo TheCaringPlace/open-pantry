@@ -15,6 +15,9 @@ export function paginationApiParams(query: PaginationQuery) {
     ...(query.cursor ? { cursor: query.cursor } : {}),
     ...(query.search ? { search: query.search } : {}),
     ...(query.pageSize !== undefined ? { pageSize: query.pageSize } : {}),
+    ...(query.sortBy ? { sortBy: query.sortBy } : {}),
+    ...(query.sortDirection ? { sortDirection: query.sortDirection } : {}),
+    ...(query.sortType ? { sortType: query.sortType } : {}),
     ...(filters?.length ? { filters } : {}),
   };
 }
