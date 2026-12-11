@@ -1,6 +1,8 @@
 import type { AdvancedFilter, PaginationCursor } from "@thecaringplace/open-pantry-contracts";
 import { sql, type RawBuilder } from "kysely";
 
+const noArrayFields: ReadonlySet<string> = new Set();
+
 export function searchPattern(search: string): string {
   return `%${search.replace(/[\\%_]/g, "\\$&")}%`;
 }
@@ -45,22 +47,37 @@ export function sortableFieldExpression(
   sortBy: string,
   sortType: "text" | "number",
   allowedFields: ReadonlySet<string>,
+  jsonFields: ReadonlySet<string>,
+  arrayFields: ReadonlySet<string> = noArrayFields,
 ): RawBuilder<string | number | null> {
   const path = allowedFieldPath(sortBy, allowedFields);
   let value: RawBuilder<string | null>;
   if (!path) {
-    value = sql<string | null>`to_jsonb(${sql.ref(tableAlias)}) ->> 'id'`;
+    value = sql<string | null>`${sql.ref(`${tableAlias}.id`)}`;
   } else if (path.length === 2) {
-    value = sql<string | null>`to_jsonb(${sql.ref(tableAlias)}) -> ${path[0]} ->> ${path[1]}`;
+    const root = path[0];
+    const property = path[1];
+    if (!root || !property) {
+      value = sql<string | null>`${sql.ref(`${tableAlias}.id`)}`;
+    } else if (jsonFields.has(root)) {
+      value = sql<string | null>`${sql.ref(`${tableAlias}.${root}`)} ->> ${property}`;
+    } else {
+      value = sql<string | null>`to_jsonb(${sql.ref(`${tableAlias}.${root}`)}) ->> ${property}`;
+    }
+  } else if (jsonFields.has(path[0] ?? "")) {
+    value = sql<string | null>`${sql.ref(`${tableAlias}.${path[0]}`)}::text`;
+  } else if (arrayFields.has(path[0] ?? "")) {
+    value = sql<string | null>`to_jsonb(${sql.ref(`${tableAlias}.${path[0]}`)})::text`;
   } else {
-    value = sql<string | null>`to_jsonb(${sql.ref(tableAlias)}) ->> ${path[0]}`;
+    value = sql<string | null>`${sql.ref(`${tableAlias}.${path[0]}`)}`;
   }
+  const textValue = sql<string | null>`${value}::text`;
   if (sortType === "text") {
-    return value;
+    return textValue;
   }
   return sql<
     number | null
-  >`case when ${value} ~ '^-?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$' then (${value})::numeric end`;
+  >`case when ${textValue} ~ '^-?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$' then (${textValue})::numeric end`;
 }
 
 export function sortableCursorCondition(

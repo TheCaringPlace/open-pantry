@@ -34,6 +34,7 @@ type ClientKioskStartInput = {
   now: string;
 };
 const visitFilterFields = new Set(Object.keys(visitSchema.shape));
+const visitJsonFields = new Set(["administrations", "clientSnapshot", "customFields"]);
 
 export class VisitRepository {
   constructor(private readonly db: Database) {}
@@ -51,7 +52,13 @@ export class VisitRepository {
     const sortBy = options.sortBy ?? "createdAt";
     const sortDirection = options.sortDirection ?? "desc";
     const sortType = options.sortType ?? "text";
-    const sortValue = sortableFieldExpression("v", sortBy, sortType, visitFilterFields);
+    const sortValue = sortableFieldExpression(
+      "v",
+      sortBy,
+      sortType,
+      visitFilterFields,
+      visitJsonFields,
+    );
     const pattern = searchPattern(options.search ?? "");
     let query = this.db
       .selectFrom("visits as v")

@@ -19,6 +19,7 @@ const serviceFields = new Set([
   "updatedBy",
   "updatedAt",
 ]);
+const serviceJsonFields = new Set(["customFields"]);
 
 export class ServiceDefinitionRepository {
   constructor(private readonly db: Database) {}
@@ -49,6 +50,7 @@ export class ServiceDefinitionRepository {
       sortBy,
       sortType,
       serviceFields,
+      serviceJsonFields,
     );
     let query = this.db
       .selectFrom("serviceDefinitions")
