@@ -15,6 +15,9 @@ export function registerFrontend(
   const basePath = options.basePath;
 
   if (options.redirectRoot !== false) {
+    app.get("/robots.txt", async (_request, reply) =>
+      reply.type("text/plain; charset=utf-8").send("User-agent: *\nDisallow: /\n"),
+    );
     app.get("/", async (_request, reply) => reply.redirect(`${basePath}/`));
   }
   app.get(basePath, async (_request, reply) => reply.redirect(`${basePath}/`));
