@@ -10,6 +10,7 @@ import {
   timeEntryListResponseSchema,
   timeEntrySchema,
   timeEntryTotalResponseSchema,
+  timeEntryTotalQuerySchema,
   formatName,
   DEFAULT_PAGE_SIZE,
   roundTimeEntryDuration,
@@ -53,6 +54,32 @@ export function registerTimeEntryAdminRoutes(
     async (request) => {
       const personId =
         (await linkedVolunteerId(persistence, requirePantryAuthContext(request).user.id)) ?? "";
+      const result = await persistence.timeEntryRepository.totalHours(personId);
+      return { totalHours: Number(result?.totalHours ?? 0) };
+    },
+  );
+
+  app.get(
+    "/time-entry-total",
+    {
+      schema: {
+        tags: ["time-entries"],
+        querystring: timeEntryTotalQuerySchema,
+        response: { 200: timeEntryTotalResponseSchema, 403: problemDetailsSchema },
+      },
+      preHandler: authorize,
+    },
+    async (request, reply) => {
+      const { personId } = request.query;
+      const context = requirePantryAuthContext(request);
+      const ownVolunteerId = await linkedVolunteerId(persistence, context.user.id);
+      if (personId !== ownVolunteerId && !hasPermission(context, "manageUsers")) {
+        return sendProblem(
+          reply,
+          403,
+          "User management access is required to view another volunteer's total hours.",
+        );
+      }
       const result = await persistence.timeEntryRepository.totalHours(personId);
       return { totalHours: Number(result?.totalHours ?? 0) };
     },

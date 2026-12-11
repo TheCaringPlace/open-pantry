@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { Plus, X } from "lucide-preact";
-import { Button } from "@thecaringplace/open-pantry-ui";
+import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
   timeEntryListItemSchema,
@@ -14,7 +14,7 @@ import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { PagedDataError } from "../components/PagedDataError.js";
 import { usePagedData } from "../components/usePagedData.js";
-import { listTimeEntries } from "../time-entries/api.js";
+import { getTimeEntryTotal, listTimeEntries } from "../time-entries/api.js";
 import TimeEntryFormPage from "../time-entries/TimeEntryFormPage.js";
 
 export function VolunteerTimeEntries({
@@ -48,7 +48,37 @@ export function VolunteerTimeEntries({
     loadAll,
   } = usePagedData<TimeEntryListItem>(loadPage);
   const [form, setForm] = useState<{ timeEntryId?: string } | null>(null);
+  const [totalHours, setTotalHours] = useState<number | null>(null);
+  const [totalLoading, setTotalLoading] = useState(true);
+  const [totalError, setTotalError] = useState<string | null>(null);
+  const [totalReloadKey, setTotalReloadKey] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    setTotalLoading(true);
+    setTotalError(null);
+    void getTimeEntryTotal(personId)
+      .then((result) => {
+        if (active) {
+          setTotalHours(result.totalHours);
+        }
+        return undefined;
+      })
+      .catch((reason: unknown) => {
+        if (active) {
+          setTotalError(reason instanceof Error ? reason.message : "Unable to load total hours.");
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setTotalLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [personId, totalReloadKey]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -66,10 +96,22 @@ export function VolunteerTimeEntries({
   const finishForm = useCallback(() => {
     setForm(null);
     reload();
+    setTotalReloadKey((key) => key + 1);
   }, [reload]);
 
   return (
     <section aria-label="Time entries" class="space-y-5">
+      <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <p class="text-sm font-medium text-slate-600">Total volunteer hours</p>
+        <output aria-live="polite" class="text-xl font-semibold text-slate-900">
+          {formatTotalHoursDisplay(totalLoading, totalHours)}
+        </output>
+      </div>
+      {totalError && (
+        <Notice role="alert" tone="warning">
+          {totalError}
+        </Notice>
+      )}
       <div class="flex flex-wrap items-center justify-end gap-2">
         {canWriteContent && (
           <Button onClick={() => setForm({})} type="button" variant="primary">
@@ -238,4 +280,14 @@ function formatLoggedTime(hours: number): string {
     return `${remainingMinutes} min`;
   }
   return remainingMinutes === 0 ? `${wholeHours} hr` : `${wholeHours} hr ${remainingMinutes} min`;
+}
+
+function formatTotalHoursDisplay(loading: boolean, totalHours: number | null): string {
+  if (loading) {
+    return "Loading…";
+  }
+  if (totalHours === null) {
+    return "Unavailable";
+  }
+  return formatLoggedTime(totalHours);
 }

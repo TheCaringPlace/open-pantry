@@ -224,6 +224,10 @@ describe("time-entry read access", () => {
     assert.equal(list.json().items[0].personName, "Pat A. Volunteer");
     assert.equal(list.json().items[0].facilityName, "North Pantry");
     assert.equal((await app.inject("/time-entries?personId=volunteer-2")).statusCode, 403);
+    const ownTotal = await app.inject("/time-entry-total?personId=volunteer-1");
+    assert.equal(ownTotal.statusCode, 200);
+    assert.deepEqual(ownTotal.json(), { totalHours: 2.5 });
+    assert.equal((await app.inject("/time-entry-total?personId=volunteer-2")).statusCode, 403);
 
     assert.equal((await app.inject("/time-entries/entry-own")).statusCode, 200);
     assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 404);
@@ -240,6 +244,13 @@ describe("time-entry read access", () => {
     const total = await app.inject("/my-time-total");
     assert.equal(total.statusCode, 200);
     assert.deepEqual(total.json(), { totalHours: 2.5 });
+  });
+
+  it("allows user managers to view another volunteer's total hours", async () => {
+    currentRole = "user_manager";
+    const total = await app.inject("/time-entry-total?personId=volunteer-2");
+    assert.equal(total.statusCode, 200);
+    assert.deepEqual(total.json(), { totalHours: 5 });
   });
 
   it("lets authenticated users create, update, and delete entries for their linked volunteer", async () => {
