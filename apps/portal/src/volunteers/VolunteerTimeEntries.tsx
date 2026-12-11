@@ -63,6 +63,7 @@ export function VolunteerTimeEntries({
         if (active) {
           setTotalHours(result.totalHours);
         }
+        return undefined;
       })
       .catch((reason: unknown) => {
         if (active) {
@@ -103,11 +104,7 @@ export function VolunteerTimeEntries({
       <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
         <p class="text-sm font-medium text-slate-600">Total volunteer hours</p>
         <output aria-live="polite" class="text-xl font-semibold text-slate-900">
-          {totalLoading
-            ? "Loading…"
-            : totalHours === null
-              ? "Unavailable"
-              : formatLoggedTime(totalHours)}
+          {formatTotalHoursDisplay(totalLoading, totalHours)}
         </output>
       </div>
       {totalError && (
@@ -283,4 +280,14 @@ function formatLoggedTime(hours: number): string {
     return `${remainingMinutes} min`;
   }
   return remainingMinutes === 0 ? `${wholeHours} hr` : `${wholeHours} hr ${remainingMinutes} min`;
+}
+
+function formatTotalHoursDisplay(loading: boolean, totalHours: number | null): string {
+  if (loading) {
+    return "Loading…";
+  }
+  if (totalHours === null) {
+    return "Unavailable";
+  }
+  return formatLoggedTime(totalHours);
 }
