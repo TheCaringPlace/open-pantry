@@ -35,7 +35,9 @@ export function advancedFilterCondition(
 ): RawBuilder<boolean> {
   const path = filter.field.split(".");
   const isCustomField =
-    path.length === 2 && path[0] === "customFields" && /^[a-z][a-z0-9_]{0,63}$/.test(path[1] ?? "");
+    path.length === 2 &&
+    path[0] === "customFields" &&
+    /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(path[1] ?? "");
   const isNestedField =
     path.length === 2 &&
     allowedFields.has(path[0] ?? "") &&
