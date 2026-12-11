@@ -171,6 +171,31 @@ describe("people list API", () => {
     assert.equal(personResponse.json().householdMembers[0].name, "Additional household member");
   });
 
+  it("matches directory searches across first and last names", async () => {
+    const now = new Date().toISOString();
+    const { householdMembers: _householdMembers, ...person } = personSchema.parse({
+      id: "search-full-name",
+      firstName: "Sarah",
+      lastName: "Klco",
+      roles: ["client"],
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insertInto("people").values(person).execute();
+
+    try {
+      const response = await app.inject("/people?search=Sarah%20Klco");
+
+      assert.equal(response.statusCode, 200, response.body);
+      assert.deepEqual(
+        response.json().items.map((result: { id: string }) => result.id),
+        ["search-full-name"],
+      );
+    } finally {
+      await db.deleteFrom("people").where("id", "=", "search-full-name").execute();
+    }
+  });
+
   it("limits people reads to clients without operations access", async () => {
     currentRole = "viewer";
 

@@ -14,9 +14,26 @@ import { jsonb } from "../sql.js";
 
 type Database = Kysely<PersistenceDatabase>;
 type PersonTransaction = Transaction<PersistenceDatabase>;
+const peopleDirectorySearchFields = [
+  "firstName",
+  "middleName",
+  "lastName",
+  "legacyId",
+  "email",
+  "phone",
+] as const;
+const peoplePickerSearchFields = ["firstName", "middleName", "lastName", "email", "phone"] as const;
 const personFilterFields = new Set(
   Object.keys(personSchema.shape).filter((key) => key !== "householdMembers"),
 );
+
+function personSearchCondition(fields: readonly string[], term: string) {
+  const pattern = searchPattern(term);
+  return sql<boolean>`(${sql.join(
+    fields.map((field) => sql`${sql.ref(`people.${field}`)} ilike ${pattern}`),
+    sql` or `,
+  )})`;
+}
 
 function withPersonJsonbValues<
   T extends Insertable<PersistenceDatabase["people"]> | Updateable<PersistenceDatabase["people"]>,
@@ -82,17 +99,10 @@ export class PeopleRepository {
       }
     }
     if (options.search) {
-      const pattern = searchPattern(options.search);
-      query = query.where((eb) =>
-        eb.or([
-          eb("people.firstName", "ilike", pattern),
-          eb("people.middleName", "ilike", pattern),
-          eb("people.lastName", "ilike", pattern),
-          eb("people.legacyId", "ilike", pattern),
-          eb("people.email", "ilike", pattern),
-          eb("people.phone", "ilike", pattern),
-        ]),
-      );
+      const terms = options.search.trim().split(/\s+/).filter(Boolean);
+      for (const term of terms) {
+        query = query.where(personSearchCondition(peopleDirectorySearchFields, term));
+      }
     }
     for (const filter of options.filters ?? []) {
       query = query.where(advancedFilterCondition("people", filter, personFilterFields));
@@ -171,16 +181,7 @@ export class PeopleRepository {
       .orderBy("id")
       .limit(limit + 1);
     for (const term of terms) {
-      const pattern = searchPattern(term);
-      query = query.where((eb) =>
-        eb.or([
-          eb("firstName", "ilike", pattern),
-          eb("middleName", "ilike", pattern),
-          eb("lastName", "ilike", pattern),
-          eb("email", "ilike", pattern),
-          eb("phone", "ilike", pattern),
-        ]),
-      );
+      query = query.where(personSearchCondition(peoplePickerSearchFields, term));
     }
     if (visibleRoles !== null) {
       query = visibleRoles.length
