@@ -1,6 +1,10 @@
 import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
-import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import {
+  ActionLink,
+  PrimaryActionLink,
+  type AdvancedFilterField,
+} from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
@@ -14,6 +18,11 @@ import { usePagedData } from "../components/usePagedData.js";
 import { listFacilitiesPage } from "./api.js";
 import { facilitySchema, type Facility } from "@thecaringplace/open-pantry-contracts";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
+
+const facilitySortFields: AdvancedFilterField[] = [
+  { key: "name", label: "Facility" },
+  { key: "active", label: "Status" },
+];
 
 export default function FacilitiesPage({ canManageOperations }: { canManageOperations: boolean }) {
   const { fields: filterFields } = useAdvancedFilterFields("facility");
@@ -79,7 +88,11 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
           }
           sortControl={
             sorting ? (
-              <TableSortControl fields={filterFields} sorting={sorting} onChange={setSorting} />
+              <TableSortControl
+                fields={facilitySortFields}
+                sorting={sorting}
+                onChange={setSorting}
+              />
             ) : undefined
           }
           fields={filterFields}

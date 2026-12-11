@@ -71,6 +71,13 @@ export function sortableFieldExpression(
   } else {
     value = sql<string | null>`${sql.ref(`${tableAlias}.${path[0]}`)}`;
   }
+  return sortableValueExpression(value, sortType);
+}
+
+export function sortableValueExpression(
+  value: RawBuilder<string | null>,
+  sortType: "text" | "number",
+): RawBuilder<string | number | null> {
   const textValue = sql<string | null>`${value}::text`;
   if (sortType === "text") {
     return textValue;
