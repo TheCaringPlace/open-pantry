@@ -87,7 +87,13 @@ function UserRow({ user, currentUserId, selected, onSelectionChange }: UserRowPr
   );
 }
 
-export function AccountsPage({ currentUserId }: { currentUserId: string }) {
+export function AccountsPage({
+  canManageOperations,
+  currentUserId,
+}: {
+  canManageOperations: boolean;
+  currentUserId: string;
+}) {
   const { fields: filterFields } = useAdvancedFilterFields("user");
   const loadPage = useCallback(
     (query: Parameters<typeof listUsersPage>[0]) => listUsersPage(query),
@@ -156,6 +162,7 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
               Create user
             </PrimaryActionLink>
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<User>(userSchema, filterFields)}
               disabled={loading || users.length === 0}
               filename="users"

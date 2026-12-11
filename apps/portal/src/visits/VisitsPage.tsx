@@ -66,6 +66,7 @@ export default function VisitsPage({
           title="Visits"
           action={
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<VisitListItem>(visitListItemSchema, filterFields)}
               disabled={loading || visits.length === 0}
               filename="visits"
@@ -88,6 +89,7 @@ export default function VisitsPage({
               </button>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<VisitListItem>(visitListItemSchema, filterFields)}
               disabled={loading || visits.length === 0}
               filename="visit-history"

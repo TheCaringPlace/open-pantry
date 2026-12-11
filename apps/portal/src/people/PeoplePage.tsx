@@ -123,6 +123,7 @@ function PeopleDirectory({
               </PrimaryActionLink>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<Person>(personSchema, filterFields)}
               disabled={loading || items.length === 0}
               filename="people"

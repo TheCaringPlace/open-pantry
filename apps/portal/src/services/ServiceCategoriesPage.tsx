@@ -89,6 +89,7 @@ export default function ServiceCategoriesPage({
               </PrimaryActionLink>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<ServiceCategory>(serviceCategorySchema)}
               disabled={loading || categories.length === 0}
               filename="service-categories"

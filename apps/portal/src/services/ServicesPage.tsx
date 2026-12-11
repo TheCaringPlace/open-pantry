@@ -85,6 +85,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
               </>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<ServiceDefinition>(
                 serviceDefinitionSchema,
                 filterFields,

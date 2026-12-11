@@ -78,6 +78,7 @@ export function VolunteerTimeEntries({
           </Button>
         )}
         <DataExportButton
+          canManageOperations={canManageOperations}
           columns={getSchemaExportColumns<TimeEntryListItem>(timeEntryListItemSchema, filterFields)}
           disabled={loading || entries.length === 0}
           filename="volunteer-time-entries"

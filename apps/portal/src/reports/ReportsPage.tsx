@@ -33,7 +33,7 @@ const emptyReportRows: Record<string, unknown>[] = [];
 
 export default function ReportsPage({
   reportId,
-  access: _access = [],
+  access = [],
 }: {
   reportId?: string;
   access?: string[];
@@ -61,6 +61,7 @@ export default function ReportsPage({
     selectedReport?.id === "financial-performance" ||
     selectedReport?.id === "annual-financial-performance";
   const reportScope = isFinancialReport ? "Organization-wide" : facilityName;
+  const canManageOperations = access.includes("manageOperations");
 
   useEffect(() => {
     void getReportsCatalog()
@@ -153,18 +154,20 @@ export default function ReportsPage({
           )}
         </div>
         <div class="flex gap-2 print:hidden">
-          <Button
-            variant="secondary"
-            disabled={!result || loading}
-            onClick={() => {
-              if (result) {
-                downloadCsv(result, reportScope);
-              }
-            }}
-            type="button"
-          >
-            <Download aria-hidden="true" size={16} /> Export CSV
-          </Button>
+          {canManageOperations && (
+            <Button
+              variant="secondary"
+              disabled={!result || loading}
+              onClick={() => {
+                if (result) {
+                  downloadCsv(result, reportScope);
+                }
+              }}
+              type="button"
+            >
+              <Download aria-hidden="true" size={16} /> Export CSV
+            </Button>
+          )}
           <Button
             variant="secondary"
             disabled={!result || loading}

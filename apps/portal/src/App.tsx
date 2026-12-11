@@ -76,7 +76,7 @@ const TimeEntriesPage = lazyPage<{
   myTimeEntriesOnly?: boolean;
 }>(() => import("./time-entries/TimeEntriesPage.js"));
 const TimeEntryFormPage = lazyPage(() => import("./time-entries/TimeEntryFormPage.js"));
-const LazyAccountsPage = lazyPage<{ currentUserId: string }>(() =>
+const LazyAccountsPage = lazyPage<{ canManageOperations: boolean; currentUserId: string }>(() =>
   import("./accounts/AccountsPage.js").then(({ AccountsPage: Page }) => ({ default: Page })),
 );
 const LazyCreateAccountPage = lazyPage(() =>
@@ -104,8 +104,16 @@ type PersonRoutePermissions = {
   canWriteContent: boolean;
 };
 
-function UserListRoute({ currentUserId }: { currentUserId: string }) {
-  return <LazyAccountsPage currentUserId={currentUserId} />;
+function UserListRoute({
+  canManageOperations,
+  currentUserId,
+}: {
+  canManageOperations: boolean;
+  currentUserId: string;
+}) {
+  return (
+    <LazyAccountsPage canManageOperations={canManageOperations} currentUserId={currentUserId} />
+  );
 }
 
 function UserCreateRoute() {
@@ -281,7 +289,12 @@ function AuthenticatedPortalApp() {
           <Route component={ReportsSettingsPage} path="/portal/settings/reports" />
         )}
         {canManageUsers && (
-          <Route component={UserListRoute} currentUserId={user.id} path="/portal/users" />
+          <Route
+            component={UserListRoute}
+            canManageOperations={canManageOperations}
+            currentUserId={user.id}
+            path="/portal/users"
+          />
         )}
         {canManageUsers && <Route component={UserCreateRoute} path="/portal/users/new" />}
         <Route component={AccessTokensPage} path="/portal/access-tokens" />
