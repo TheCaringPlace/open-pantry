@@ -82,10 +82,17 @@ describe("time-entry read access", () => {
         {
           id: "volunteer-2",
           userId: "user-2",
-          roles: ["volunteer"],
+          roles: ["volunteer", "client"],
           firstName: "Sam",
           middleName: "",
           lastName: "Helper",
+        },
+        {
+          id: "client-only",
+          roles: ["client"],
+          firstName: "Casey",
+          middleName: "",
+          lastName: "Client",
         },
       ])
       .execute();
@@ -401,6 +408,24 @@ describe("time-entry read access", () => {
 
     assert.equal(created.statusCode, 201, created.body);
     assert.equal(created.json().loggedTime, 2.25);
+  });
+
+  it("rejects administrator-created entries for people without the volunteer role", async () => {
+    currentRole = "user_manager";
+    const created = await app.inject({
+      method: "POST",
+      url: "/time-entries",
+      payload: {
+        personId: "client-only",
+        facilityId: "facility-2",
+        clockedInAt: "2026-12-03T08:00:00.000Z",
+        clockedOutAt: "2026-12-03T09:00:00.000Z",
+        autoClockOutAt: null,
+      },
+    });
+
+    assert.equal(created.statusCode, 400, created.body);
+    assert.match(created.json().detail, /volunteer role/);
   });
 
   it("orders open entries first, then by most recent clock-out across pages", async () => {

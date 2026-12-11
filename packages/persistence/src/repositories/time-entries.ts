@@ -148,8 +148,25 @@ export class TimeEntryRepository {
       .where("personId", "=", personId)
       .executeTakeFirst();
   }
-  create(row: Insertable<PersistenceDatabase["timeEntries"]>) {
-    return this.db.insertInto("timeEntries").values(row).execute();
+  async create(row: Insertable<PersistenceDatabase["timeEntries"]>) {
+    const personId = row.personId;
+    if (!personId) {
+      return { status: "invalid-volunteer" as const };
+    }
+    return this.db.transaction().execute(async (transaction) => {
+      const volunteer = await transaction
+        .selectFrom("people")
+        .select("id")
+        .where("id", "=", personId)
+        .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!volunteer) {
+        return { status: "invalid-volunteer" as const };
+      }
+      await transaction.insertInto("timeEntries").values(row).execute();
+      return { status: "created" as const };
+    });
   }
   update(id: string, patch: Updateable<PersistenceDatabase["timeEntries"]>, personId?: string) {
     let query = this.db.updateTable("timeEntries").set(patch).where("id", "=", id);
