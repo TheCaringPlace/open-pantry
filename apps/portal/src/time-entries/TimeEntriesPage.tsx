@@ -105,6 +105,7 @@ export default function TimeEntriesPage({
               </PrimaryActionLink>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<TimeEntryListItem>(
                 timeEntryListItemSchema,
                 filterFields,

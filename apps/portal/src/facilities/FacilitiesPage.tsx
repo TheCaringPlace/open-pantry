@@ -57,6 +57,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
               </PrimaryActionLink>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<Facility>(facilitySchema, filterFields)}
               disabled={loading || facilities.length === 0}
               filename="facilities"

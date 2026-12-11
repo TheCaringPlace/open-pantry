@@ -21,6 +21,19 @@ afterEach(() => {
 });
 
 describe("DataExportButton field chooser", () => {
+  it("hides export when the user does not have operational access", () => {
+    render(
+      <DataExportButton<Record<string, string>>
+        canManageOperations={false}
+        columns={[{ key: "name", label: "Name", value: (row) => row.name }]}
+        filename="test"
+        loadRows={async () => []}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
+  });
+
   it("sorts fields alphabetically and filters the list without changing selections", () => {
     const originalBodyOverflow = document.body.style.overflow;
     Object.defineProperty(dialogPrototype, "showModal", {
@@ -37,6 +50,7 @@ describe("DataExportButton field chooser", () => {
     });
     const { container } = render(
       <DataExportButton<Record<string, string>>
+        canManageOperations
         columns={[
           { key: "zulu", label: "Zulu", value: (row) => row.zulu },
           { key: "alpha", label: "Alpha", value: (row) => row.alpha },

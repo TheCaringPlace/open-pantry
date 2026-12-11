@@ -4,11 +4,13 @@ import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { createTableCsv, type ExportColumn } from "../shared/table-csv.js";
 
 export function DataExportButton<T extends object>({
+  canManageOperations,
   filename,
   columns,
   loadRows,
   disabled = false,
 }: {
+  canManageOperations: boolean;
   filename: string;
   columns: ExportColumn<T>[];
   loadRows: (onProgress?: (loadedCount: number) => void) => Promise<T[]>;
@@ -29,11 +31,11 @@ export function DataExportButton<T extends object>({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (open && dialog && !dialog.open) {
-      dialog.showModal();
-    }
-    if (!open || !dialog) {
+    if (!canManageOperations || !open || !dialog) {
       return undefined;
+    }
+    if (!dialog.open) {
+      dialog.showModal();
     }
 
     const previousBodyOverflow = document.body.style.overflow;
@@ -44,7 +46,11 @@ export function DataExportButton<T extends object>({
         dialog.close();
       }
     };
-  }, [open]);
+  }, [canManageOperations, open]);
+
+  if (!canManageOperations) {
+    return null;
+  }
 
   async function exportCsv() {
     if (!selected.length || exporting) {
