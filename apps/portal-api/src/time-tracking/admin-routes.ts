@@ -118,7 +118,12 @@ export function registerTimeEntryAdminRoutes(
       schema: {
         tags: ["time-entries"],
         body: timeEntryCreateSchema,
-        response: { 201: timeEntrySchema, 403: problemDetailsSchema, 404: problemDetailsSchema },
+        response: {
+          201: timeEntrySchema,
+          400: problemDetailsSchema,
+          403: problemDetailsSchema,
+          404: problemDetailsSchema,
+        },
       },
       preHandler: authenticate,
     },
@@ -147,7 +152,14 @@ export function registerTimeEntryAdminRoutes(
         updatedBy: actorId,
         updatedAt: now,
       };
-      await persistence.timeEntryRepository.create(entry);
+      const result = await persistence.timeEntryRepository.create(entry);
+      if (result.status === "invalid-volunteer") {
+        return sendProblem(
+          reply,
+          400,
+          "Choose a person with the volunteer role for this time entry.",
+        );
+      }
       return reply.code(201).send(entry);
     },
   );
@@ -312,7 +324,14 @@ export function registerTimeEntryAdminRoutes(
         updatedBy: actor,
         updatedAt: now,
       };
-      await persistence.timeEntryRepository.create(row);
+      const result = await persistence.timeEntryRepository.create(row);
+      if (result.status === "invalid-volunteer") {
+        return sendProblem(
+          reply,
+          400,
+          "Choose a person with the volunteer role for this time entry.",
+        );
+      }
       return reply.code(201).send(row);
     },
   );
