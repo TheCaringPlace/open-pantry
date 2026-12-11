@@ -40,7 +40,7 @@ services:
           cpus: "${POSTGRES_CPU_LIMIT:-1.0}"
 
   init:
-    image: ghcr.io/thecaringplace/open-pantry-portal-api@sha256:5ed6464c5d7f54259961821c889ebc3be6b22d3b0c44927a3e4ece043161691a
+    image: ghcr.io/thecaringplace/open-pantry-portal-api@main
     command: ["node", "apps/portal-api/dist/initialize.js"]
     restart: "no"
     logging: *default-logging
@@ -72,7 +72,7 @@ services:
     networks:
       - default
       - caddy_proxy
-    image: ghcr.io/thecaringplace/open-pantry-portal-api@sha256:5ed6464c5d7f54259961821c889ebc3be6b22d3b0c44927a3e4ece043161691a
+    image: ghcr.io/thecaringplace/open-pantry-portal-api@main
     command: ["node", "apps/portal-api/dist/start.js"]
     restart: unless-stopped
     logging: *default-logging
@@ -130,7 +130,7 @@ services:
     networks:
       - default
       - caddy_proxy
-    image: ghcr.io/thecaringplace/open-pantry-tracker-api@sha256:d32f565c62bd6d3a7a7df4492f946b7380558c892701b83b8befa44badd25ae1
+    image: ghcr.io/thecaringplace/open-pantry-tracker-api@main
     command: ["node", "apps/tracker-api/dist/tracker-start.js"]
     restart: unless-stopped
     logging: *default-logging
@@ -174,7 +174,7 @@ services:
           cpus: "${TRACKER_CPU_LIMIT:-0.50}"
 
   auto-clockout-worker:
-    image: ghcr.io/thecaringplace/open-pantry-auto-clockout-worker@sha256:a2683578548cb0be30146cf9c113ec361cdf8907783da1c30aee2ceecd1eb310
+    image: ghcr.io/thecaringplace/open-pantry-auto-clockout-worker@main
     command: ["node", "apps/auto-clockout-worker/dist/worker-start.js"]
     restart: unless-stopped
     logging: *default-logging
