@@ -26,9 +26,16 @@ export function usePagedData<T>(
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => setDebouncedSearch(search), 250);
+    const timeout = window.setTimeout(() => {
+      if (search !== debouncedSearch) {
+        setLoading(true);
+        setCursorHistory([null]);
+        setPage(1);
+        setDebouncedSearch(search);
+      }
+    }, 250);
     return () => window.clearTimeout(timeout);
-  }, [search]);
+  }, [debouncedSearch, search]);
 
   useEffect(() => {
     let active = true;
@@ -66,34 +73,40 @@ export function usePagedData<T>(
 
   const setSearch = useCallback((value: string) => {
     setSearchValue(value);
-    setCursorHistory([null]);
-    setPage(1);
   }, []);
   const resetPage = useCallback(() => {
+    setLoading(true);
     setCursorHistory([null]);
     setPage(1);
   }, []);
   const setFilters = useCallback((value: AdvancedFilter[]) => {
+    setLoading(true);
     setFiltersValue(value);
     setCursorHistory([null]);
     setPage(1);
   }, []);
   const setSorting = useCallback((value: TableSort) => {
+    setLoading(true);
     setSortingValue(value);
     setCursorHistory([null]);
     setPage(1);
   }, []);
   const previous = useCallback(() => {
+    setLoading(true);
     setPage((current) => Math.max(1, current - 1));
   }, []);
   const next = useCallback(() => {
     if (!nextCursor) {
       return;
     }
+    setLoading(true);
     setCursorHistory((current) => [...current.slice(0, page), nextCursor]);
     setPage((current) => current + 1);
   }, [nextCursor, page]);
-  const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+  const reload = useCallback(() => {
+    setLoading(true);
+    setReloadKey((key) => key + 1);
+  }, []);
   const loadAll = useCallback(
     (onProgress?: (loadedCount: number) => void) =>
       fetchAllPages(
@@ -125,7 +138,7 @@ export function usePagedData<T>(
     reload,
     loadAll,
     resetPage,
-    loading: loading || search !== debouncedSearch,
+    loading,
     error,
   };
 }

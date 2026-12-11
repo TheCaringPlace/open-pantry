@@ -43,8 +43,13 @@ export default function CampaignsPage() {
       />
       <section aria-label="Campaigns list" class="space-y-5">
         {error && <PagedDataError error={error} onRetry={reload} />}
-        <SearchField label="campaigns" onSearchChange={setSearch} search={search} />
-        <Table>
+        <SearchField
+          label="campaigns"
+          onSearchChange={setSearch}
+          search={search}
+          disabled={loading}
+        />
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Campaign</TH>

@@ -347,7 +347,12 @@ function EntityPickerSearch<T>({
             ))}
           </ul>
         )}
-        <SearchField label={label} onSearchChange={data.setSearch} search={data.search} />
+        <SearchField
+          label={label}
+          onSearchChange={data.setSearch}
+          search={data.search}
+          disabled={data.loading}
+        />
         {data.error && <PagedDataError error={data.error} onRetry={data.reload} />}
         {data.loading && data.items.length === 0 && (
           <p class="text-sm text-slate-500">Loading {label.toLowerCase()}…</p>
