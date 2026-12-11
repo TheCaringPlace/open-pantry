@@ -7,10 +7,9 @@ vi.mock("@thecaringplace/open-pantry-api-client", () => ({
   unwrapApiResponse: (result: { data: unknown }) => result.data,
 }));
 
-import { listPeopleByRolePage, listPeoplePage } from "../src/people/api.js";
-
 describe("people API list query", () => {
   beforeEach(() => {
+    vi.resetModules();
     get.mockResolvedValue({ data: { items: [] } });
   });
 
@@ -19,6 +18,7 @@ describe("people API list query", () => {
   });
 
   it("sends the selected role to the people endpoint", async () => {
+    const { listPeoplePage } = await import("../src/people/api.js");
     await listPeoplePage({ cursor: null, search: null, role: "volunteer" });
 
     expect(get).toHaveBeenCalledWith("/api/people", {
@@ -27,6 +27,7 @@ describe("people API list query", () => {
   });
 
   it("sends the client role for people lists", async () => {
+    const { listPeopleByRolePage } = await import("../src/people/api.js");
     await listPeopleByRolePage({ cursor: null, search: null }, "client");
 
     expect(get).toHaveBeenCalledWith("/api/people", {
