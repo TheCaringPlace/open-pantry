@@ -20,7 +20,11 @@ import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-comm
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { createAuditedRecord } from "../shared/audited-record.js";
-import { decodePaginationCursor, encodePaginationCursor } from "../shared/pagination-cursor.js";
+import {
+  decodePaginationCursor,
+  nextPaginationCursor,
+  paginationSorting,
+} from "../shared/pagination-cursor.js";
 
 const idParams = z.object({ id: z.string().min(1) }).strict();
 
@@ -44,36 +48,28 @@ export function registerServiceDefinitionRoutes(
     },
     async (request, reply) => {
       const { cursor: encodedCursor, search } = request.query;
-      const sorting = {
-        sortBy: request.query.sortBy ?? "name",
-        sortDirection: request.query.sortDirection ?? "asc",
-        sortType: request.query.sortType ?? "text",
-      } as const;
-      const cursor = encodedCursor ? decodePaginationCursor(encodedCursor, sorting) : null;
-      if (encodedCursor && !cursor) {
+      const sorting = paginationSorting(request.query, {
+        sortBy: "name",
+        sortDirection: "asc",
+        sortType: "text",
+      });
+      const decodedCursor = encodedCursor ? decodePaginationCursor(encodedCursor, sorting) : null;
+      if (encodedCursor && !decodedCursor) {
         return sendProblem(reply, 400, "The service type cursor is invalid.");
       }
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       const rows = await persistence.serviceDefinitionRepository.list({
-        cursor,
+        cursor: decodedCursor,
         search,
         pageSize,
         filters: request.query.filters,
         ...sorting,
       });
       const items = rows.slice(0, pageSize);
-      const lastItem = items.at(-1);
+      const nextCursor = nextPaginationCursor(rows, pageSize, sorting);
       return {
         items,
-        ...(rows.length > pageSize && lastItem
-          ? {
-              cursor: encodePaginationCursor({
-                id: lastItem.id,
-                sortValue: lastItem.sortValue === null ? null : String(lastItem.sortValue),
-                ...sorting,
-              }),
-            }
-          : {}),
+        ...(nextCursor ? { cursor: nextCursor } : {}),
       };
     },
   );
@@ -177,31 +173,23 @@ export function registerServiceDefinitionRoutes(
         sortDirection: request.query.sortDirection ?? "asc",
         sortType: request.query.sortType ?? "text",
       } as const;
-      const cursor = encodedCursor ? decodePaginationCursor(encodedCursor, sorting) : null;
-      if (encodedCursor && !cursor) {
+      const decodedCursor = encodedCursor ? decodePaginationCursor(encodedCursor, sorting) : null;
+      if (encodedCursor && !decodedCursor) {
         return sendProblem(reply, 400, "The service category cursor is invalid.");
       }
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       const rows = await persistence.serviceCategoryRepository.list({
-        cursor,
+        cursor: decodedCursor,
         search,
         pageSize,
         filters: request.query.filters,
         ...sorting,
       });
       const items = rows.slice(0, pageSize).map((row) => serviceCategorySchema.parse(row));
-      const lastItem = rows.slice(0, pageSize).at(-1);
+      const nextCursor = nextPaginationCursor(rows, pageSize, sorting);
       return {
         items,
-        ...(rows.length > pageSize && lastItem
-          ? {
-              cursor: encodePaginationCursor({
-                id: lastItem.id,
-                sortValue: lastItem.sortValue === null ? null : String(lastItem.sortValue),
-                ...sorting,
-              }),
-            }
-          : {}),
+        ...(nextCursor ? { cursor: nextCursor } : {}),
       };
     },
   );

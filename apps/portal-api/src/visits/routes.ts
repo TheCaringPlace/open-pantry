@@ -22,7 +22,11 @@ import { contentAccessPreHandler, resourceAccessPreHandler } from "../auth/route
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import type { SettingsStore } from "../settings/settings-store.js";
-import { decodePaginationCursor, encodePaginationCursor } from "../shared/pagination-cursor.js";
+import {
+  decodePaginationCursor,
+  nextPaginationCursor,
+  paginationSorting,
+} from "../shared/pagination-cursor.js";
 
 const visitIdParamsSchema = z.object({ visitId: z.string().min(1) }).strict();
 
@@ -76,17 +80,17 @@ export function registerVisitRoutes(
     async (request, reply) => {
       const query = request.query;
       const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
-      const sorting = {
-        sortBy: query.sortBy ?? "createdAt",
-        sortDirection: query.sortDirection ?? "desc",
-        sortType: query.sortType ?? "text",
-      } as const;
-      const cursor = query.cursor ? decodePaginationCursor(query.cursor, sorting) : null;
-      if (query.cursor && !cursor) {
+      const sorting = paginationSorting(query, {
+        sortBy: "createdAt",
+        sortDirection: "desc",
+        sortType: "text",
+      });
+      const decodedCursor = query.cursor ? decodePaginationCursor(query.cursor, sorting) : null;
+      if (query.cursor && !decodedCursor) {
         return sendProblem(reply, 400, "The visit cursor is invalid.");
       }
       const rows = await persistence.visitRepository.listIds({
-        cursor,
+        cursor: decodedCursor,
         pageSize,
         search: query.search,
         clientId: query.clientId,
@@ -98,18 +102,10 @@ export function registerVisitRoutes(
         persistence,
         page.map(({ id }) => id),
       );
-      const lastVisit = page.at(-1);
+      const nextCursor = nextPaginationCursor(rows, pageSize, sorting);
       const response = {
         items: visits,
-        ...(rows.length > pageSize && lastVisit
-          ? {
-              cursor: encodePaginationCursor({
-                id: lastVisit.id,
-                sortValue: lastVisit.sortValue === null ? null : String(lastVisit.sortValue),
-                ...sorting,
-              }),
-            }
-          : {}),
+        ...(nextCursor ? { cursor: nextCursor } : {}),
       };
       return response;
     },

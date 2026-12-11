@@ -28,27 +28,27 @@ export function paginationConditions(options: {
   ];
 }
 
+function allowedFieldPath(field: string, allowedFields: ReadonlySet<string>): string[] | null {
+  const path = field.split(".");
+  const validProperty = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(path[1] ?? "");
+  const isCustomField = path.length === 2 && path[0] === "customFields" && validProperty;
+  const isNestedField = path.length === 2 && allowedFields.has(path[0] ?? "") && validProperty;
+  return allowedFields.has(field) ||
+    (isCustomField && allowedFields.has("customFields")) ||
+    isNestedField
+    ? path
+    : null;
+}
+
 export function sortableFieldExpression(
   tableAlias: string,
   sortBy: string,
   sortType: "text" | "number",
   allowedFields: ReadonlySet<string>,
 ): RawBuilder<string | number | null> {
-  const path = sortBy.split(".");
-  const isCustomField =
-    path.length === 2 &&
-    path[0] === "customFields" &&
-    /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(path[1] ?? "");
-  const isNestedField =
-    path.length === 2 &&
-    allowedFields.has(path[0] ?? "") &&
-    /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(path[1] ?? "");
-  const valid =
-    allowedFields.has(sortBy) ||
-    (isCustomField && allowedFields.has("customFields")) ||
-    isNestedField;
+  const path = allowedFieldPath(sortBy, allowedFields);
   let value: RawBuilder<string | null>;
-  if (!valid) {
+  if (!path) {
     value = sql<string | null>`to_jsonb(${sql.ref(tableAlias)}) ->> 'id'`;
   } else if (path.length === 2) {
     value = sql<string | null>`to_jsonb(${sql.ref(tableAlias)}) -> ${path[0]} ->> ${path[1]}`;
@@ -84,20 +84,8 @@ export function advancedFilterCondition(
   filter: AdvancedFilter,
   allowedFields: ReadonlySet<string>,
 ): RawBuilder<boolean> {
-  const path = filter.field.split(".");
-  const isCustomField =
-    path.length === 2 &&
-    path[0] === "customFields" &&
-    /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(path[1] ?? "");
-  const isNestedField =
-    path.length === 2 &&
-    allowedFields.has(path[0] ?? "") &&
-    /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(path[1] ?? "");
-  if (
-    !allowedFields.has(filter.field) &&
-    !(isCustomField && allowedFields.has("customFields")) &&
-    !isNestedField
-  ) {
+  const path = allowedFieldPath(filter.field, allowedFields);
+  if (!path) {
     return sql<boolean>`false`;
   }
 

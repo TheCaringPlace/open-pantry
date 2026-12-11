@@ -34,7 +34,11 @@ import {
 import type { PermissionContext } from "../auth/permissions.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { z } from "zod";
-import { decodePaginationCursor, encodePaginationCursor } from "../shared/pagination-cursor.js";
+import {
+  decodePaginationCursor,
+  nextPaginationCursor,
+  paginationSorting,
+} from "../shared/pagination-cursor.js";
 
 const idParams = z.object({ id: z.string().min(1) }).strict();
 const DONOR_PROFILE_FIELDS = new Set([
@@ -166,13 +170,13 @@ export function registerPeopleRoutes(
     },
     async (request, reply) => {
       const { cursor: encodedCursor, role, search } = request.query;
-      const sorting = {
-        sortBy: request.query.sortBy ?? "updatedAt",
-        sortDirection: request.query.sortDirection ?? "desc",
-        sortType: request.query.sortType ?? "text",
-      } as const;
-      const cursor = encodedCursor ? decodePaginationCursor(encodedCursor, sorting) : null;
-      if (encodedCursor && !cursor) {
+      const sorting = paginationSorting(request.query, {
+        sortBy: "updatedAt",
+        sortDirection: "desc",
+        sortType: "text",
+      });
+      const decodedCursor = encodedCursor ? decodePaginationCursor(encodedCursor, sorting) : null;
+      if (encodedCursor && !decodedCursor) {
         return sendProblem(reply, 400, "The people cursor is invalid.");
       }
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
@@ -186,7 +190,7 @@ export function registerPeopleRoutes(
         ];
       }
       const rows = await persistence.peopleRepository.list({
-        cursor,
+        cursor: decodedCursor,
         pageSize,
         role,
         visibleRoles,
@@ -197,18 +201,10 @@ export function registerPeopleRoutes(
       const items = await Promise.all(
         rows.slice(0, pageSize).map((row) => loadVisiblePerson(persistence, row, request)),
       );
-      const lastItem = rows.slice(0, pageSize).at(-1);
+      const nextCursor = nextPaginationCursor(rows, pageSize, sorting);
       return {
         items,
-        ...(rows.length > pageSize && lastItem
-          ? {
-              cursor: encodePaginationCursor({
-                id: lastItem.id,
-                sortValue: lastItem.sortValue === null ? null : String(lastItem.sortValue),
-                ...sorting,
-              }),
-            }
-          : {}),
+        ...(nextCursor ? { cursor: nextCursor } : {}),
       };
     },
   );
