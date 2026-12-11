@@ -219,7 +219,7 @@ export class SettingsStore {
   private async read<T>(filename: string, fallback: T, schema: { parse(value: unknown): T }) {
     const cached = this.cache.get(filename);
     if (cached !== undefined) {
-      settingsLogger.info(
+      settingsLogger.debug(
         { event: "settings.read", setting: filename, source: "cache" },
         "Read setting from cache",
       );
