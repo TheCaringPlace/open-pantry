@@ -20,6 +20,7 @@ const categoryFields = new Set([
   "updatedBy",
   "updatedAt",
 ]);
+const categorySortFields = new Set(["name"]);
 
 export class ServiceCategoryRepository {
   constructor(private readonly db: Database) {}
@@ -40,7 +41,8 @@ export class ServiceCategoryRepository {
       "serviceCategories",
       sortBy,
       sortType,
-      categoryFields,
+      categorySortFields,
+      new Set(),
     );
     let query = this.db
       .selectFrom("serviceCategories")

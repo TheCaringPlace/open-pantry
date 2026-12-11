@@ -18,6 +18,17 @@ import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listVisits } from "./api.js";
+import type { AdvancedFilterField } from "@thecaringplace/open-pantry-ui";
+
+const visitSortFields: AdvancedFilterField[] = [
+  { key: "occurredAt", label: "Visit date", valueType: "datetime" },
+  { key: "clientName", label: "Client" },
+  { key: "performedByName", label: "Performed By" },
+  { key: "status", label: "Status" },
+];
+const clientVisitSortFields: AdvancedFilterField[] = [
+  { key: "occurredAt", label: "Visit date", valueType: "datetime" },
+];
 
 export default function VisitsPage({
   canManageUsers: _canManageUsers = false,
@@ -62,7 +73,7 @@ export default function VisitsPage({
     sorting,
     setSorting,
   } = usePagedData<VisitListItem>(loadPage, "", {
-    sortBy: "createdAt",
+    sortBy: "occurredAt",
     sortDirection: "desc",
     sortType: "text",
   });
@@ -119,7 +130,7 @@ export default function VisitsPage({
             sortControl={
               sorting ? (
                 <TableSortControl
-                  fields={filterFields}
+                  fields={visitSortFields}
                   sorting={sorting}
                   onChange={setSorting}
                   disabled={loading}
@@ -134,7 +145,7 @@ export default function VisitsPage({
         )}
         {clientId && sorting && (
           <TableSortControl
-            fields={filterFields}
+            fields={clientVisitSortFields}
             sorting={sorting}
             onChange={setSorting}
             disabled={loading}
@@ -146,7 +157,7 @@ export default function VisitsPage({
               <TH>
                 {clientId
                   ? "Visit history"
-                  : (filterFields.find(({ key }) => key === "occurredAt")?.label ?? "Occurred At")}
+                  : (filterFields.find(({ key }) => key === "occurredAt")?.label ?? "Visit date")}
               </TH>
               {!clientId && (
                 <>

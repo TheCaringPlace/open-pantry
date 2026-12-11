@@ -70,7 +70,7 @@ describe("visit list API", () => {
         clientId: client.id,
         administrations: [],
         createdBy: null,
-        createdAt: now,
+        createdAt: new Date(Date.parse("2026-12-01T19:17:06.582Z") + index * 1_000).toISOString(),
         updatedBy: null,
         updatedAt: now,
         customFields: {},
@@ -173,6 +173,86 @@ describe("visit list API", () => {
       `/visits?sortBy=occurredAt&sortDirection=desc&cursor=${encodeURIComponent(firstResult.cursor)}`,
     );
     assert.equal(changedSort.statusCode, 400, changedSort.body);
+  });
+
+  it("sorts visit table relationship columns by their displayed names", async () => {
+    const now = new Date().toISOString();
+    const people = [
+      ["sort-client-alpha", ["client"], "SortClient", "Alpha"],
+      ["sort-client-zulu", ["client"], "SortClient", "Zulu"],
+      ["sort-runner-alpha", ["volunteer"], "SortRunner", "Alpha"],
+      ["sort-runner-zulu", ["volunteer"], "SortRunner", "Zulu"],
+    ].map(([id, roles, firstName, lastName]) => {
+      const { householdMembers: _householdMembers, ...person } = personSchema.parse({
+        id,
+        roles,
+        firstName,
+        lastName,
+        createdAt: now,
+        updatedAt: now,
+      });
+      return person;
+    });
+    await db.insertInto("people").values(people).execute();
+
+    const visits = [
+      ["sort-visit-alpha-client", "sort-client-alpha", "sort-runner-zulu"],
+      ["sort-visit-zulu-client", "sort-client-zulu", "sort-runner-alpha"],
+    ].map(([id, clientId, runnerId]) =>
+      visitSchema.parse({
+        id,
+        occurredAt: now,
+        performedByVolunteerId: runnerId,
+        status: "completed",
+        legacyId: "",
+        clientId,
+        administrations: [],
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    await db.insertInto("visits").values(visits).execute();
+
+    try {
+      const clientFirstPage = await app.inject(
+        "/visits?search=SortClient&sortBy=clientName&sortDirection=asc&pageSize=1",
+      );
+      assert.equal(clientFirstPage.statusCode, 200, clientFirstPage.body);
+      assert.equal(clientFirstPage.json().items[0].id, "sort-visit-alpha-client");
+      const clientSecondPage = await app.inject(
+        `/visits?search=SortClient&sortBy=clientName&sortDirection=asc&pageSize=1&cursor=${encodeURIComponent(clientFirstPage.json().cursor)}`,
+      );
+      assert.equal(clientSecondPage.statusCode, 200, clientSecondPage.body);
+      assert.equal(clientSecondPage.json().items[0].id, "sort-visit-zulu-client");
+
+      const runnerFirstPage = await app.inject(
+        "/visits?search=SortRunner&sortBy=performedByName&sortDirection=asc&pageSize=1",
+      );
+      assert.equal(runnerFirstPage.statusCode, 200, runnerFirstPage.body);
+      assert.equal(runnerFirstPage.json().items[0].id, "sort-visit-zulu-client");
+      const runnerSecondPage = await app.inject(
+        `/visits?search=SortRunner&sortBy=performedByName&sortDirection=asc&pageSize=1&cursor=${encodeURIComponent(runnerFirstPage.json().cursor)}`,
+      );
+      assert.equal(runnerSecondPage.statusCode, 200, runnerSecondPage.body);
+      assert.equal(runnerSecondPage.json().items[0].id, "sort-visit-alpha-client");
+    } finally {
+      await db
+        .deleteFrom("visits")
+        .where(
+          "id",
+          "in",
+          visits.map(({ id }) => id),
+        )
+        .execute();
+      await db
+        .deleteFrom("people")
+        .where(
+          "id",
+          "in",
+          people.map(({ id }) => id),
+        )
+        .execute();
+    }
   });
 
   it("loads only the requested visit rows", async () => {

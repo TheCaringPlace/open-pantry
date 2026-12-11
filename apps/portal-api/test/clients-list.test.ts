@@ -196,6 +196,59 @@ describe("people list API", () => {
     }
   });
 
+  it("does not sort by unsupported custom fields", async () => {
+    const now = new Date().toISOString();
+    const people = [
+      ["custom-sort-low", 2],
+      ["custom-sort-high", 10],
+      ["custom-sort-middle", 5],
+    ].map(([id, rank]) => {
+      const { householdMembers: _householdMembers, ...person } = personSchema.parse({
+        id,
+        firstName: id,
+        lastName: "Custom sort",
+        roles: ["client"],
+        customFields: { rank },
+        createdAt: now,
+        updatedAt: now,
+      });
+      return person;
+    });
+    await db.insertInto("people").values(people).execute();
+
+    try {
+      const firstPage = await app.inject(
+        "/people?role=client&search=Custom%20sort&sortBy=customFields.rank&sortType=number&sortDirection=asc&pageSize=2",
+      );
+
+      assert.equal(firstPage.statusCode, 200, firstPage.body);
+      assert.deepEqual(
+        firstPage.json().items.map((person: { id: string }) => person.id),
+        ["custom-sort-high", "custom-sort-low"],
+      );
+      assert.equal(typeof firstPage.json().cursor, "string");
+
+      const secondPage = await app.inject(
+        `/people?role=client&search=Custom%20sort&sortBy=customFields.rank&sortType=number&sortDirection=asc&pageSize=2&cursor=${encodeURIComponent(firstPage.json().cursor)}`,
+      );
+
+      assert.equal(secondPage.statusCode, 200, secondPage.body);
+      assert.deepEqual(
+        secondPage.json().items.map((person: { id: string }) => person.id),
+        ["custom-sort-middle"],
+      );
+    } finally {
+      await db
+        .deleteFrom("people")
+        .where(
+          "id",
+          "in",
+          people.map(({ id }) => id),
+        )
+        .execute();
+    }
+  });
+
   it("limits people reads to clients without operations access", async () => {
     currentRole = "viewer";
 

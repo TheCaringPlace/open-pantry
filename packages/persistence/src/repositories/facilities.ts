@@ -23,6 +23,7 @@ const facilityFields = new Set([
   "updatedBy",
   "updatedAt",
 ]);
+const facilitySortFields = new Set(["name", "active"]);
 
 export class FacilityRepository {
   constructor(private readonly db: Database) {}
@@ -61,7 +62,13 @@ export class FacilityRepository {
     const sortBy = options.sortBy ?? "name";
     const sortDirection = options.sortDirection ?? "asc";
     const sortType = options.sortType ?? "text";
-    const sortValue = sortableFieldExpression("facilities", sortBy, sortType, facilityFields);
+    const sortValue = sortableFieldExpression(
+      "facilities",
+      sortBy,
+      sortType,
+      facilitySortFields,
+      new Set(),
+    );
     let query = this.db
       .selectFrom("facilities")
       .selectAll()

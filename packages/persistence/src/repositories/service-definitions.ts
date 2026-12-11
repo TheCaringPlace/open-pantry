@@ -6,6 +6,7 @@ import {
   searchPattern,
   sortableCursorCondition,
   sortableFieldExpression,
+  sortableValueExpression,
 } from "../query-helpers.js";
 
 type Database = Kysely<PersistenceDatabase>;
@@ -19,6 +20,7 @@ const serviceFields = new Set([
   "updatedBy",
   "updatedAt",
 ]);
+const serviceSortFields = new Set(["name", "active"]);
 
 export class ServiceDefinitionRepository {
   constructor(private readonly db: Database) {}
@@ -44,15 +46,20 @@ export class ServiceDefinitionRepository {
     const sortBy = options.sortBy ?? "name";
     const sortDirection = options.sortDirection ?? "asc";
     const sortType = options.sortType ?? "text";
-    const sortValue = sortableFieldExpression(
-      "serviceDefinitions",
-      sortBy,
-      sortType,
-      serviceFields,
-    );
+    const sortValue =
+      sortBy === "categoryName"
+        ? sortableValueExpression(sql<string | null>`${sql.ref("category.name")}`, sortType)
+        : sortableFieldExpression(
+            "serviceDefinitions",
+            sortBy,
+            sortType,
+            serviceSortFields,
+            new Set(),
+          );
     let query = this.db
       .selectFrom("serviceDefinitions")
-      .selectAll()
+      .leftJoin("serviceCategories as category", "category.id", "serviceDefinitions.categoryId")
+      .selectAll("serviceDefinitions")
       .select(sortValue.as("sortValue"))
       .orderBy(sql<boolean>`(${sortValue} is null)`, "asc")
       .orderBy(sortValue, sortDirection)

@@ -58,8 +58,8 @@ const PersonDetailsRoute = lazyPage<
 );
 const VisitsPage = lazyPage(() => import("./visits/VisitsPage.js"));
 const VisitFormPage = lazyPage(() => import("./visits/VisitFormPage.js"));
-const VolunteerSelfPage = lazyPage<{ self?: boolean }>(
-  () => import("./volunteers/VolunteerFormPage.js"),
+const VolunteerSelfProfilePage = lazyPage<{ self?: boolean }>(
+  () => import("./volunteers/VolunteerSelfProfilePage.js"),
 );
 const ReportsPage = lazyPage<{ reportId?: string; access: AccessPermission[] }>(
   () => import("./reports/ReportsPage.js"),
@@ -221,7 +221,7 @@ function AuthenticatedPortalApp() {
             onUpdated={refresh}
             path="/portal/profile"
           />
-          <Route component={VolunteerSelfPage} self path="/portal/my-volunteer" />
+          <Route component={VolunteerSelfProfilePage} self path="/portal/my-volunteer" />
           <Route
             component={TimeEntriesPage}
             canManageOperations={canManageOperations}
