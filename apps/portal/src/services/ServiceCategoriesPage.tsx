@@ -113,6 +113,7 @@ export default function ServiceCategoriesPage({
               label="service categories"
               onSearchChange={setSearch}
               search={search}
+              disabled={loading}
               className="min-w-[min(100%,16rem)] flex-1"
             />
           }
@@ -122,14 +123,16 @@ export default function ServiceCategoriesPage({
                 fields={categoryFilterFields}
                 sorting={sorting}
                 onChange={setSorting}
+                disabled={loading}
               />
             ) : undefined
           }
           fields={categoryFilterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Category</TH>

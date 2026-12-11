@@ -5,11 +5,13 @@ export function SearchField({
   search,
   onSearchChange,
   className = "w-full sm:w-96",
+  disabled = false,
 }: {
   label: string;
   search: string;
   onSearchChange: (value: string) => void;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <div class={className}>
@@ -21,7 +23,8 @@ export function SearchField({
         />
         <input
           aria-label={`Search ${label}`}
-          class="w-full min-h-11 rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-3"
+          class="w-full min-h-11 rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-3 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={disabled}
           onInput={(event) => onSearchChange(event.currentTarget.value)}
           type="search"
           value={search}

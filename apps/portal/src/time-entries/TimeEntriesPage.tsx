@@ -148,13 +148,15 @@ export default function TimeEntriesPage({
               label={canManageEntries ? "time entries" : "your time entries"}
               onSearchChange={setSearch}
               search={search}
+              disabled={loading}
             />
           }
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Date</TH>

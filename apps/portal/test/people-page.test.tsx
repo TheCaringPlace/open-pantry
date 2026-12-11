@@ -45,4 +45,27 @@ describe("PeoplePage loading errors", () => {
     expect(await screen.findByText("No people found.")).toBeTruthy();
     await waitFor(() => expect(api.listPeoplePage).toHaveBeenCalledTimes(2));
   });
+
+  it("disables search, sort, and role controls together during a filtered request", async () => {
+    api.listPeoplePage
+      .mockResolvedValueOnce({ items: [], cursor: null })
+      .mockImplementation(() => new Promise(() => {}));
+
+    render(<PeoplePage canManageOperations canManageFundraising={false} canWriteContent={false} />);
+
+    const search = await screen.findByRole("searchbox", { name: "Search people" });
+    const roleFilter = screen.getByRole("combobox", { name: "Filter by role" });
+    const sortField = screen.getByRole("combobox", { name: "Sort field" });
+
+    fireEvent.input(search, { target: { value: "Avery" } });
+
+    expect(search.hasAttribute("disabled")).toBe(false);
+
+    await waitFor(() => expect(api.listPeoplePage).toHaveBeenCalledTimes(2));
+
+    expect(search.hasAttribute("disabled")).toBe(true);
+    expect(roleFilter.hasAttribute("disabled")).toBe(true);
+    expect(roleFilter.className).toContain("disabled:opacity-60");
+    expect(sortField.closest("fieldset")?.hasAttribute("disabled")).toBe(true);
+  });
 });

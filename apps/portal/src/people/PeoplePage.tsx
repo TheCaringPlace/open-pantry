@@ -97,7 +97,7 @@ function PeopleDirectory({
     canManageOperations || canWriteContent || canManageFundraising ? (
       <select
         aria-label="Filter by role"
-        class="min-h-11 w-auto max-w-full rounded-lg border border-slate-300 bg-white px-3"
+        class="min-h-11 w-auto max-w-full rounded-lg border border-slate-300 bg-white px-3 disabled:cursor-not-allowed disabled:opacity-60"
         onChange={(event) => {
           const { value } = event.currentTarget;
           if (value === "all" || value === "client" || value === "volunteer" || value === "donor") {
@@ -106,6 +106,7 @@ function PeopleDirectory({
             resetPage();
           }
         }}
+        disabled={loading}
         value={roleFilter}
       >
         <option value="all">
@@ -147,20 +148,27 @@ function PeopleDirectory({
               label="people"
               onSearchChange={setSearch}
               search={search}
+              disabled={loading}
               className="min-w-[min(100%,16rem)] flex-1"
             />
           }
           sortControl={
             sorting ? (
-              <TableSortControl fields={filterFields} sorting={sorting} onChange={setSorting} />
+              <TableSortControl
+                fields={filterFields}
+                sorting={sorting}
+                onChange={setSorting}
+                disabled={loading}
+              />
             ) : undefined
           }
           {...(roleControl ? { roleControl } : {})}
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Person</TH>
