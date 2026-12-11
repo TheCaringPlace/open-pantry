@@ -32,6 +32,15 @@ const peoplePickerSearchFields = ["firstName", "middleName", "lastName", "email"
 const personFilterFields = new Set(
   Object.keys(personSchema.shape).filter((key) => key !== "householdMembers"),
 );
+const personJsonFields = new Set([
+  "roles",
+  "income",
+  "expense",
+  "incomeBand",
+  "documentation",
+  "customFields",
+]);
+const personArrayFields = new Set(["roles"]);
 
 function personSearchCondition(fields: readonly string[], term: string) {
   const pattern = searchPattern(term);
@@ -88,7 +97,14 @@ export class PeopleRepository {
     const sortBy = options.sortBy ?? "updatedAt";
     const sortDirection = options.sortDirection ?? "desc";
     const sortType = options.sortType ?? "text";
-    const sortValue = sortableFieldExpression("people", sortBy, sortType, personFilterFields);
+    const sortValue = sortableFieldExpression(
+      "people",
+      sortBy,
+      sortType,
+      personFilterFields,
+      personJsonFields,
+      personArrayFields,
+    );
     let query = this.db
       .selectFrom("people")
       .selectAll("people")
