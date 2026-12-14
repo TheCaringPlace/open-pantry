@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
+import { route } from "preact-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import { Plus, Trash2 } from "lucide-preact";
@@ -23,6 +24,7 @@ import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getFacility } from "../facilities/api.js";
 import { getPerson, listPeopleByRolePage } from "../people/api.js";
+import { personTabPath } from "../people/personPaths.js";
 import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
 import { listServiceDefinitions } from "../services/api.js";
 import { IncomeExpenseEditor } from "./PersonFieldEditors.js";
@@ -52,24 +54,31 @@ const emptyVisit: Visit = {
   updatedAt: new Date().toISOString(),
 };
 
+function newVisitFor(client: Person): Visit {
+  return {
+    ...emptyVisit,
+    clientId: client.id,
+    occurredAt: new Date().toISOString(),
+    clientSnapshot: snapshotFromPerson(client),
+  };
+}
+
 export function ClientVisitsEditor({
   client,
-  initialVisitId,
+  visitId,
   canManageOperations,
   canManageUsers,
   canWriteContent,
   personFields,
   onPersonUpdated,
-  onRouteVisitChange,
 }: {
   client: Person;
-  initialVisitId?: string;
+  visitId: string | undefined;
   canManageOperations: boolean;
   canManageUsers: boolean;
   canWriteContent: boolean;
   personFields: FormField[];
   onPersonUpdated: () => Promise<void>;
-  onRouteVisitChange: (visitId: string | null) => void;
 }) {
   const {
     fields: visitFields,
@@ -84,7 +93,7 @@ export function ClientVisitsEditor({
     error: administrationFieldsError,
   } = useFormFields("service_administration");
   const [visit, setVisit] = useState<Visit | null>(null);
-  const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
+  const selectedVisitId = visitId === "new" ? null : (visitId ?? null);
   const [visitTab, setVisitTab] = useState<"details" | "notes-files">("details");
   const [refreshKey, setRefreshKey] = useState(0);
   const [loadingVisit, setLoadingVisit] = useState(false);
@@ -152,56 +161,30 @@ export function ClientVisitsEditor({
   );
   const eligibilityLoading = eligibilityQuery.isLoading;
 
-  const updateVisitPath = useCallback(
-    (visitId: string | null, updateParent = true) => {
-      const path = `/portal/people/${encodeURIComponent(client.id)}/visits/${visitId ? encodeURIComponent(visitId) : "new"}`;
-      if (window.location.pathname !== path) {
-        window.history.pushState({}, "", path);
-      }
-      if (updateParent) {
-        onRouteVisitChange(visitId ?? "new");
-      }
-    },
-    [client.id, onRouteVisitChange],
-  );
+  function navigateToVisit(nextVisitId: string) {
+    if (visitId !== nextVisitId) {
+      route(`${personTabPath(client.id, "visits")}/${encodeURIComponent(nextVisitId)}`);
+    }
+  }
 
-  const startNewVisit = useCallback(
-    (updatePath = true) => {
-      const now = new Date().toISOString();
-      setSelectedVisitId(null);
-      setVisitTab("details");
-      setVisit({
-        ...emptyVisit,
-        id: "",
-        clientId: client.id,
-        occurredAt: now,
-        clientSnapshot: snapshotFromPerson(client),
-      });
-      setFacilitySelection(
-        client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
-      );
-      setSelectedVolunteer(null);
-      setError(null);
-      if (updatePath) {
-        updateVisitPath(null);
-      }
-    },
-    [client, updateVisitPath],
-  );
+  function startNewVisit() {
+    setVisitTab("details");
+    setVisit(newVisitFor(client));
+    setError(null);
+    navigateToVisit("new");
+  }
 
   useEffect(() => {
-    if (initialVisitId === "new") {
-      startNewVisit(false);
-    } else if (initialVisitId) {
-      setSelectedVisitId(initialVisitId);
-      setVisitTab("details");
-      setVisit(null);
-    } else {
-      setSelectedVisitId(null);
-      setVisitTab("details");
-      setVisit(null);
-    }
-  }, [initialVisitId, startNewVisit]);
+    setVisitTab("details");
+    setError(null);
+    setVisit((current) => {
+      if (visitId === "new") {
+        // A newly started or copied draft may already be loaded.
+        return current?.id === "" && current.clientId === client.id ? current : newVisitFor(client);
+      }
+      return current?.id === visitId ? current : null;
+    });
+  }, [client, visitId]);
 
   useEffect(() => {
     if (servicesQuery.data) {
@@ -389,20 +372,19 @@ export function ClientVisitsEditor({
     setPendingQuantity(1);
   }
 
-  async function copyVisit(visitId: string) {
+  async function copyVisit(sourceVisitId: string) {
     setLoadingVisit(true);
     setError(null);
     try {
       const source = await queryClient.fetchQuery({
-        queryKey: ["visits", visitId],
-        queryFn: () => getVisit(visitId),
+        queryKey: ["visits", sourceVisitId],
+        queryFn: () => getVisit(sourceVisitId),
       });
       if (source.clientId !== client.id) {
         throw new Error("This visit does not belong to this client.");
       }
       const sourceSnapshot = source.clientSnapshot ?? snapshotFromPerson(client);
       const now = new Date().toISOString();
-      setSelectedVisitId(null);
       setVisitTab("details");
       setVisit({
         ...source,
@@ -426,7 +408,7 @@ export function ClientVisitsEditor({
         },
         customFields: { ...source.customFields },
       });
-      updateVisitPath(null, false);
+      navigateToVisit("new");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to copy this visit.");
     } finally {
@@ -465,8 +447,7 @@ export function ClientVisitsEditor({
         input,
       });
       setVisit(saved);
-      setSelectedVisitId(saved.id);
-      updateVisitPath(saved.id);
+      navigateToVisit(saved.id);
       setRefreshKey((current) => current + 1);
       await onPersonUpdated();
     } catch (cause) {
@@ -596,14 +577,7 @@ export function ClientVisitsEditor({
           clientId={client.id}
           onCreateVisit={startNewVisit}
           onCopyVisit={(id) => void copyVisit(id)}
-          onSelectVisit={(id) => {
-            if (id !== selectedVisitId) {
-              setSelectedVisitId(id);
-              setVisitTab("details");
-              setVisit(null);
-            }
-            updateVisitPath(id);
-          }}
+          onSelectVisit={navigateToVisit}
           selectedVisitId={selectedVisitId}
         />
       </aside>

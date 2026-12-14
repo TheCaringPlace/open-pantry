@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { Router, Route } from "preact-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mockPersonForm = vi.hoisted(() =>
@@ -117,12 +118,37 @@ describe("PersonDetailsRoute", () => {
         {...emptyPermissions}
         canManageFundraising
         personId="person-1"
-        initialTab="notes-files"
+        tab="notes-files"
       />,
     );
 
     expect(await screen.findByText("donor")).toBeTruthy();
     expect(screen.getByText("Person notes and files")).toBeTruthy();
+  });
+
+  it("restores the read-only person tab on browser Back", async () => {
+    api.getPerson.mockResolvedValue(personWithRoles(["donor"]));
+    window.history.replaceState({}, "", "/portal/people/person-1");
+    const permissions = { ...emptyPermissions, canManageFundraising: true };
+
+    render(
+      <Router>
+        <Route {...permissions} component={PersonDetailsRoute} path="/portal/people/:personId" />
+        <Route
+          {...permissions}
+          component={PersonDetailsRoute}
+          path="/portal/people/:personId/notes-files"
+          tab="notes-files"
+        />
+      </Router>,
+    );
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Notes & files" }));
+    await screen.findByRole("tabpanel", { name: "Notes & files" });
+
+    window.history.back();
+    await screen.findByRole("tab", { name: "Details", selected: true });
+    expect(screen.getByRole("tabpanel", { name: "Details" })).toBeTruthy();
   });
 
   it("opens the shared editable form for staff with write access", async () => {

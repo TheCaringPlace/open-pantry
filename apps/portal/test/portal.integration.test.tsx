@@ -23,8 +23,22 @@ function getRequestUrl(input: RequestInfo | URL): string {
 
 class BrowserRequest extends NativeRequest {
   constructor(input: RequestInfo | URL, init?: RequestInit) {
-    super(new URL(getRequestUrl(input), trustedOrigin), init);
+    super(input instanceof NativeRequest ? input : new URL(input, trustedOrigin), init);
   }
+}
+
+async function signInAsAdministrator() {
+  const { default: App } = await import("../src/App.js");
+  render(<App />);
+
+  fireEvent.input(await screen.findByLabelText("Email"), {
+    target: { value: "portal-admin@example.test" },
+  });
+  fireEvent.input(screen.getByLabelText("Password"), {
+    target: { value: "portal-integration-password-123" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  await screen.findByRole("heading", { name: "Welcome to Open Pantry" });
 }
 
 describe("portal against the real API and PGlite", () => {
@@ -35,6 +49,7 @@ describe("portal against the real API and PGlite", () => {
   }, 30_000);
 
   beforeEach(() => {
+    window.history.replaceState({}, "", "/portal/");
     requests = [];
     const cookies = new Map<string, string>();
     window.scrollTo = () => {};
@@ -48,6 +63,7 @@ describe("portal against the real API and PGlite", () => {
       const headers = new NativeHeaders(input instanceof NativeRequest ? input.headers : undefined);
       new NativeHeaders(init?.headers).forEach((value, name) => headers.set(name, value));
       headers.set("origin", trustedOrigin);
+      headers.set("connection", "close");
       if (cookies.size) {
         headers.set(
           "cookie",
@@ -100,19 +116,7 @@ describe("portal against the real API and PGlite", () => {
   }, 30_000);
 
   it("signs in through the portal and loads dashboard data from the API", async () => {
-    const { default: App } = await import("../src/App.js");
-    render(<App />);
-
-    await screen.findByRole("heading", { name: "Open Pantry" });
-    fireEvent.input(await screen.findByLabelText("Email"), {
-      target: { value: "portal-admin@example.test" },
-    });
-    fireEvent.input(screen.getByLabelText("Password"), {
-      target: { value: "portal-integration-password-123" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-
-    await screen.findByRole("heading", { name: "Welcome to Open Pantry" });
+    await signInAsAdministrator();
     await screen.findByText("Unique clients served");
 
     expect(requests).toContain("POST /api/auth/sign-in/email");
@@ -169,5 +173,52 @@ describe("portal against the real API and PGlite", () => {
     expect(
       screen.queryByText("Household size among households served", { selector: "caption" }),
     ).toBeNull();
+  }, 30_000);
+
+  it("restores the person tab and selected visit when going back and forward", async () => {
+    await signInAsAdministrator();
+    const { route } = await import("preact-router");
+    const { createPerson } = await import("../src/people/api.js");
+    const { createVisit } = await import("../src/visits/api.js");
+    const person = await createPerson({
+      firstName: "Taylor",
+      lastName: "Person",
+      roles: ["client"],
+    });
+    const visit = await createVisit({
+      clientId: person.id,
+      occurredAt: "2025-01-15T12:00:00.000Z",
+      status: "in_progress",
+      performedByVolunteerId: null,
+      legacyId: "",
+      administrations: [],
+    });
+    const personPath = `/portal/people/${person.id}`;
+    const visitDate = new Date(visit.occurredAt).toLocaleDateString();
+    route(personPath);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Visits" }));
+    fireEvent.click(await screen.findByRole("button", { name: visitDate, pressed: false }));
+    await screen.findByRole("tablist", { name: "Visit sections" });
+    fireEvent.click(screen.getByRole("tab", { name: "Visit history" }));
+    await screen.findByRole("tabpanel", { name: "Visit history" });
+
+    window.history.back();
+    await screen.findByRole("button", { name: visitDate, pressed: true });
+    await screen.findByRole("tablist", { name: "Visit sections" });
+    expect(screen.getByRole("tab", { name: "Visits", selected: true })).toBeTruthy();
+    expect(window.location.pathname).toBe(`${personPath}/visits/${visit.id}`);
+
+    window.history.back();
+    await screen.findByRole("button", { name: visitDate, pressed: false });
+    await screen.findByText("Select a visit date or add a visit.");
+
+    window.history.back();
+    await screen.findByRole("tab", { name: "Basic demographics", selected: true });
+
+    window.history.forward();
+    await screen.findByRole("tab", { name: "Visits", selected: true });
+    await screen.findByRole("button", { name: visitDate, pressed: false });
+    expect(window.location.pathname).toBe(`${personPath}/visits`);
   }, 30_000);
 });

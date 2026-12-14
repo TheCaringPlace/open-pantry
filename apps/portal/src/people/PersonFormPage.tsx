@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { route } from "preact-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   formatName,
@@ -33,6 +34,7 @@ import {
 } from "./personFormDrafts.js";
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import { VolunteerBadgePanel } from "../volunteers/VolunteerBadgePanel.js";
+import { personTabPath, type PersonTab } from "./personPaths.js";
 
 const personFieldGroups = [
   {
@@ -80,18 +82,9 @@ const compactFieldGridClass =
   "grid gap-x-3 gap-y-2 md:grid-cols-3 lg:grid-cols-4 [&_label]:space-y-1 [&_label>span]:text-xs [&_input]:!min-h-9 [&_input]:!px-2 [&_input]:!py-1 [&_select]:!min-h-9 [&_select]:!px-2 [&_select]:!py-1";
 const clientRoleTabs = [
   { id: "visits", label: "Visits" },
-  { id: "history-eligibility", label: "Visit history" },
+  { id: "visit-history", label: "Visit history" },
 ] as const;
 const notesFilesTab = { id: "notes-files", label: "Notes & files" } as const;
-type PersonTab =
-  | "profile"
-  | "visits"
-  | "history-eligibility"
-  | "notes-files"
-  | "time-entries"
-  | "badges"
-  | "donations";
-
 const emptyPerson: PersonCreate = {
   roles: [],
   firstName: "",
@@ -131,8 +124,8 @@ export default function PersonFormPage({
   canWriteContent = false,
   personId,
   initialRole,
-  initialTab = "profile",
-  initialVisitId,
+  tab = "profile",
+  visitId,
   onPersonUpdated,
 }: {
   canManageUsers?: boolean;
@@ -142,8 +135,8 @@ export default function PersonFormPage({
   canWriteContent?: boolean;
   personId?: string;
   initialRole?: PersonRole;
-  initialTab?: PersonTab;
-  initialVisitId?: string;
+  tab?: PersonTab;
+  visitId?: string;
   onPersonUpdated?: (person: Person) => void;
 }) {
   const clientId = personId;
@@ -162,8 +155,6 @@ export default function PersonFormPage({
   }));
   const [loadedClient, setLoadedClient] = useState<Person | null>(null);
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
-  const [activeTab, setActiveTab] = useState<PersonTab>(initialTab);
-  const [routeVisitId, setRouteVisitId] = useState<string | null>(initialVisitId ?? null);
   const loading = Boolean(clientId && personQuery.isLoading);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -237,9 +228,7 @@ export default function PersonFormPage({
       : []),
     ...(canViewDonations ? [{ id: "donations" as const, label: "Donations" }] : []),
   ];
-  const visibleActiveTab = availablePersonTabs.some(({ id }) => id === activeTab)
-    ? activeTab
-    : "profile";
+  const visibleActiveTab = availablePersonTabs.some(({ id }) => id === tab) ? tab : "profile";
 
   const updateValues = useCallback(
     (next: PersonCreate | ((current: PersonCreate) => PersonCreate)) => {
@@ -354,49 +343,17 @@ export default function PersonFormPage({
     );
   }
 
-  function navigateToTab(tab: PersonTab) {
-    if (visibleActiveTab === tab) {
-      return;
-    }
-    setActiveTab(tab);
-    if (!clientId) {
-      return;
-    }
-    setRouteVisitId(null);
-    const tabPath = {
-      profile: "",
-      visits: "/visits",
-      "history-eligibility": "/visit-history",
-      "notes-files": "/notes-files",
-      "time-entries": "/time-entries",
-      badges: "/badges",
-      donations: "/donations",
-    }[tab];
-    const path = `/portal/people/${encodeURIComponent(clientId)}${tabPath}`;
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, "", path);
+  function navigateToTab(nextTab: PersonTab) {
+    if (clientId && visibleActiveTab !== nextTab) {
+      route(personTabPath(clientId, nextTab));
     }
   }
 
   useEffect(() => {
-    if (!clientId || !loadedClient || activeTab === visibleActiveTab) {
-      return;
+    if (clientId && loadedClient?.id === clientId && tab !== visibleActiveTab) {
+      route(personTabPath(clientId, visibleActiveTab), true);
     }
-    setActiveTab(visibleActiveTab);
-    const tabPath = {
-      profile: "",
-      visits: "/visits",
-      "history-eligibility": "/visit-history",
-      "notes-files": "/notes-files",
-      "time-entries": "/time-entries",
-      badges: "/badges",
-      donations: "/donations",
-    }[visibleActiveTab];
-    const path = `/portal/people/${encodeURIComponent(clientId)}${tabPath}`;
-    if (window.location.pathname !== path) {
-      window.history.replaceState({}, "", path);
-    }
-  }, [activeTab, clientId, loadedClient, visibleActiveTab]);
+  }, [clientId, loadedClient, tab, visibleActiveTab]);
 
   function renderField(field: FormField) {
     const rawValue = Object.entries(values).find(([key]) => key === field.key)?.[1];
@@ -447,10 +404,6 @@ export default function PersonFormPage({
   }
 
   useEffect(() => {
-    setRouteVisitId(initialVisitId ?? null);
-  }, [initialVisitId]);
-
-  useEffect(() => {
     const key = clientId ?? "new";
     if (initializedForRef.current === key || loading) {
       return;
@@ -464,7 +417,6 @@ export default function PersonFormPage({
     }
     const client = personQuery.data;
     initializedForRef.current = key;
-    setActiveTab(initialTab);
     setLoadedClient(client ?? null);
     if (client && clientId) {
       updateValues({
@@ -476,7 +428,7 @@ export default function PersonFormPage({
         client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
       );
     }
-  }, [clientId, initialTab, loading, personQuery.data, personQuery.error, updateValues]);
+  }, [clientId, loading, personQuery.data, personQuery.error, updateValues]);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -655,9 +607,8 @@ export default function PersonFormPage({
                     canWriteContent={canWriteContent}
                     client={loadedClient}
                     onPersonUpdated={reloadClient}
-                    onRouteVisitChange={setRouteVisitId}
                     personFields={fields}
-                    {...(routeVisitId ? { initialVisitId: routeVisitId } : {})}
+                    visitId={visitId}
                   />
                 )}
               </div>
@@ -706,13 +657,13 @@ export default function PersonFormPage({
         )}
         {clientId && loadedClient?.roles.includes("client") && (
           <div
-            aria-labelledby="client-history-eligibility-tab"
+            aria-labelledby="client-visit-history-tab"
             class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-            hidden={visibleActiveTab !== "history-eligibility"}
-            id="client-history-eligibility-panel"
+            hidden={visibleActiveTab !== "visit-history"}
+            id="client-visit-history-panel"
             role="tabpanel"
           >
-            {visibleActiveTab === "history-eligibility" && (
+            {visibleActiveTab === "visit-history" && (
               <>
                 <ClientVisitHistory clientId={clientId} />
                 <ClientServiceEligibility clientId={loadedClient.id} />
