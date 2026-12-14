@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@thecaringplace/open-pantry-contracts": "workspace:*",
-    "openapi-fetch": "0.13.8"
+    "openapi-typesafe-fetch": "1.0.0-rc.16"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",

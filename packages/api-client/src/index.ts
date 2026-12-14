@@ -1,4 +1,4 @@
-import createClient, { createQuerySerializer } from "openapi-fetch";
+import createClient, { createQuerySerializer } from "openapi-typesafe-fetch";
 import { problemDetailsSchema } from "@thecaringplace/open-pantry-contracts";
 import type { paths as ApiPaths } from "@thecaringplace/open-pantry-contracts/generated/api";
 
