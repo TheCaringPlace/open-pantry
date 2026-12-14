@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { listPeopleByRolePage } from "../src/people/api.js";
 import { AdvancedFilters } from "../src/components/AdvancedFilters.js";
@@ -33,6 +33,11 @@ describe("AdvancedFilters", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
     await screen.findByRole("combobox", { name: label });
 
-    expect(listPeopleByRolePage).toHaveBeenCalledWith({ cursor: null, search: null }, "volunteer");
+    await waitFor(() => {
+      expect(listPeopleByRolePage).toHaveBeenCalledWith(
+        { cursor: null, search: null },
+        "volunteer",
+      );
+    });
   });
 });
