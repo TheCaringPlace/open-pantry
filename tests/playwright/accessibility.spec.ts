@@ -113,6 +113,81 @@ test("Time Tracker setup page", async ({ page }) => {
   await expectNoAxeViolations(page);
 });
 
+test("users can be created with a volunteer and the association can be edited", async ({
+  page,
+}) => {
+  const userId = "new-user";
+  const volunteer = {
+    id: "volunteer-off-first-page",
+    firstName: "Sam",
+    lastName: "Example",
+    email: "sam@example.test",
+    roles: ["volunteer"],
+  };
+  const associationPath = `**/api/users/${userId}/person`;
+  let created = 0;
+  let associationAttempts = 0;
+  let linkedPerson: typeof volunteer | null = null;
+
+  await mockApi(page, true, "light", [...permissions, "manageOperations"]);
+  await page.route("**/api/forms", (route) =>
+    route.fulfill({ json: { forms: { user: { fields: [] } } } }),
+  );
+  await page.route("**/api/role-access", (route) => route.fulfill({ json: { roles: [] } }));
+  await page.route(/\/api\/people\?/, (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const items = query.get("role") === "volunteer" && query.get("search") ? [volunteer] : [];
+    return route.fulfill({ json: { items } });
+  });
+  await page.route(`**/api/people/${volunteer.id}`, (route) => route.fulfill({ json: volunteer }));
+  await page.route("**/api/users", (route) => {
+    expect(route.request().method()).toBe("POST");
+    created += 1;
+    return route.fulfill({ status: 201, json: { user: { id: userId } } });
+  });
+  await page.route(associationPath, (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ json: { person: linkedPerson } });
+    }
+    expect(route.request().method()).toBe("PUT");
+    const { personId } = route.request().postDataJSON();
+    associationAttempts += 1;
+    if (associationAttempts === 1) {
+      return route.fulfill({ status: 503, json: { title: "Association temporarily unavailable" } });
+    }
+    expect(personId).toBe(associationAttempts === 2 ? volunteer.id : null);
+    linkedPerson = personId ? volunteer : null;
+    return route.fulfill({ json: { person: linkedPerson } });
+  });
+
+  await page.goto("/portal/users/new");
+  await page.getByRole("combobox", { name: /Role/ }).selectOption("admin");
+  await page.getByRole("button", { name: "Search volunteer" }).click();
+  const dialog = page.getByRole("dialog", { name: "Search volunteer" });
+  const search = dialog.getByRole("searchbox", { name: /Search volunteer/i });
+  await search.fill("Sam");
+  await search.press("Enter");
+  await expectNoAxeViolations(page);
+  await dialog.getByRole("button", { name: "Choose Sam Example" }).click();
+  const picker = page.getByRole("combobox", { name: "Volunteer", exact: true });
+  await expect(picker).toHaveValue(volunteer.id);
+  expect(created).toBe(0);
+
+  await page.getByRole("button", { name: "Create user" }).click();
+  await expect(page.getByRole("heading", { name: "Link a volunteer record" })).toBeVisible();
+  await page.getByRole("button", { name: "Save association" }).click();
+  await expect(page.getByText("User created. A password setup email has been sent.")).toBeVisible();
+  expect(created).toBe(1);
+
+  await page.goto(`/portal/users/${userId}`);
+  await expect(picker.locator("option:checked")).toHaveText("Sam Example");
+  await expect(page.getByRole("button", { name: "Search volunteer" })).toBeEnabled();
+  await picker.selectOption("");
+  await page.getByRole("button", { name: "Save association" }).click();
+  await expect(page.getByText("Volunteer association updated.")).toBeVisible();
+  expect(linkedPerson).toBeNull();
+});
+
 test("person tabs and the selected visit follow browser history", async ({ page }) => {
   const personId = "history-client";
   const visitId = "history-visit";
@@ -238,6 +313,7 @@ async function mockApi(
   page: Page,
   authenticated = true,
   colorMode: "system" | "light" | "dark" = "system",
+  access = permissions,
 ) {
   await page.route("**/api/**", async (route) => {
     const { pathname } = new URL(route.request().url());
@@ -257,7 +333,7 @@ async function mockApi(
                   emailVerified: true,
                   role: "admin",
                   colorMode,
-                  access: permissions,
+                  access,
                 },
               }
             : { authenticated: false },

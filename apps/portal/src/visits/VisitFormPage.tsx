@@ -27,6 +27,7 @@ import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { VolunteerPerformerField } from "../components/VolunteerPerformerField.js";
+import { volunteerSelection } from "../components/VolunteerPicker.js";
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { createVisit, deleteVisit, getVisit, getVisitEligibility, updateVisit } from "./api.js";
@@ -96,10 +97,6 @@ function VisitEditorPage({
     : new URLSearchParams(window.location.search).get("clientId");
   const loadClientPage = useCallback(
     (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "client"),
-    [],
-  );
-  const loadVolunteerPage = useCallback(
-    (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
     [],
   );
   const [visit, setVisit] = useState<Visit>(emptyVisit);
@@ -384,9 +381,6 @@ function VisitEditorPage({
                   <VolunteerPerformerField
                     canManageOperations={canManageOperations}
                     label={performerField.label}
-                    loadById={getPerson}
-                    loadPage={loadVolunteerPage}
-                    queryKey={["people", "volunteers"]}
                     onSelect={(volunteer) => {
                       setSelectedRunner(volunteerSelection(volunteer));
                       setVisit((current) => ({ ...current, performedByVolunteerId: volunteer.id }));
@@ -511,10 +505,6 @@ function getSaveButtonLabel(busy: boolean, isEditing: boolean): string {
     return "Save changes";
   }
   return "Create visit";
-}
-
-function volunteerSelection(volunteer: Person): EntitySelection {
-  return { id: volunteer.id, label: formatName(volunteer) };
 }
 
 function clientDescription(client: Person): string {

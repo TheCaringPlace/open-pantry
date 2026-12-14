@@ -1,26 +1,18 @@
 import type { Person } from "@thecaringplace/open-pantry-contracts";
-import type { QueryKey } from "@tanstack/preact-query";
-import { formatName } from "@thecaringplace/open-pantry-contracts";
-import { EntityPicker, type EntitySelection } from "./EntityPicker.js";
-import type { PageLoader } from "../shared/pagination.js";
+import type { EntitySelection } from "./EntityPicker.js";
+import { VolunteerPicker } from "./VolunteerPicker.js";
 
 export function VolunteerPerformerField({
   label,
   canManageOperations,
   selected,
   unassignedLabel,
-  loadById,
-  loadPage,
-  queryKey,
   onSelect,
 }: {
   label: string;
   canManageOperations: boolean;
   selected: EntitySelection | null;
   unassignedLabel: string;
-  loadById: (id: string) => Promise<Person>;
-  loadPage: PageLoader<Person>;
-  queryKey: QueryKey;
   onSelect: (volunteer: Person) => void;
 }) {
   if (!canManageOperations) {
@@ -34,18 +26,5 @@ export function VolunteerPerformerField({
     );
   }
 
-  return (
-    <EntityPicker<Person>
-      emptyMessage="No volunteers found."
-      getDescription={(volunteer) => volunteer.email ?? ""}
-      getId={(volunteer) => volunteer.id}
-      getLabel={formatName}
-      label={label}
-      queryKey={queryKey}
-      loadById={loadById}
-      loadPage={loadPage}
-      onSelect={onSelect}
-      selected={selected}
-    />
-  );
+  return <VolunteerPicker label={label} onSelect={onSelect} selected={selected} />;
 }

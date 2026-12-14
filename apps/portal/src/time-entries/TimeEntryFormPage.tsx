@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { useToast } from "../components/ToastProvider.js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
-  formatName,
   roundTimeEntryDuration,
   timeEntryCreateSchema,
-  type Person,
   type TimeEntryCreateInput,
 } from "@thecaringplace/open-pantry-contracts";
 import {
@@ -19,12 +17,13 @@ import {
   updateMyTimeEntry,
   updateTimeEntry,
 } from "./api.js";
-import { getCurrentPerson, getPerson, listPeopleByRolePage } from "../people/api.js";
+import { getCurrentPerson, getPerson } from "../people/api.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
-import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
+import type { EntitySelection } from "../components/EntityPicker.js";
 import { FacilityPickerField } from "../components/FacilityPickerField.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { VolunteerPicker, volunteerSelection } from "../components/VolunteerPicker.js";
 import { ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
@@ -73,10 +72,6 @@ export default function TimeEntryFormPage({
   }
   useRecentItem(recentItem);
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("time_entry");
-  const loadVolunteerPage = useCallback(
-    (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
-    [],
-  );
   const [values, setValues] = useState<TimeEntryFields>(() => ({
     personId: "",
     facilityId: "",
@@ -277,15 +272,8 @@ export default function TimeEntryFormPage({
         );
       }
       return (
-        <EntityPicker<Person>
-          emptyMessage="No volunteers found."
-          queryKey={["people", "volunteers"]}
-          getDescription={(volunteer) => volunteer.email ?? ""}
-          getId={(volunteer) => volunteer.id}
-          getLabel={formatName}
+        <VolunteerPicker
           label={field.label}
-          loadById={getPerson}
-          loadPage={loadVolunteerPage}
           required={field.isRequired}
           onSelect={(volunteer) => {
             setSelectedVolunteer(volunteerSelection(volunteer));
@@ -456,14 +444,6 @@ export default function TimeEntryFormPage({
       <AdminCard class="max-w-3xl space-y-5">{content}</AdminCard>
     </>
   );
-}
-
-function volunteerSelection(volunteer: Person): EntitySelection {
-  return {
-    id: volunteer.id,
-    label: formatName(volunteer),
-    ...(volunteer.email ? { description: volunteer.email } : {}),
-  };
 }
 
 function isTimeEntryFieldKey(key: string): key is keyof TimeEntryFields {

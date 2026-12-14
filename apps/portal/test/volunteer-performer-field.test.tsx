@@ -2,6 +2,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { personSchema } from "@thecaringplace/open-pantry-contracts";
 import { VolunteerPerformerField } from "../src/components/VolunteerPerformerField.js";
+import { listPeopleByRolePage } from "../src/people/api.js";
+
+vi.mock("../src/people/api.js", () => ({
+  getPerson: vi.fn(),
+  listPeopleByRolePage: vi.fn(),
+}));
 
 afterEach(cleanup);
 
@@ -11,11 +17,6 @@ describe("VolunteerPerformerField", () => {
       <VolunteerPerformerField
         canManageOperations={false}
         label="Performed by"
-        queryKey={["test-volunteers"]}
-        loadById={async () => {
-          throw new Error("The readonly field should not load volunteers.");
-        }}
-        loadPage={async () => ({ items: [] })}
         onSelect={() => {}}
         selected={{ id: "volunteer-1", label: "Sam Example" }}
         unassignedLabel="Not assigned"
@@ -24,6 +25,7 @@ describe("VolunteerPerformerField", () => {
 
     expect(screen.getByText("Sam Example")).toBeTruthy();
     expect(screen.queryByRole("combobox")).toBeNull();
+    expect(listPeopleByRolePage).not.toHaveBeenCalled();
   });
 
   it("uses the volunteer picker for users with operation access", async () => {
@@ -38,14 +40,12 @@ describe("VolunteerPerformerField", () => {
       roles: ["volunteer"],
     });
     const onSelect = vi.fn();
+    vi.mocked(listPeopleByRolePage).mockResolvedValue({ items: [volunteer] });
 
     render(
       <VolunteerPerformerField
         canManageOperations={true}
         label="Performed by"
-        queryKey={["test-volunteers"]}
-        loadById={async (id) => ({ ...volunteer, id })}
-        loadPage={async () => ({ items: [volunteer] })}
         onSelect={onSelect}
         selected={null}
         unassignedLabel="Not assigned"
