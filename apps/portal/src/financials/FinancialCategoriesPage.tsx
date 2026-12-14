@@ -6,7 +6,7 @@ import {
   type FinancialCategories,
   type FinancialBudgets,
 } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { Plus } from "lucide-preact";
 import { PageHeading } from "../components/PageHeading.js";
 import {
@@ -23,7 +23,7 @@ export default function FinancialCategoriesPage() {
   const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);
   const [fiscalYearStartMonth, setFiscalYearStartMonth] = useState<number | null>(null);
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
@@ -77,7 +77,7 @@ export default function FinancialCategoriesPage() {
       await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setNotice("Financial categories and names saved.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save financial categories.");
+      setError(reason instanceof Error ? reason : "Unable to save financial categories.");
     } finally {
       setWorking(false);
     }
@@ -114,9 +114,7 @@ export default function FinancialCategoriesPage() {
         `Fiscal year settings saved. ${updatedBudgets.currentYear} is the current budget year; prior budgets and imported records are retained.`,
       );
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : "Unable to update the fiscal year start.",
-      );
+      setError(reason instanceof Error ? reason : "Unable to update the fiscal year start.");
     } finally {
       setWorking(false);
     }
@@ -128,9 +126,13 @@ export default function FinancialCategoriesPage() {
   if (settingsQuery.isError && budgets === null) {
     return (
       <Notice tone="warning" role="alert">
-        {settingsQuery.error instanceof Error
-          ? settingsQuery.error.message
-          : "Unable to load financial settings."}
+        <ErrorContent
+          error={
+            settingsQuery.error instanceof Error
+              ? settingsQuery.error
+              : "Unable to load financial settings."
+          }
+        />
       </Notice>
     );
   }
@@ -145,7 +147,7 @@ export default function FinancialCategoriesPage() {
       </p>
       {error && (
         <Notice tone="warning" role="alert">
-          {error}
+          <ErrorContent error={error} />
         </Notice>
       )}
       {notice && <Notice>{notice}</Notice>}

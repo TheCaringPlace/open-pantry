@@ -11,7 +11,7 @@ export const noteSchema = z.object({
   canModify: z.boolean(),
 });
 
-export const noteInputSchema = z.object({ note: z.string().trim().min(1).max(10_000) }).strict();
+export const noteInputSchema = z.object({ note: z.string().trim().min(1).max(10_000) });
 
 export type Note = z.infer<typeof noteSchema>;
 export type NoteEntityType = z.infer<typeof noteEntityTypeSchema>;

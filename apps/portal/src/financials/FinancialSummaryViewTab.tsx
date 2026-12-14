@@ -13,7 +13,7 @@ import {
 type Props = {
   active: boolean;
   refreshVersion: number;
-  onError: (message: string | null) => void;
+  onError: (message: string | Error | null) => void;
 };
 
 export function FinancialSummaryViewTab({ active, refreshVersion, onError }: Props) {

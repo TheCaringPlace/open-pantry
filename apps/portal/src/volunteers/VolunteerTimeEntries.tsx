@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useQuery, useQueryClient } from "@tanstack/preact-query";
 import { Plus, X } from "lucide-preact";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
   timeEntryListItemSchema,
@@ -86,9 +86,11 @@ export function VolunteerTimeEntries({
       </div>
       {totalQuery.isError && (
         <Notice role="alert" tone="warning">
-          {totalQuery.error instanceof Error
-            ? totalQuery.error.message
-            : "Unable to load total hours."}
+          <ErrorContent
+            error={
+              totalQuery.error instanceof Error ? totalQuery.error : "Unable to load total hours."
+            }
+          />
         </Notice>
       )}
       <div class="flex flex-wrap items-center justify-end gap-2">

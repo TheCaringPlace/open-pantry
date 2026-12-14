@@ -23,7 +23,7 @@ type Props = {
   categories: FinancialCategories | null;
   budgets: FinancialBudgets | null;
   settingsLoading: boolean;
-  onError: (message: string | null) => void;
+  onError: (message: string | Error | null) => void;
   onImported: (message: string) => void;
 };
 
@@ -86,7 +86,7 @@ export function FinancialSummaryImportTab({
       const parsed = previewFinancialCsv(await file.text());
       setCsvPreview({ fileName: file.name, rows: parsed.rows, fileErrors: parsed.fileErrors });
     } catch (reason) {
-      onError(reason instanceof Error ? reason.message : "Unable to read this CSV file.");
+      onError(reason instanceof Error ? reason : "Unable to read this CSV file.");
     }
   }
 
@@ -157,7 +157,7 @@ export function FinancialSummaryImportTab({
       setCsvPreview(null);
       onImported(`Imported ${result.imported} financial row${result.imported === 1 ? "" : "s"}.`);
     } catch (reason) {
-      onError(reason instanceof Error ? reason.message : "Unable to import financial records.");
+      onError(reason instanceof Error ? reason : "Unable to import financial records.");
     } finally {
       setWorking(false);
     }

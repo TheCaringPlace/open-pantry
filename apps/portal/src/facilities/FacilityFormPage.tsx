@@ -2,7 +2,7 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
-import { Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
   defaultFacilityHours,
   facilityDetailsSchema,
@@ -110,7 +110,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
   const loadingServices = serviceDefinitionsQuery.isPending;
   const loading = (isEditing && facilityQuery.isPending) || loadingServices;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [setupCode, setSetupCode] = useState<string | null>(null);
   const saveMutation = useMutation({
     mutationFn: async (body: FacilityFormValues) =>
@@ -138,7 +138,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     }
     if (facilityQuery.isError || serviceDefinitionsQuery.isError) {
       const reason = facilityQuery.error ?? serviceDefinitionsQuery.error;
-      setError(reason instanceof Error ? reason.message : "Unable to load facility settings.");
+      setError(reason instanceof Error ? reason : "Unable to load facility settings.");
     }
   }, [
     facilityId,
@@ -180,7 +180,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
       }
       route("/portal/facilities");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save this facility.");
+      setError(reason instanceof Error ? reason : "Unable to save this facility.");
     } finally {
       setBusy(false);
     }
@@ -196,7 +196,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
       await deleteMutation.mutateAsync(facilityId);
       route("/portal/facilities");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete this facility.");
+      setError(reason instanceof Error ? reason : "Unable to delete this facility.");
       setBusy(false);
     }
   }
@@ -211,7 +211,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     try {
       setSetupCode((await setupCodeMutation.mutateAsync(facilityId)).setupCode);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to generate a setup code.");
+      setError(reason instanceof Error ? reason : "Unable to generate a setup code.");
     } finally {
       setBusy(false);
     }
@@ -229,12 +229,12 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
         </a>
         {error && (
           <Notice role="alert" tone="warning">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {fieldsError && (
           <Notice role="alert" tone="warning">
-            {fieldsError}
+            <ErrorContent error={fieldsError} />
           </Notice>
         )}
         {!fieldsError && (loading || loadingFields) && (

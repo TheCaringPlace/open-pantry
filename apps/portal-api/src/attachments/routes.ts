@@ -21,8 +21,8 @@ import { hasResourceAccess } from "../auth/resource-access.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-const entityParamsSchema = z.object({ entityId: z.string().min(1) }).strict();
-const attachmentParamsSchema = z.object({ attachmentId: z.string().min(1) }).strict();
+const entityParamsSchema = z.object({ entityId: z.string().min(1) });
+const attachmentParamsSchema = z.object({ attachmentId: z.string().min(1) });
 const uploadHeadersSchema = z
   .object({
     "x-attachment-filename": z.string().min(1).max(4096),

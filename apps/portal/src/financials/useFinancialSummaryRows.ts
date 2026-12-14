@@ -7,7 +7,7 @@ import { financialTypes } from "./financialSummaryUtils.js";
 type Options = {
   active: boolean;
   queryYear: number | null;
-  onError: (message: string | null) => void;
+  onError: (message: string | Error | null) => void;
   refreshKey?: number;
   finishLoadingWhenInactive?: boolean;
 };
@@ -42,9 +42,7 @@ export function useFinancialSummaryRows({
 
   useEffect(() => {
     if (query.isError) {
-      onError(
-        query.error instanceof Error ? query.error.message : "Unable to load income and expenses.",
-      );
+      onError(query.error instanceof Error ? query.error : "Unable to load income and expenses.");
     }
   }, [onError, query.error, query.isError]);
 

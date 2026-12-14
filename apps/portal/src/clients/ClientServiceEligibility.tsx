@@ -1,6 +1,7 @@
+import { ErrorContent } from "@thecaringplace/open-pantry-ui";
 import { useMemo } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import { Check, X } from "lucide-preact";
 import type {
   ServiceDefinition,
@@ -35,7 +36,7 @@ export function ClientServiceEligibility({ clientId }: { clientId: string }) {
     eligibilityQuery.data?.ineligibleCategories ?? [];
   const loading = servicesQuery.isPending || eligibilityQuery.isPending;
   const errorQuery = servicesQuery.isError ? servicesQuery : eligibilityQuery;
-  const error = getQueryErrorMessage(
+  const error = getQueryError(
     errorQuery.error,
     errorQuery.isError,
     "Unable to check service eligibility.",
@@ -60,12 +61,12 @@ export function ClientServiceEligibility({ clientId }: { clientId: string }) {
           <output class="mt-4 block text-sm text-slate-600">Checking service eligibility…</output>
         )}
         {!loading && error && (
-          <p
+          <div
             class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
             role="alert"
           >
-            Unable to check service eligibility. {error}
-          </p>
+            Unable to check service eligibility. <ErrorContent error={error} />
+          </div>
         )}
         {!loading && !error && services.length === 0 && (
           <p class="mt-4 text-sm text-slate-600">There are no active services to display.</p>

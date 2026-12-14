@@ -2,6 +2,7 @@ import { useCallback } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
 import { Plus, Tags } from "lucide-preact";
 import {
+  ErrorContent,
   ActionLink,
   Notice,
   PrimaryActionLink,
@@ -102,9 +103,13 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
         {error && <PagedDataError error={error} onRetry={reload} />}
         {categoriesQuery.isError && (
           <Notice role="alert" tone="warning">
-            {categoriesQuery.error instanceof Error
-              ? categoriesQuery.error.message
-              : "Unable to load service categories."}
+            <ErrorContent
+              error={
+                categoriesQuery.error instanceof Error
+                  ? categoriesQuery.error
+                  : "Unable to load service categories."
+              }
+            />
           </Notice>
         )}
         <AdvancedFilters

@@ -2,7 +2,7 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
-import { Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
   serviceDefinitionFieldsSchema,
   type ServiceCategory,
@@ -69,7 +69,7 @@ export default function ServiceDefinitionFormPage({
   const [selectedCategory, setSelectedCategory] = useState<EntitySelection | null>(null);
   const loading = isEditing && serviceQuery.isPending;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const saveMutation = useMutation({
     mutationFn: async (body: typeof emptyService) =>
       serviceDefinitionId
@@ -95,7 +95,7 @@ export default function ServiceDefinitionFormPage({
     if (serviceQuery.isError) {
       setError(
         serviceQuery.error instanceof Error
-          ? serviceQuery.error.message
+          ? serviceQuery.error
           : "Unable to load service settings.",
       );
     }
@@ -121,7 +121,7 @@ export default function ServiceDefinitionFormPage({
       }
       route("/portal/services");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save this service type.");
+      setError(reason instanceof Error ? reason : "Unable to save this service type.");
     } finally {
       setBusy(false);
     }
@@ -137,7 +137,7 @@ export default function ServiceDefinitionFormPage({
       await deleteMutation.mutateAsync(serviceDefinitionId);
       route("/portal/services");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete this service type.");
+      setError(reason instanceof Error ? reason : "Unable to delete this service type.");
       setBusy(false);
     }
   }
@@ -153,7 +153,7 @@ export default function ServiceDefinitionFormPage({
         </a>
         {(error || fieldsError) && (
           <Notice role="alert" tone="warning">
-            {error ?? fieldsError}
+            <ErrorContent error={error ?? fieldsError} />
           </Notice>
         )}
         {loading || fieldsLoading ? (

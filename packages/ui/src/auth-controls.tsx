@@ -1,48 +1,45 @@
+import { ErrorContent } from "./error-content.js";
 import { useState } from "preact/hooks";
 import { useMutation } from "@tanstack/preact-query";
-import { z } from "zod";
+import { fetchApiResponse } from "@thecaringplace/open-pantry-api-client";
 import { Button, Notice } from "./primitives.js";
 
 interface AuthControlsProps {
   onAuthenticated: () => void;
 }
 
-const authResponseSchema = z
-  .object({
-    message: z.string().optional(),
-  })
-  .passthrough();
-type AuthResponse = z.infer<typeof authResponseSchema>;
-
 function formValue(values: FormData, key: string): string {
   const value = values.get(key);
   return typeof value === "string" ? value : "";
 }
 
-export async function postAuth(path: string, payload: Record<string, unknown>) {
-  const response = await fetch(`/api/auth/${path}`, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: {
-      "content-type": "application/json",
-      "x-request-id": globalThis.crypto.randomUUID(),
+export async function postAuth(path: string, payload: Record<string, unknown>, fallback?: string) {
+  await fetchApiResponse(
+    `/api/auth/${path}`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
     },
-    body: JSON.stringify(payload),
-  });
-  const responseBody: unknown = await response.json().catch(() => ({}));
-  const parsed = authResponseSchema.safeParse(responseBody);
-  const result: AuthResponse = parsed.success ? parsed.data : {};
-  return { response, result };
+    fallback,
+  );
 }
 
 export function SignInForm({ onAuthenticated }: AuthControlsProps) {
   const [mode, setMode] = useState<"sign-in" | "reset-password">("sign-in");
   const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const authMutation = useMutation({
-    mutationFn: ({ path, payload }: { path: string; payload: Record<string, unknown> }) =>
-      postAuth(path, payload),
+    mutationFn: ({
+      path,
+      payload,
+      fallback,
+    }: {
+      path: string;
+      payload: Record<string, unknown>;
+      fallback: string;
+    }) => postAuth(path, payload, fallback),
     gcTime: 0,
   });
 
@@ -58,34 +55,30 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
         try {
           if (mode === "reset-password") {
             const resetEmail = formValue(values, "email").trim();
-            const { response, result } = await authMutation.mutateAsync({
+            await authMutation.mutateAsync({
               path: "request-password-reset",
+              fallback: "Unable to request a password reset.",
               payload: {
                 email: resetEmail,
                 redirectTo: `${window.location.origin}/portal/set-password`,
               },
             });
-            if (!response.ok) {
-              throw new Error(result.message ?? "Unable to request a password reset.");
-            }
             setNotice("If an account exists for that email, a password reset link has been sent.");
             return;
           }
 
-          const { response, result } = await authMutation.mutateAsync({
+          await authMutation.mutateAsync({
             path: "sign-in/email",
+            fallback: "Sign-in failed. Check your details and try again.",
             payload: {
               email: formValue(values, "email").trim(),
               password: formValue(values, "password"),
               callbackURL: window.location.pathname,
             },
           });
-          if (!response.ok) {
-            throw new Error(result.message ?? "Sign-in failed. Check your details and try again.");
-          }
           onAuthenticated();
         } catch (reason) {
-          setError(reason instanceof Error ? reason.message : "Sign-in failed. Please try again.");
+          setError(reason instanceof Error ? reason : "Sign-in failed. Please try again.");
         } finally {
           authMutation.reset();
         }
@@ -126,7 +119,7 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
       )}
       {error && (
         <Notice tone="warning" role="alert">
-          {error}
+          <ErrorContent error={error} />
         </Notice>
       )}
       {notice && <Notice>{notice}</Notice>}
@@ -173,11 +166,11 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
 }
 
 export function PasswordChangeForm() {
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const authMutation = useMutation({
     mutationFn: ({ path, payload }: { path: string; payload: Record<string, unknown> }) =>
-      postAuth(path, payload),
+      postAuth(path, payload, "Could not change your password."),
     gcTime: 0,
   });
 
@@ -204,7 +197,7 @@ export function PasswordChangeForm() {
             return;
           }
           try {
-            const { response, result } = await authMutation.mutateAsync({
+            await authMutation.mutateAsync({
               path: "change-password",
               payload: {
                 currentPassword,
@@ -212,13 +205,10 @@ export function PasswordChangeForm() {
                 revokeOtherSessions: true,
               },
             });
-            if (!response.ok) {
-              throw new Error(result.message ?? "Could not change your password.");
-            }
             form.reset();
             setNotice("Password changed. Other active sessions have been signed out.");
           } catch (reason) {
-            setError(reason instanceof Error ? reason.message : "Could not change your password.");
+            setError(reason instanceof Error ? reason : "Could not change your password.");
           } finally {
             authMutation.reset();
           }
@@ -258,7 +248,7 @@ export function PasswordChangeForm() {
         </label>
         {error && (
           <Notice tone="warning" role="alert">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {notice && <Notice>{notice}</Notice>}

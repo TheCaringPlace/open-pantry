@@ -1,7 +1,9 @@
+import { ErrorContent } from "./error-content.js";
 import type { ButtonHTMLAttributes, ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { CircleAlert, Info, LogOut } from "lucide-preact";
+import { fetchApiResponse } from "@thecaringplace/open-pantry-api-client";
 
 export interface NoticeProps {
   children: ComponentChildren;
@@ -117,17 +119,15 @@ export function SignOutForm({
 }: {
   buttonClassName?: string;
 } = {}) {
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const queryClient = useQueryClient();
   const signOutMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch("/api/auth/sign-out", {
-        method: "POST",
-        credentials: "same-origin",
-      });
-      if (!response.ok) {
-        throw new Error("Could not sign out. Please try again.");
-      }
+      await fetchApiResponse(
+        "/api/auth/sign-out",
+        { method: "POST" },
+        "Could not sign out. Please try again.",
+      );
     },
     gcTime: 0,
     onSuccess: () => {
@@ -144,9 +144,7 @@ export function SignOutForm({
         try {
           await signOutMutation.mutateAsync();
         } catch (cause) {
-          setError(
-            cause instanceof Error ? cause.message : "Could not sign out. Please try again.",
-          );
+          setError(cause instanceof Error ? cause : "Could not sign out. Please try again.");
         }
       }}
     >
@@ -161,9 +159,9 @@ export function SignOutForm({
         Sign out
       </Button>
       {error && (
-        <p class="mt-2 text-sm text-red-700" role="alert">
-          {error}
-        </p>
+        <div class="mt-2 text-sm text-red-700" role="alert">
+          <ErrorContent error={error} />
+        </div>
       )}
     </form>
   );

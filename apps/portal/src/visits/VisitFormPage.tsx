@@ -1,8 +1,9 @@
 import type { TargetedEvent } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import {
+  ErrorContent,
   Button,
   ConfiguredFieldRenderer,
   Notice,
@@ -104,7 +105,7 @@ function VisitEditorPage({
   const [selectedRunner, setSelectedRunner] = useState<EntitySelection | null>(null);
   const [services, setServices] = useState<ServiceDefinition[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [activeTab, setActiveTab] = useState<"details" | "notes-files">("details");
   const initializedForRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
@@ -124,7 +125,7 @@ function VisitEditorPage({
   });
   const ownVolunteerQuery = useQuery({
     queryKey: ["current-person"],
-    queryFn: () => getCurrentPerson().catch(() => null),
+    queryFn: getCurrentPerson,
     enabled: !visitId && !canManageOperations,
   });
   const visitVolunteerQuery = useQuery({
@@ -172,7 +173,7 @@ function VisitEditorPage({
         visitQuery.error ??
         initialClientQuery.error ??
         ownVolunteerQuery.error;
-      setError(failure instanceof Error ? failure.message : "Unable to load visit details.");
+      setError(failure instanceof Error ? failure : "Unable to load visit details.");
       return;
     }
     if (!servicesQuery.data || loading) {
@@ -246,7 +247,7 @@ function VisitEditorPage({
   });
   const eligibilityWarnings = eligibilityQuery.data?.ineligibleCategories ?? [];
   const eligibilityLoading = eligibilityQuery.isPending && eligibilityQuery.isEnabled;
-  const eligibilityError = getQueryErrorMessage(
+  const eligibilityError = getQueryError(
     eligibilityQuery.error,
     eligibilityQuery.isError,
     "Unable to check service eligibility.",
@@ -279,7 +280,7 @@ function VisitEditorPage({
       await saveMutation.mutateAsync({ ...(visitId ? { id: visitId } : {}), input });
       window.location.assign("/portal/visits");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save this visit.");
+      setError(reason instanceof Error ? reason : "Unable to save this visit.");
     } finally {
       setBusy(false);
     }
@@ -298,7 +299,7 @@ function VisitEditorPage({
       await deleteMutation.mutateAsync(visitId);
       window.location.assign("/portal/visits");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete this visit.");
+      setError(reason instanceof Error ? reason : "Unable to delete this visit.");
       setBusy(false);
     }
   }
@@ -353,7 +354,7 @@ function VisitEditorPage({
           </a>
           {(error || fieldsError || administrationFieldsError) && (
             <Notice role="alert" tone="warning">
-              {error ?? fieldsError ?? administrationFieldsError}
+              <ErrorContent error={error ?? fieldsError ?? administrationFieldsError} />
             </Notice>
           )}
           {loading || fieldsLoading || administrationFieldsLoading ? (
@@ -424,8 +425,10 @@ function VisitEditorPage({
                 )}
                 {!visitId && eligibilityError && (
                   <Notice role="alert" tone="warning">
-                    Unable to check service eligibility. You can still submit this visit.{" "}
-                    {eligibilityError}
+                    <div class="min-w-0 space-y-1">
+                      <p>Unable to check service eligibility. You can still submit this visit.</p>
+                      <ErrorContent error={eligibilityError} />
+                    </div>
                   </Notice>
                 )}
                 {!visitId && eligibilityWarnings.length > 0 && (

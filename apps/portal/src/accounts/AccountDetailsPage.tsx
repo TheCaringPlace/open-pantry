@@ -3,7 +3,7 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
-import { Notice, PasswordChangeForm, Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, PasswordChangeForm, Button } from "@thecaringplace/open-pantry-ui";
 import type { User, UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 import { AccountProfileFields } from "./AccountProfileFields.js";
 import { banUser, deleteUsers, getUser, unbanUser, updateUser } from "./api.js";
@@ -50,7 +50,7 @@ export function AccountDetailsPage({
   );
   const [profile, setProfile] = useState<UserCreateInput | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const userQuery = useQuery({
@@ -134,7 +134,7 @@ export function AccountDetailsPage({
       setNotice("User updated.");
       onUpdated?.();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to update this user.");
+      setError(reason instanceof Error ? reason : "Unable to update this user.");
     } finally {
       setBusy(false);
     }
@@ -153,7 +153,7 @@ export function AccountDetailsPage({
       await deleteMutation.mutateAsync();
       route("/portal/users");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete this user.");
+      setError(reason instanceof Error ? reason : "Unable to delete this user.");
       setBusy(false);
     }
   }
@@ -166,9 +166,7 @@ export function AccountDetailsPage({
       await associationMutation.mutateAsync(linkedVolunteerId || null);
       setNotice("Volunteer association updated.");
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : "Unable to update volunteer association.",
-      );
+      setError(reason instanceof Error ? reason : "Unable to update volunteer association.");
     } finally {
       setBusy(false);
     }
@@ -199,7 +197,7 @@ export function AccountDetailsPage({
       setNotice("User banned.");
       onUpdated?.();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to ban this user.");
+      setError(reason instanceof Error ? reason : "Unable to ban this user.");
     } finally {
       setBusy(false);
     }
@@ -219,7 +217,7 @@ export function AccountDetailsPage({
       setNotice("User unbanned.");
       onUpdated?.();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to unban this user.");
+      setError(reason instanceof Error ? reason : "Unable to unban this user.");
     } finally {
       setBusy(false);
     }
@@ -234,8 +232,12 @@ export function AccountDetailsPage({
       )}
       {(error || queryError) && (
         <Notice tone="warning" role="alert">
-          {error ??
-            (queryError instanceof Error ? queryError.message : "Unable to load account details.")}
+          <ErrorContent
+            error={
+              error ??
+              (queryError instanceof Error ? queryError : "Unable to load account details.")
+            }
+          />
         </Notice>
       )}
       {notice && <Notice>{notice}</Notice>}

@@ -7,7 +7,7 @@ import {
   type FinancialBudgets,
   type FinancialBudgetItem,
 } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -31,7 +31,7 @@ export default function FinancialBudgetsPage() {
   const [budget, setBudget] = useState<FinancialBudget | null>(null);
   const [newBudgetYear, setNewBudgetYear] = useState(String(currentYear));
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
@@ -139,7 +139,7 @@ export default function FinancialBudgetsPage() {
       setBudget(parsed.data);
       setNotice(`The ${parsed.data.year} budget was saved.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save the budget.");
+      setError(reason instanceof Error ? reason : "Unable to save the budget.");
     } finally {
       setWorking(false);
     }
@@ -158,7 +158,7 @@ export default function FinancialBudgetsPage() {
       await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setNotice(`${budget.year} is now the current budget.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to change the current budget.");
+      setError(reason instanceof Error ? reason : "Unable to change the current budget.");
     } finally {
       setWorking(false);
     }
@@ -187,7 +187,7 @@ export default function FinancialBudgetsPage() {
       setBudget(updated.budgets.find(({ year }) => year === updated.currentYear) ?? null);
       setNotice(`The ${budget.year} budget was deleted. Imported records were kept.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete the budget.");
+      setError(reason instanceof Error ? reason : "Unable to delete the budget.");
     } finally {
       setWorking(false);
     }
@@ -200,9 +200,13 @@ export default function FinancialBudgetsPage() {
   if (!budget || !budgets || !categories) {
     return (
       <Notice tone="warning">
-        {settingsQuery.error instanceof Error
-          ? settingsQuery.error.message
-          : "Financial budget configuration is unavailable."}
+        <ErrorContent
+          error={
+            settingsQuery.error instanceof Error
+              ? settingsQuery.error
+              : "Financial budget configuration is unavailable."
+          }
+        />
       </Notice>
     );
   }
@@ -212,7 +216,7 @@ export default function FinancialBudgetsPage() {
       <PageHeading title="Annual budgets" />
       {error && (
         <Notice tone="warning" role="alert">
-          {error}
+          <ErrorContent error={error} />
         </Notice>
       )}
       {notice && <Notice>{notice}</Notice>}

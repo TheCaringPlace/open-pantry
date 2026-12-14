@@ -28,10 +28,11 @@ import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-comm
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 
-const idParams = z.object({ id: z.string().min(1) }).strict();
-const timeEntryCursorSchema = z
-  .object({ id: z.string().min(1), clockedOutAt: z.string().nullable() })
-  .strict();
+const idParams = z.object({ id: z.string().min(1) });
+const timeEntryCursorSchema = z.object({
+  id: z.string().min(1),
+  clockedOutAt: z.string().nullable(),
+});
 
 export function registerTimeEntryAdminRoutes(
   app: PantryFastifyInstance,

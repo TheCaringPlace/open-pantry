@@ -567,4 +567,38 @@ describe("people list API", () => {
     assert.equal(response.statusCode, 409, response.body);
     assert.match(response.json().detail, /donations exist/);
   });
+
+  it("strips person response metadata from profile updates", async () => {
+    currentRole = "admin";
+    const url = "/people/client-1";
+    const originalResponse = await app.inject(url);
+    assert.equal(originalResponse.statusCode, 200, originalResponse.body);
+    const original = personSchema.parse(originalResponse.json());
+
+    const response = await app.inject({
+      method: "PATCH",
+      url,
+      payload: {
+        firstName: "Updated",
+        userId: "another-user",
+        id: "client-2",
+        createdBy: "another-user",
+        createdAt: "2000-01-01T00:00:00.000Z",
+        updatedBy: "another-user",
+        updatedAt: "2000-01-01T00:00:00.000Z",
+        birthdayMonth: 1,
+        birthdayDay: 1,
+      },
+    });
+
+    assert.equal(response.statusCode, 200, response.body);
+    const updated = personSchema.parse(response.json());
+    assert.deepEqual(updated, {
+      ...original,
+      firstName: "Updated",
+      updatedBy: "admin-1",
+      updatedAt: updated.updatedAt,
+    });
+    assert.notEqual(updated.updatedAt, "2000-01-01T00:00:00.000Z");
+  });
 });

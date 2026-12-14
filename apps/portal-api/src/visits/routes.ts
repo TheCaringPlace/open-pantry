@@ -28,7 +28,7 @@ import {
   paginationSorting,
 } from "../shared/pagination-cursor.js";
 
-const visitIdParamsSchema = z.object({ visitId: z.string().min(1) }).strict();
+const visitIdParamsSchema = z.object({ visitId: z.string().min(1) });
 
 export function registerVisitRoutes(
   app: PantryFastifyInstance,

@@ -71,8 +71,7 @@ export const advancedFilterSchema = z
         message: "Enter a valid date and time.",
       });
     }
-  })
-  .strict();
+  });
 
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
@@ -101,15 +100,13 @@ export const paginationQuerySchema = z.object({
     .optional(),
 });
 
-export const paginationCursorSchema = z
-  .object({
-    sortValue: z.string().nullable(),
-    id: z.string().min(1),
-    sortBy: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_.]{0,127}$/),
-    sortDirection: z.enum(["asc", "desc"]),
-    sortType: z.enum(["text", "number"]),
-  })
-  .strict();
+export const paginationCursorSchema = z.object({
+  sortValue: z.string().nullable(),
+  id: z.string().min(1),
+  sortBy: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_.]{0,127}$/),
+  sortDirection: z.enum(["asc", "desc"]),
+  sortType: z.enum(["text", "number"]),
+});
 
 export type AdvancedFilter = z.infer<typeof advancedFilterSchema>;
 export type AdvancedFilterValueType = z.infer<typeof advancedFilterValueTypeSchema>;
@@ -123,27 +120,23 @@ export function paginate<O, I>(type: z.ZodType<O, I>) {
   });
 }
 
-export const problemDetailsSchema = z
-  .object({
-    type: z.url().default("about:blank"),
-    title: z.string(),
-    status: z.number().int().min(400).max(599),
-    detail: z.string().optional(),
-    instance: z.string().optional(),
-    errors: z
-      .array(
-        z.object({
-          field: z.string(),
-          message: z.string(),
-        }),
-      )
-      .optional(),
-  })
-  .strict();
+export const problemDetailsSchema = z.object({
+  type: z.url().default("about:blank"),
+  title: z.string(),
+  status: z.number().int().min(400).max(599),
+  detail: z.string().optional(),
+  instance: z.string().optional(),
+  errors: z
+    .array(
+      z.object({
+        field: z.string(),
+        message: z.string(),
+      }),
+    )
+    .optional(),
+});
 
-export const healthSchema = z
-  .object({
-    status: z.enum(["ok", "degraded"]),
-    checks: z.record(z.string(), z.enum(["ok", "failed"])),
-  })
-  .strict();
+export const healthSchema = z.object({
+  status: z.enum(["ok", "degraded"]),
+  checks: z.record(z.string(), z.enum(["ok", "failed"])),
+});

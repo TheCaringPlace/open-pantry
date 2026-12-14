@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
-import { Button, Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
+import { ErrorContent, Button, Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import type { PersonalAccessToken } from "@thecaringplace/open-pantry-contracts";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
@@ -17,7 +17,7 @@ export default function AccessTokensPage() {
   const [name, setName] = useState("");
   const [expiresInDays, setExpiresInDays] = useState<30 | 90 | 365>(90);
   const [newToken, setNewToken] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const tokensQuery = useQuery({
@@ -36,7 +36,7 @@ export default function AccessTokensPage() {
   });
   const loading = tokensQuery.isPending;
   const working = createMutation.isPending || revokeMutation.isPending;
-  const loadError = getQueryErrorMessage(
+  const loadError = getQueryError(
     tokensQuery.error,
     tokensQuery.isError,
     "Unable to load personal access tokens.",
@@ -53,7 +53,7 @@ export default function AccessTokensPage() {
       setName("");
       setNotice("Token created. Copy it now; it will not be shown again.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to create the token.");
+      setError(reason instanceof Error ? reason : "Unable to create the token.");
     } finally {
     }
   }
@@ -69,7 +69,7 @@ export default function AccessTokensPage() {
       await revokeMutation.mutateAsync(token.id);
       setNotice(`“${token.name}” was revoked.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to revoke the token.");
+      setError(reason instanceof Error ? reason : "Unable to revoke the token.");
     } finally {
     }
   }
@@ -98,7 +98,7 @@ export default function AccessTokensPage() {
 
         {(error ?? loadError) && (
           <Notice tone="warning" role="alert">
-            {error ?? loadError}
+            <ErrorContent error={error ?? loadError} />
           </Notice>
         )}
         {notice && <Notice>{notice}</Notice>}

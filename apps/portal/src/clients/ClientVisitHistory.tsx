@@ -1,6 +1,7 @@
+import { ErrorContent } from "@thecaringplace/open-pantry-ui";
 import { useMemo } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type { VisitListItem } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
 import { ReportChart } from "../reports/ReportChart.js";
@@ -14,7 +15,7 @@ export function ClientVisitHistory({ clientId }: { clientId: string }) {
   });
   const visits = visitsQuery.data ?? EMPTY_VISITS;
   const loading = visitsQuery.isPending;
-  const error = getQueryErrorMessage(
+  const error = getQueryError(
     visitsQuery.error,
     visitsQuery.isError,
     "Unable to load visit history.",
@@ -116,9 +117,9 @@ export function ClientVisitHistory({ clientId }: { clientId: string }) {
       <AdminCard>
         {loading && <output class="text-slate-600">Loading visit history…</output>}
         {!loading && error && (
-          <p class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
-            {error}
-          </p>
+          <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
+            <ErrorContent error={error} />
+          </div>
         )}
         {!loading && !error && visits.length === 0 && (
           <p class="text-slate-600">No visit history.</p>

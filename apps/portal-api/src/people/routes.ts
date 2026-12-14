@@ -40,7 +40,7 @@ import {
   paginationSorting,
 } from "../shared/pagination-cursor.js";
 
-const idParams = z.object({ id: z.string().min(1) }).strict();
+const idParams = z.object({ id: z.string().min(1) });
 const DONOR_PROFILE_FIELDS = new Set([
   "firstName",
   "middleName",

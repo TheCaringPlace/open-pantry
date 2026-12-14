@@ -217,8 +217,7 @@ export const personUpdateSchema = personProfileSchema
   .extend({
     roles: z.array(personRoleSchema).min(1).optional(),
     householdMembers: z.array(householdMemberDetailsSchema).optional(),
-  })
-  .strict();
+  });
 
 /** Fields a linked person may update on their own profile. */
 export const personSelfUpdateSchema = personProfileSchema
@@ -229,12 +228,9 @@ export const personSelfUpdateSchema = personProfileSchema
     status: true,
     userId: true,
   })
-  .partial()
-  .strict();
+  .partial();
 
-export const peopleSearchQuerySchema = z
-  .object({ search: z.string().trim().min(1).max(200) })
-  .strict();
+export const peopleSearchQuerySchema = z.object({ search: z.string().trim().min(1).max(200) });
 export const peopleSearchResponseSchema = z.object({
   people: z.array(
     z.object({
@@ -248,7 +244,7 @@ export const peopleSearchResponseSchema = z.object({
   hasMore: z.boolean(),
 });
 
-export const personAssociationSchema = z.object({ personId: text().nullable() }).strict();
+export const personAssociationSchema = z.object({ personId: text().nullable() });
 export const personAssociationResponseSchema = z.object({ person: personSchema.nullable() });
 
 export type Person = z.infer<typeof personSchema>;

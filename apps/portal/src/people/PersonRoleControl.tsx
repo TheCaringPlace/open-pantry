@@ -1,12 +1,12 @@
 import { useState } from "preact/hooks";
 import { useMutation, useQuery } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type { Person, PersonRole } from "@thecaringplace/open-pantry-contracts";
 import { updatePerson } from "./api.js";
 import { listTimeEntries } from "../time-entries/api.js";
 import { listVisits } from "../visits/api.js";
 import { listDonationsPage } from "../donations/api.js";
-import { Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button } from "@thecaringplace/open-pantry-ui";
 import { Plus, X } from "lucide-preact";
 
 export function PersonRoleControl({
@@ -23,7 +23,7 @@ export function PersonRoleControl({
   onPersonUpdated: (person: Person) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [showAddOptions, setShowAddOptions] = useState(false);
   const manageableRoles: PersonRole[] = [
     ...(canWriteContent || canManageOperations ? (["client"] as const) : []),
@@ -76,7 +76,7 @@ export function PersonRoleControl({
     },
   });
   const checking = availabilityQuery.isPending;
-  const availabilityError = getQueryErrorMessage(
+  const availabilityError = getQueryError(
     availabilityQuery.error,
     availabilityQuery.isError,
     "Unable to check role history.",
@@ -106,7 +106,7 @@ export function PersonRoleControl({
     try {
       await changeRoleMutation.mutateAsync({ role, add });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to update participation roles.");
+      setError(cause instanceof Error ? cause : "Unable to update participation roles.");
     } finally {
       setBusy(false);
     }
@@ -128,7 +128,7 @@ export function PersonRoleControl({
       return "Checking for related entries…";
     }
     if (roleAvailability[role] === undefined) {
-      return error ?? availabilityError ?? "Unable to verify related entries; try again later.";
+      return "Unable to verify related entries; try again later.";
     }
     if (!roleAvailability[role]) {
       const removalReasonByRole: Record<PersonRole, string> = {
@@ -207,10 +207,10 @@ export function PersonRoleControl({
           </div>
         )}
       </div>
-      {error && (
-        <p class="text-sm text-red-700" role="alert">
-          {error}
-        </p>
+      {(error || availabilityError) && (
+        <div class="text-sm text-red-700" role="alert">
+          <ErrorContent error={error ?? availabilityError} />
+        </div>
       )}
     </section>
   );

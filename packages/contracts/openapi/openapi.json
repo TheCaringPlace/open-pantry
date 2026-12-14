@@ -995,15 +995,13 @@
                         "id",
                         "label",
                         "annualIncomeLimits"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "bands"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -2161,8 +2159,7 @@
                       "primaryColor",
                       "secondaryColor",
                       "logoUrl"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   "forms": {
                     "type": "object",
@@ -2220,15 +2217,13 @@
                                       "required": [
                                         "value",
                                         "label"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
                                 "required": [
                                   "key"
-                                ],
-                                "additionalProperties": false
+                                ]
                               }
                             },
                             "customFields": {
@@ -2274,8 +2269,7 @@
                                       "required": [
                                         "value",
                                         "label"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   }
                                 },
@@ -2284,15 +2278,13 @@
                                   "label",
                                   "fieldType",
                                   "options"
-                                ],
-                                "additionalProperties": false
+                                ]
                               }
                             }
                           },
                           "required": [
                             "entityType"
-                          ],
-                          "additionalProperties": false
+                          ]
                         }
                       }
                     },
@@ -2343,15 +2335,13 @@
                             "id",
                             "label",
                             "annualIncomeLimits"
-                          ],
-                          "additionalProperties": false
+                          ]
                         }
                       }
                     },
                     "required": [
                       "bands"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   "roleAccess": {
                     "type": "object",
@@ -2442,8 +2432,7 @@
                                 "required": [
                                   "name",
                                   "active"
-                                ],
-                                "additionalProperties": false
+                                ]
                               }
                             }
                           },
@@ -2452,15 +2441,13 @@
                             "category",
                             "active",
                             "names"
-                          ],
-                          "additionalProperties": false
+                          ]
                         }
                       }
                     },
                     "required": [
                       "categories"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   "financialBudgets": {
                     "type": "object",
@@ -2520,16 +2507,14 @@
                                   "category",
                                   "name",
                                   "value"
-                                ],
-                                "additionalProperties": false
+                                ]
                               }
                             }
                           },
                           "required": [
                             "year",
                             "items"
-                          ],
-                          "additionalProperties": false
+                          ]
                         }
                       }
                     },
@@ -2537,8 +2522,7 @@
                       "currentYear",
                       "fiscalYearStartMonth",
                       "budgets"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   "attachments": {
                     "default": {
@@ -2566,8 +2550,7 @@
                           "maxLength": 40
                         }
                       }
-                    },
-                    "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -2579,8 +2562,7 @@
                   "roleAccess",
                   "financialCategories",
                   "financialBudgets"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -3717,8 +3699,7 @@
                 "required": [
                   "name",
                   "expiresInDays"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -4727,8 +4708,7 @@
                   "primaryColor",
                   "secondaryColor",
                   "logoUrl"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -8718,14 +8698,12 @@
                     "required": [
                       "type",
                       "link"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 },
                 "required": [
                   "item"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -9265,8 +9243,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -10674,8 +10651,7 @@
                 },
                 "required": [
                   "userIds"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -12845,8 +12821,7 @@
                 "required": [
                   "banExpires",
                   "banReason"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -15828,15 +15803,13 @@
                                   "required": [
                                     "value",
                                     "label"
-                                  ],
-                                  "additionalProperties": false
+                                  ]
                                 }
                               }
                             },
                             "required": [
                               "key"
-                            ],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "customFields": {
@@ -15882,8 +15855,7 @@
                                   "required": [
                                     "value",
                                     "label"
-                                  ],
-                                  "additionalProperties": false
+                                  ]
                                 }
                               }
                             },
@@ -15892,15 +15864,13 @@
                               "label",
                               "fieldType",
                               "options"
-                            ],
-                            "additionalProperties": false
+                            ]
                           }
                         }
                       },
                       "required": [
                         "entityType"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
@@ -17038,8 +17008,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -19596,8 +19565,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -24776,8 +24744,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -29064,8 +29031,7 @@
                       ]
                     }
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -33831,8 +33797,7 @@
                       ]
                     }
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -37067,8 +37032,7 @@
                 },
                 "required": [
                   "personId"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -38886,8 +38850,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -41343,8 +41306,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -41944,8 +41906,7 @@
                   "date",
                   "amount",
                   "type"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -43009,8 +42970,7 @@
                     ],
                     "x-field-required": true
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -45177,8 +45137,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -60604,8 +60563,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -63098,8 +63056,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -65276,8 +65233,7 @@
                 "required": [
                   "monthlyIncomeTotal",
                   "householdSize"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -65804,8 +65760,7 @@
                   "field",
                   "operator",
                   "value"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "in": "query",
@@ -67611,8 +67566,7 @@
                                 "required": [
                                   "id",
                                   "label"
-                                ],
-                                "additionalProperties": false
+                                ]
                               },
                               {
                                 "type": "null"
@@ -71230,8 +71184,7 @@
                                 "required": [
                                   "id",
                                   "label"
-                                ],
-                                "additionalProperties": false
+                                ]
                               },
                               {
                                 "type": "null"
@@ -73560,8 +73513,7 @@
                 },
                 "required": [
                   "note"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -74482,8 +74434,7 @@
                 },
                 "required": [
                   "note"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -75404,8 +75355,7 @@
                 },
                 "required": [
                   "note"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -76326,8 +76276,7 @@
                 },
                 "required": [
                   "note"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -76797,8 +76746,7 @@
                 },
                 "required": [
                   "note"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -80389,8 +80337,7 @@
                       "maxLength": 40
                     }
                   }
-                },
-                "additionalProperties": false
+                }
               }
             }
           }
@@ -82893,8 +82840,7 @@
                             "required": [
                               "id",
                               "sql"
-                            ],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "sections": {
@@ -82921,8 +82867,7 @@
                                 "required": [
                                   "type",
                                   "title"
-                                ],
-                                "additionalProperties": false
+                                ]
                               },
                               {
                                 "type": "object",
@@ -82971,8 +82916,7 @@
                                     "required": [
                                       "field",
                                       "equals"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -82980,8 +82924,7 @@
                                   "query",
                                   "label",
                                   "valueField"
-                                ],
-                                "additionalProperties": false
+                                ]
                               },
                               {
                                 "type": "object",
@@ -83045,8 +82988,7 @@
                                       },
                                       "required": [
                                         "valueField"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   },
                                   "filter": {
@@ -83064,8 +83006,7 @@
                                     "required": [
                                       "field",
                                       "equals"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -83074,8 +83015,7 @@
                                   "title",
                                   "labelField",
                                   "series"
-                                ],
-                                "additionalProperties": false
+                                ]
                               },
                               {
                                 "type": "object",
@@ -83125,8 +83065,7 @@
                                       "required": [
                                         "key",
                                         "label"
-                                      ],
-                                      "additionalProperties": false
+                                      ]
                                     }
                                   },
                                   "filter": {
@@ -83144,8 +83083,7 @@
                                     "required": [
                                       "field",
                                       "equals"
-                                    ],
-                                    "additionalProperties": false
+                                    ]
                                   },
                                   "limit": {
                                     "default": 500,
@@ -83159,8 +83097,7 @@
                                   "query",
                                   "caption",
                                   "columns"
-                                ],
-                                "additionalProperties": false
+                                ]
                               }
                             ]
                           }
@@ -83172,8 +83109,7 @@
                         "description",
                         "queries",
                         "sections"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
@@ -83181,8 +83117,7 @@
                   "format",
                   "version",
                   "reports"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -84549,16 +84484,14 @@
                         "category",
                         "name",
                         "value"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "year",
                   "items"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -84964,8 +84897,7 @@
                 },
                 "required": [
                   "year"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -85371,8 +85303,7 @@
                 },
                 "required": [
                   "startMonth"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -86631,8 +86562,7 @@
                             "required": [
                               "name",
                               "active"
-                            ],
-                            "additionalProperties": false
+                            ]
                           }
                         }
                       },
@@ -86641,15 +86571,13 @@
                         "category",
                         "active",
                         "names"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "categories"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -87464,15 +87392,13 @@
                         "category",
                         "name",
                         "value"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "rows"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }

@@ -34,12 +34,10 @@ export const fieldEntitySchema = z.enum([
   "donation",
 ]);
 
-export const fieldOptionSchema = z
-  .object({
-    value: text(),
-    label: text(),
-  })
-  .strict();
+export const fieldOptionSchema = z.object({
+  value: text(),
+  label: text(),
+});
 
 export const customFieldKeySchema = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/);
 
@@ -57,23 +55,19 @@ export const fieldDefinitionSchema = z.object({
   inputType: z.enum(["text", "email", "tel"]).optional(),
 });
 
-export const fieldOverrideSchema = z
-  .object({
-    key: z.string().trim().min(1),
-    label: text().optional(),
-    isVisible: z.boolean().optional(),
-    options: z.array(fieldOptionSchema).optional(),
-  })
-  .strict();
+export const fieldOverrideSchema = z.object({
+  key: z.string().trim().min(1),
+  label: text().optional(),
+  isVisible: z.boolean().optional(),
+  options: z.array(fieldOptionSchema).optional(),
+});
 
-export const customFieldDefinitionSchema = z
-  .object({
-    key: customFieldKeySchema,
-    label: text(),
-    fieldType: customFieldTypeSchema,
-    options: z.array(fieldOptionSchema),
-  })
-  .strict();
+export const customFieldDefinitionSchema = z.object({
+  key: customFieldKeySchema,
+  label: text(),
+  fieldType: customFieldTypeSchema,
+  options: z.array(fieldOptionSchema),
+});
 
 export const formConfigurationSchema = z
   .object({
@@ -81,7 +75,6 @@ export const formConfigurationSchema = z
     overrides: z.array(fieldOverrideSchema).default([]),
     customFields: z.array(customFieldDefinitionSchema).default([]),
   })
-  .strict()
   .superRefine((form, context) => {
     const overrideKeys = new Set<string>();
     form.overrides.forEach((override, index) => {

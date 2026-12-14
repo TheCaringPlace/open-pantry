@@ -1,14 +1,20 @@
 import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { useMutation } from "@tanstack/preact-query";
-import { Button, Notice, postAuth, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import {
+  ErrorContent,
+  Button,
+  Notice,
+  postAuth,
+  RequiredIndicator,
+} from "@thecaringplace/open-pantry-ui";
 
 export default function SetPasswordPage() {
   const searchParams = new URLSearchParams(window.location.search);
   const token = searchParams.get("token");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [error, setError] = useState<string | null>(
+  const [error, setError] = useState<string | Error | null>(
     searchParams.has("error")
       ? "This password setup link is invalid or has expired. Ask an administrator to send a new one."
       : null,
@@ -16,7 +22,11 @@ export default function SetPasswordPage() {
   const [complete, setComplete] = useState(false);
   const authMutation = useMutation({
     mutationFn: ({ tokenValue, passwordValue }: { tokenValue: string; passwordValue: string }) =>
-      postAuth("reset-password", { token: tokenValue, newPassword: passwordValue }),
+      postAuth(
+        "reset-password",
+        { token: tokenValue, newPassword: passwordValue },
+        "The request could not be completed.",
+      ),
     gcTime: 0,
   });
 
@@ -35,18 +45,15 @@ export default function SetPasswordPage() {
     }
 
     try {
-      const { response, result } = await authMutation.mutateAsync({
+      await authMutation.mutateAsync({
         tokenValue: token,
         passwordValue: password,
       });
-      if (!response.ok) {
-        throw new Error(result.message ?? "The request could not be completed.");
-      }
       setComplete(true);
       setPassword("");
       setConfirmation("");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to set your password.");
+      setError(reason instanceof Error ? reason : "Unable to set your password.");
     } finally {
       authMutation.reset();
     }
@@ -67,7 +74,7 @@ export default function SetPasswordPage() {
 
         {error && (
           <Notice tone="warning" role="alert">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {complete && (

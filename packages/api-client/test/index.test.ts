@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createPantryApiClient, unwrapApiResponse } from "../src/index.js";
+import { createPantryApiClient, fetchApiResponse, unwrapApiResponse } from "../src/index.js";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -133,11 +133,77 @@ describe("unwrapApiResponse", () => {
     expect(unwrapApiResponse({ data })).toBe(data);
   });
 
-  it("throws the Problem Details message for failed responses", () => {
+  it("preserves validation details and the response request ID on errors", () => {
+    const error = {
+      title: "Invalid request",
+      status: 400,
+      detail: "Name is required",
+      errors: [{ field: "body.name", message: "Enter a name." }],
+    };
     expect(() =>
       unwrapApiResponse({
-        error: { title: "Invalid request", status: 400, detail: "Name is required" },
+        error,
+        response: new Response(null, {
+          status: 400,
+          headers: { "x-request-id": "7961563c-3eea-4f60-b2ec-6790366fdbea" },
+        }),
       }),
-    ).toThrow("Name is required");
+    ).toThrow(
+      expect.objectContaining({
+        message: error.detail,
+        problem: expect.objectContaining(error),
+        requestId: "7961563c-3eea-4f60-b2ec-6790366fdbea",
+      }),
+    );
+  });
+});
+
+describe("fetchApiResponse", () => {
+  it("preserves custom request headers and returns the successful response", async () => {
+    const response = new Response(null, { status: 204 });
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      fetchApiResponse("/api/attachments", { headers: { "x-attachment-filename": "file.pdf" } }),
+    ).resolves.toBe(response);
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("x-attachment-filename")).toBe("file.pdf");
+    expect(headers.get("x-request-id")).toBeTruthy();
+  });
+
+  it("preserves legacy auth errors and the server request ID", async () => {
+    const requestId = "7961563c-3eea-4f60-b2ec-6790366fdbea";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json(
+          { message: "Invalid email or password" },
+          {
+            status: 401,
+            headers: { "x-request-id": requestId },
+          },
+        ),
+      ),
+    );
+
+    await expect(fetchApiResponse("/api/auth/sign-in/email")).rejects.toMatchObject({
+      message: "Invalid email or password",
+      requestId,
+    });
+  });
+
+  it("uses the fallback when the error response has no JSON body", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(new Response("Bad Gateway", { status: 502 })),
+    );
+
+    await expect(
+      fetchApiResponse("/api/auth/sign-out", {}, "Could not sign out."),
+    ).rejects.toMatchObject({
+      message: "Could not sign out.",
+      requestId: null,
+    });
   });
 });

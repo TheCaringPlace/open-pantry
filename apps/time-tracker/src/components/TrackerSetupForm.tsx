@@ -1,9 +1,9 @@
 import type { TargetedEvent } from "preact";
 import { useQuery } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import { KeyRound, MapPin, Settings2 } from "lucide-preact";
 import { listTimeTrackerFacilities } from "../api.js";
-import { Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 
 export function TrackerSetupForm({
   busy,
@@ -18,7 +18,7 @@ export function TrackerSetupForm({
   });
   const facilities = facilitiesQuery.data ?? [];
   const loading = facilitiesQuery.isPending;
-  const error = getQueryErrorMessage(
+  const error = getQueryError(
     facilitiesQuery.error,
     facilitiesQuery.isError,
     "Unable to load locations.",
@@ -45,9 +45,9 @@ export function TrackerSetupForm({
         location.
       </p>
       {error && (
-        <p class="mb-4 text-sm text-red-800" role="alert">
-          {error}
-        </p>
+        <div class="mb-4 text-sm text-red-800" role="alert">
+          <ErrorContent error={error} />
+        </div>
       )}
       <form autoComplete="off" class="space-y-5" onSubmit={handleSubmit}>
         <label class="block space-y-2 font-semibold text-slate-800">

@@ -27,7 +27,7 @@ import {
 import type { SettingsStore } from "../settings/settings-store.js";
 import { createAuditedRecord } from "../shared/audited-record.js";
 
-const facilityParams = z.object({ facilityId: z.string().min(1) }).strict();
+const facilityParams = z.object({ facilityId: z.string().min(1) });
 export function registerFacilityRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,

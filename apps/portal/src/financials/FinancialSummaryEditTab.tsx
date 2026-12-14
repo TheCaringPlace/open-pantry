@@ -31,7 +31,7 @@ type Props = {
   categories: FinancialCategories | null;
   budgets: FinancialBudgets | null;
   settingsLoading: boolean;
-  onError: (message: string | null) => void;
+  onError: (message: string | Error | null) => void;
   onSaved: (message: string) => void;
 };
 
@@ -168,7 +168,7 @@ export function FinancialSummaryEditTab({
         `Saved ${result.imported} record${result.imported === 1 ? "" : "s"} for ${financialMonthLabel(month)}. Matching records were updated.`,
       );
     } catch (reason) {
-      onError(reason instanceof Error ? reason.message : "Unable to save financial records.");
+      onError(reason instanceof Error ? reason : "Unable to save financial records.");
     } finally {
       setWorking(false);
     }

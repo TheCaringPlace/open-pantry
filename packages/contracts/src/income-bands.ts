@@ -35,16 +35,14 @@ function toNonEmptyTuple<T>(values: T[]): [T, ...T[]] {
   return [first, ...rest];
 }
 
-export const incomeBandSchema = z
-  .object({
-    id: z
-      .string()
-      .regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/)
-      .max(80),
-    label: z.string().trim().min(1).max(120),
-    annualIncomeLimits: z.array(annualIncomeLimitSchema).max(100),
-  })
-  .strict();
+export const incomeBandSchema = z.object({
+  id: z
+    .string()
+    .regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/)
+    .max(80),
+  label: z.string().trim().min(1).max(120),
+  annualIncomeLimits: z.array(annualIncomeLimitSchema).max(100),
+});
 
 export const incomeBandSettingsSchema = z
   .object({
@@ -52,7 +50,6 @@ export const incomeBandSettingsSchema = z
     maxHouseholdSize: z.number().int().positive().max(100).default(8),
     bands: z.array(incomeBandSchema).max(100),
   })
-  .strict()
   .superRefine(({ maxHouseholdSize, bands }, context) => {
     const ids = new Set<string>();
     for (const [index, band] of bands.entries()) {
@@ -97,10 +94,7 @@ export const defaultIncomeBandSettings: IncomeBandSettings = {
   bands: [],
 };
 
-export const incomeBandResponseSchema = z
-  .object({ id: z.string(), label: z.string() })
-  .strict()
-  .nullable();
+export const incomeBandResponseSchema = z.object({ id: z.string(), label: z.string() }).nullable();
 
 export type IncomeBandSettings = z.infer<typeof incomeBandSettingsSchema>;
 export type IncomeBand = z.infer<typeof incomeBandSchema>;

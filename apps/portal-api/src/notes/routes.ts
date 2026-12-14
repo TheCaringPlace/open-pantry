@@ -22,8 +22,8 @@ import { getPersonById } from "../people/routes.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { loadVisits } from "../visits/routes.js";
 
-const entityParamsSchema = z.object({ entityId: z.string().min(1) }).strict();
-const noteParamsSchema = z.object({ noteId: z.string().min(1) }).strict();
+const entityParamsSchema = z.object({ entityId: z.string().min(1) });
+const noteParamsSchema = z.object({ noteId: z.string().min(1) });
 
 type NoteRow = {
   id: string;

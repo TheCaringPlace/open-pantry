@@ -2,7 +2,7 @@ import { AdminCard } from "../components/AdminCard.js";
 import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { useMutation, useQueryClient } from "@tanstack/preact-query";
-import { Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import { createUser } from "./api.js";
 import { AccountProfileFields } from "./AccountProfileFields.js";
 import type { UserCreateInput } from "@thecaringplace/open-pantry-contracts";
@@ -18,7 +18,7 @@ const emptyUser: UserCreateInput = {
 
 export function CreateAccountPage() {
   const [user, setUser] = useState<UserCreateInput>(emptyUser);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [created, setCreated] = useState(false);
   const queryClient = useQueryClient();
   const createMutation = useMutation({
@@ -37,7 +37,7 @@ export function CreateAccountPage() {
       await createMutation.mutateAsync(user);
       setCreated(true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to create this user.");
+      setError(reason instanceof Error ? reason : "Unable to create this user.");
     }
   }
 
@@ -73,7 +73,7 @@ export function CreateAccountPage() {
           </p>
           {error && (
             <Notice tone="warning" role="alert">
-              {error}
+              <ErrorContent error={error} />
             </Notice>
           )}
           <Button variant="primary" disabled={createMutation.isPending} type="submit">

@@ -1,6 +1,6 @@
 import type { UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 import { useQuery } from "@tanstack/preact-query";
-import { Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getRoleAccess } from "../role-access/api.js";
@@ -22,7 +22,7 @@ export function AccountProfileFields({
     <div class="space-y-5">
       {error && (
         <Notice role="alert" tone="warning">
-          {error}
+          <ErrorContent error={error} />
         </Notice>
       )}
       {!error && loading && <p class="text-sm text-slate-500">Loading profile fields…</p>}

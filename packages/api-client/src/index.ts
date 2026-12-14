@@ -126,13 +126,55 @@ export function createApiClient<TPaths extends object>(
 export const createPantryApiClient = (baseUrl?: string) => createApiClient<ApiPaths>(baseUrl);
 export const pantryApiClient = createPantryApiClient();
 
+export class ApiResponseError extends Error {
+  constructor(
+    readonly problem: ReturnType<typeof problemDetailsSchema.parse> | undefined,
+    readonly requestId: string | null,
+    fallback = "The request could not be completed.",
+  ) {
+    super(problem?.detail ?? problem?.title ?? fallback);
+    this.name = "ApiResponseError";
+  }
+}
+
+function responseError(body: unknown, response?: Response, fallback?: string) {
+  const problem = problemDetailsSchema.safeParse(body);
+  return new ApiResponseError(
+    problem.success ? problem.data : undefined,
+    response?.headers.get("x-request-id") ?? null,
+    fallback,
+  );
+}
+
+export async function fetchApiResponse(
+  path: string,
+  init?: RequestInit,
+  fallback?: string,
+): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  headers.set("x-request-id", globalThis.crypto.randomUUID());
+  const response = await fetchResponse(path, { credentials: "same-origin", ...init, headers });
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => undefined);
+    // Better Auth uses a message instead of a Problem Details response.
+    const message =
+      body && typeof body === "object" && "message" in body && typeof body.message === "string"
+        ? body.message
+        : undefined;
+    throw responseError(
+      body,
+      response,
+      message ?? fallback ?? `Request failed (${response.status}).`,
+    );
+  }
+  return response;
+}
+
 export function unwrapApiResponse<T>(
-  result: { data: T; error?: never } | { data?: never; error: unknown },
+  result: ({ data: T; error?: never } | { data?: never; error: unknown }) & { response?: Response },
 ): T {
   if ("error" in result) {
-    const problem = problemDetailsSchema.safeParse(result.error);
-    const message = problem.success ? (problem.data.detail ?? problem.data.title) : undefined;
-    throw new Error(message ?? "The request could not be completed.");
+    throw responseError(result.error, result.response);
   }
   return result.data;
 }

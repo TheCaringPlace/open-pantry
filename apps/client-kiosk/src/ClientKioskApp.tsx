@@ -11,6 +11,7 @@ import {
 import {
   BrandLockup,
   Button,
+  ErrorContent,
   listenForBadgeScans,
   Notice,
   VisitEntryFields,
@@ -67,7 +68,7 @@ export function ClientKioskApp() {
   const [facilities, setFacilities] = useState<TimeTrackerFacilityOption[]>([]);
   const [facilitiesLoading, setFacilitiesLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [idleSeconds, setIdleSeconds] = useState<number | null>(null);
   const [showVisitForm, setShowVisitForm] = useState(false);
@@ -91,7 +92,7 @@ export function ClientKioskApp() {
         });
         setClient(result);
       } catch (reason) {
-        setError(reason instanceof Error ? reason.message : "Unable to verify that client badge.");
+        setError(reason instanceof Error ? reason : "Unable to verify that client badge.");
       } finally {
         setBusy(false);
       }
@@ -114,7 +115,7 @@ export function ClientKioskApp() {
           }
         } catch (reason) {
           if (request.active) {
-            setError(reason instanceof Error ? reason.message : "Unable to load locations.");
+            setError(reason instanceof Error ? reason : "Unable to load locations.");
           }
         } finally {
           if (request.active) {
@@ -136,7 +137,7 @@ export function ClientKioskApp() {
         }
       } catch (reason) {
         if (request.active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load visit services.");
+          setError(reason instanceof Error ? reason : "Unable to load visit services.");
         }
       }
     })();
@@ -206,7 +207,7 @@ export function ClientKioskApp() {
       setTracker(initialized);
       setNotice(`This kiosk is set up for ${initialized.facility.name}.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to set up this kiosk.");
+      setError(reason instanceof Error ? reason : "Unable to set up this kiosk.");
     } finally {
       setBusy(false);
     }
@@ -247,7 +248,7 @@ export function ClientKioskApp() {
       setShowVisitForm(false);
       setNotice("The visit has started. Complete it when the client is ready to leave.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to start the visit.");
+      setError(reason instanceof Error ? reason : "Unable to start the visit.");
     } finally {
       setBusy(false);
     }
@@ -268,7 +269,7 @@ export function ClientKioskApp() {
       setShowVisitForm(false);
       setNotice("The visit has been completed.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to complete this visit.");
+      setError(reason instanceof Error ? reason : "Unable to complete this visit.");
     } finally {
       setBusy(false);
     }
@@ -340,7 +341,7 @@ export function ClientKioskApp() {
         {error && (
           <div class="mb-5">
             <Notice role="alert" tone="warning">
-              {error}
+              <ErrorContent error={error} />
             </Notice>
           </div>
         )}

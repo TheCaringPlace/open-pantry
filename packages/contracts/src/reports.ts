@@ -9,7 +9,6 @@ export const reportQuerySchema = z
     to: z.iso.date(),
     facilityId: text().optional(),
   })
-  .strict()
   .refine(({ from, to }) => from <= to, {
     path: ["to"],
     message: "The end date must be on or after the start date.",
@@ -25,7 +24,6 @@ export const reportQuerySchema = z
 
 export const dailyActivityQuerySchema = z
   .object({ from: z.iso.date(), to: z.iso.date() })
-  .strict()
   .refine(({ from, to }) => from <= to, {
     path: ["to"],
     message: "The end date must be on or after the start date.",
@@ -38,66 +36,53 @@ export const dailyActivityQuerySchema = z
 
 export const dailyActivityResponseSchema = z.object({
   filters: dailyActivityQuerySchema,
-  totals: z
-    .object({
-      clientsServed: z.number().int().min(0),
-      visits: z.number().int().min(0),
-      volunteerHours: z.number().min(0),
-    })
-    .strict(),
-  previousTotals: z
-    .object({
-      clientsServed: z.number().int().min(0),
-      visits: z.number().int().min(0),
-      volunteerHours: z.number().min(0),
-    })
-    .strict(),
+  totals: z.object({
+    clientsServed: z.number().int().min(0),
+    visits: z.number().int().min(0),
+    volunteerHours: z.number().min(0),
+  }),
+  previousTotals: z.object({
+    clientsServed: z.number().int().min(0),
+    visits: z.number().int().min(0),
+    volunteerHours: z.number().min(0),
+  }),
 });
 
 const reportFieldSchema = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/);
 const reportQueryIdSchema = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/);
-const reportQueryDefinitionSchema = z
-  .object({
-    id: reportQueryIdSchema,
-    sql: z.string().trim().min(1).max(100_000),
-  })
-  .strict();
-const reportSectionFilterSchema = z
-  .object({ field: reportFieldSchema, equals: z.string().max(120) })
-  .strict();
-const reportColumnSchema = z
-  .object({
-    key: reportFieldSchema,
-    label: text().max(120),
-    format: z.enum(["text", "number", "currency", "percent"]).default("text"),
-  })
-  .strict();
+const reportQueryDefinitionSchema = z.object({
+  id: reportQueryIdSchema,
+  sql: z.string().trim().min(1).max(100_000),
+});
+const reportSectionFilterSchema = z.object({
+  field: reportFieldSchema,
+  equals: z.string().max(120),
+});
+const reportColumnSchema = z.object({
+  key: reportFieldSchema,
+  label: text().max(120),
+  format: z.enum(["text", "number", "currency", "percent"]).default("text"),
+});
 
-const headingSectionSchema = z
-  .object({
-    type: z.literal("heading"),
-    title: text().max(160),
-  })
-  .strict();
+const headingSectionSchema = z.object({
+  type: z.literal("heading"),
+  title: text().max(160),
+});
 
-const metricSectionSchema = z
-  .object({
-    type: z.literal("metric"),
-    query: reportQueryIdSchema,
-    label: text().max(120),
-    valueField: reportFieldSchema,
-    format: z.enum(["number", "decimal", "currency", "percent"]).default("number"),
-    filter: reportSectionFilterSchema.optional(),
-  })
-  .strict();
+const metricSectionSchema = z.object({
+  type: z.literal("metric"),
+  query: reportQueryIdSchema,
+  label: text().max(120),
+  valueField: reportFieldSchema,
+  format: z.enum(["number", "decimal", "currency", "percent"]).default("number"),
+  filter: reportSectionFilterSchema.optional(),
+});
 
-const chartSeriesSchema = z
-  .object({
-    label: text().max(120).optional(),
-    labelField: reportFieldSchema.optional(),
-    valueField: reportFieldSchema,
-  })
-  .strict();
+const chartSeriesSchema = z.object({
+  label: text().max(120).optional(),
+  labelField: reportFieldSchema.optional(),
+  valueField: reportFieldSchema,
+});
 
 const chartSectionSchema = z
   .object({
@@ -110,7 +95,6 @@ const chartSectionSchema = z
     series: z.array(chartSeriesSchema).min(1).max(8),
     filter: reportSectionFilterSchema.optional(),
   })
-  .strict()
   .superRefine((section, context) => {
     const dynamicSeries = section.series.filter(({ labelField }) => labelField !== undefined);
     if (
@@ -140,16 +124,14 @@ const chartSectionSchema = z
     }
   });
 
-const tableSectionSchema = z
-  .object({
-    type: z.literal("table"),
-    query: reportQueryIdSchema,
-    caption: text().max(160),
-    columns: z.array(reportColumnSchema).min(1).max(30),
-    filter: reportSectionFilterSchema.optional(),
-    limit: z.number().int().min(1).max(500).default(500),
-  })
-  .strict();
+const tableSectionSchema = z.object({
+  type: z.literal("table"),
+  query: reportQueryIdSchema,
+  caption: text().max(160),
+  columns: z.array(reportColumnSchema).min(1).max(30),
+  filter: reportSectionFilterSchema.optional(),
+  limit: z.number().int().min(1).max(500).default(500),
+});
 
 export const reportSectionSchema = z.discriminatedUnion("type", [
   headingSectionSchema,
@@ -158,15 +140,13 @@ export const reportSectionSchema = z.discriminatedUnion("type", [
   tableSectionSchema,
 ]);
 
-export const reportDefinitionSchema = z
-  .object({
-    id: reportIdSchema,
-    title: text().max(120),
-    description: text().max(500),
-    queries: z.array(reportQueryDefinitionSchema).min(1).max(10),
-    sections: z.array(reportSectionSchema).min(1).max(30),
-  })
-  .strict();
+export const reportDefinitionSchema = z.object({
+  id: reportIdSchema,
+  title: text().max(120),
+  description: text().max(500),
+  queries: z.array(reportQueryDefinitionSchema).min(1).max(10),
+  sections: z.array(reportSectionSchema).min(1).max(30),
+});
 
 export const publicReportDefinitionSchema = reportDefinitionSchema.omit({ queries: true });
 
@@ -176,7 +156,6 @@ export const reportsConfigurationSchema = z
     version: z.literal(1),
     reports: z.array(reportDefinitionSchema).max(50),
   })
-  .strict()
   .superRefine(({ reports }, context) => {
     const ids = new Set<string>();
     for (const [index, report] of reports.entries()) {
@@ -236,7 +215,7 @@ export const reportsConfigurationSchema = z
 export const reportRowsSchema = z.array(z.record(z.string(), z.unknown()));
 export const reportDatasetsSchema = z.record(reportQueryIdSchema, reportRowsSchema);
 
-export const reportFacilitySchema = z.object({ id: text(), name: text() }).strict();
+export const reportFacilitySchema = z.object({ id: text(), name: text() });
 
 export const reportsCatalogSchema = z.object({
   reports: z.array(publicReportDefinitionSchema),

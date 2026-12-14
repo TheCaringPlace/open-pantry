@@ -2,7 +2,7 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
-import { Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
   serviceRequirementOptions,
   type ServiceCategory,
@@ -56,7 +56,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
   const [category, setCategory] = useState<CategoryFormValues>(emptyCategory);
   const loading = isEditing && categoryQuery.isPending;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const saveMutation = useMutation({
     mutationFn: async (values: CategoryFormValues) =>
       categoryId ? updateServiceCategory(categoryId, values) : createServiceCategory(values),
@@ -86,7 +86,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
     if (categoryQuery.isError) {
       setError(
         categoryQuery.error instanceof Error
-          ? categoryQuery.error.message
+          ? categoryQuery.error
           : "Unable to load this category.",
       );
     }
@@ -108,7 +108,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
       }
       route("/portal/service-categories");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save this category.");
+      setError(reason instanceof Error ? reason : "Unable to save this category.");
     } finally {
       setBusy(false);
     }
@@ -124,7 +124,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
       await deleteMutation.mutateAsync(categoryId);
       route("/portal/service-categories");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete this category.");
+      setError(reason instanceof Error ? reason : "Unable to delete this category.");
       setBusy(false);
     }
   }
@@ -141,7 +141,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
         </a>
         {error && (
           <Notice role="alert" tone="warning">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {loading ? (

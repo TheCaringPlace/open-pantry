@@ -1,6 +1,6 @@
 import { useMemo } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import { listFieldDefinitions, type FieldEntity } from "./api.js";
 
 export function useFormFields(entityType: FieldEntity) {
@@ -14,7 +14,7 @@ export function useFormFields(entityType: FieldEntity) {
     fields,
     fieldsByKey,
     loading: query.isPending,
-    error: getQueryErrorMessage(query.error, query.isError, "Unable to load form configuration."),
+    error: getQueryError(query.error, query.isError, "Unable to load form configuration."),
   };
 }
 
