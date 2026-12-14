@@ -18,7 +18,7 @@ export class ClientBadgeRepository {
   getActive(personId: string) {
     return this.db
       .selectFrom("clientBadges")
-      .select("createdAt")
+      .select(["createdAt", "tokenCiphertext"])
       .where("personId", "=", personId)
       .where("revokedAt", "is", null)
       .executeTakeFirst();
@@ -40,7 +40,11 @@ export class ClientBadgeRepository {
       .executeTakeFirst();
   }
 
-  issue(personId: string, tokenHash: string, badgeId: string, now: string) {
+  issue(
+    personId: string,
+    badge: { id: string; tokenHash: string; tokenCiphertext: string },
+    now: string,
+  ) {
     return this.db.transaction().execute(async (transaction) => {
       const person = await transaction
         .selectFrom("people")
@@ -60,7 +64,7 @@ export class ClientBadgeRepository {
         .execute();
       await transaction
         .insertInto("clientBadges")
-        .values({ id: badgeId, personId: person.id, tokenHash, createdAt: now, revokedAt: null })
+        .values({ ...badge, personId: person.id, createdAt: now, revokedAt: null })
         .execute();
       return true;
     });

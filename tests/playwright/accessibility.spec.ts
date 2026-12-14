@@ -234,10 +234,73 @@ for (const { name, pageUrl, endpoint } of [
   });
 }
 
+test("staff can reprint either badge on a profile without replacing it", async ({ page }) => {
+  const personId = "badge-person";
+  const createdAt = "2026-01-15T12:00:00.000Z";
+  await mockApi(page, true, "light", [...permissions, "manageOperations"]);
+  await page.route(`**/api/people/${personId}`, (route) =>
+    route.fulfill({
+      json: {
+        id: personId,
+        firstName: "Taylor",
+        lastName: "Person",
+        roles: ["client", "volunteer"],
+        status: "active",
+        income: [],
+        expense: [],
+        documentation: [],
+        householdMembers: [],
+        customFields: {},
+      },
+    }),
+  );
+
+  const apiPaths = ["client-badge", "badge"];
+  const badgeRequests: string[] = [];
+  for (const [index, apiPath] of apiPaths.entries()) {
+    const url = `**/api/people/${personId}/${apiPath}`;
+    await page.route(url, (route) => {
+      badgeRequests.push(`${route.request().method()} ${apiPath}`);
+      return route.fulfill({ json: { active: true, createdAt } });
+    });
+    await page.route(`${url}/print`, (route) => {
+      badgeRequests.push(`${route.request().method()} ${apiPath}/print`);
+      return route.fulfill({ json: { token: String(index + 1).repeat(24), createdAt } });
+    });
+  }
+
+  await page.goto(`/portal/people/${personId}/badges`);
+  await page.reload();
+  const badges = page.getByRole("tabpanel", { name: "Badges" });
+  const client = badges
+    .locator(":scope > section")
+    .filter({ has: page.getByRole("heading", { name: "Client badge", exact: true }) });
+  const volunteer = badges
+    .locator(":scope > section")
+    .filter({ has: page.getByRole("heading", { name: "Volunteer badge", exact: true }) });
+  await expect(badges.getByRole("button", { name: "Print badge", exact: true })).toHaveCount(0);
+  await client.getByRole("button", { name: "Reprint badge" }).click();
+  await expect(client.getByRole("button", { name: "Print badge", exact: true })).toBeEnabled();
+  await volunteer.getByRole("button", { name: "Reprint badge" }).click();
+  await expect(volunteer.getByRole("button", { name: "Print badge", exact: true })).toBeEnabled();
+  await expect(client.getByRole("button", { name: "Print badge", exact: true })).toHaveCount(0);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByAltText("Barcode badge for Taylor Person", { exact: true })).toBeVisible();
+  await expect(
+    page.getByAltText("Client barcode badge for Taylor Person", { exact: true }),
+  ).toHaveCount(0);
+  expect(badgeRequests.filter((request) => request.endsWith("/print"))).toEqual([
+    "GET client-badge/print",
+    "GET badge/print",
+  ]);
+  expect(badgeRequests.every((request) => request.startsWith("GET "))).toBe(true);
+});
+
 async function mockApi(
   page: Page,
   authenticated = true,
   colorMode: "system" | "light" | "dark" = "system",
+  access = permissions,
 ) {
   await page.route("**/api/**", async (route) => {
     const { pathname } = new URL(route.request().url());
@@ -257,7 +320,7 @@ async function mockApi(
                   emailVerified: true,
                   role: "admin",
                   colorMode,
-                  access: permissions,
+                  access,
                 },
               }
             : { authenticated: false },

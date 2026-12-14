@@ -89,6 +89,7 @@ export type PersistenceDatabase = {
     id: string;
     personId: string;
     tokenHash: string;
+    tokenCiphertext: string;
     createdAt: ColumnType<string, string | undefined, string>;
     revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
   };
@@ -96,6 +97,7 @@ export type PersistenceDatabase = {
     id: string;
     personId: string;
     tokenHash: string;
+    tokenCiphertext: string;
     createdAt: ColumnType<string, string | undefined, string>;
     revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
   };

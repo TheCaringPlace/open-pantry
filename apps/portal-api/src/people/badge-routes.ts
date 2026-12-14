@@ -1,4 +1,3 @@
-import { createHash, randomInt, randomUUID } from "node:crypto";
 import type { FastifyReply } from "fastify";
 import {
   problemDetailsSchema,
@@ -6,6 +5,7 @@ import {
   volunteerBadgeStatusResponseSchema,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
+import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import { z } from "zod";
@@ -13,6 +13,8 @@ import type { PantryAuth } from "../auth/auth.js";
 import { accessPreHandler } from "../auth/routes.js";
 import { toISOString } from "../date-time.js";
 import type { SettingsStore } from "../settings/settings-store.js";
+import { createBadgeCredential } from "./badge-credentials.js";
+import { registerBadgePrintRoute, sendBadgeKeyUnavailable } from "./badge-print-route.js";
 
 const idParams = z.object({ id: z.string().min(1) });
 
@@ -21,6 +23,7 @@ export function registerVolunteerBadgeRoutes(
   auth: PantryAuth,
   persistence: Persistence,
   settings: SettingsStore,
+  encryptionKey = config.badgeEncryptionKey,
 ): void {
   const authorize = accessPreHandler(auth, persistence, settings, "manageOperations");
 
@@ -47,6 +50,20 @@ export function registerVolunteerBadgeRoutes(
     },
   );
 
+  registerBadgePrintRoute(
+    app,
+    "/people/:id/badge/print",
+    authorize,
+    encryptionKey,
+    async (id) => {
+      const person = await findVolunteerForBadge(persistence, id);
+      return person?.status === "active"
+        ? persistence.volunteerBadgeRepository.getActive(person.id)
+        : undefined;
+    },
+    volunteerBadgeIssueResponseSchema,
+  );
+
   app.post(
     "/people/:id/badge",
     {
@@ -56,19 +73,20 @@ export function registerVolunteerBadgeRoutes(
         response: {
           201: volunteerBadgeIssueResponseSchema,
           404: problemDetailsSchema,
+          503: problemDetailsSchema,
         },
       },
       preHandler: authorize,
     },
     async (request, reply) => {
-      // Decimal tokens let Code 128 use compact Code Set C with about 80 bits of entropy.
-      const token = Array.from({ length: 24 }, () => randomInt(0, 10)).join("");
-      const tokenHash = createHash("sha256").update(token).digest("hex");
+      if (!encryptionKey) {
+        return sendBadgeKeyUnavailable(reply);
+      }
+      const { token, badge } = createBadgeCredential(encryptionKey);
       const now = new Date().toISOString();
       const issued = await persistence.volunteerBadgeRepository.issue(
         request.params.id,
-        tokenHash,
-        randomUUID(),
+        badge,
         now,
       );
       if (!issued) {

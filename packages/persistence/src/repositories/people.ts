@@ -183,7 +183,7 @@ export class PeopleRepository {
   getVolunteerBadgeEligible(personId: string) {
     return this.db
       .selectFrom("people")
-      .select(["id", "roles"])
+      .select(["id", "roles", "status"])
       .where("id", "=", personId)
       .executeTakeFirst();
   }

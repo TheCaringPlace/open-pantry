@@ -79,6 +79,7 @@ void describe("time tracker kiosk API", () => {
       .addColumn("id", "text", (column) => column.primaryKey())
       .addColumn("personId", "text", (column) => column.notNull())
       .addColumn("tokenHash", "text", (column) => column.notNull())
+      .addColumn("tokenCiphertext", "text", (column) => column.notNull())
       .addColumn("createdAt", "text", (column) => column.notNull())
       .addColumn("revokedAt", "text")
       .execute();
@@ -226,6 +227,7 @@ void describe("time tracker kiosk API", () => {
         id: "badge-1",
         personId: "volunteer-1",
         tokenHash: createHash("sha256").update(badgeToken).digest("hex"),
+        tokenCiphertext: "unused-by-kiosk",
         createdAt: new Date().toISOString(),
         revokedAt: null,
       })

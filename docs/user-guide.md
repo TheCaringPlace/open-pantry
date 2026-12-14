@@ -20,6 +20,7 @@ Before staff can record visits, an administrator should:
 - **Record a visit:** Open **Clients → Visits**, then click **Visit**. Select the client, check the date and status, choose each service provided, enter its quantity, and click **+** to add it. Select **Create visit** when finished. Eligibility warnings are advisory—review them before continuing.
 - **Run a report:** Open **Reports**, choose **Open report**, set the **From** and **Through** dates, optionally choose a facility, then select **Run**. Use **Export CSV** or **Save as PDF** to keep a copy.
 - **Manage finances:** In **Financials**, use **Annual budgets** to review or update budgets and **Income and expenses** to review financial summaries. Access depends on your role.
+- **Reprint a badge:** Open the client or volunteer’s profile, select **Badges → Reprint badge**, then click **Print badge**. Both copies will work. If the original is lost and should stop working, use **Replace badge** instead.
 
 ## Time Tracker kiosk
 

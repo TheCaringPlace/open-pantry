@@ -1,10 +1,10 @@
-import { createHash, randomInt, randomUUID } from "node:crypto";
 import {
   clientBadgeIssueResponseSchema,
   clientBadgeStatusResponseSchema,
   problemDetailsSchema,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
+import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import { z } from "zod";
@@ -12,6 +12,8 @@ import type { PantryAuth } from "../auth/auth.js";
 import { accessPreHandler } from "../auth/routes.js";
 import { toISOString } from "../date-time.js";
 import type { SettingsStore } from "../settings/settings-store.js";
+import { createBadgeCredential } from "./badge-credentials.js";
+import { registerBadgePrintRoute, sendBadgeKeyUnavailable } from "./badge-print-route.js";
 
 const idParams = z.object({ id: z.string().min(1) });
 
@@ -20,6 +22,7 @@ export function registerClientBadgeRoutes(
   auth: PantryAuth,
   persistence: Persistence,
   settings: SettingsStore,
+  encryptionKey = config.badgeEncryptionKey,
 ): void {
   const { clientBadgeRepository } = persistence;
   const authorize = accessPreHandler(auth, persistence, settings, "manageOperations");
@@ -51,26 +54,39 @@ export function registerClientBadgeRoutes(
     },
   );
 
+  registerBadgePrintRoute(
+    app,
+    "/people/:id/client-badge/print",
+    authorize,
+    encryptionKey,
+    async (id) => {
+      const client = await clientBadgeRepository.getClient(id);
+      return client ? clientBadgeRepository.getActive(client.id) : undefined;
+    },
+    clientBadgeIssueResponseSchema,
+  );
+
   app.post(
     "/people/:id/client-badge",
     {
       schema: {
         tags: ["people"],
         params: idParams,
-        response: { 201: clientBadgeIssueResponseSchema, 404: problemDetailsSchema },
+        response: {
+          201: clientBadgeIssueResponseSchema,
+          404: problemDetailsSchema,
+          503: problemDetailsSchema,
+        },
       },
       preHandler: authorize,
     },
     async (request, reply) => {
-      const token = Array.from({ length: 24 }, () => randomInt(0, 10)).join("");
-      const tokenHash = createHash("sha256").update(token).digest("hex");
+      if (!encryptionKey) {
+        return sendBadgeKeyUnavailable(reply);
+      }
+      const { token, badge } = createBadgeCredential(encryptionKey);
       const now = new Date().toISOString();
-      const issued = await clientBadgeRepository.issue(
-        request.params.id,
-        tokenHash,
-        randomUUID(),
-        now,
-      );
+      const issued = await clientBadgeRepository.issue(request.params.id, badge, now);
       if (!issued) {
         return sendProblem(
           reply.header("cache-control", "no-store"),
