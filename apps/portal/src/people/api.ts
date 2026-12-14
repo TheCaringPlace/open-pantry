@@ -141,14 +141,3 @@ export const associateUserWithPerson = (
     .then(unwrapApiResponse)
     .then(({ person }) => person);
 };
-
-export async function listPeopleNames(
-  role: PersonRole = "volunteer",
-): Promise<Array<{ id: string; name: string }>> {
-  const result = await listPeopleByRolePage({ cursor: null, search: null }, role);
-  return result.items.map((person) => ({
-    id: person.id,
-    name:
-      [person.firstName, person.middleName, person.lastName].filter(Boolean).join(" ") || person.id,
-  }));
-}

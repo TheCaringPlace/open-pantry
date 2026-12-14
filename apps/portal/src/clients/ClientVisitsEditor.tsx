@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
 import { Plus, Trash2 } from "lucide-preact";
 import {
   calculateMonthlyTotal,
-  formatName,
   visitStatusSchema,
   type ClientVisitSnapshot,
   type Person,
@@ -19,12 +18,13 @@ import { type EntitySelection } from "../components/EntityPicker.js";
 import { FacilityPickerField } from "../components/FacilityPickerField.js";
 import { ServiceAdministrationPicker } from "../components/ServiceAdministrationPicker.js";
 import { VolunteerPerformerField } from "../components/VolunteerPerformerField.js";
+import { volunteerSelection } from "../components/VolunteerPicker.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { useToast } from "../components/ToastProvider.js";
 import { getFacility } from "../facilities/api.js";
-import { getPerson, listPeopleByRolePage } from "../people/api.js";
+import { getPerson } from "../people/api.js";
 import { personTabPath } from "../people/personPaths.js";
 import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
 import { listServiceDefinitions } from "../services/api.js";
@@ -109,10 +109,6 @@ export function ClientVisitsEditor({
   const [pendingQuantity, setPendingQuantity] = useState(1);
   const [facilitySelection, setFacilitySelection] = useState<EntitySelection | null>(null);
   const [selectedVolunteer, setSelectedVolunteer] = useState<EntitySelection | null>(null);
-  const loadVolunteerPage = useCallback(
-    (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
-    [],
-  );
   const queryClient = useQueryClient();
   const servicesQuery = useQuery({
     queryKey: ["service-definitions"],
@@ -254,7 +250,7 @@ export function ClientVisitsEditor({
     }
     setSelectedVolunteer({ id: volunteerId, label: "Resolving volunteer…" });
     if (performerQuery.data) {
-      setSelectedVolunteer({ id: performerQuery.data.id, label: formatName(performerQuery.data) });
+      setSelectedVolunteer(volunteerSelection(performerQuery.data));
     }
   }, [performerQuery.data, visit?.performedByVolunteerId]);
 
@@ -703,11 +699,8 @@ export function ClientVisitsEditor({
                       <VolunteerPerformerField
                         canManageOperations={canManageOperations}
                         label={performerField.label}
-                        loadById={getPerson}
-                        loadPage={loadVolunteerPage}
-                        queryKey={["people", "volunteers"]}
                         onSelect={(volunteer) => {
-                          setSelectedVolunteer({ id: volunteer.id, label: formatName(volunteer) });
+                          setSelectedVolunteer(volunteerSelection(volunteer));
                           updateVisitValue({ performedByVolunteerId: volunteer.id });
                         }}
                         selected={selectedVolunteer}

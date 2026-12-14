@@ -81,13 +81,14 @@ const TimeEntryFormPage = lazyPage(() => import("./time-entries/TimeEntryFormPag
 const LazyAccountsPage = lazyPage<{ canManageOperations: boolean; currentUserId: string }>(() =>
   import("./accounts/AccountsPage.js").then(({ AccountsPage: Page }) => ({ default: Page })),
 );
-const LazyCreateAccountPage = lazyPage(() =>
+const LazyCreateAccountPage = lazyPage<{ canManageOperations: boolean }>(() =>
   import("./accounts/CreateAccountPage.js").then(({ CreateAccountPage: Page }) => ({
     default: Page,
   })),
 );
 const LazyAccountDetailsPage = lazyPage<{
   accountId: string;
+  canManageOperations: boolean;
   canManageUsers?: boolean;
   currentUserId: string;
   onUpdated?: () => void;
@@ -118,22 +119,25 @@ function UserListRoute({
   );
 }
 
-function UserCreateRoute() {
-  return <LazyCreateAccountPage />;
+function UserCreateRoute({ canManageOperations }: { canManageOperations: boolean }) {
+  return <LazyCreateAccountPage canManageOperations={canManageOperations} />;
 }
 
 function UserDetailsRoute({
   userId,
+  canManageOperations,
   canManageUsers,
   currentUserId,
 }: {
   userId: string;
+  canManageOperations: boolean;
   canManageUsers: boolean;
   currentUserId: string;
 }) {
   return (
     <LazyAccountDetailsPage
       accountId={userId}
+      canManageOperations={canManageOperations}
       canManageUsers={canManageUsers}
       currentUserId={currentUserId}
     />
@@ -141,10 +145,12 @@ function UserDetailsRoute({
 }
 
 function UserProfileRoute({
+  canManageOperations,
   canManageUsers,
   currentUserId,
   onUpdated,
 }: {
+  canManageOperations: boolean;
   canManageUsers: boolean;
   currentUserId: string;
   onUpdated: () => void;
@@ -152,6 +158,7 @@ function UserProfileRoute({
   return (
     <LazyAccountDetailsPage
       accountId={currentUserId}
+      canManageOperations={canManageOperations}
       canManageUsers={canManageUsers}
       currentUserId={currentUserId}
       onUpdated={onUpdated}
@@ -233,6 +240,7 @@ function AuthenticatedPortalApp() {
           >
             <Route
               component={UserProfileRoute}
+              canManageOperations={canManageOperations}
               canManageUsers={canManageUsers}
               currentUserId={user.id}
               onUpdated={refresh}
@@ -319,11 +327,18 @@ function AuthenticatedPortalApp() {
               path="/portal/users"
             />
           )}
-          {canManageUsers && <Route component={UserCreateRoute} path="/portal/users/new" />}
+          {canManageUsers && (
+            <Route
+              component={UserCreateRoute}
+              canManageOperations={canManageOperations}
+              path="/portal/users/new"
+            />
+          )}
           <Route component={AccessTokensPage} path="/portal/access-tokens" />
           {canManageUsers && (
             <Route
               component={UserDetailsRoute}
+              canManageOperations={canManageOperations}
               canManageUsers={canManageUsers}
               currentUserId={user.id}
               path="/portal/users/:userId"

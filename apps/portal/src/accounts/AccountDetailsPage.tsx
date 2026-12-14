@@ -9,7 +9,9 @@ import { AccountProfileFields } from "./AccountProfileFields.js";
 import { banUser, deleteUsers, getUser, unbanUser, updateUser } from "./api.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
-import { associateUserWithPerson, getPersonForUser, listPeopleNames } from "../people/api.js";
+import { associateUserWithPerson, getPersonForUser } from "../people/api.js";
+import type { EntitySelection } from "../components/EntityPicker.js";
+import { VolunteerPicker, volunteerSelection } from "../components/VolunteerPicker.js";
 import { toLocalDateTimeInput } from "../shared/date-time.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 
@@ -30,11 +32,13 @@ function userName(user: User): string {
 
 export function AccountDetailsPage({
   accountId,
+  canManageOperations,
   canManageUsers = false,
   currentUserId,
   onUpdated,
 }: {
   accountId: string;
+  canManageOperations: boolean;
   canManageUsers?: boolean;
   currentUserId: string;
   onUpdated?: () => void;
@@ -58,19 +62,14 @@ export function AccountDetailsPage({
     queryFn: () => getUser(accountId),
   });
   const user = userQuery.data ?? null;
+  const canLinkVolunteer = canManageUsers && canManageOperations;
   const associationQuery = useQuery({
     queryKey: ["user-person-association", accountId],
     queryFn: () => getPersonForUser(accountId),
-    enabled: canManageUsers,
+    enabled: canLinkVolunteer,
   });
-  const peopleNamesQuery = useQuery({
-    queryKey: ["people-names", "volunteer"],
-    queryFn: () => listPeopleNames("volunteer"),
-    enabled: canManageUsers,
-  });
-  const personNames = peopleNamesQuery.data ?? [];
   const initializedForRef = useRef<string | null>(null);
-  const [linkedVolunteerId, setLinkedVolunteerId] = useState("");
+  const [linkedVolunteer, setLinkedVolunteer] = useState<EntitySelection | null>(null);
   const [banReason, setBanReason] = useState("");
   const [banExpires, setBanExpires] = useState("");
 
@@ -84,10 +83,8 @@ export function AccountDetailsPage({
   }, [accountId, user]);
 
   useEffect(() => {
-    if (associationQuery.data !== undefined) {
-      setLinkedVolunteerId(associationQuery.data?.id ?? "");
-    }
-  }, [associationQuery.data]);
+    setLinkedVolunteer(associationQuery.data ? volunteerSelection(associationQuery.data) : null);
+  }, [accountId, associationQuery.data]);
 
   const saveMutation = useMutation({
     mutationFn: (input: UserCreateInput) => updateUser(accountId, input),
@@ -102,8 +99,9 @@ export function AccountDetailsPage({
   });
   const associationMutation = useMutation({
     mutationFn: (personId: string | null) => associateUserWithPerson(accountId, personId),
-    onSuccess: async () =>
-      queryClient.invalidateQueries({ queryKey: ["user-person-association", accountId] }),
+    onSuccess: (person) => {
+      queryClient.setQueryData(["user-person-association", accountId], person);
+    },
   });
   const banMutation = useMutation({
     mutationFn: ({ reason, expires }: { reason: string | null; expires: string | null }) =>
@@ -115,7 +113,7 @@ export function AccountDetailsPage({
     onSuccess: (updated) => queryClient.setQueryData(["accounts", accountId], updated),
   });
   const loading = userQuery.isLoading;
-  const queryError = userQuery.error ?? associationQuery.error ?? peopleNamesQuery.error;
+  const queryError = userQuery.error ?? associationQuery.error;
 
   function setField<K extends keyof UserCreateInput>(key: K, value: UserCreateInput[K]) {
     setProfile((current) => (current ? { ...current, [key]: value } : current));
@@ -163,7 +161,7 @@ export function AccountDetailsPage({
     setError(null);
     setNotice(null);
     try {
-      await associationMutation.mutateAsync(linkedVolunteerId || null);
+      await associationMutation.mutateAsync(linkedVolunteer?.id ?? null);
       setNotice("Volunteer association updated.");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to update volunteer association.");
@@ -348,7 +346,7 @@ export function AccountDetailsPage({
                 )}
               </section>
             )}
-            {canManageUsers && (
+            {canLinkVolunteer && (
               <section
                 aria-labelledby="volunteer-link-heading"
                 class="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 shadow-sm sm:p-7"
@@ -363,24 +361,18 @@ export function AccountDetailsPage({
                     user.
                   </p>
                 </div>
-                <label class="block max-w-xl space-y-1.5 text-sm font-medium">
-                  <span>Linked volunteer</span>
-                  <select
-                    class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-                    value={linkedVolunteerId}
-                    onChange={(event) => setLinkedVolunteerId(event.currentTarget.value)}
-                  >
-                    <option value="">No volunteer linked</option>
-                    {personNames.map((volunteer) => (
-                      <option key={volunteer.id} value={volunteer.id}>
-                        {volunteer.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <div class="max-w-xl">
+                  <VolunteerPicker
+                    label="Volunteer"
+                    selected={linkedVolunteer}
+                    disabled={busy || associationQuery.data === undefined}
+                    onSelect={(volunteer) => setLinkedVolunteer(volunteerSelection(volunteer))}
+                    onClear={() => setLinkedVolunteer(null)}
+                  />
+                </div>
                 <Button
                   variant="secondary"
-                  disabled={busy}
+                  disabled={busy || associationQuery.data === undefined}
                   onClick={() => void saveVolunteerAssociation()}
                   type="button"
                 >
