@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from "lucide-preact";
 import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   defaultIncomeBandSettings,
   incomeBandSettingsSchema,
@@ -26,31 +27,34 @@ export default function IncomeBandsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const settingsQuery = useQuery({
+    queryKey: ["income-band-settings"],
+    queryFn: getIncomeBandSettings,
+  });
+  const saveMutation = useMutation({
+    mutationFn: saveIncomeBandSettings,
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(["income-band-settings"], saved);
+      await queryClient.invalidateQueries({ queryKey: ["income-band-settings"] });
+    },
+  });
 
   useEffect(() => {
-    let active = true;
-    void getIncomeBandSettings()
-      .then((loaded) => {
-        if (active) {
-          setSettings(loaded);
-          setMaxHouseholdSizeDraft(String(loaded.maxHouseholdSize));
-        }
-        return loaded;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load income bands.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (settingsQuery.data && loading) {
+      setSettings(settingsQuery.data);
+      setMaxHouseholdSizeDraft(String(settingsQuery.data.maxHouseholdSize));
+      setLoading(false);
+    }
+    if (settingsQuery.isError) {
+      setError(
+        settingsQuery.error instanceof Error
+          ? settingsQuery.error.message
+          : "Unable to load income bands.",
+      );
+      setLoading(false);
+    }
+  }, [loading, settingsQuery.data, settingsQuery.error, settingsQuery.isError]);
 
   function updateBand(index: number, patch: Partial<IncomeBand>) {
     setSettings((current) => ({
@@ -121,7 +125,7 @@ export default function IncomeBandsPage() {
       return;
     }
     try {
-      const saved = await saveIncomeBandSettings(parsed.data);
+      const saved = await saveMutation.mutateAsync(parsed.data);
       setSettings(saved);
       setMaxHouseholdSizeDraft(String(saved.maxHouseholdSize));
       setNotice("Income bands saved.");

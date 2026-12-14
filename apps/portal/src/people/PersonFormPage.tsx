@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   formatName,
   type Person,
@@ -148,6 +149,12 @@ export default function PersonFormPage({
   const clientId = personId;
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("person");
   const { fields: householdMemberFields } = useFormFields("household_member");
+  const queryClient = useQueryClient();
+  const personQuery = useQuery({
+    queryKey: ["people", clientId],
+    queryFn: () => getPerson(clientId ?? ""),
+    enabled: Boolean(clientId),
+  });
   const [values, setValuesState] = useState<PersonCreate>(() => ({
     ...emptyPerson,
     roles: initialRole ? [initialRole] : [],
@@ -157,9 +164,27 @@ export default function PersonFormPage({
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
   const [activeTab, setActiveTab] = useState<PersonTab>(initialTab);
   const [routeVisitId, setRouteVisitId] = useState<string | null>(initialVisitId ?? null);
-  const [loading, setLoading] = useState(Boolean(clientId));
+  const loading = Boolean(clientId && personQuery.isLoading);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const initializedForRef = useRef<string | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: async ({ id, person }: { id?: string; person: PersonCreate }) =>
+      id
+        ? updatePerson(
+            id,
+            profilePersonValues({ ...person, roles: loadedClient?.roles ?? person.roles }),
+          )
+        : createPerson(profilePersonValues(person)),
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(["people", saved.id], saved);
+      await queryClient.invalidateQueries({ queryKey: ["people"] });
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deletePerson,
+    onSuccess: async () => queryClient.invalidateQueries({ queryKey: ["people"] }),
+  });
   const visibleBuiltinFields = fields.filter(
     (field) => field.isVisible && !field.isCustom && !hiddenPersonFieldKeys.has(field.key),
   );
@@ -231,6 +256,7 @@ export default function PersonFormPage({
 
   function handlePersonUpdated(updated: Person) {
     setLoadedClient(updated);
+    queryClient.setQueryData(["people", updated.id], updated);
     updateValues((current) => ({ ...current, roles: updated.roles }));
     onPersonUpdated?.(updated);
   }
@@ -425,43 +451,32 @@ export default function PersonFormPage({
   }, [initialVisitId]);
 
   useEffect(() => {
-    let active = true;
-    if (clientId) {
-      setLoading(true);
-      setError(null);
-      setActiveTab(initialTab);
-      setLoadedClient(null);
-      void getPerson(clientId)
-        .then((client) => {
-          if (!active) {
-            return undefined;
-          }
-          setLoadedClient(client);
-          updateValues({
-            ...personFormValues(client),
-            ...getPersonFormDraft(clientId),
-            roles: client.roles,
-          });
-          setSelectedFacility(
-            client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
-          );
-          return undefined;
-        })
-        .catch((cause: unknown) => {
-          if (active) {
-            setError(cause instanceof Error ? cause.message : "Unable to load person.");
-          }
-        })
-        .finally(() => {
-          if (active) {
-            setLoading(false);
-          }
-        });
+    const key = clientId ?? "new";
+    if (initializedForRef.current === key || loading) {
+      return;
     }
-    return () => {
-      active = false;
-    };
-  }, [clientId, initialTab, updateValues]);
+    if (personQuery.error) {
+      setError(
+        personQuery.error instanceof Error ? personQuery.error.message : "Unable to load person.",
+      );
+      initializedForRef.current = key;
+      return;
+    }
+    const client = personQuery.data;
+    initializedForRef.current = key;
+    setActiveTab(initialTab);
+    setLoadedClient(client ?? null);
+    if (client && clientId) {
+      updateValues({
+        ...personFormValues(client),
+        ...getPersonFormDraft(clientId),
+        roles: client.roles,
+      });
+      setSelectedFacility(
+        client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
+      );
+    }
+  }, [clientId, initialTab, loading, personQuery.data, personQuery.error, updateValues]);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -498,14 +513,12 @@ export default function PersonFormPage({
     setError(null);
     try {
       if (clientId) {
-        await updatePerson(
-          clientId,
-          profilePersonValues({ ...values, roles: loadedClient?.roles ?? values.roles }),
-        );
-        await reloadClient();
+        const saved = await saveMutation.mutateAsync({ id: clientId, person: values });
+        setLoadedClient(saved);
+        updateValues(personFormValues(saved));
         clearPersonFormDraft(clientId);
       } else {
-        const created = await createPerson(profilePersonValues(values));
+        const created = await saveMutation.mutateAsync({ person: values });
         window.location.assign(`/portal/people/${encodeURIComponent(created.id)}`);
       }
     } catch (cause) {
@@ -519,7 +532,11 @@ export default function PersonFormPage({
     if (!clientId) {
       return;
     }
-    const client = await getPerson(clientId);
+    await queryClient.invalidateQueries({ queryKey: ["people", clientId] });
+    const client = await queryClient.fetchQuery({
+      queryKey: ["people", clientId],
+      queryFn: () => getPerson(clientId),
+    });
     setLoadedClient(client);
     updateValues(personFormValues(client));
   }
@@ -529,7 +546,7 @@ export default function PersonFormPage({
       return;
     }
     try {
-      await deletePerson(clientId);
+      await deleteMutation.mutateAsync(clientId);
       window.location.assign("/portal/people");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to delete person.");
@@ -547,7 +564,6 @@ export default function PersonFormPage({
         action={
           clientId &&
           loadedClient &&
-          onPersonUpdated &&
           (canManageOperations || canWriteContent || canManageFundraising) ? (
             <PersonRoleControl
               canManageFundraising={canManageFundraising}

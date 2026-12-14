@@ -1,5 +1,6 @@
 import type { TargetedEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
@@ -56,46 +57,49 @@ export default function ServiceDefinitionFormPage({
     error: fieldsError,
   } = useFormFields("service");
   const isEditing = serviceDefinitionId !== undefined;
+  const queryClient = useQueryClient();
+  const serviceQuery = useQuery({
+    queryKey: ["service-definitions", serviceDefinitionId],
+    queryFn: () => getServiceDefinition(serviceDefinitionId ?? ""),
+    enabled: Boolean(serviceDefinitionId),
+  });
+  const initializedServiceIdRef = useRef<string | null>(null);
   const [service, setService] = useState(emptyService);
-  const [loadedService, setLoadedService] = useState<ServiceDefinition | null>(null);
+  const loadedService = serviceQuery.data ?? null;
   const [selectedCategory, setSelectedCategory] = useState<EntitySelection | null>(null);
-  const [loading, setLoading] = useState(isEditing);
+  const loading = isEditing && serviceQuery.isPending;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: async (body: typeof emptyService) =>
+      serviceDefinitionId
+        ? updateServiceDefinition(serviceDefinitionId, body)
+        : createServiceDefinition(body),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["service-definitions"] });
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deleteServiceDefinition,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["service-definitions"] });
+    },
+  });
 
   useEffect(() => {
-    let active = true;
-    void (
-      serviceDefinitionId ? getServiceDefinition(serviceDefinitionId) : Promise.resolve(undefined)
-    )
-      .then((loadedServiceDefinition) => {
-        if (!active) {
-          return undefined;
-        }
-        if (loadedServiceDefinition) {
-          setLoadedService(loadedServiceDefinition);
-          setService(serviceDefinitionFieldsSchema.parse(loadedServiceDefinition));
-          setSelectedCategory({
-            id: loadedServiceDefinition.categoryId,
-            label: "Resolving category…",
-          });
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load service settings.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [serviceDefinitionId]);
+    if (loadedService && initializedServiceIdRef.current !== loadedService.id) {
+      initializedServiceIdRef.current = loadedService.id;
+      setService(serviceDefinitionFieldsSchema.parse(loadedService));
+      setSelectedCategory({ id: loadedService.categoryId, label: "Resolving category…" });
+    }
+    if (serviceQuery.isError) {
+      setError(
+        serviceQuery.error instanceof Error
+          ? serviceQuery.error.message
+          : "Unable to load service settings.",
+      );
+    }
+  }, [loadedService, serviceQuery.error, serviceQuery.isError]);
 
   function updateField<K extends keyof typeof emptyService>(
     key: K,
@@ -111,9 +115,9 @@ export default function ServiceDefinitionFormPage({
     try {
       const body = serviceDefinitionFieldsSchema.parse(service);
       if (serviceDefinitionId) {
-        await updateServiceDefinition(serviceDefinitionId, body);
+        await saveMutation.mutateAsync(body);
       } else {
-        await createServiceDefinition(body);
+        await saveMutation.mutateAsync(body);
       }
       route("/portal/services");
     } catch (reason) {
@@ -130,7 +134,7 @@ export default function ServiceDefinitionFormPage({
     setBusy(true);
     setError(null);
     try {
-      await deleteServiceDefinition(serviceDefinitionId);
+      await deleteMutation.mutateAsync(serviceDefinitionId);
       route("/portal/services");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this service type.");
@@ -177,6 +181,7 @@ export default function ServiceDefinitionFormPage({
               {categoryField?.isVisible && (
                 <EntityPicker<ServiceCategory>
                   emptyMessage="No service categories found."
+                  queryKey={["service-categories"]}
                   getId={(category) => category.id}
                   getLabel={(category) => category.name || category.id}
                   label={categoryField.label}

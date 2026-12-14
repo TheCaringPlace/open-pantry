@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { BrandLockup, Button, listenForBadgeScans, Notice } from "@thecaringplace/open-pantry-ui";
 import { Clock3, MapPin, Settings2 } from "lucide-preact";
 import {
@@ -49,6 +50,13 @@ export function TimeTrackingApp() {
   const [notice, setNotice] = useState<string | null>(null);
   const [idleSecondsRemaining, setIdleSecondsRemaining] = useState<number | null>(null);
   const [scannerDebugInput, setScannerDebugInput] = useState("");
+  const queryClient = useQueryClient();
+  const lookupVolunteerMutation = useMutation({ mutationFn: lookupVolunteer, gcTime: 0 });
+  const lookupBadgeMutation = useMutation({ mutationFn: lookupVolunteerByBadge, gcTime: 0 });
+  const lookupBadge = lookupBadgeMutation.mutateAsync;
+  const setupMutation = useMutation({ mutationFn: initializeTimeTracker, gcTime: 0 });
+  const clockInMutation = useMutation({ mutationFn: clockIn, gcTime: 0 });
+  const clockOutMutation = useMutation({ mutationFn: clockOut, gcTime: 0 });
   const badgeLookupRef = useRef<(badgeToken: string) => void>(() => undefined);
   const scannerDebugEnabled =
     new URLSearchParams(window.location.search).get("scannerDebug") === "1";
@@ -62,7 +70,7 @@ export function TimeTrackingApp() {
     setNotice(null);
     try {
       setVolunteer(
-        await lookupVolunteer({
+        await lookupVolunteerMutation.mutateAsync({
           facilityId: tracker.facility.id,
           lastName,
           birthday,
@@ -86,7 +94,7 @@ export function TimeTrackingApp() {
       setNotice(null);
       try {
         setVolunteer(
-          await lookupVolunteerByBadge({
+          await lookupBadge({
             facilityId: tracker.facility.id,
             badgeToken,
             trackerToken: tracker.token,
@@ -100,7 +108,7 @@ export function TimeTrackingApp() {
         setBusy(false);
       }
     },
-    [tracker, busy],
+    [lookupBadge, tracker, busy],
   );
 
   useEffect(() => {
@@ -181,7 +189,7 @@ export function TimeTrackingApp() {
     setError(null);
     setNotice(null);
     try {
-      const initialized = await initializeTimeTracker({ facilityId, setupCode });
+      const initialized = await setupMutation.mutateAsync({ facilityId, setupCode });
       localStorage.setItem(trackerStorageKey, JSON.stringify(initialized));
       setTracker(initialized);
       setNotice(`This tracker is set up for ${initialized.facility.name}.`);
@@ -200,7 +208,7 @@ export function TimeTrackingApp() {
     setError(null);
     setNotice(null);
     try {
-      const { timeEntry, sessionToken } = await clockIn(volunteer.sessionToken);
+      const { timeEntry, sessionToken } = await clockInMutation.mutateAsync(volunteer.sessionToken);
       setVolunteer((current) =>
         current ? { ...current, currentEntry: timeEntry, sessionToken } : current,
       );
@@ -220,8 +228,9 @@ export function TimeTrackingApp() {
     setError(null);
     setNotice(null);
     try {
-      const { clockedOutAt } = await clockOut(volunteer.sessionToken);
+      const { clockedOutAt } = await clockOutMutation.mutateAsync(volunteer.sessionToken);
       setVolunteer(null);
+      queryClient.clear();
       setNotice(`Your volunteer time ended at ${formatLocalDateTime(clockedOutAt)}.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to finish your volunteer time.");
@@ -234,6 +243,8 @@ export function TimeTrackingApp() {
     setVolunteer(null);
     setError(null);
     setNotice(null);
+    lookupVolunteerMutation.reset();
+    lookupBadgeMutation.reset();
   }
 
   function handleReconfigureTracker() {
@@ -244,6 +255,7 @@ export function TimeTrackingApp() {
       return;
     }
     localStorage.removeItem(trackerStorageKey);
+    queryClient.clear();
     setTracker(null);
     setVolunteer(null);
     setError(null);

@@ -1,4 +1,5 @@
 import { useRef, useState } from "preact/hooks";
+import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import {
   financialSummaryRowsSchema,
   type FinancialSummaryRow,
@@ -52,6 +53,17 @@ export function FinancialSummaryImportTab({
   const [csvPreview, setCsvPreview] = useState<CsvPreview | null>(null);
   const [mappings, setMappings] = useState<Record<string, string>>({});
   const [working, setWorking] = useState(false);
+  const queryClient = useQueryClient();
+  const importMutation = useMutation({
+    mutationFn: importFinancialSummaries,
+    gcTime: 0,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["financial-summaries"] }),
+        queryClient.invalidateQueries({ queryKey: ["financial-overview"] }),
+      ]);
+    },
+  });
 
   async function handleCsvFile(event: Event) {
     const input = event.currentTarget;
@@ -141,7 +153,7 @@ export function FinancialSummaryImportTab({
     setWorking(true);
     onError(null);
     try {
-      const result = await importFinancialSummaries(parsed.data);
+      const result = await importMutation.mutateAsync(parsed.data);
       setCsvPreview(null);
       onImported(`Imported ${result.imported} financial row${result.imported === 1 ? "" : "s"}.`);
     } catch (reason) {

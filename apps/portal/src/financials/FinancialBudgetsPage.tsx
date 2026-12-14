@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   financialBudgetSchema,
   type FinancialBudget,
@@ -29,42 +30,43 @@ export default function FinancialBudgetsPage() {
   const [categories, setCategories] = useState<FinancialCategories | null>(null);
   const [budget, setBudget] = useState<FinancialBudget | null>(null);
   const [newBudgetYear, setNewBudgetYear] = useState(String(currentYear));
-  const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const queryClient = useQueryClient();
+  const settingsQuery = useQuery({
+    queryKey: ["financial-settings"],
+    queryFn: async () => {
+      const [savedBudgets, savedCategories] = await Promise.all([
+        getFinancialBudgets(),
+        getFinancialCategories(),
+      ]);
+      return { budgets: savedBudgets, categories: savedCategories };
+    },
+  });
+  const saveMutation = useMutation({ mutationFn: saveFinancialBudget });
+  const currentMutation = useMutation({ mutationFn: setCurrentFinancialBudget });
+  const deleteMutation = useMutation({ mutationFn: deleteFinancialBudget });
+  const loading = settingsQuery.isPending;
+
   useEffect(() => {
-    let active = true;
-    void Promise.all([getFinancialBudgets(), getFinancialCategories()])
-      .then(([savedBudgets, savedCategories]) => {
-        if (active) {
-          setBudgets(savedBudgets);
-          setCategories(savedCategories);
-          setBudget(
-            savedBudgets.budgets.find(({ year }) => year === savedBudgets.currentYear) ?? {
-              year: savedBudgets.currentYear,
-              items: [],
-            },
-          );
-          setNewBudgetYear(String(savedBudgets.currentYear));
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load financial budgets.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    const savedBudgets = settingsQuery.data?.budgets;
+    if (budgets === null && savedBudgets) {
+      const savedCategories = settingsQuery.data?.categories;
+      if (savedCategories) {
+        setBudgets(savedBudgets);
+        setCategories(savedCategories);
+        setBudget(
+          savedBudgets.budgets.find(({ year }) => year === savedBudgets.currentYear) ?? {
+            year: savedBudgets.currentYear,
+            items: [],
+          },
+        );
+        setNewBudgetYear(String(savedBudgets.currentYear));
+      }
+    }
+  }, [budgets, settingsQuery.data]);
 
   const definitions = getDefinitions(categories, budget, budgets);
   const savedBudget = budgets?.budgets.find(({ year }) => year === budget?.year);
@@ -131,8 +133,9 @@ export default function FinancialBudgetsPage() {
       return;
     }
     try {
-      const saved = await saveFinancialBudget(parsed.data);
+      const saved = await saveMutation.mutateAsync(parsed.data);
       setBudgets(saved);
+      await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setBudget(parsed.data);
       setNotice(`The ${parsed.data.year} budget was saved.`);
     } catch (reason) {
@@ -150,8 +153,9 @@ export default function FinancialBudgetsPage() {
     setError(null);
     setNotice(null);
     try {
-      const updated = await setCurrentFinancialBudget(budget.year);
+      const updated = await currentMutation.mutateAsync(budget.year);
       setBudgets(updated);
+      await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setNotice(`${budget.year} is now the current budget.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to change the current budget.");
@@ -177,8 +181,9 @@ export default function FinancialBudgetsPage() {
     setError(null);
     setNotice(null);
     try {
-      const updated = await deleteFinancialBudget(budget.year);
+      const updated = await deleteMutation.mutateAsync(budget.year);
       setBudgets(updated);
+      await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setBudget(updated.budgets.find(({ year }) => year === updated.currentYear) ?? null);
       setNotice(`The ${budget.year} budget was deleted. Imported records were kept.`);
     } catch (reason) {
@@ -188,12 +193,18 @@ export default function FinancialBudgetsPage() {
     }
   }
 
-  if (loading) {
+  if (loading || (settingsQuery.data !== undefined && budgets === null)) {
     return <p class="text-sm text-slate-500">Loading financial budgets…</p>;
   }
 
   if (!budget || !budgets || !categories) {
-    return <Notice tone="warning">Financial budget configuration is unavailable.</Notice>;
+    return (
+      <Notice tone="warning">
+        {settingsQuery.error instanceof Error
+          ? settingsQuery.error.message
+          : "Financial budget configuration is unavailable."}
+      </Notice>
+    );
   }
 
   return (

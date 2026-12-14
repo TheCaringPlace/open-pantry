@@ -1,5 +1,6 @@
 import type { TargetedEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import { campaignDetailsSchema, type Campaign } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
@@ -29,8 +30,28 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
   const isEditing = campaignId !== undefined;
   const [activeTab, setActiveTab] = useState<"details" | "donations">("details");
   const [campaign, setCampaign] = useState<CampaignFormValues>(emptyCampaign);
-  const [loadedCampaign, setLoadedCampaign] = useState<Campaign | null>(null);
-  const [loading, setLoading] = useState(isEditing);
+  const queryClient = useQueryClient();
+  const campaignQuery = useQuery({
+    queryKey: ["campaigns", campaignId],
+    queryFn: () => getCampaign(campaignId ?? ""),
+    enabled: Boolean(campaignId),
+  });
+  const loadedCampaign = campaignQuery.data ?? null;
+  const initializedCampaignIdRef = useRef<string | null>(null);
+  const loading = Boolean(campaignId) && campaignQuery.isPending;
+  const saveMutation = useMutation({
+    mutationFn: async (body: CampaignFormValues) =>
+      campaignId ? updateCampaign(campaignId, body) : createCampaign(body),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["campaigns"] });
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deleteCampaign,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["campaigns"] });
+    },
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useRecentItem(
@@ -44,34 +65,11 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
   );
 
   useEffect(() => {
-    let active = true;
-    if (!campaignId) {
-      return () => {
-        active = false;
-      };
+    if (loadedCampaign && initializedCampaignIdRef.current !== loadedCampaign.id) {
+      initializedCampaignIdRef.current = loadedCampaign.id;
+      setCampaign(campaignDetailsSchema.parse(loadedCampaign));
     }
-    void getCampaign(campaignId)
-      .then((loaded) => {
-        if (active) {
-          setLoadedCampaign(loaded);
-          setCampaign(campaignDetailsSchema.parse(loaded));
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load this campaign.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [campaignId]);
+  }, [loadedCampaign]);
 
   function updateField<K extends keyof CampaignFormValues>(key: K, value: CampaignFormValues[K]) {
     setCampaign((current) => ({ ...current, [key]: value }));
@@ -83,11 +81,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
     setError(null);
     try {
       const body = campaignDetailsSchema.parse(campaign);
-      if (campaignId) {
-        await updateCampaign(campaignId, body);
-      } else {
-        await createCampaign(body);
-      }
+      await saveMutation.mutateAsync(body);
       route("/portal/campaigns");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save this campaign.");
@@ -97,13 +91,16 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
   }
 
   async function handleDelete() {
-    if (!campaignId || !window.confirm(`Delete ${campaign.name}? This cannot be undone.`)) {
+    if (
+      !campaignId ||
+      !window.confirm(`Delete ${loadedCampaign?.name ?? campaign.name}? This cannot be undone.`)
+    ) {
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await deleteCampaign(campaignId);
+      await deleteMutation.mutateAsync(campaignId);
       route("/portal/campaigns");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this campaign.");
@@ -158,9 +155,12 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
           >
             ← All campaigns
           </a>
-          {error && (
+          {(error || campaignQuery.isError) && (
             <Notice role="alert" tone="warning">
-              {error}
+              {error ??
+                (campaignQuery.error instanceof Error
+                  ? campaignQuery.error.message
+                  : "Unable to load this campaign.")}
             </Notice>
           )}
           {loading ? (

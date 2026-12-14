@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import {
   financialSummaryQuerySchema,
   financialSummaryRowsSchema,
@@ -8,7 +9,7 @@ import {
 } from "@thecaringplace/open-pantry-contracts";
 import { Button } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
-import { getFinancialSummaries, importFinancialSummaries } from "../reports/api.js";
+import { importFinancialSummaries } from "../reports/api.js";
 import { useFinancialSummaryRows } from "./useFinancialSummaryRows.js";
 import {
   financialAmountKey,
@@ -53,10 +54,21 @@ export function FinancialSummaryEditTab({
   const [month, setMonth] = useState(currentMonth);
   const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
   const [working, setWorking] = useState(false);
+  const queryClient = useQueryClient();
+  const importMutation = useMutation({
+    mutationFn: importFinancialSummaries,
+    gcTime: 0,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["financial-summaries"] }),
+        queryClient.invalidateQueries({ queryKey: ["financial-overview"] }),
+      ]);
+    },
+  });
   const year = Number(yearText);
   const query = financialSummaryQuerySchema.safeParse({ year, type: "income" });
   const queryYear = query.success ? query.data.year : null;
-  const { summaries, setSummaries, loading } = useFinancialSummaryRows({
+  const { summaries, loading } = useFinancialSummaryRows({
     active,
     queryYear,
     onError,
@@ -144,11 +156,7 @@ export function FinancialSummaryEditTab({
 
     setWorking(true);
     try {
-      const result = await importFinancialSummaries(parsed.data);
-      const refreshed = await Promise.all(
-        financialTypes.map((type) => getFinancialSummaries({ year: query.data.year, type })),
-      );
-      setSummaries(refreshed.flat());
+      const result = await importMutation.mutateAsync(parsed.data);
       setAmountDrafts((current) => {
         const next = { ...current };
         for (const row of parsed.data) {

@@ -1,5 +1,7 @@
 import { Pencil, Trash2 } from "lucide-preact";
-import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import type { Note, NoteEntityType } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
@@ -13,48 +15,41 @@ export function EntityNotesPanel({
   entityId: string;
   entityType: NoteEntityType;
 }) {
-  const [notes, setNotes] = useState<Note[]>([]);
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const notesQuery = useQuery({
+    queryKey: ["notes", entityType, entityId],
+    queryFn: () => listNotes(entityType, entityId),
+  });
+  const notes = notesQuery.data ?? EMPTY_NOTES;
+  const loading = notesQuery.isPending;
   const actorIds = useMemo(
     () => [...new Set(notes.flatMap(({ createdBy }) => (createdBy ? [createdBy] : [])))],
     [notes],
   );
   const actorNames = useAuditActorNames(actorIds);
+  const loadError = getQueryErrorMessage(
+    notesQuery.error,
+    notesQuery.isError,
+    "Unable to load notes.",
+  );
 
-  const refresh = useCallback(async () => {
-    setNotes(await listNotes(entityType, entityId));
-  }, [entityId, entityType]);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    void listNotes(entityType, entityId)
-      .then((result) => {
-        if (active) {
-          setNotes(result);
-        }
-        return result;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load notes.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [entityId, entityType]);
+  const addMutation = useMutation({
+    mutationFn: (note: string) => createNote(entityType, entityId, note),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notes", entityType, entityId] }),
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ noteId, note }: { noteId: string; note: string }) => updateNote(noteId, note),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notes", entityType, entityId] }),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (noteId: string) => deleteNote(noteId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notes", entityType, entityId] }),
+  });
 
   async function addNote(event: SubmitEvent) {
     event.preventDefault();
@@ -64,9 +59,8 @@ export function EntityNotesPanel({
     setBusy(true);
     setError(null);
     try {
-      await createNote(entityType, entityId, draft);
+      await addMutation.mutateAsync(draft);
       setDraft("");
-      await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to add note.");
     } finally {
@@ -81,9 +75,8 @@ export function EntityNotesPanel({
     setBusy(true);
     setError(null);
     try {
-      await updateNote(noteId, editDraft);
+      await updateMutation.mutateAsync({ noteId, note: editDraft });
       setEditingId(null);
-      await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update note.");
     } finally {
@@ -98,8 +91,7 @@ export function EntityNotesPanel({
     setBusy(true);
     setError(null);
     try {
-      await deleteNote(note.id);
-      await refresh();
+      await deleteMutation.mutateAsync(note.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to delete note.");
     } finally {
@@ -113,9 +105,9 @@ export function EntityNotesPanel({
         <h2 class="text-lg font-semibold text-slate-900" id={`${entityType}-notes-heading`}>
           Notes
         </h2>
-        {error && (
+        {(error ?? loadError) && (
           <Notice role="alert" tone="warning">
-            {error}
+            {error ?? loadError}
           </Notice>
         )}
         <form class="space-y-3" onSubmit={(event) => void addNote(event)}>
@@ -219,6 +211,8 @@ export function EntityNotesPanel({
     </AdminCard>
   );
 }
+
+const EMPTY_NOTES: Note[] = [];
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "short" }).format(new Date(value));

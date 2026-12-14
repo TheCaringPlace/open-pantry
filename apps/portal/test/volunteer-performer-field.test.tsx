@@ -11,6 +11,7 @@ describe("VolunteerPerformerField", () => {
       <VolunteerPerformerField
         canManageOperations={false}
         label="Performed by"
+        queryKey={["test-volunteers"]}
         loadById={async () => {
           throw new Error("The readonly field should not load volunteers.");
         }}
@@ -42,6 +43,7 @@ describe("VolunteerPerformerField", () => {
       <VolunteerPerformerField
         canManageOperations={true}
         label="Performed by"
+        queryKey={["test-volunteers"]}
         loadById={async (id) => ({ ...volunteer, id })}
         loadPage={async () => ({ items: [volunteer] })}
         onSelect={onSelect}
@@ -51,6 +53,7 @@ describe("VolunteerPerformerField", () => {
     );
 
     const picker = await screen.findByRole("combobox", { name: "Performed by" });
+    await screen.findByRole("option", { name: /Sam/ });
     fireEvent.change(picker, { target: { value: volunteer.id } });
 
     expect(onSelect).toHaveBeenCalledWith(volunteer);

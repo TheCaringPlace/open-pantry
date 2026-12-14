@@ -1,6 +1,7 @@
 import { AdminCard } from "../components/AdminCard.js";
 import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
+import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import { createUser } from "./api.js";
 import { AccountProfileFields } from "./AccountProfileFields.js";
@@ -17,9 +18,13 @@ const emptyUser: UserCreateInput = {
 
 export function CreateAccountPage() {
   const [user, setUser] = useState<UserCreateInput>(emptyUser);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState(false);
+  const queryClient = useQueryClient();
+  const createMutation = useMutation({
+    mutationFn: createUser,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+  });
 
   function setField<K extends keyof UserCreateInput>(key: K, value: UserCreateInput[K]) {
     setUser((current) => ({ ...current, [key]: value }));
@@ -27,15 +32,12 @@ export function CreateAccountPage() {
 
   async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
-    setBusy(true);
     setError(null);
     try {
-      await createUser(user);
+      await createMutation.mutateAsync(user);
       setCreated(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to create this user.");
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -74,8 +76,8 @@ export function CreateAccountPage() {
               {error}
             </Notice>
           )}
-          <Button variant="primary" disabled={busy} type="submit">
-            {busy ? "Creating…" : "Create user"}
+          <Button variant="primary" disabled={createMutation.isPending} type="submit">
+            {createMutation.isPending ? "Creating…" : "Create user"}
           </Button>
         </form>
       )}

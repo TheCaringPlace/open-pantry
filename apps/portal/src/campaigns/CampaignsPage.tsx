@@ -29,7 +29,7 @@ export default function CampaignsPage() {
     loading,
     error,
     reload,
-  } = usePagedData<Campaign>(loadPage);
+  } = usePagedData<Campaign>(["campaigns"], loadPage);
   return (
     <>
       <PageHeading

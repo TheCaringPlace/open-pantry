@@ -1,5 +1,6 @@
 import { AdminCard } from "../components/AdminCard.js";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import { JsonTransferActions } from "../components/JsonTransferActions.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -14,13 +15,35 @@ export default function ConfigurationTransferPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [imported, setImported] = useState(false);
+  const queryClient = useQueryClient();
+  const importMutation = useMutation({
+    mutationFn: importSystemConfiguration,
+    gcTime: 0,
+    onSuccess: async (configuration) => {
+      queryClient.setQueryData(["system-configuration"], configuration);
+      await Promise.all(
+        [
+          "forms-configuration",
+          "income-band-settings",
+          "role-access",
+          "financial-settings",
+          "reports-catalog",
+          "attachments",
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      );
+    },
+  });
 
   async function exportConfiguration() {
     setWorking(true);
     setError(null);
     setNotice(null);
     try {
-      const configuration = await getSystemConfiguration();
+      const configuration = await queryClient.fetchQuery({
+        queryKey: ["system-configuration"],
+        queryFn: getSystemConfiguration,
+        staleTime: 0,
+      });
       downloadJsonFile(configuration, "pantry-configuration");
       setNotice("Configuration exported. Keep the downloaded file somewhere secure.");
     } catch (reason) {
@@ -60,7 +83,7 @@ export default function ConfigurationTransferPage() {
 
     setWorking(true);
     try {
-      await importSystemConfiguration(configuration);
+      await importMutation.mutateAsync(configuration);
       setImported(true);
       setNotice(
         "Configuration imported. Reload the app to apply the imported settings everywhere.",
@@ -115,34 +138,46 @@ export default function ConfigurationTransferPage() {
 }
 
 function AttachmentTagSettings() {
+  const queryClient = useQueryClient();
+  const configurationQuery = useQuery({
+    queryKey: ["system-configuration"],
+    queryFn: getSystemConfiguration,
+  });
   const [tagsText, setTagsText] = useState("");
-  const [working, setWorking] = useState(true);
+  const initializedRef = useRef(false);
+  const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
-    void getSystemConfiguration()
-      .then((configuration) => {
-        if (active) {
-          setTagsText(configuration.attachments.tags.join("\n"));
-        }
-        return configuration;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load attachment tags.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setWorking(false);
-        }
+    if (configurationQuery.data && !initializedRef.current) {
+      initializedRef.current = true;
+      setTagsText(configurationQuery.data.attachments.tags.join("\n"));
+    }
+    if (configurationQuery.error) {
+      setError(
+        configurationQuery.error instanceof Error
+          ? configurationQuery.error.message
+          : "Unable to load attachment tags.",
+      );
+    }
+  }, [configurationQuery.data, configurationQuery.error]);
+  const saveMutation = useMutation({
+    mutationFn: async (tags: string[]) => {
+      const configuration = await queryClient.fetchQuery({
+        queryKey: ["system-configuration"],
+        queryFn: getSystemConfiguration,
+        staleTime: 0,
       });
-    return () => {
-      active = false;
-    };
-  }, []);
+      return importSystemConfiguration({ ...configuration, attachments: { tags } });
+    },
+    gcTime: 0,
+    onSuccess: (configuration) => {
+      queryClient.setQueryData(["system-configuration"], configuration);
+      initializedRef.current = true;
+      setTagsText(configuration.attachments.tags.join("\n"));
+    },
+  });
 
   async function saveTags() {
     const tags = tagsText
@@ -161,8 +196,7 @@ function AttachmentTagSettings() {
     setError(null);
     setNotice(null);
     try {
-      const configuration = await getSystemConfiguration();
-      await importSystemConfiguration({ ...configuration, attachments: { tags } });
+      await saveMutation.mutateAsync(tags);
       setNotice("Attachment tag options saved.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save attachment tag options.");
@@ -190,14 +224,19 @@ function AttachmentTagSettings() {
         <span class="text-sm font-semibold text-slate-700">Available tags</span>
         <textarea
           class="min-h-32 w-full rounded-lg border border-slate-300 px-3 py-2"
-          disabled={working}
+          disabled={working || configurationQuery.isLoading}
           maxLength={5000}
           onInput={(event) => setTagsText(event.currentTarget.value)}
           value={tagsText}
         />
       </label>
-      <Button disabled={working} onClick={() => void saveTags()} type="button" variant="primary">
-        {working ? "Please wait…" : "Save tag options"}
+      <Button
+        disabled={working || configurationQuery.isLoading || saveMutation.isPending}
+        onClick={() => void saveTags()}
+        type="button"
+        variant="primary"
+      >
+        {working || saveMutation.isPending ? "Please wait…" : "Save tag options"}
       </Button>
     </AdminCard>
   );

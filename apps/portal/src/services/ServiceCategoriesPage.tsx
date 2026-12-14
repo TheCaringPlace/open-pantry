@@ -79,7 +79,7 @@ export default function ServiceCategoriesPage({
     loadAll,
     sorting,
     setSorting,
-  } = usePagedData<ServiceCategory>(loadPage, "", {
+  } = usePagedData<ServiceCategory>(["service-categories"], loadPage, "", {
     sortBy: "name",
     sortDirection: "asc",
     sortType: "text",

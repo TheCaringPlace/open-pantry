@@ -71,7 +71,7 @@ export default function VisitsPage({
     loadAll,
     sorting,
     setSorting,
-  } = usePagedData<VisitListItem>(loadPage, "", {
+  } = usePagedData<VisitListItem>(["visits", clientId], loadPage, "", {
     sortBy: "occurredAt",
     sortDirection: "desc",
     sortType: "text",

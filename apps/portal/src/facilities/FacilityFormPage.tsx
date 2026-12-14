@@ -1,12 +1,12 @@
 import type { TargetedEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
   defaultFacilityHours,
   facilityDetailsSchema,
   type Facility,
-  type ServiceDefinition,
 } from "@thecaringplace/open-pantry-contracts";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { AdminCard } from "../components/AdminCard.js";
@@ -92,68 +92,63 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     "email",
   ];
   const isEditing = facilityId !== undefined;
+  const queryClient = useQueryClient();
+  const facilityQuery = useQuery({
+    queryKey: ["facilities", facilityId],
+    queryFn: () => getFacility(facilityId ?? ""),
+    enabled: Boolean(facilityId),
+  });
+  const serviceDefinitionsQuery = useQuery({
+    queryKey: ["service-definitions"],
+    queryFn: listServiceDefinitions,
+  });
+  const initializedFacilityIdRef = useRef<string | null>(null);
   const [facility, setFacility] = useState<FacilityFormValues>(emptyFacility);
   const [hours, setHours] = useState<HoursForm>(blankHours());
-  const [loadedFacility, setLoadedFacility] = useState<Facility | null>(null);
-  const [serviceDefinitions, setServiceDefinitions] = useState<ServiceDefinition[]>([]);
-  const [loadingServices, setLoadingServices] = useState(true);
-  const [loading, setLoading] = useState(isEditing);
+  const loadedFacility = facilityQuery.data ?? null;
+  const serviceDefinitions = serviceDefinitionsQuery.data ?? [];
+  const loadingServices = serviceDefinitionsQuery.isPending;
+  const loading = (isEditing && facilityQuery.isPending) || loadingServices;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [setupCode, setSetupCode] = useState<string | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: async (body: FacilityFormValues) =>
+      facilityId ? updateFacility(facilityId, body) : createFacility(body),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["facilities"] });
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deleteFacility,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["facilities"] });
+    },
+  });
+  const setupCodeMutation = useMutation({
+    mutationFn: generateTimeTrackerCode,
+    gcTime: 0,
+  });
 
   useEffect(() => {
-    let active = true;
-    if (facilityId) {
-      setLoading(true);
-      void getFacility(facilityId)
-        .then((loaded) => {
-          if (active) {
-            setLoadedFacility(loaded);
-            setFacility(facilityDetailsSchema.parse(loaded));
-            setHours(hoursForm(loaded.hours));
-          }
-          return undefined;
-        })
-        .catch((reason: unknown) => {
-          if (active) {
-            setError(reason instanceof Error ? reason.message : "Unable to load this facility.");
-          }
-        })
-        .finally(() => {
-          if (active) {
-            setLoading(false);
-          }
-        });
+    if (facilityId && loadedFacility && initializedFacilityIdRef.current !== facilityId) {
+      initializedFacilityIdRef.current = facilityId;
+      setFacility(facilityDetailsSchema.parse(loadedFacility));
+      setHours(hoursForm(loadedFacility.hours));
     }
-    return () => {
-      active = false;
-    };
-  }, [facilityId]);
-
-  useEffect(() => {
-    let active = true;
-    void listServiceDefinitions()
-      .then((definitions) => {
-        if (active) {
-          setServiceDefinitions(definitions);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load service types.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoadingServices(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (facilityQuery.isError || serviceDefinitionsQuery.isError) {
+      const reason = facilityQuery.error ?? serviceDefinitionsQuery.error;
+      setError(reason instanceof Error ? reason.message : "Unable to load facility settings.");
+    }
+  }, [
+    facilityId,
+    facilityQuery.data,
+    facilityQuery.error,
+    facilityQuery.isError,
+    loadedFacility,
+    serviceDefinitionsQuery.error,
+    serviceDefinitionsQuery.isError,
+  ]);
 
   function updateField<K extends keyof FacilityFormValues>(key: K, value: FacilityFormValues[K]) {
     setFacility((current) => ({ ...current, [key]: value }));
@@ -179,9 +174,9 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     try {
       const body = facilityDetailsSchema.parse({ ...facility, hours: normalizedHours(hours) });
       if (facilityId) {
-        await updateFacility(facilityId, body);
+        await saveMutation.mutateAsync(body);
       } else {
-        await createFacility(body);
+        await saveMutation.mutateAsync(body);
       }
       route("/portal/facilities");
     } catch (reason) {
@@ -198,7 +193,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     setBusy(true);
     setError(null);
     try {
-      await deleteFacility(facilityId);
+      await deleteMutation.mutateAsync(facilityId);
       route("/portal/facilities");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this facility.");
@@ -214,7 +209,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     setError(null);
     setSetupCode(null);
     try {
-      setSetupCode((await generateTimeTrackerCode(facilityId)).setupCode);
+      setSetupCode((await setupCodeMutation.mutateAsync(facilityId)).setupCode);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to generate a setup code.");
     } finally {
@@ -329,8 +324,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                   <p class="text-sm text-slate-600">
                     Select the service types available at this facility.
                   </p>
-                  {loadingServices && <p class="text-sm text-slate-500">Loading service types…</p>}
-                  {!loadingServices && serviceDefinitions.length === 0 && (
+                  {serviceDefinitions.length === 0 && (
                     <p class="text-sm text-slate-600">
                       No service types are available.{" "}
                       <a
@@ -342,7 +336,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                       first.
                     </p>
                   )}
-                  {!loadingServices && serviceDefinitions.length > 0 && (
+                  {serviceDefinitions.length > 0 && (
                     <div class="grid gap-2 sm:grid-cols-2">
                       {serviceDefinitions.map((definition) => {
                         const selected = facility.services.includes(definition.name);

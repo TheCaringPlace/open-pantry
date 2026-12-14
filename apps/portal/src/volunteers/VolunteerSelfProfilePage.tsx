@@ -1,6 +1,7 @@
 import { h } from "preact";
 import type { HTMLInputTypeAttribute, LooseInputHTMLAttributes, TargetedEvent } from "preact";
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import {
   formatName,
@@ -105,10 +106,46 @@ export default function VolunteerSelfProfilePage({
 }) {
   useRecentItem(self ? { type: "page", link: "/portal/my-volunteer" } : null);
   const [values, setValuesState] = useState<PersonCreate>(emptyVolunteer);
-  const [volunteer, setVolunteer] = useState<Person | null>(null);
-  const [loading, setLoading] = useState(Boolean(personId) || self);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const volunteerKey = self ? ["current-person"] : ["people", personId];
+  const volunteerQuery = useQuery({
+    queryKey: volunteerKey,
+    queryFn: () => (self ? getCurrentPerson() : getPerson(personId ?? "")),
+    enabled: Boolean(self || personId),
+  });
+  const volunteer = volunteerQuery.data ?? null;
+  const loading = Boolean((self || personId) && volunteerQuery.isLoading);
+  const initializedForRef = useRef<string | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: async ({
+      mode,
+      id,
+      profile,
+    }: {
+      mode: "self" | "update" | "create";
+      id?: string;
+      profile: PersonCreate;
+    }) => {
+      if (mode === "self") {
+        return updateCurrentPerson(volunteerSelfUpdatePayload(profile));
+      }
+      if (mode === "update") {
+        return updatePerson(id ?? "", volunteerUpdatePayload(profile));
+      }
+      return createPerson(profile);
+    },
+    onSuccess: async (saved, variables) => {
+      if (variables.mode === "self" || variables.mode === "update") {
+        queryClient.setQueryData(volunteerKey, saved);
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["people"] }),
+        queryClient.invalidateQueries({ queryKey: ["current-person"] }),
+      ]);
+    },
+  });
   const [activeTab, setActiveTab] = useState<"profile" | "notes-files" | "time-entries" | "badges">(
     initialTab,
   );
@@ -146,7 +183,7 @@ export default function VolunteerSelfProfilePage({
   );
 
   function handlePersonUpdated(updated: Person) {
-    setVolunteer(updated);
+    queryClient.setQueryData(volunteerKey, updated);
     updateValues((current) => ({ ...current, roles: updated.roles }));
     onPersonUpdated?.(updated);
   }
@@ -167,59 +204,49 @@ export default function VolunteerSelfProfilePage({
   }, [initialTab, personId]);
 
   useEffect(() => {
-    const request = { active: true };
-    if (personId || self) {
-      void (async () => {
-        try {
-          let record: Person | null;
-          if (self) {
-            record = await getCurrentPerson();
-          } else if (personId) {
-            record = await getPerson(personId);
-          } else {
-            return;
-          }
-          if (!record) {
-            throw new Error(
-              "Your account is not associated with a volunteer record. Ask an administrator to link it.",
-            );
-          }
-          if (request.active) {
-            setVolunteer(record);
-            const {
-              id: _id,
-              userId: _userId,
-              createdBy: _createdBy,
-              createdAt: _createdAt,
-              updatedBy: _updatedBy,
-              updatedAt: _updatedAt,
-              birthdayMonth: _month,
-              birthdayDay: _day,
-              ...profile
-            } = record;
-            const draft = personId ? getPersonFormDraft(personId) : null;
-            updateValues({
-              ...profile,
-              ...draft,
-              roles: record.roles,
-              status: draft?.status ?? profile.status ?? "active",
-            });
-          }
-        } catch (reason) {
-          if (request.active) {
-            setError(reason instanceof Error ? reason.message : "Unable to load volunteer.");
-          }
-        } finally {
-          if (request.active) {
-            setLoading(false);
-          }
-        }
-      })();
+    const key = self ? "self" : (personId ?? "new");
+    if (initializedForRef.current === key || loading) {
+      return;
     }
-    return () => {
-      request.active = false;
-    };
-  }, [self, personId, updateValues]);
+    if (volunteerQuery.error) {
+      setError(
+        volunteerQuery.error instanceof Error
+          ? volunteerQuery.error.message
+          : "Unable to load volunteer.",
+      );
+      initializedForRef.current = key;
+      return;
+    }
+    if ((self || personId) && !volunteer) {
+      setError(
+        "Your account is not associated with a volunteer record. Ask an administrator to link it.",
+      );
+      initializedForRef.current = key;
+      return;
+    }
+    initializedForRef.current = key;
+    if (!volunteer) {
+      return;
+    }
+    const {
+      id: _id,
+      userId: _userId,
+      createdBy: _createdBy,
+      createdAt: _createdAt,
+      updatedBy: _updatedBy,
+      updatedAt: _updatedAt,
+      birthdayMonth: _month,
+      birthdayDay: _day,
+      ...profile
+    } = volunteer;
+    const draft = personId ? getPersonFormDraft(personId) : null;
+    updateValues({
+      ...profile,
+      ...draft,
+      roles: volunteer.roles,
+      status: draft?.status ?? profile.status ?? "active",
+    });
+  }, [loading, personId, self, updateValues, volunteer, volunteerQuery.error]);
 
   function setTextField(key: VolunteerTextFieldKey, value: string) {
     updateValues((current) => ({
@@ -235,16 +262,16 @@ export default function VolunteerSelfProfilePage({
     try {
       let saved: Person;
       if (self) {
-        saved = await updateCurrentPerson(volunteerSelfUpdatePayload(values));
+        saved = await saveMutation.mutateAsync({ mode: "self", profile: values });
       } else if (personId) {
-        saved = await updatePerson(personId, volunteerUpdatePayload(values));
+        saved = await saveMutation.mutateAsync({ mode: "update", id: personId, profile: values });
       } else {
-        saved = await createPerson(values);
+        saved = await saveMutation.mutateAsync({ mode: "create", profile: values });
       }
       if (!self && !personId) {
         window.location.assign(`/portal/people/${encodeURIComponent(saved.id)}`);
       } else {
-        setVolunteer(saved);
+        queryClient.setQueryData(["people", saved.id], saved);
         if (personId) {
           clearPersonFormDraft(personId);
         }
