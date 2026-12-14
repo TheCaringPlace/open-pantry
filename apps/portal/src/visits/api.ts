@@ -1,4 +1,5 @@
 import {
+  visitListQuerySchema,
   type PaginationQuery,
   type Visit,
   type VisitInput,
@@ -9,19 +10,28 @@ import {
   type VisitListItem,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
-import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
+import {
+  paginationApiParams,
+  paginationApiParamsWithoutSort,
+  type PagedResult,
+} from "../shared/pagination.js";
 
 export async function listVisits(
   query: PaginationQuery & { clientId?: string },
 ): Promise<PagedResult<VisitListItem>> {
+  const parsedQuery = visitListQuerySchema.parse({
+    ...paginationApiParams(query),
+    ...(query.clientId ? { clientId: query.clientId } : {}),
+  });
+  const apiQuery = {
+    ...paginationApiParamsWithoutSort(parsedQuery),
+    ...(parsedQuery.sortBy !== undefined ? { sortBy: parsedQuery.sortBy } : {}),
+    ...(parsedQuery.sortType !== undefined ? { sortType: parsedQuery.sortType } : {}),
+    ...(parsedQuery.clientId !== undefined ? { clientId: parsedQuery.clientId } : {}),
+  };
   return pantryApiClient
     .GET("/api/visits", {
-      params: {
-        query: {
-          ...paginationApiParams(query),
-          ...(query.clientId ? { clientId: query.clientId } : {}),
-        },
-      },
+      params: { query: apiQuery },
     })
     .then(unwrapApiResponse);
 }
