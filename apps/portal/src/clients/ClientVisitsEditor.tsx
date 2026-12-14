@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
@@ -22,6 +22,7 @@ import { VolunteerPerformerField } from "../components/VolunteerPerformerField.j
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
+import { useToast } from "../components/ToastProvider.js";
 import { getFacility } from "../facilities/api.js";
 import { getPerson, listPeopleByRolePage } from "../people/api.js";
 import { personTabPath } from "../people/personPaths.js";
@@ -97,6 +98,10 @@ export function ClientVisitsEditor({
   const [visitTab, setVisitTab] = useState<"details" | "notes-files">("details");
   const [refreshKey, setRefreshKey] = useState(0);
   const [loadingVisit, setLoadingVisit] = useState(false);
+  const [copyingVisit, setCopyingVisit] = useState(false);
+  const [isCopyDraft, setIsCopyDraft] = useState(false);
+  const showToast = useToast();
+  const copyHeading = useRef<HTMLHeadingElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [services, setServices] = useState<ServiceDefinition[]>([]);
@@ -168,6 +173,7 @@ export function ClientVisitsEditor({
   }
 
   function startNewVisit() {
+    setIsCopyDraft(false);
     setVisitTab("details");
     setVisit(newVisitFor(client));
     setError(null);
@@ -177,6 +183,9 @@ export function ClientVisitsEditor({
   useEffect(() => {
     setVisitTab("details");
     setError(null);
+    if (visitId !== "new") {
+      setIsCopyDraft(false);
+    }
     setVisit((current) => {
       if (visitId === "new") {
         // A newly started or copied draft may already be loaded.
@@ -185,6 +194,13 @@ export function ClientVisitsEditor({
       return current?.id === visitId ? current : null;
     });
   }, [client, visitId]);
+
+  useEffect(() => {
+    if (isCopyDraft && !copyingVisit && copyHeading.current) {
+      copyHeading.current.focus({ preventScroll: true });
+      copyHeading.current.scrollIntoView({ block: "center" });
+    }
+  }, [isCopyDraft, copyingVisit]);
 
   useEffect(() => {
     if (servicesQuery.data) {
@@ -328,6 +344,7 @@ export function ClientVisitsEditor({
   const visitLegacyIdField = visitFieldsByKey.get("legacyId");
   const quantityField = administrationFieldsByKey.get("quantity");
   const serviceField = administrationFieldsByKey.get("serviceId");
+  const visitEditorLoading = loadingVisit || visitFieldsLoading || administrationFieldsLoading;
 
   function updateVisitValue(update: Partial<Visit>) {
     setVisit((current) => (current ? { ...current, ...update } : current));
@@ -373,7 +390,7 @@ export function ClientVisitsEditor({
   }
 
   async function copyVisit(sourceVisitId: string) {
-    setLoadingVisit(true);
+    setCopyingVisit(true);
     setError(null);
     try {
       const source = await queryClient.fetchQuery({
@@ -408,11 +425,13 @@ export function ClientVisitsEditor({
         },
         customFields: { ...source.customFields },
       });
+      setIsCopyDraft(true);
       navigateToVisit("new");
+      showToast("Visit copy is ready to review.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to copy this visit.");
     } finally {
-      setLoadingVisit(false);
+      setCopyingVisit(false);
     }
   }
 
@@ -447,8 +466,10 @@ export function ClientVisitsEditor({
         input,
       });
       setVisit(saved);
+      setIsCopyDraft(false);
       navigateToVisit(saved.id);
       setRefreshKey((current) => current + 1);
+      showToast(visit.id ? "Visit saved." : "Visit created.");
       await onPersonUpdated();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save this visit.");
@@ -575,27 +596,45 @@ export function ClientVisitsEditor({
           canManageUsers={canManageUsers}
           canWriteContent={canWriteContent}
           clientId={client.id}
+          copyingVisit={copyingVisit}
           onCreateVisit={startNewVisit}
           onCopyVisit={(id) => void copyVisit(id)}
           onSelectVisit={navigateToVisit}
+          savingVisit={saving}
           selectedVisitId={selectedVisitId}
         />
       </aside>
       <section aria-label="Visit editor" class="min-w-0 space-y-4">
-        {!visit && !loadingVisit && error && (
+        <output aria-live="polite" class={copyingVisit ? "block text-slate-600" : "sr-only"}>
+          {copyingVisit && "Preparing visit copy…"}
+        </output>
+        {isCopyDraft && !copyingVisit && (
+          <div class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">
+            <h2
+              aria-describedby="visit-copy-instructions"
+              class="font-semibold text-slate-900"
+              ref={copyHeading}
+              tabIndex={-1}
+            >
+              Unsaved visit copy
+            </h2>
+            <p class="mt-1 text-sm" id="visit-copy-instructions">
+              Review the copied details, then select Create visit to save a separate visit.
+            </p>
+          </div>
+        )}
+        {!visit && !loadingVisit && !copyingVisit && error && (
           <Notice role="alert" tone="warning">
             {error}
           </Notice>
         )}
-        {!visit && !loadingVisit && !error && (
+        {!visit && !loadingVisit && !copyingVisit && !error && (
           <div class="rounded-lg border border-slate-200 p-4 text-sm text-slate-600">
             Select a visit date or add a visit.
           </div>
         )}
-        {(loadingVisit || visitFieldsLoading || administrationFieldsLoading) && (
-          <p class="text-slate-600">Loading visit…</p>
-        )}
-        {visit && !loadingVisit && !visitFieldsLoading && !administrationFieldsLoading && (
+        {!copyingVisit && visitEditorLoading && <p class="text-slate-600">Loading visit…</p>}
+        {visit && !copyingVisit && !visitEditorLoading && (
           <>
             {visit.id && (
               <div

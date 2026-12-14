@@ -2,6 +2,7 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
+import { useToast } from "../components/ToastProvider.js";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
   serviceDefinitionFieldsSchema,
@@ -41,6 +42,7 @@ export default function ServiceDefinitionFormPage({
 }: {
   serviceDefinitionId?: string;
 }) {
+  const showToast = useToast();
   useRecentItem(
     serviceDefinitionId
       ? {
@@ -114,11 +116,8 @@ export default function ServiceDefinitionFormPage({
     setError(null);
     try {
       const body = serviceDefinitionFieldsSchema.parse(service);
-      if (serviceDefinitionId) {
-        await saveMutation.mutateAsync(body);
-      } else {
-        await saveMutation.mutateAsync(body);
-      }
+      await saveMutation.mutateAsync(body);
+      showToast(serviceDefinitionId ? "Service type saved." : "Service type created.");
       route("/portal/services");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save this service type.");
@@ -135,6 +134,7 @@ export default function ServiceDefinitionFormPage({
     setError(null);
     try {
       await deleteMutation.mutateAsync(serviceDefinitionId);
+      showToast("Service type deleted.");
       route("/portal/services");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this service type.");

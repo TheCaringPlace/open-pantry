@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from "lucide-preact";
+import { useToast } from "../components/ToastProvider.js";
 import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
@@ -26,7 +27,7 @@ export default function IncomeBandsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const showToast = useToast();
   const queryClient = useQueryClient();
   const settingsQuery = useQuery({
     queryKey: ["income-band-settings"],
@@ -108,7 +109,6 @@ export default function IncomeBandsPage() {
     event.preventDefault();
     setSaving(true);
     setError(null);
-    setNotice(null);
     const maxHouseholdSize =
       maxHouseholdSizeDraft.trim() === "" ? 8 : Number(maxHouseholdSizeDraft);
     if (!Number.isInteger(maxHouseholdSize) || maxHouseholdSize < 1 || maxHouseholdSize > 100) {
@@ -128,7 +128,7 @@ export default function IncomeBandsPage() {
       const saved = await saveMutation.mutateAsync(parsed.data);
       setSettings(saved);
       setMaxHouseholdSizeDraft(String(saved.maxHouseholdSize));
-      setNotice("Income bands saved.");
+      showToast("Income bands saved.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save income bands.");
     } finally {
@@ -278,7 +278,6 @@ export default function IncomeBandsPage() {
               {error}
             </Notice>
           )}
-          {notice && <Notice>{notice}</Notice>}
           <Button variant="primary" size="standard" disabled={saving} type="submit">
             {saving ? "Saving…" : "Save"}
           </Button>

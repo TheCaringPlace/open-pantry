@@ -1,4 +1,6 @@
 import type { TargetedEvent } from "preact";
+import { route } from "preact-router";
+import { useToast } from "../components/ToastProvider.js";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
@@ -66,6 +68,7 @@ function VisitEditorPage({
   visitId?: string;
   canManageOperations?: boolean;
 }) {
+  const showToast = useToast();
   useRecentItem(
     visitId
       ? {
@@ -277,7 +280,8 @@ function VisitEditorPage({
         customFields: visit.customFields,
       };
       await saveMutation.mutateAsync({ ...(visitId ? { id: visitId } : {}), input });
-      window.location.assign("/portal/visits");
+      showToast(visitId ? "Visit saved." : "Visit created.");
+      route("/portal/visits");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save this visit.");
     } finally {
@@ -296,7 +300,8 @@ function VisitEditorPage({
     setError(null);
     try {
       await deleteMutation.mutateAsync(visitId);
-      window.location.assign("/portal/visits");
+      showToast("Visit deleted.");
+      route("/portal/visits");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this visit.");
       setBusy(false);

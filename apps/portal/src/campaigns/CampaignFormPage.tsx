@@ -2,6 +2,7 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
+import { useToast } from "../components/ToastProvider.js";
 import { campaignDetailsSchema, type Campaign } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
@@ -27,6 +28,7 @@ const emptyCampaign: CampaignFormValues = {
 };
 
 export default function CampaignFormPage({ campaignId }: { campaignId?: string }) {
+  const showToast = useToast();
   const isEditing = campaignId !== undefined;
   const [activeTab, setActiveTab] = useState<"details" | "donations">("details");
   const [campaign, setCampaign] = useState<CampaignFormValues>(emptyCampaign);
@@ -82,6 +84,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
     try {
       const body = campaignDetailsSchema.parse(campaign);
       await saveMutation.mutateAsync(body);
+      showToast(isEditing ? "Campaign saved." : "Campaign created.");
       route("/portal/campaigns");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save this campaign.");
@@ -101,6 +104,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
     setError(null);
     try {
       await deleteMutation.mutateAsync(campaignId);
+      showToast("Campaign deleted.");
       route("/portal/campaigns");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this campaign.");
