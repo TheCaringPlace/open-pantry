@@ -1,5 +1,6 @@
 import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
+import { useMutation } from "@tanstack/preact-query";
 import { Button, Notice, postAuth, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 
 export default function SetPasswordPage() {
@@ -13,7 +14,11 @@ export default function SetPasswordPage() {
       : null,
   );
   const [complete, setComplete] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const authMutation = useMutation({
+    mutationFn: ({ tokenValue, passwordValue }: { tokenValue: string; passwordValue: string }) =>
+      postAuth("reset-password", { token: tokenValue, newPassword: passwordValue }),
+    gcTime: 0,
+  });
 
   async function submit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
@@ -29,11 +34,10 @@ export default function SetPasswordPage() {
       return;
     }
 
-    setBusy(true);
     try {
-      const { response, result } = await postAuth("reset-password", {
-        token,
-        newPassword: password,
+      const { response, result } = await authMutation.mutateAsync({
+        tokenValue: token,
+        passwordValue: password,
       });
       if (!response.ok) {
         throw new Error(result.message ?? "The request could not be completed.");
@@ -44,7 +48,7 @@ export default function SetPasswordPage() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to set your password.");
     } finally {
-      setBusy(false);
+      authMutation.reset();
     }
   }
 
@@ -109,8 +113,8 @@ export default function SetPasswordPage() {
                 value={confirmation}
               />
             </label>
-            <Button variant="secondary" disabled={busy} type="submit">
-              {busy ? "Saving…" : "Set password"}
+            <Button variant="secondary" disabled={authMutation.isPending} type="submit">
+              {authMutation.isPending ? "Saving…" : "Set password"}
             </Button>
           </form>
         )}

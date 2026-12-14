@@ -82,10 +82,17 @@ describe("time-entry read access", () => {
         {
           id: "volunteer-2",
           userId: "user-2",
-          roles: ["volunteer"],
+          roles: ["volunteer", "client"],
           firstName: "Sam",
           middleName: "",
           lastName: "Helper",
+        },
+        {
+          id: "client-only",
+          roles: ["client"],
+          firstName: "Casey",
+          middleName: "",
+          lastName: "Client",
         },
       ])
       .execute();
@@ -224,9 +231,23 @@ describe("time-entry read access", () => {
     assert.equal(list.json().items[0].personName, "Pat A. Volunteer");
     assert.equal(list.json().items[0].facilityName, "North Pantry");
     assert.equal((await app.inject("/time-entries?personId=volunteer-2")).statusCode, 403);
+    const ownTotal = await app.inject("/time-entry-total?personId=volunteer-1");
+    assert.equal(ownTotal.statusCode, 200);
+    assert.deepEqual(ownTotal.json(), { totalHours: 2.5 });
+    assert.equal((await app.inject("/time-entry-total?personId=volunteer-2")).statusCode, 403);
 
     assert.equal((await app.inject("/time-entries/entry-own")).statusCode, 200);
     assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 404);
+  });
+
+  it("rejects caller-selected sort fields for time-entry lists", async () => {
+    currentRole = "viewer";
+
+    const adminList = await app.inject("/time-entries?sortBy=personId");
+    assert.equal(adminList.statusCode, 400, adminList.body);
+
+    const personalList = await app.inject("/my-time-entries?sortDirection=asc");
+    assert.equal(personalList.statusCode, 400, personalList.body);
   });
 
   it("lets authenticated users view only their own entries without content access", async () => {
@@ -240,6 +261,13 @@ describe("time-entry read access", () => {
     const total = await app.inject("/my-time-total");
     assert.equal(total.statusCode, 200);
     assert.deepEqual(total.json(), { totalHours: 2.5 });
+  });
+
+  it("allows user managers to view another volunteer's total hours", async () => {
+    currentRole = "user_manager";
+    const total = await app.inject("/time-entry-total?personId=volunteer-2");
+    assert.equal(total.statusCode, 200);
+    assert.deepEqual(total.json(), { totalHours: 5 });
   });
 
   it("lets authenticated users create, update, and delete entries for their linked volunteer", async () => {
@@ -264,10 +292,18 @@ describe("time-entry read access", () => {
     const updated = await app.inject({
       method: "PATCH",
       url: `/my-time-entries/${entryId}`,
-      payload: { clockedOutAt: "2026-12-02T09:00:00.000Z" },
+      payload: { clockedOutAt: "2026-12-02T09:04:00.000Z" },
     });
     assert.equal(updated.statusCode, 200, updated.body);
     assert.equal(updated.json().loggedTime, 1);
+
+    const durationOverride = await app.inject({
+      method: "PATCH",
+      url: `/my-time-entries/${entryId}`,
+      payload: { loggedTime: 1.5 },
+    });
+    assert.equal(durationOverride.statusCode, 200, durationOverride.body);
+    assert.equal(durationOverride.json().loggedTime, 1.5);
     assert.equal(
       (await app.inject({ method: "GET", url: "/my-time-entries/entry-other" })).statusCode,
       404,
@@ -363,6 +399,43 @@ describe("time-entry read access", () => {
     assert.equal(list.json().items[1].personName, "Sam Helper");
     assert.equal(list.json().items[1].facilityName, "South Pantry");
     assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 200);
+  });
+
+  it("preserves an explicitly supplied logged-time value on administrator-created entries", async () => {
+    currentRole = "user_manager";
+    const created = await app.inject({
+      method: "POST",
+      url: "/time-entries",
+      payload: {
+        personId: "volunteer-2",
+        facilityId: "facility-2",
+        clockedInAt: "2026-12-02T08:00:00.000Z",
+        clockedOutAt: "2026-12-02T09:00:00.000Z",
+        autoClockOutAt: null,
+        loggedTime: 2.25,
+      },
+    });
+
+    assert.equal(created.statusCode, 201, created.body);
+    assert.equal(created.json().loggedTime, 2.25);
+  });
+
+  it("rejects administrator-created entries for people without the volunteer role", async () => {
+    currentRole = "user_manager";
+    const created = await app.inject({
+      method: "POST",
+      url: "/time-entries",
+      payload: {
+        personId: "client-only",
+        facilityId: "facility-2",
+        clockedInAt: "2026-12-03T08:00:00.000Z",
+        clockedOutAt: "2026-12-03T09:00:00.000Z",
+        autoClockOutAt: null,
+      },
+    });
+
+    assert.equal(created.statusCode, 400, created.body);
+    assert.match(created.json().detail, /volunteer role/);
   });
 
   it("orders open entries first, then by most recent clock-out across pages", async () => {

@@ -1,4 +1,5 @@
 import { useCallback, useState } from "preact/hooks";
+import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
 import { ActionLink, Notice, PrimaryActionLink, Button } from "@thecaringplace/open-pantry-ui";
 import { userSchema, type User } from "@thecaringplace/open-pantry-contracts";
@@ -87,7 +88,13 @@ function UserRow({ user, currentUserId, selected, onSelectionChange }: UserRowPr
   );
 }
 
-export function AccountsPage({ currentUserId }: { currentUserId: string }) {
+export function AccountsPage({
+  canManageOperations,
+  currentUserId,
+}: {
+  canManageOperations: boolean;
+  currentUserId: string;
+}) {
   const { fields: filterFields } = useAdvancedFilterFields("user");
   const loadPage = useCallback(
     (query: Parameters<typeof listUsersPage>[0]) => listUsersPage(query),
@@ -108,18 +115,22 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
     error: pageError,
     reload,
     loadAll,
-  } = usePagedData(loadPage);
+  } = usePagedData<User>(["accounts"], loadPage);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const deleteMutation = useMutation({
+    mutationFn: deleteUsers,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+  });
 
   const selectableUsers = users.filter((user) => user.id !== currentUserId);
   const allSelected =
     selectableUsers.length > 0 && selectableUsers.every((user) => selectedIds.includes(user.id));
 
   async function handleBulkDelete() {
-    if (selectedIds.length === 0 || deleting) {
+    if (selectedIds.length === 0 || deleteMutation.isPending) {
       return;
     }
     if (
@@ -129,19 +140,14 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
     ) {
       return;
     }
-    setDeleting(true);
     setError(null);
     setNotice(null);
     try {
-      const deleted = await deleteUsers(selectedIds);
+      const deleted = await deleteMutation.mutateAsync(selectedIds);
       setSelectedIds([]);
       setNotice(`${deleted.length} user(s) deleted.`);
-      reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete selected users.");
-      reload();
-    } finally {
-      setDeleting(false);
     }
   }
 
@@ -156,6 +162,7 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
               Create user
             </PrimaryActionLink>
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<User>(userSchema, filterFields)}
               disabled={loading || users.length === 0}
               filename="users"
@@ -177,21 +184,29 @@ export function AccountsPage({ currentUserId }: { currentUserId: string }) {
             <p class="text-sm font-medium text-red-950">{selectedIds.length} user(s) selected</p>
             <Button
               variant="danger"
-              disabled={deleting}
+              disabled={deleteMutation.isPending}
               onClick={() => void handleBulkDelete()}
               type="button"
             >
-              {deleting ? "Deleting…" : "Delete selected"}
+              {deleteMutation.isPending ? "Deleting…" : "Delete selected"}
             </Button>
           </div>
         )}
         <AdvancedFilters
-          searchControl={<SearchField label="users" onSearchChange={setSearch} search={search} />}
+          searchControl={
+            <SearchField
+              label="users"
+              onSearchChange={setSearch}
+              search={search}
+              disabled={loading}
+            />
+          }
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <th class="w-12 px-4 py-3">

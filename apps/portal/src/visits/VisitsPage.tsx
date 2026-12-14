@@ -10,6 +10,7 @@ import {
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
+import { TableSortControl } from "../components/TableSort.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PagedDataError } from "../components/PagedDataError.js";
@@ -17,6 +18,16 @@ import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listVisits } from "./api.js";
+import type { AdvancedFilterField } from "@thecaringplace/open-pantry-ui";
+
+const visitSortFields: AdvancedFilterField[] = [
+  { key: "occurredAt", label: "Visit date", valueType: "datetime" },
+  { key: "createdAt", label: "Created date", valueType: "datetime" },
+  { key: "status", label: "Status" },
+];
+const clientVisitSortFields: AdvancedFilterField[] = [
+  { key: "occurredAt", label: "Visit date", valueType: "datetime" },
+];
 
 export default function VisitsPage({
   canManageUsers: _canManageUsers = false,
@@ -58,7 +69,13 @@ export default function VisitsPage({
     error,
     reload,
     loadAll,
-  } = usePagedData<VisitListItem>(loadPage);
+    sorting,
+    setSorting,
+  } = usePagedData<VisitListItem>(["visits", clientId], loadPage, "", {
+    sortBy: "occurredAt",
+    sortDirection: "desc",
+    sortType: "text",
+  });
   return (
     <>
       {!clientId && (
@@ -66,6 +83,7 @@ export default function VisitsPage({
           title="Visits"
           action={
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<VisitListItem>(visitListItemSchema, filterFields)}
               disabled={loading || visits.length === 0}
               filename="visits"
@@ -88,6 +106,7 @@ export default function VisitsPage({
               </button>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<VisitListItem>(visitListItemSchema, filterFields)}
               disabled={loading || visits.length === 0}
               filename="visit-history"
@@ -99,20 +118,45 @@ export default function VisitsPage({
         {!clientId && (
           <AdvancedFilters
             searchControl={
-              <SearchField label="visits" onSearchChange={setSearch} search={search} />
+              <SearchField
+                label="visits"
+                onSearchChange={setSearch}
+                search={search}
+                disabled={loading}
+                className="min-w-[min(100%,16rem)] flex-1"
+              />
+            }
+            sortControl={
+              sorting ? (
+                <TableSortControl
+                  fields={visitSortFields}
+                  sorting={sorting}
+                  onChange={setSorting}
+                  disabled={loading}
+                />
+              ) : undefined
             }
             fields={filterFields}
             filters={filters}
             onApply={setFilters}
+            disabled={loading}
           />
         )}
-        <Table>
+        {clientId && sorting && (
+          <TableSortControl
+            fields={clientVisitSortFields}
+            sorting={sorting}
+            onChange={setSorting}
+            disabled={loading}
+          />
+        )}
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>
                 {clientId
                   ? "Visit history"
-                  : (filterFields.find(({ key }) => key === "occurredAt")?.label ?? "Occurred At")}
+                  : (filterFields.find(({ key }) => key === "occurredAt")?.label ?? "Visit date")}
               </TH>
               {!clientId && (
                 <>

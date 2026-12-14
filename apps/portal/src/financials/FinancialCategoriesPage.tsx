@@ -1,5 +1,6 @@
 import { AdminCard } from "../components/AdminCard.js";
 import { useEffect, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   financialCategoriesSchema,
   type FinancialCategories,
@@ -21,36 +22,32 @@ export default function FinancialCategoriesPage() {
   const [configuration, setConfiguration] = useState<FinancialCategories>({ categories: [] });
   const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);
   const [fiscalYearStartMonth, setFiscalYearStartMonth] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const queryClient = useQueryClient();
+  const settingsQuery = useQuery({
+    queryKey: ["financial-settings"],
+    queryFn: async () => {
+      const [savedCategories, savedBudgets] = await Promise.all([
+        getFinancialCategories(),
+        getFinancialBudgets(),
+      ]);
+      return { categories: savedCategories, budgets: savedBudgets };
+    },
+  });
+  const categoriesMutation = useMutation({ mutationFn: saveFinancialCategories });
+  const fiscalMutation = useMutation({ mutationFn: setFinancialFiscalYearStartMonth });
+  const loading = settingsQuery.isPending;
+
   useEffect(() => {
-    let active = true;
-    void Promise.all([getFinancialCategories(), getFinancialBudgets()])
-      .then(([savedCategories, savedBudgets]) => {
-        if (active) {
-          setConfiguration(savedCategories);
-          setBudgets(savedBudgets);
-          setFiscalYearStartMonth(savedBudgets.fiscalYearStartMonth);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load financial settings.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (settingsQuery.data && configuration.categories.length === 0 && budgets === null) {
+      setConfiguration(settingsQuery.data.categories);
+      setBudgets(settingsQuery.data.budgets);
+      setFiscalYearStartMonth(settingsQuery.data.budgets.fiscalYearStartMonth);
+    }
+  }, [settingsQuery.data, configuration.categories.length, budgets]);
 
   function updateCategory(
     index: number,
@@ -76,7 +73,8 @@ export default function FinancialCategoriesPage() {
     setError(null);
     setNotice(null);
     try {
-      setConfiguration(await saveFinancialCategories(parsed.data));
+      setConfiguration(await categoriesMutation.mutateAsync(parsed.data));
+      await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setNotice("Financial categories and names saved.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save financial categories.");
@@ -108,7 +106,8 @@ export default function FinancialCategoriesPage() {
     setError(null);
     setNotice(null);
     try {
-      const updatedBudgets = await setFinancialFiscalYearStartMonth(fiscalYearStartMonth);
+      const updatedBudgets = await fiscalMutation.mutateAsync(fiscalYearStartMonth);
+      await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setBudgets(updatedBudgets);
       setFiscalYearStartMonth(updatedBudgets.fiscalYearStartMonth);
       setNotice(
@@ -123,8 +122,17 @@ export default function FinancialCategoriesPage() {
     }
   }
 
-  if (loading) {
+  if (loading || (settingsQuery.data !== undefined && budgets === null)) {
     return <p class="text-sm text-slate-500">Loading financial settings…</p>;
+  }
+  if (settingsQuery.isError && budgets === null) {
+    return (
+      <Notice tone="warning" role="alert">
+        {settingsQuery.error instanceof Error
+          ? settingsQuery.error.message
+          : "Unable to load financial settings."}
+      </Notice>
+    );
   }
 
   return (

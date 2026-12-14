@@ -1,16 +1,22 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
 import { Plus, Tags } from "lucide-preact";
-import { ActionLink, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import {
+  ActionLink,
+  Notice,
+  PrimaryActionLink,
+  type AdvancedFilterField,
+} from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
   serviceDefinitionSchema,
-  type ServiceCategory,
   type ServiceDefinition,
 } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { PagedDataError } from "../components/PagedDataError.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
+import { TableSortControl } from "../components/TableSort.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
@@ -18,10 +24,18 @@ import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.j
 import { usePagedData } from "../components/usePagedData.js";
 import { listServiceCategories, listServiceDefinitionsPage } from "./api.js";
 
+const serviceSortFields: AdvancedFilterField[] = [
+  { key: "name", label: "Service type" },
+  { key: "categoryName", label: "Category" },
+  { key: "active", label: "Status" },
+];
+
 export default function ServicesPage({ canManageOperations }: { canManageOperations: boolean }) {
   const { fields: filterFields } = useAdvancedFilterFields("service");
-  const [categories, setCategories] = useState<ServiceCategory[] | null>(null);
-  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const categoriesQuery = useQuery({
+    queryKey: ["service-categories"],
+    queryFn: listServiceCategories,
+  });
   const loadPage = useCallback(
     (query: Parameters<typeof listServiceDefinitionsPage>[0]) => listServiceDefinitionsPage(query),
     [],
@@ -41,30 +55,17 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
     error,
     reload,
     loadAll,
-  } = usePagedData<ServiceDefinition>(loadPage);
+    sorting,
+    setSorting,
+  } = usePagedData<ServiceDefinition>(["service-definitions"], loadPage, "", {
+    sortBy: "name",
+    sortDirection: "asc",
+    sortType: "text",
+  });
 
-  useEffect(() => {
-    let active = true;
-    void listServiceCategories()
-      .then((result) => {
-        if (active) {
-          setCategories(result);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setCategoryError(
-            reason instanceof Error ? reason.message : "Unable to load service categories.",
-          );
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const categoryNames = new Map(categories?.map((category) => [category.id, category.name]));
+  const categoryNames = new Map(
+    categoriesQuery.data?.map((category) => [category.id, category.name]),
+  );
 
   return (
     <>
@@ -85,6 +86,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
               </>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<ServiceDefinition>(
                 serviceDefinitionSchema,
                 filterFields,
@@ -98,20 +100,39 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
       />
       <section aria-label="Service types list" class="space-y-5">
         {error && <PagedDataError error={error} onRetry={reload} />}
-        {categoryError && (
+        {categoriesQuery.isError && (
           <Notice role="alert" tone="warning">
-            {categoryError}
+            {categoriesQuery.error instanceof Error
+              ? categoriesQuery.error.message
+              : "Unable to load service categories."}
           </Notice>
         )}
         <AdvancedFilters
           searchControl={
-            <SearchField label="service types" onSearchChange={setSearch} search={search} />
+            <SearchField
+              label="service types"
+              onSearchChange={setSearch}
+              search={search}
+              disabled={loading}
+              className="min-w-[min(100%,16rem)] flex-1"
+            />
+          }
+          sortControl={
+            sorting ? (
+              <TableSortControl
+                fields={serviceSortFields}
+                sorting={sorting}
+                onChange={setSorting}
+                disabled={loading}
+              />
+            ) : undefined
           }
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Service type</TH>
@@ -152,7 +173,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
                   </td>
                   <td class="px-4 py-4 text-slate-700">
                     {(() => {
-                      if (categories === null) {
+                      if (categoriesQuery.isPending) {
                         return "Loading categories…";
                       }
                       if (canManageOperations && categoryNames.has(service.categoryId)) {

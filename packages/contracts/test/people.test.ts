@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personSchema, volunteerBadgeTokenSchema } from "../src/index.js";
+import { maritalStatusOptions, personSchema, volunteerBadgeTokenSchema } from "../src/index.js";
 
 const person = {
   id: "person-1",
@@ -21,6 +21,15 @@ describe("person participation roles", () => {
     expect(personSchema.parse({ ...person, roles: ["volunteer"] }).roles).toEqual(["volunteer"]);
     const roles = ["client", "volunteer"];
     expect(personSchema.parse({ ...person, roles }).roles).toEqual(roles);
+  });
+});
+
+describe("marital status options", () => {
+  it("matches the source marital statuses", () => {
+    expect(maritalStatusOptions.map((option) => option.label).join(", ")).toBe(
+      "Divorced, Domestic partnered, Married, Separated, Single, Widowed",
+    );
+    expect(maritalStatusOptions.map((option) => option.value)).toContain("separated");
   });
 });
 

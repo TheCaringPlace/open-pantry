@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
-import { formatName, type Person, type PersonCreate } from "@thecaringplace/open-pantry-contracts";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { route } from "preact-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
+import {
+  formatName,
+  type Person,
+  type PersonCreate,
+  type PersonRole,
+} from "@thecaringplace/open-pantry-contracts";
 import type { Facility } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
@@ -10,27 +17,29 @@ import { PageHeading } from "../components/PageHeading.js";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
-import { createPerson, deletePerson, getPerson, updatePerson } from "../people/api.js";
+import { createPerson, deletePerson, getPerson, updatePerson } from "./api.js";
 import DonationsPage from "../donations/DonationsPage.js";
 import { VolunteerTimeEntries } from "../volunteers/VolunteerTimeEntries.js";
-import { ClientServiceEligibility } from "./ClientServiceEligibility.js";
-import { ClientVisitHistory } from "./ClientVisitHistory.js";
-import { ClientVisitsEditor } from "./ClientVisitsEditor.js";
-import { ClientBadgePanel } from "./ClientBadgePanel.js";
-import { HouseholdMembersEditor, IncomeExpenseEditor } from "./PersonFieldEditors.js";
+import { ClientServiceEligibility } from "../clients/ClientServiceEligibility.js";
+import { ClientVisitHistory } from "../clients/ClientVisitHistory.js";
+import { ClientVisitsEditor } from "../clients/ClientVisitsEditor.js";
+import { ClientBadgePanel } from "../clients/ClientBadgePanel.js";
+import { HouseholdMembersEditor, IncomeExpenseEditor } from "../clients/PersonFieldEditors.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
-import { PersonRoleControl } from "../people/PersonRoleControl.js";
+import { PersonRoleControl } from "./PersonRoleControl.js";
 import {
   clearPersonFormDraft,
   getPersonFormDraft,
   savePersonFormDraft,
-} from "../people/personFormDrafts.js";
+} from "./personFormDrafts.js";
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
+import { VolunteerBadgePanel } from "../volunteers/VolunteerBadgePanel.js";
+import { personTabPath, type PersonTab } from "./personPaths.js";
 
-const clientFieldGroups = [
+const personFieldGroups = [
   {
     title: "Personal details",
-    keys: ["birthday", "gender", "maritalStatus", "nationalityRace"],
+    keys: ["birthday", "gender", "maritalStatus", "raceEthnicity"],
   },
   {
     title: "Contact information",
@@ -73,26 +82,17 @@ const compactFieldGridClass =
   "grid gap-x-3 gap-y-2 md:grid-cols-3 lg:grid-cols-4 [&_label]:space-y-1 [&_label>span]:text-xs [&_input]:!min-h-9 [&_input]:!px-2 [&_input]:!py-1 [&_select]:!min-h-9 [&_select]:!px-2 [&_select]:!py-1";
 const clientRoleTabs = [
   { id: "visits", label: "Visits" },
-  { id: "history-eligibility", label: "Visit history" },
+  { id: "visit-history", label: "Visit history" },
 ] as const;
 const notesFilesTab = { id: "notes-files", label: "Notes & files" } as const;
-type PersonTab =
-  | "profile"
-  | "visits"
-  | "history-eligibility"
-  | "notes-files"
-  | "time-entries"
-  | "badges"
-  | "donations";
-
-const emptyClient: PersonCreate = {
-  roles: ["client"],
+const emptyPerson: PersonCreate = {
+  roles: [],
   firstName: "",
   middleName: "",
   lastName: "",
   birthday: null,
   gender: null,
-  nationalityRace: null,
+  raceEthnicity: null,
   maritalStatus: null,
   facilityId: null,
   legacyId: null,
@@ -116,15 +116,16 @@ const emptyClient: PersonCreate = {
   customFields: {},
 };
 
-export default function ClientFormPage({
+export default function PersonFormPage({
   canManageUsers = false,
   canManageOperations = false,
   canManageFundraising = false,
   canReadContent = false,
   canWriteContent = false,
-  clientId,
-  initialTab = "profile",
-  initialVisitId,
+  personId,
+  initialRole,
+  tab = "profile",
+  visitId,
   onPersonUpdated,
 }: {
   canManageUsers?: boolean;
@@ -132,28 +133,56 @@ export default function ClientFormPage({
   canManageFundraising?: boolean;
   canReadContent?: boolean;
   canWriteContent?: boolean;
-  clientId?: string;
-  initialTab?: PersonTab;
-  initialVisitId?: string;
+  personId?: string;
+  initialRole?: PersonRole;
+  tab?: PersonTab;
+  visitId?: string;
   onPersonUpdated?: (person: Person) => void;
 }) {
+  const clientId = personId;
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("person");
   const { fields: householdMemberFields } = useFormFields("household_member");
-  const [values, setValuesState] = useState(emptyClient);
+  const queryClient = useQueryClient();
+  const personQuery = useQuery({
+    queryKey: ["people", clientId],
+    queryFn: () => getPerson(clientId ?? ""),
+    enabled: Boolean(clientId),
+  });
+  const [values, setValuesState] = useState<PersonCreate>(() => ({
+    ...emptyPerson,
+    roles: initialRole ? [initialRole] : [],
+    ...(initialRole === "volunteer" ? { status: "active" } : {}),
+  }));
   const [loadedClient, setLoadedClient] = useState<Person | null>(null);
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
-  const [activeTab, setActiveTab] = useState<PersonTab>(initialTab);
-  const [routeVisitId, setRouteVisitId] = useState<string | null>(initialVisitId ?? null);
-  const [loading, setLoading] = useState(Boolean(clientId));
+  const loading = Boolean(clientId && personQuery.isLoading);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const initializedForRef = useRef<string | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: async ({ id, person }: { id?: string; person: PersonCreate }) =>
+      id
+        ? updatePerson(
+            id,
+            profilePersonValues({ ...person, roles: loadedClient?.roles ?? person.roles }),
+          )
+        : createPerson(profilePersonValues(person)),
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(["people", saved.id], saved);
+      await queryClient.invalidateQueries({ queryKey: ["people"] });
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deletePerson,
+    onSuccess: async () => queryClient.invalidateQueries({ queryKey: ["people"] }),
+  });
   const visibleBuiltinFields = fields.filter(
     (field) => field.isVisible && !field.isCustom && !hiddenPersonFieldKeys.has(field.key),
   );
   const nameKeys = new Set(["firstName", "middleName", "lastName"]);
   const nameFields = visibleBuiltinFields.filter((field) => nameKeys.has(field.key));
-  const groupedKeys = new Set([...nameKeys, ...clientFieldGroups.flatMap(({ keys }) => keys)]);
-  const groupedFields = clientFieldGroups.map(({ title, keys }) => ({
+  const groupedKeys = new Set([...nameKeys, ...personFieldGroups.flatMap(({ keys }) => keys)]);
+  const groupedFields = personFieldGroups.map(({ title, keys }) => ({
     title,
     fields: keys.flatMap((key) => {
       if (key === "status" && !values.roles.includes("volunteer")) {
@@ -178,19 +207,28 @@ export default function ClientFormPage({
   const canViewDonations = Boolean(
     clientId && loadedClient?.roles.includes("donor") && canManageFundraising,
   );
+  const creatableRoles: PersonRole[] = [
+    ...(canWriteContent || canManageOperations ? (["client"] as const) : []),
+    ...(canManageOperations ? (["volunteer"] as const) : []),
+    ...(canManageFundraising ? (["donor"] as const) : []),
+  ];
+  const roleLabels: Record<PersonRole, string> = {
+    client: "Client",
+    volunteer: "Volunteer",
+    donor: "Donor",
+  };
   const availablePersonTabs: Array<{ id: PersonTab; label: string }> = [
     { id: "profile", label: "Basic demographics" },
     ...(loadedClient?.roles.includes("client") ? clientRoleTabs : []),
-    ...(clientId && loadedClient ? [notesFilesTab] : []),
     ...(canViewTimeEntries ? [{ id: "time-entries" as const, label: "Time entries" }] : []),
-    ...(canManageOperations && loadedClient?.roles.includes("client")
+    ...(canManageOperations &&
+    (loadedClient?.roles.includes("client") || loadedClient?.roles.includes("volunteer"))
       ? [{ id: "badges" as const, label: "Badges" }]
       : []),
     ...(canViewDonations ? [{ id: "donations" as const, label: "Donations" }] : []),
+    ...(clientId && loadedClient ? [notesFilesTab] : []),
   ];
-  const visibleActiveTab = availablePersonTabs.some(({ id }) => id === activeTab)
-    ? activeTab
-    : "profile";
+  const visibleActiveTab = availablePersonTabs.some(({ id }) => id === tab) ? tab : "profile";
 
   const updateValues = useCallback(
     (next: PersonCreate | ((current: PersonCreate) => PersonCreate)) => {
@@ -207,6 +245,7 @@ export default function ClientFormPage({
 
   function handlePersonUpdated(updated: Person) {
     setLoadedClient(updated);
+    queryClient.setQueryData(["people", updated.id], updated);
     updateValues((current) => ({ ...current, roles: updated.roles }));
     onPersonUpdated?.(updated);
   }
@@ -304,49 +343,17 @@ export default function ClientFormPage({
     );
   }
 
-  function navigateToTab(tab: PersonTab) {
-    if (visibleActiveTab === tab) {
-      return;
-    }
-    setActiveTab(tab);
-    if (!clientId) {
-      return;
-    }
-    setRouteVisitId(null);
-    const tabPath = {
-      profile: "",
-      visits: "/visits",
-      "history-eligibility": "/visit-history",
-      "notes-files": "/notes-files",
-      "time-entries": "/time-entries",
-      badges: "/badges",
-      donations: "/donations",
-    }[tab];
-    const path = `/portal/people/${encodeURIComponent(clientId)}${tabPath}`;
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, "", path);
+  function navigateToTab(nextTab: PersonTab) {
+    if (clientId && visibleActiveTab !== nextTab) {
+      route(personTabPath(clientId, nextTab));
     }
   }
 
   useEffect(() => {
-    if (!clientId || !loadedClient || activeTab === visibleActiveTab) {
-      return;
+    if (clientId && loadedClient?.id === clientId && tab !== visibleActiveTab) {
+      route(personTabPath(clientId, visibleActiveTab), true);
     }
-    setActiveTab(visibleActiveTab);
-    const tabPath = {
-      profile: "",
-      visits: "/visits",
-      "history-eligibility": "/visit-history",
-      "notes-files": "/notes-files",
-      "time-entries": "/time-entries",
-      badges: "/badges",
-      donations: "/donations",
-    }[visibleActiveTab];
-    const path = `/portal/people/${encodeURIComponent(clientId)}${tabPath}`;
-    if (window.location.pathname !== path) {
-      window.history.replaceState({}, "", path);
-    }
-  }, [activeTab, clientId, loadedClient, visibleActiveTab]);
+  }, [clientId, loadedClient, tab, visibleActiveTab]);
 
   function renderField(field: FormField) {
     const rawValue = Object.entries(values).find(([key]) => key === field.key)?.[1];
@@ -397,50 +404,38 @@ export default function ClientFormPage({
   }
 
   useEffect(() => {
-    setRouteVisitId(initialVisitId ?? null);
-  }, [initialVisitId]);
-
-  useEffect(() => {
-    let active = true;
-    if (clientId) {
-      setLoading(true);
-      setError(null);
-      setActiveTab(initialTab);
-      setLoadedClient(null);
-      void getPerson(clientId)
-        .then((client) => {
-          if (!active) {
-            return undefined;
-          }
-          setLoadedClient(client);
-          updateValues({
-            ...personFormValues(client),
-            ...getPersonFormDraft(clientId),
-            roles: client.roles,
-          });
-          setSelectedFacility(
-            client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
-          );
-          return undefined;
-        })
-        .catch((cause: unknown) => {
-          if (active) {
-            setError(cause instanceof Error ? cause.message : "Unable to load client.");
-          }
-        })
-        .finally(() => {
-          if (active) {
-            setLoading(false);
-          }
-        });
+    const key = clientId ?? "new";
+    if (initializedForRef.current === key || loading) {
+      return;
     }
-    return () => {
-      active = false;
-    };
-  }, [clientId, initialTab, updateValues]);
+    if (personQuery.error) {
+      setError(
+        personQuery.error instanceof Error ? personQuery.error.message : "Unable to load person.",
+      );
+      initializedForRef.current = key;
+      return;
+    }
+    const client = personQuery.data;
+    initializedForRef.current = key;
+    setLoadedClient(client ?? null);
+    if (client && clientId) {
+      updateValues({
+        ...personFormValues(client),
+        ...getPersonFormDraft(clientId),
+        roles: client.roles,
+      });
+      setSelectedFacility(
+        client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
+      );
+    }
+  }, [clientId, loading, personQuery.data, personQuery.error, updateValues]);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
+    if (!clientId && values.roles.length === 0) {
+      setError("Select at least one participation role.");
+      return;
+    }
     const missingField = fields.find((field) => {
       if (
         !field.isVisible ||
@@ -470,18 +465,16 @@ export default function ClientFormPage({
     setError(null);
     try {
       if (clientId) {
-        await updatePerson(
-          clientId,
-          profilePersonValues({ ...values, roles: loadedClient?.roles ?? values.roles }),
-        );
-        await reloadClient();
+        const saved = await saveMutation.mutateAsync({ id: clientId, person: values });
+        setLoadedClient(saved);
+        updateValues(personFormValues(saved));
         clearPersonFormDraft(clientId);
       } else {
-        const created = await createPerson(profilePersonValues(values));
+        const created = await saveMutation.mutateAsync({ person: values });
         window.location.assign(`/portal/people/${encodeURIComponent(created.id)}`);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save client.");
+      setError(cause instanceof Error ? cause.message : "Unable to save person.");
     } finally {
       setSaving(false);
     }
@@ -491,20 +484,24 @@ export default function ClientFormPage({
     if (!clientId) {
       return;
     }
-    const client = await getPerson(clientId);
+    await queryClient.invalidateQueries({ queryKey: ["people", clientId] });
+    const client = await queryClient.fetchQuery({
+      queryKey: ["people", clientId],
+      queryFn: () => getPerson(clientId),
+    });
     setLoadedClient(client);
     updateValues(personFormValues(client));
   }
 
   async function remove() {
-    if (!clientId || !window.confirm("Delete this client?")) {
+    if (!clientId || !window.confirm("Delete this person?")) {
       return;
     }
     try {
-      await deletePerson(clientId);
+      await deleteMutation.mutateAsync(clientId);
       window.location.assign("/portal/people");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to delete client.");
+      setError(cause instanceof Error ? cause.message : "Unable to delete person.");
     }
   }
 
@@ -519,7 +516,6 @@ export default function ClientFormPage({
         action={
           clientId &&
           loadedClient &&
-          onPersonUpdated &&
           (canManageOperations || canWriteContent || canManageFundraising) ? (
             <PersonRoleControl
               canManageFundraising={canManageFundraising}
@@ -611,9 +607,8 @@ export default function ClientFormPage({
                     canWriteContent={canWriteContent}
                     client={loadedClient}
                     onPersonUpdated={reloadClient}
-                    onRouteVisitChange={setRouteVisitId}
                     personFields={fields}
-                    {...(routeVisitId ? { initialVisitId: routeVisitId } : {})}
+                    visitId={visitId}
                   />
                 )}
               </div>
@@ -630,28 +625,30 @@ export default function ClientFormPage({
               )}
               <section aria-label="Participation roles" class="space-y-3">
                 <h2 class="text-lg font-semibold text-slate-900">Participation roles</h2>
-                <label class="flex items-center gap-2 text-sm font-medium">
-                  <input checked disabled type="checkbox" />
-                  Client
-                </label>
-                <label class="flex items-center gap-2 text-sm font-medium">
-                  <input
-                    checked={values.roles.includes("volunteer")}
-                    type="checkbox"
-                    onChange={(event) =>
-                      updateValues((current) => ({
-                        ...current,
-                        roles: event.currentTarget.checked
-                          ? [...new Set([...current.roles, "volunteer" as const])]
-                          : current.roles.filter((role) => role !== "volunteer"),
-                        ...(event.currentTarget.checked && !current.status
-                          ? { status: "active" }
-                          : {}),
-                      }))
-                    }
-                  />
-                  Volunteer
-                </label>
+                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                  {creatableRoles.map((role) => (
+                    <label class="flex items-center gap-2 text-sm font-medium" key={role}>
+                      <input
+                        checked={values.roles.includes(role)}
+                        type="checkbox"
+                        onChange={(event) =>
+                          updateValues((current) => ({
+                            ...current,
+                            roles: event.currentTarget.checked
+                              ? [...new Set([...current.roles, role])]
+                              : current.roles.filter((currentRole) => currentRole !== role),
+                            ...(event.currentTarget.checked &&
+                            role === "volunteer" &&
+                            !current.status
+                              ? { status: "active" }
+                              : {}),
+                          }))
+                        }
+                      />
+                      {roleLabels[role]}
+                    </label>
+                  ))}
+                </div>
               </section>
               {renderProfileFields()}
               {renderSaveActions()}
@@ -660,13 +657,13 @@ export default function ClientFormPage({
         )}
         {clientId && loadedClient?.roles.includes("client") && (
           <div
-            aria-labelledby="client-history-eligibility-tab"
+            aria-labelledby="client-visit-history-tab"
             class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-            hidden={visibleActiveTab !== "history-eligibility"}
-            id="client-history-eligibility-panel"
+            hidden={visibleActiveTab !== "visit-history"}
+            id="client-visit-history-panel"
             role="tabpanel"
           >
-            {visibleActiveTab === "history-eligibility" && (
+            {visibleActiveTab === "visit-history" && (
               <>
                 <ClientVisitHistory clientId={clientId} />
                 <ClientServiceEligibility clientId={loadedClient.id} />
@@ -705,15 +702,22 @@ export default function ClientFormPage({
         {canManageOperations &&
           clientId &&
           loadedClient &&
-          loadedClient.roles.includes("client") && (
+          (loadedClient.roles.includes("client") || loadedClient.roles.includes("volunteer")) && (
             <div
               aria-labelledby="client-badges-tab"
               hidden={visibleActiveTab !== "badges"}
               id="client-badges-panel"
               role="tabpanel"
             >
-              {visibleActiveTab === "badges" && (
+              {visibleActiveTab === "badges" && loadedClient.roles.includes("client") && (
                 <ClientBadgePanel clientId={clientId} displayName={formatName(loadedClient)} />
+              )}
+              {visibleActiveTab === "badges" && loadedClient.roles.includes("volunteer") && (
+                <VolunteerBadgePanel
+                  displayName={formatName(loadedClient)}
+                  isActive={loadedClient.status === "active"}
+                  personId={clientId}
+                />
               )}
             </div>
           )}
@@ -786,7 +790,7 @@ function profilePersonValues(values: PersonCreate): PersonCreate {
 
 function personFormValues(client: Person): PersonCreate {
   return {
-    ...emptyClient,
+    ...emptyPerson,
     ...client,
     householdMembers: client.householdMembers.map(
       ({

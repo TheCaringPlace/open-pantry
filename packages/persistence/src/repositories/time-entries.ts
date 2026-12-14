@@ -1,4 +1,4 @@
-import type { AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
+import { roundTimeEntryDuration, type AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "../index.js";
 import {
   advancedFilterCondition,
@@ -148,8 +148,25 @@ export class TimeEntryRepository {
       .where("personId", "=", personId)
       .executeTakeFirst();
   }
-  create(row: Insertable<PersistenceDatabase["timeEntries"]>) {
-    return this.db.insertInto("timeEntries").values(row).execute();
+  async create(row: Insertable<PersistenceDatabase["timeEntries"]>) {
+    const personId = row.personId;
+    if (!personId) {
+      return { status: "invalid-volunteer" as const };
+    }
+    return this.db.transaction().execute(async (transaction) => {
+      const volunteer = await transaction
+        .selectFrom("people")
+        .select("id")
+        .where("id", "=", personId)
+        .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!volunteer) {
+        return { status: "invalid-volunteer" as const };
+      }
+      await transaction.insertInto("timeEntries").values(row).execute();
+      return { status: "created" as const };
+    });
   }
   update(id: string, patch: Updateable<PersistenceDatabase["timeEntries"]>, personId?: string) {
     let query = this.db.updateTable("timeEntries").set(patch).where("id", "=", id);
@@ -256,10 +273,7 @@ export class TimeEntryRepository {
           .set({
             clockedOutAt,
             autoClockOutAt: null,
-            loggedTime: Math.max(
-              0,
-              (Date.parse(clockedOutAt) - Date.parse(entry.clockedInAt)) / 3_600_000,
-            ),
+            loggedTime: roundTimeEntryDuration(entry.clockedInAt, clockedOutAt),
             updatedBy: volunteer.id,
             updatedAt: input.now,
           })
@@ -306,10 +320,18 @@ export class TimeEntryRepository {
       .query(
         `UPDATE "timeEntries"
          SET "clockedOutAt" = "autoClockOutAt",
-             "loggedTime" = GREATEST(
-               0,
-               EXTRACT(EPOCH FROM ("autoClockOutAt" - "clockedInAt")) / 3600.0
-             ),
+              "loggedTime" = (
+                FLOOR(
+                  GREATEST(0, EXTRACT(EPOCH FROM ("autoClockOutAt" - "clockedInAt")) / 60.0) / 15
+                ) * 15
+                + CASE
+                    WHEN MOD(
+                      GREATEST(0, EXTRACT(EPOCH FROM ("autoClockOutAt" - "clockedInAt")) / 60.0),
+                      15
+                    ) >= 5 THEN 15
+                    ELSE 0
+                  END
+              ) / 60.0,
              "autoClockOutAt" = NULL,
              "updatedAt" = NOW(),
              "updatedBy" = NULL

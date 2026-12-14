@@ -12,6 +12,7 @@ import {
   reportsConfigurationSchema,
   resolveForms,
   systemConfigurationSchema,
+  type IncomeBandSettings,
   type RoleAccessSettings,
 } from "@thecaringplace/open-pantry-contracts";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
@@ -61,7 +62,7 @@ void describe("SettingsStore", () => {
   it("exports and imports a complete versioned system configuration", async () => {
     const configuration = await settings.readConfiguration();
     assert.equal(configuration.format, "open-pantry-configuration");
-    assert.equal(configuration.version, 3);
+    assert.equal(configuration.version, 1);
     const financialCategories = {
       categories: [
         {
@@ -106,12 +107,12 @@ void describe("SettingsStore", () => {
     assert.deepEqual(await settings.readConfiguration(), updated);
   });
 
-  it("requires all canonical version 3 financial fields", async () => {
+  it("requires all canonical version 1 financial fields", async () => {
     const configuration = await settings.readConfiguration();
     const { financialBudgets: _financialBudgets, ...incomplete } = configuration;
     assert.equal(systemConfigurationSchema.safeParse(incomplete).success, false);
     assert.equal(
-      systemConfigurationSchema.safeParse({ ...configuration, version: 1 }).success,
+      systemConfigurationSchema.safeParse({ ...configuration, version: 2 }).success,
       false,
     );
   });
@@ -137,11 +138,16 @@ void describe("SettingsStore", () => {
   });
 
   it("persists income bands after validating the contract", async () => {
-    const bands = {
+    const bands: IncomeBandSettings = {
       ...defaultIncomeBandSettings,
+      currency: "CAD",
+      maxHouseholdSize: 3,
       bands: [
-        { id: "low", label: "Low income", minPercent: 0, maxPercent: 100 },
-        { id: "high", label: "Higher income", minPercent: 100, maxPercent: null },
+        {
+          id: "support",
+          label: "Support",
+          annualIncomeLimits: [10_000, 20_000, 30_000],
+        },
       ],
     };
 
@@ -433,7 +439,20 @@ void describe("SettingsStore", () => {
     await assert.rejects(() =>
       settings.writeIncomeBands({
         ...defaultIncomeBandSettings,
-        bands: [{ id: "bad", label: "Bad range", minPercent: 100, maxPercent: 0 }],
+        currency: "CAD",
+        maxHouseholdSize: 2,
+        bands: [
+          {
+            id: "high",
+            label: "Higher limit",
+            annualIncomeLimits: [20_000, 40_000],
+          },
+          {
+            id: "low",
+            label: "Lower limit",
+            annualIncomeLimits: [10_000, 20_000],
+          },
+        ],
       }),
     );
     await assert.rejects(

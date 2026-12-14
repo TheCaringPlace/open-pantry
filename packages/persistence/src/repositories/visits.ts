@@ -4,14 +4,16 @@ import {
   type AdvancedFilter,
   type ClientVisitSnapshot,
   type IncomeBandSettings,
+  type PaginationCursor,
   type Visit,
 } from "@thecaringplace/open-pantry-contracts";
 import { randomUUID } from "node:crypto";
-import { sql, type Kysely, type Transaction } from "kysely";
+import { sql, type Kysely, type RawBuilder, type Transaction } from "kysely";
 import type { PersistenceDatabase } from "../index.js";
 import {
   advancedFilterCondition,
   searchPattern,
+  sortableCursorCondition,
   timestampDateWindowCondition,
 } from "../query-helpers.js";
 import { jsonb } from "../sql.js";
@@ -19,7 +21,6 @@ import { jsonb } from "../sql.js";
 type Database = Kysely<PersistenceDatabase>;
 type VisitTransaction = Transaction<PersistenceDatabase>;
 export type VisitInput = Omit<Visit, "id" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt">;
-type VisitCursor = { occurredAt: string; id: string };
 type ClientKioskStartInput = {
   clientId: string;
   facilityId: string;
@@ -32,25 +33,52 @@ type ClientKioskStartInput = {
   now: string;
 };
 const visitFilterFields = new Set(Object.keys(visitSchema.shape));
+type VisitListIdsOptions = {
+  cursor?: PaginationCursor | null | undefined;
+  pageSize: number;
+  search?: string | null | undefined;
+  clientId?: string | null | undefined;
+  filters?: AdvancedFilter[] | null | undefined;
+  sortBy?: string | undefined;
+  sortDirection?: "asc" | "desc" | undefined;
+  sortType?: "text" | "number" | undefined;
+};
 
 export class VisitRepository {
   constructor(private readonly db: Database) {}
 
-  listIds(options: {
-    cursor?: VisitCursor | null | undefined;
-    pageSize: number;
-    search?: string | null | undefined;
-    clientId?: string | null | undefined;
-    filters?: AdvancedFilter[] | null | undefined;
-  }) {
+  listIds(options: VisitListIdsOptions) {
+    return this.listIdsQuery(options).execute();
+  }
+
+  listIdsQuery(options: VisitListIdsOptions) {
+    const sortBy = options.sortBy ?? "occurredAt";
+    const sortDirection = options.sortDirection ?? "desc";
+    const sortType = options.sortType ?? "text";
+    let sortValue: RawBuilder<string | number | null>;
+    if (sortType !== "text") {
+      throw new Error("Visit sorting only supports text values.");
+    }
+    if (sortBy === "occurredAt") {
+      sortValue = sql<string | null>`${sql.ref("v.occurredAt")}`;
+    } else if (sortBy === "createdAt") {
+      sortValue = sql<string | null>`${sql.ref("v.createdAt")}`;
+    } else if (sortBy === "status") {
+      sortValue = sql<string | null>`${sql.ref("v.status")}`;
+    } else {
+      throw new Error(`Unsupported visit sort field: ${sortBy}`);
+    }
+    const cursorValue =
+      sortBy === "occurredAt" || sortBy === "createdAt"
+        ? sql<string | null>`${sortValue}::text`
+        : sortValue;
     const pattern = searchPattern(options.search ?? "");
     let query = this.db
       .selectFrom("visits as v")
       .innerJoin("people as client", "client.id", "v.clientId")
-      .leftJoin("people as runner", "runner.id", "v.performedByVolunteerId")
-      .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`)
-      .where(sql<boolean>`(runner.id is null or runner.roles @> ARRAY['volunteer']::text[])`);
+      .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`);
     if (options.search) {
+      query = query.leftJoin("people as runner", "runner.id", "v.performedByVolunteerId");
       query = query.where((expression) =>
         expression.or([
           sql<boolean>`${sql.ref("v.legacyId")} ilike ${pattern}`,
@@ -71,23 +99,16 @@ export class VisitRepository {
       query = query.where(advancedFilterCondition("v", filter, visitFilterFields));
     }
     if (options.cursor) {
-      const cursor = options.cursor;
-      query = query.where((expression) =>
-        expression.or([
-          expression("v.occurredAt", "<", cursor.occurredAt),
-          expression.and([
-            expression("v.occurredAt", "=", cursor.occurredAt),
-            expression("v.id", ">", cursor.id),
-          ]),
-        ]),
+      query = query.where(
+        sortableCursorCondition("v", sortValue, options.cursor, sortDirection, sortType),
       );
     }
     return query
       .select(["v.id", "v.occurredAt"])
-      .orderBy("v.occurredAt", "desc")
-      .orderBy("v.id")
-      .limit(options.pageSize + 1)
-      .execute();
+      .select(cursorValue.as("sortValue"))
+      .orderBy(sortValue, sortDirection)
+      .orderBy("v.id", "asc")
+      .limit(options.pageSize + 1);
   }
   previousVisits(clientIds: string[], earliestPeriodStart: string, occurredAt: string) {
     return this.db
@@ -108,7 +129,6 @@ export class VisitRepository {
       .innerJoin("people as client", "client.id", "v.clientId")
       .leftJoin("people as runner", "runner.id", "v.performedByVolunteerId")
       .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`)
-      .where(sql<boolean>`(runner.id is null or runner.roles @> ARRAY['volunteer']::text[])`)
       .select([
         "v.id",
         "v.occurredAt",
@@ -467,7 +487,7 @@ async function updateHouseholdMembers(
           name: member.name,
           dateOfBirth: member.dateOfBirth,
           gender: member.gender,
-          nationalityRace: member.nationalityRace,
+          raceEthnicity: member.raceEthnicity,
           relation: member.relation,
           active: member.active,
           updatedBy: actorId,
@@ -484,7 +504,7 @@ async function updateHouseholdMembers(
           name: member.name,
           dateOfBirth: member.dateOfBirth,
           gender: member.gender,
-          nationalityRace: member.nationalityRace,
+          raceEthnicity: member.raceEthnicity,
           relation: member.relation,
           active: member.active,
           createdBy: actorId,

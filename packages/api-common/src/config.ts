@@ -25,6 +25,7 @@ const environmentSchema = z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
     CI: z.stringbool().default(false),
+    DISABLE_RATE_LIMITING: z.stringbool().default(false),
 
     BETTER_AUTH_SECRET: optionalSecret,
     TIME_TRACKER_TOKEN_SECRET: optionalSecret,
@@ -117,6 +118,7 @@ export function parseConfig(input: NodeJS.ProcessEnv) {
     isProduction,
     serviceRole: environment.SERVICE_ROLE,
     ci: environment.CI,
+    disableRateLimiting: environment.DISABLE_RATE_LIMITING,
     port: environment.PORT,
     logLevel: environment.LOG_LEVEL,
     betterAuthSecret: environment.BETTER_AUTH_SECRET,

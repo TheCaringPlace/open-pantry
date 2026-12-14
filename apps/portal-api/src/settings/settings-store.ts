@@ -191,7 +191,7 @@ export class SettingsStore {
   async readConfiguration(): Promise<SystemConfiguration> {
     return systemConfigurationSchema.parse({
       format: "open-pantry-configuration",
-      version: 3,
+      version: 1,
       branding: await this.readBranding(),
       forms: await this.readForms(),
       incomeBands: await this.readIncomeBands(),
@@ -219,7 +219,7 @@ export class SettingsStore {
   private async read<T>(filename: string, fallback: T, schema: { parse(value: unknown): T }) {
     const cached = this.cache.get(filename);
     if (cached !== undefined) {
-      settingsLogger.info(
+      settingsLogger.debug(
         { event: "settings.read", setting: filename, source: "cache" },
         "Read setting from cache",
       );

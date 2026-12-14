@@ -3,14 +3,17 @@ import { randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
 import {
   problemDetailsSchema,
+  timeEntryCreateSchema,
   timeEntryDetailSchema,
   timeEntryDetailPatchSchema,
   timeEntryListQuerySchema,
   timeEntryListResponseSchema,
   timeEntrySchema,
   timeEntryTotalResponseSchema,
+  timeEntryTotalQuerySchema,
   formatName,
   DEFAULT_PAGE_SIZE,
+  roundTimeEntryDuration,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import { z } from "zod";
@@ -57,6 +60,32 @@ export function registerTimeEntryAdminRoutes(
   );
 
   app.get(
+    "/time-entry-total",
+    {
+      schema: {
+        tags: ["time-entries"],
+        querystring: timeEntryTotalQuerySchema,
+        response: { 200: timeEntryTotalResponseSchema, 403: problemDetailsSchema },
+      },
+      preHandler: authorize,
+    },
+    async (request, reply) => {
+      const { personId } = request.query;
+      const context = requirePantryAuthContext(request);
+      const ownVolunteerId = await linkedVolunteerId(persistence, context.user.id);
+      if (personId !== ownVolunteerId && !hasPermission(context, "manageUsers")) {
+        return sendProblem(
+          reply,
+          403,
+          "User management access is required to view another volunteer's total hours.",
+        );
+      }
+      const result = await persistence.timeEntryRepository.totalHours(personId);
+      return { totalHours: Number(result?.totalHours ?? 0) };
+    },
+  );
+
+  app.get(
     "/my-time-entries",
     {
       schema: {
@@ -88,8 +117,13 @@ export function registerTimeEntryAdminRoutes(
     {
       schema: {
         tags: ["time-entries"],
-        body: timeEntryDetailSchema,
-        response: { 201: timeEntrySchema, 403: problemDetailsSchema, 404: problemDetailsSchema },
+        body: timeEntryCreateSchema,
+        response: {
+          201: timeEntrySchema,
+          400: problemDetailsSchema,
+          403: problemDetailsSchema,
+          404: problemDetailsSchema,
+        },
       },
       preHandler: authenticate,
     },
@@ -110,19 +144,22 @@ export function registerTimeEntryAdminRoutes(
       const entry = {
         ...request.body,
         id: randomUUID(),
-        loggedTime: request.body.clockedOutAt
-          ? Math.max(
-              0,
-              (Date.parse(request.body.clockedOutAt) - Date.parse(request.body.clockedInAt)) /
-                3_600_000,
-            )
-          : 0,
+        loggedTime:
+          request.body.loggedTime ??
+          roundTimeEntryDuration(request.body.clockedInAt, request.body.clockedOutAt),
         createdBy: actorId,
         createdAt: now,
         updatedBy: actorId,
         updatedAt: now,
       };
-      await persistence.timeEntryRepository.create(entry);
+      const result = await persistence.timeEntryRepository.create(entry);
+      if (result.status === "invalid-volunteer") {
+        return sendProblem(
+          reply,
+          400,
+          "Choose a person with the volunteer role for this time entry.",
+        );
+      }
       return reply.code(201).send(entry);
     },
   );
@@ -179,12 +216,8 @@ export function registerTimeEntryAdminRoutes(
       const input = timeEntryDetailSchema.parse({ ...existing, ...request.body, personId });
       const updated = await persistence.timeEntryRepository.update(request.params.id, {
         ...input,
-        loggedTime: input.clockedOutAt
-          ? Math.max(
-              0,
-              (Date.parse(input.clockedOutAt) - Date.parse(input.clockedInAt)) / 3_600_000,
-            )
-          : 0,
+        loggedTime:
+          request.body.loggedTime ?? roundTimeEntryDuration(input.clockedInAt, input.clockedOutAt),
         updatedBy: actorId,
         updatedAt: new Date().toISOString(),
       });
@@ -261,7 +294,7 @@ export function registerTimeEntryAdminRoutes(
     {
       schema: {
         tags: ["time-entries"],
-        body: timeEntryDetailSchema,
+        body: timeEntryCreateSchema,
         response: { 201: timeEntrySchema, 400: problemDetailsSchema, 403: problemDetailsSchema },
       },
       preHandler: authorize,
@@ -284,18 +317,21 @@ export function registerTimeEntryAdminRoutes(
       const row = {
         ...input,
         id: randomUUID(),
-        loggedTime: input.clockedOutAt
-          ? Math.max(
-              0,
-              (Date.parse(input.clockedOutAt) - Date.parse(input.clockedInAt)) / 3_600_000,
-            )
-          : 0,
+        loggedTime:
+          input.loggedTime ?? roundTimeEntryDuration(input.clockedInAt, input.clockedOutAt),
         createdBy: actor,
         createdAt: now,
         updatedBy: actor,
         updatedAt: now,
       };
-      await persistence.timeEntryRepository.create(row);
+      const result = await persistence.timeEntryRepository.create(row);
+      if (result.status === "invalid-volunteer") {
+        return sendProblem(
+          reply,
+          400,
+          "Choose a person with the volunteer role for this time entry.",
+        );
+      }
       return reply.code(201).send(row);
     },
   );
@@ -329,7 +365,7 @@ export function registerTimeEntryAdminRoutes(
       schema: {
         tags: ["time-entries"],
         params: idParams,
-        body: timeEntryDetailSchema,
+        body: timeEntryCreateSchema,
         response: { 200: timeEntrySchema, 403: problemDetailsSchema, 404: problemDetailsSchema },
       },
       preHandler: authorize,
@@ -349,12 +385,8 @@ export function registerTimeEntryAdminRoutes(
         request.params.id,
         {
           ...input,
-          loggedTime: input.clockedOutAt
-            ? Math.max(
-                0,
-                (Date.parse(input.clockedOutAt) - Date.parse(input.clockedInAt)) / 3_600_000,
-              )
-            : 0,
+          loggedTime:
+            input.loggedTime ?? roundTimeEntryDuration(input.clockedInAt, input.clockedOutAt),
           updatedBy: requirePantryAuthContext(request).user.id,
           updatedAt: new Date().toISOString(),
         },

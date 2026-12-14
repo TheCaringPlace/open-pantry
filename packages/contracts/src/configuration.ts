@@ -18,7 +18,7 @@ export const attachmentConfigurationSchema = z
 export const systemConfigurationSchema = z
   .object({
     format: z.literal("open-pantry-configuration"),
-    version: z.literal(3),
+    version: z.literal(1),
     branding: brandingSchema,
     forms: formsConfigurationSchema,
     incomeBands: incomeBandSettingsSchema,

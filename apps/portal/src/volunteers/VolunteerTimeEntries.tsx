@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useQuery, useQueryClient } from "@tanstack/preact-query";
 import { Plus, X } from "lucide-preact";
-import { Button } from "@thecaringplace/open-pantry-ui";
+import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
   timeEntryListItemSchema,
@@ -14,7 +15,7 @@ import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { PagedDataError } from "../components/PagedDataError.js";
 import { usePagedData } from "../components/usePagedData.js";
-import { listTimeEntries } from "../time-entries/api.js";
+import { getTimeEntryTotal, listTimeEntries } from "../time-entries/api.js";
 import TimeEntryFormPage from "../time-entries/TimeEntryFormPage.js";
 
 export function VolunteerTimeEntries({
@@ -46,8 +47,13 @@ export function VolunteerTimeEntries({
     error,
     reload,
     loadAll,
-  } = usePagedData<TimeEntryListItem>(loadPage);
+  } = usePagedData<TimeEntryListItem>(["time-entries", personId], loadPage);
   const [form, setForm] = useState<{ timeEntryId?: string } | null>(null);
+  const queryClient = useQueryClient();
+  const totalQuery = useQuery({
+    queryKey: ["time-entry-total", personId],
+    queryFn: () => getTimeEntryTotal(personId),
+  });
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -66,10 +72,25 @@ export function VolunteerTimeEntries({
   const finishForm = useCallback(() => {
     setForm(null);
     reload();
-  }, [reload]);
+    void queryClient.invalidateQueries({ queryKey: ["time-entry-total", personId] });
+    void queryClient.invalidateQueries({ queryKey: ["time-entries", personId] });
+  }, [personId, queryClient, reload]);
 
   return (
     <section aria-label="Time entries" class="space-y-5">
+      <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <p class="text-sm font-medium text-slate-600">Total volunteer hours</p>
+        <output aria-live="polite" class="text-xl font-semibold text-slate-900">
+          {formatTotalHoursDisplay(totalQuery.isPending, totalQuery.data?.totalHours ?? null)}
+        </output>
+      </div>
+      {totalQuery.isError && (
+        <Notice role="alert" tone="warning">
+          {totalQuery.error instanceof Error
+            ? totalQuery.error.message
+            : "Unable to load total hours."}
+        </Notice>
+      )}
       <div class="flex flex-wrap items-center justify-end gap-2">
         {canWriteContent && (
           <Button onClick={() => setForm({})} type="button" variant="primary">
@@ -78,6 +99,7 @@ export function VolunteerTimeEntries({
           </Button>
         )}
         <DataExportButton
+          canManageOperations={canManageOperations}
           columns={getSchemaExportColumns<TimeEntryListItem>(timeEntryListItemSchema, filterFields)}
           disabled={loading || entries.length === 0}
           filename="volunteer-time-entries"
@@ -87,13 +109,19 @@ export function VolunteerTimeEntries({
       {error && <PagedDataError error={error} onRetry={reload} />}
       <AdvancedFilters
         searchControl={
-          <SearchField label="time entries" onSearchChange={setSearch} search={search} />
+          <SearchField
+            label="time entries"
+            onSearchChange={setSearch}
+            search={search}
+            disabled={loading}
+          />
         }
         fields={filterFields}
         filters={filters}
         onApply={setFilters}
+        disabled={loading}
       />
-      <Table>
+      <Table loading={loading}>
         <TableHead>
           <tr>
             <TH>Date</TH>
@@ -238,4 +266,14 @@ function formatLoggedTime(hours: number): string {
     return `${remainingMinutes} min`;
   }
   return remainingMinutes === 0 ? `${wholeHours} hr` : `${wholeHours} hr ${remainingMinutes} min`;
+}
+
+function formatTotalHoursDisplay(loading: boolean, totalHours: number | null): string {
+  if (loading) {
+    return "Loading…";
+  }
+  if (totalHours === null) {
+    return "Unavailable";
+  }
+  return formatLoggedTime(totalHours);
 }

@@ -1,7 +1,11 @@
 import { useCallback, useState } from "preact/hooks";
 import { Plus } from "lucide-preact";
 import { personSchema, type Person, type PersonRole } from "@thecaringplace/open-pantry-contracts";
-import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import {
+  ActionLink,
+  PrimaryActionLink,
+  type AdvancedFilterField,
+} from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PagedDataError } from "../components/PagedDataError.js";
@@ -9,6 +13,7 @@ import { PaginationControls } from "../components/PaginationControls.js";
 import { SearchField } from "../components/SearchField.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
+import { TableSortControl } from "../components/TableSort.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
@@ -19,6 +24,11 @@ type PeoplePageProps = {
   canManageFundraising: boolean;
   canWriteContent: boolean;
 };
+
+const peopleSortFields: AdvancedFilterField[] = [
+  { key: "lastName", label: "Person" },
+  { key: "updatedAt", label: "Updated", valueType: "datetime" },
+];
 
 function updateRoleQuery(role: PersonRole | "all") {
   const url = new URL(window.location.href);
@@ -84,13 +94,19 @@ function PeopleDirectory({
     reload,
     resetPage,
     loadAll,
-  } = usePagedData<Person>(loadPage);
+    sorting,
+    setSorting,
+  } = usePagedData<Person>(["people", roleFilter], loadPage, "", {
+    sortBy: "updatedAt",
+    sortDirection: "desc",
+    sortType: "text",
+  });
   const canManagePeople = canWriteContent || canManageOperations || canManageFundraising;
   const roleControl =
     canManageOperations || canWriteContent || canManageFundraising ? (
       <select
         aria-label="Filter by role"
-        class="min-h-11 w-auto max-w-full rounded-lg border border-slate-300 bg-white px-3"
+        class="min-h-11 w-auto max-w-full rounded-lg border border-slate-300 bg-white px-3 disabled:cursor-not-allowed disabled:opacity-60"
         onChange={(event) => {
           const { value } = event.currentTarget;
           if (value === "all" || value === "client" || value === "volunteer" || value === "donor") {
@@ -99,6 +115,7 @@ function PeopleDirectory({
             resetPage();
           }
         }}
+        disabled={loading}
         value={roleFilter}
       >
         <option value="all">
@@ -123,6 +140,7 @@ function PeopleDirectory({
               </PrimaryActionLink>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<Person>(personSchema, filterFields)}
               disabled={loading || items.length === 0}
               filename="people"
@@ -139,34 +157,47 @@ function PeopleDirectory({
               label="people"
               onSearchChange={setSearch}
               search={search}
-              className="w-full"
+              disabled={loading}
+              className="min-w-[min(100%,16rem)] flex-1"
             />
+          }
+          sortControl={
+            sorting ? (
+              <TableSortControl
+                fields={peopleSortFields}
+                sorting={sorting}
+                onChange={setSorting}
+                disabled={loading}
+              />
+            ) : undefined
           }
           {...(roleControl ? { roleControl } : {})}
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Person</TH>
               <TH>Roles</TH>
               <TH>Contact</TH>
+              <TH>Updated</TH>
               <TH class="text-right">Manage</TH>
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && items.length === 0 && (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={4}>
+                <td class="px-4 py-8 text-slate-500" colSpan={5}>
                   Loading people…
                 </td>
               </tr>
             )}
             {!loading && !error && items.length === 0 && (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={4}>
+                <td class="px-4 py-8 text-slate-500" colSpan={5}>
                   No people found.
                 </td>
               </tr>
@@ -175,8 +206,13 @@ function PeopleDirectory({
               items.map((person) => (
                 <tr class="hover:bg-slate-50" key={person.id}>
                   <td class="px-4 py-4 font-semibold text-slate-900">
-                    {person.firstName} {person.middleName && `${person.middleName} `}
-                    {person.lastName}
+                    <a
+                      class="text-brand-primary underline-offset-2 hover:underline"
+                      href={`/portal/people/${encodeURIComponent(person.id)}`}
+                    >
+                      {person.firstName} {person.middleName && `${person.middleName} `}
+                      {person.lastName}
+                    </a>
                   </td>
                   <td class="px-4 py-4 capitalize text-slate-700">
                     {person.roles.join(" · ") || "Person"}
@@ -184,6 +220,9 @@ function PeopleDirectory({
                   <td class="px-4 py-4 text-slate-700">
                     <div>{person.email || "—"}</div>
                     <div class="text-xs text-slate-500">{person.phone}</div>
+                  </td>
+                  <td class="px-4 py-4 text-slate-700">
+                    {new Date(person.updatedAt).toLocaleDateString()}
                   </td>
                   <td class="px-4 py-4 text-right">
                     <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>

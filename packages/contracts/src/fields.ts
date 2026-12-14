@@ -41,7 +41,7 @@ export const fieldOptionSchema = z
   })
   .strict();
 
-export const customFieldKeySchema = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
+export const customFieldKeySchema = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/);
 
 export const fieldDefinitionSchema = z.object({
   label: text(),
@@ -167,7 +167,7 @@ export const customFieldValueSchema = z.union([
   z.null(),
 ]);
 export const customFieldsSchema = z
-  .record(z.string().regex(/^[a-z][a-z0-9_]{0,63}$/), customFieldValueSchema)
+  .record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/), customFieldValueSchema)
   .default({});
 
 export type FieldDefinition = z.infer<typeof fieldDefinitionSchema>;

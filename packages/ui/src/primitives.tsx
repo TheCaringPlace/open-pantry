@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
+import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { CircleAlert, Info, LogOut } from "lucide-preact";
 
 export interface NoticeProps {
@@ -117,24 +118,45 @@ export function SignOutForm({
   buttonClassName?: string;
 } = {}) {
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const signOutMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("/api/auth/sign-out", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      if (!response.ok) {
+        throw new Error("Could not sign out. Please try again.");
+      }
+    },
+    gcTime: 0,
+    onSuccess: () => {
+      queryClient.clear();
+      window.location.reload();
+    },
+  });
 
   return (
     <form
       onSubmit={async (event) => {
         event.preventDefault();
         setError(null);
-        const response = await fetch("/api/auth/sign-out", {
-          method: "POST",
-          credentials: "same-origin",
-        });
-        if (response.ok) {
-          window.location.reload();
-        } else {
-          setError("Could not sign out. Please try again.");
+        try {
+          await signOutMutation.mutateAsync();
+        } catch (cause) {
+          setError(
+            cause instanceof Error ? cause.message : "Could not sign out. Please try again.",
+          );
         }
       }}
     >
-      <Button variant="quiet" size="standard" class={buttonClassName} type="submit">
+      <Button
+        disabled={signOutMutation.isPending}
+        variant="quiet"
+        size="standard"
+        class={buttonClassName}
+        type="submit"
+      >
         <LogOut aria-hidden="true" class="mr-2 inline-block align-[-3px]" size={16} />
         Sign out
       </Button>

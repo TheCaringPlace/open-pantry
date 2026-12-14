@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import { ListFilter, Plus, X } from "lucide-preact";
+import { Funnel, Plus, X } from "lucide-preact";
 import { Button } from "./primitives.js";
 import { toIsoDateTime, toLocalDateTimeInput } from "./date-time.js";
 import {
@@ -39,6 +39,7 @@ export type AdvancedFilterValueRenderer = (
 export function AdvancedFilters({
   searchControl,
   roleControl,
+  trailingControl,
   fields,
   filters,
   onApply,
@@ -47,6 +48,7 @@ export function AdvancedFilters({
 }: {
   searchControl: ComponentChildren;
   roleControl?: ComponentChildren;
+  trailingControl?: ComponentChildren;
   fields: AdvancedFilterField[];
   filters: AdvancedFilter[];
   onApply: (filters: AdvancedFilter[]) => void;
@@ -100,9 +102,10 @@ export function AdvancedFilters({
           onClick={() => setExpanded((current) => !current)}
           type="button"
         >
-          <ListFilter aria-hidden="true" size={16} />
+          <Funnel aria-hidden="true" size={16} />
           Filter{filters.length > 0 ? ` (${filters.length})` : ""}
         </Button>
+        {trailingControl}
         {expanded && (
           <div class="w-full space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
             <p class="text-sm text-slate-600">

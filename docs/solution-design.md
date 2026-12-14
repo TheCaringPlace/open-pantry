@@ -37,7 +37,7 @@ Volunteer device ─ Time Tracker (Preact + Vite) ─ Tracker Fastify ┘
 - **Persistence:** PostgreSQL stores application records and Better Auth data. Both services connect to the same database using a restricted application role. Application table definitions and validation are maintained in the persistence and contract packages.
 - **Application configuration:** branding, forms, income bands, role access, and related settings are validated and stored as JSON configuration files by the Portal settings layer. The initializer and Portal share the settings directory/volume read-write; the Tracker mounts it read-only and exposes only the public branding endpoint. Configuration import/export is supported.
 - **Initialization:** a one-shot process ensures the application schema, runs Better Auth migrations, initializes settings, and creates the bootstrap administrator when the authentication database is empty. Long-running web services do not perform schema migrations or administrator bootstrap at startup.
-- **Automatic clock-out worker:** a separate process handles automatic clock-outs. A PostgreSQL advisory lock enforces singleton ownership across replicas; readiness reports degraded if no successful processing has occurred recently.
+- **Automatic clock-out worker:** a separate process handles automatic clock-outs. A PostgreSQL advisory lock enforces singleton ownership across replicas.
 
 The server-side services are the authority for authentication, authorization, validation, and persistence. The two browser apps are presentation layers, not independent sources of business rules. Portal and Tracker have separate HTTP route surfaces while sharing domain persistence and selected packages.
 

@@ -110,7 +110,7 @@ describe("CampaignFormPage", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Delete campaign" }));
 
-    await waitFor(() => expect(api.deleteCampaign).toHaveBeenCalledWith("campaign-1"));
+    await waitFor(() => expect(api.deleteCampaign.mock.calls[0]?.[0]).toBe("campaign-1"));
     expect(window.confirm).toHaveBeenCalledWith(
       "Delete Existing fundraiser? This cannot be undone.",
     );

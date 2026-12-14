@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
+import type { AdvancedFilter, PersonRole } from "@thecaringplace/open-pantry-contracts";
 import { formatName } from "@thecaringplace/open-pantry-contracts";
 import {
   AdvancedFilters as BaseAdvancedFilters,
@@ -45,17 +45,23 @@ function referenceDefinition<T extends { id: string }>(
   };
 }
 
+const personReferenceDefinition = (role: PersonRole) =>
+  referenceDefinition(
+    (query) => listPeopleByRolePage(query, role),
+    getPerson,
+    (person) => formatName(person),
+  );
+
+const volunteerReferenceDefinition = personReferenceDefinition("volunteer");
+const volunteerReferenceFieldKeys = new Set(["performedByVolunteerId", "personId"]);
+
 const referenceDefinitions: Record<string, ReferenceDefinition> = {
   facilities: referenceDefinition(
     listFacilitiesPage,
     getFacility,
     (facility) => facility.name || facility.id,
   ),
-  people: referenceDefinition(
-    (query) => listPeopleByRolePage(query, "client"),
-    getPerson,
-    (person) => formatName(person),
-  ),
+  people: personReferenceDefinition("client"),
   serviceCategories: referenceDefinition(
     listServiceCategoriesPage,
     getServiceCategory,
@@ -75,6 +81,7 @@ const referenceDefinitions: Record<string, ReferenceDefinition> = {
 };
 export function AdvancedFilters({
   searchControl,
+  sortControl,
   roleControl,
   fields,
   filters,
@@ -82,6 +89,7 @@ export function AdvancedFilters({
   disabled,
 }: {
   searchControl: ComponentChildren;
+  sortControl?: ComponentChildren;
   roleControl?: ComponentChildren;
   fields: AdvancedFilterField[];
   filters: AdvancedFilter[];
@@ -90,16 +98,20 @@ export function AdvancedFilters({
 }) {
   return (
     <BaseAdvancedFilters
-      searchControl={searchControl}
+      searchControl={<div class="min-w-[min(100%,16rem)] flex-1">{searchControl}</div>}
       {...(roleControl !== undefined ? { roleControl } : {})}
+      {...(sortControl !== undefined ? { trailingControl: sortControl } : {})}
       fields={fields}
       filters={filters}
       onApply={onApply}
       {...(disabled !== undefined ? { disabled } : {})}
       renderValue={(field, value, onChange, disabledValue) => {
-        const reference = field.referenceTarget
-          ? referenceDefinitions[field.referenceTarget]
-          : null;
+        let reference: ReferenceDefinition | null = null;
+        if (volunteerReferenceFieldKeys.has(field.key)) {
+          reference = volunteerReferenceDefinition;
+        } else if (field.referenceTarget) {
+          reference = referenceDefinitions[field.referenceTarget] ?? null;
+        }
         if (!reference || field.options?.length) {
           return undefined;
         }
@@ -134,6 +146,7 @@ function ReferenceFilterPicker({
   return (
     <EntityPicker<ReferenceEntity>
       emptyMessage={`No ${field.label.toLowerCase()} references found.`}
+      queryKey={["references", field.referenceTarget]}
       getId={(item) => item.id}
       getLabel={reference.getLabel}
       label={field.label}

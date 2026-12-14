@@ -25,8 +25,8 @@ function getAuthOptions(database: Pool) {
       minPasswordLength: 12,
       maxPasswordLength: 128,
       autoSignIn: false,
-      sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-        await sendPasswordSetupEmail(user.email, url);
+      sendResetPassword: async ({ user, token }: { user: { email: string }; token: string }) => {
+        await sendPasswordSetupEmail(user.email, token);
       },
     },
     session: {
@@ -35,7 +35,7 @@ function getAuthOptions(database: Pool) {
       cookieCache: { enabled: false },
     },
     rateLimit: {
-      enabled: true,
+      enabled: !config.disableRateLimiting,
       window: 60,
       max: 60,
       customRules: {

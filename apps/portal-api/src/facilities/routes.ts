@@ -16,6 +16,11 @@ import { operationsAccessPreHandler, resourceAccessPreHandler } from "../auth/ro
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import {
+  decodePaginationCursor,
+  nextPaginationCursor,
+  paginationSorting,
+} from "../shared/pagination-cursor.js";
+import {
   setupTokenLifetimeSeconds,
   signTimeTrackerToken,
 } from "@thecaringplace/open-pantry-api-common/time-tracking/tracker-token.js";
@@ -41,20 +46,30 @@ export function registerFacilityRoutes(
       },
       preHandler: authorize,
     },
-    async (request) => {
-      const { cursor, search } = request.query;
+    async (request, reply) => {
+      const { cursor: encodedCursor, search } = request.query;
+      const sorting = paginationSorting(request.query, {
+        sortBy: "name",
+        sortDirection: "asc",
+        sortType: "text",
+      });
+      const decodedCursor = encodedCursor ? decodePaginationCursor(encodedCursor, sorting) : null;
+      if (encodedCursor && !decodedCursor) {
+        return sendProblem(reply, 400, "The facility cursor is invalid.");
+      }
       const pageSize = request.query.pageSize ?? DEFAULT_PAGE_SIZE;
       const rows = await persistence.facilityRepository.list({
-        cursor,
+        cursor: decodedCursor,
         search,
         pageSize,
         filters: request.query.filters,
+        ...sorting,
       });
       const items = rows.slice(0, pageSize);
-      const lastItem = items.at(-1);
+      const nextCursor = nextPaginationCursor(rows, pageSize, sorting);
       return {
         items,
-        ...(rows.length > pageSize && lastItem ? { cursor: lastItem.id } : {}),
+        ...(nextCursor ? { cursor: nextCursor } : {}),
       };
     },
   );

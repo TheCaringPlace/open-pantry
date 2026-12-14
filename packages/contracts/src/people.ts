@@ -12,7 +12,7 @@ import {
 import { customFieldsSchema } from "./fields.js";
 import { clientVisitDataFieldsSchema } from "./client-visit-data.js";
 import { householdMemberDetailsSchema, householdMemberSchema } from "./household-members.js";
-import { genderOptions, nationalityRaceOptions } from "./profile-options.js";
+import { genderOptions, raceEthnicityOptions } from "./profile-options.js";
 
 export const personRoleSchema = z.enum(["client", "volunteer", "donor"]);
 export const personRolesSchema = z.array(personRoleSchema).default([]);
@@ -36,11 +36,12 @@ export const clientBadgeIssueResponseSchema =
 export type ClientBadgeStatusResponse = z.output<typeof clientBadgeStatusResponseSchema>;
 export type ClientBadgeIssueResponse = z.output<typeof clientBadgeIssueResponseSchema>;
 
-const maritalStatusOptions = [
-  { value: "single", label: "Single" },
+export const maritalStatusOptions = [
+  { value: "divorced", label: "Divorced" },
+  { value: "domestic_partnered", label: "Domestic partnered" },
   { value: "married", label: "Married" },
   { value: "separated", label: "Separated" },
-  { value: "divorced", label: "Divorced" },
+  { value: "single", label: "Single" },
   { value: "widowed", label: "Widowed" },
 ];
 
@@ -91,12 +92,12 @@ export const personProfileSchema = z.object({
     isProtected: false,
     options: genderOptions,
   }),
-  nationalityRace: nullableText().default(null).meta({
+  raceEthnicity: nullableText().default(null).meta({
     title: "Race / ethnicity",
     fieldType: "select",
     nullable: true,
     isProtected: false,
-    options: nationalityRaceOptions,
+    options: raceEthnicityOptions,
   }),
   maritalStatus: nullableText().default(null).meta({
     title: "Marital status",
@@ -188,6 +189,8 @@ export const personSchema = personProfileSchema.extend({
 
 export const personListResponseSchema = paginate(personSchema);
 export const personListQuerySchema = paginationQuerySchema.extend({
+  sortBy: z.enum(["lastName", "updatedAt"]).optional(),
+  sortType: z.literal("text").optional(),
   role: personRoleSchema.optional(),
 });
 

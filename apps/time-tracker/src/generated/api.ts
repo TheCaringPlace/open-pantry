@@ -1778,7 +1778,7 @@ export interface paths {
                                          * Race / ethnicity
                                          * @default null
                                          */
-                                        nationalityRace: string | null;
+                                        raceEthnicity: string | null;
                                         /**
                                          * Relation
                                          * @default null
@@ -2067,7 +2067,7 @@ export interface paths {
                                          * Race / ethnicity
                                          * @default null
                                          */
-                                        nationalityRace: string | null;
+                                        raceEthnicity: string | null;
                                         /**
                                          * Relation
                                          * @default null

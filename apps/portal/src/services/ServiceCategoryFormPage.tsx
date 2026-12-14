@@ -1,5 +1,6 @@
 import type { TargetedEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import { Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
@@ -44,48 +45,52 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
       : null,
   );
   const isEditing = categoryId !== undefined;
+  const queryClient = useQueryClient();
+  const categoryQuery = useQuery({
+    queryKey: ["service-categories", categoryId],
+    queryFn: () => getServiceCategory(categoryId ?? ""),
+    enabled: Boolean(categoryId),
+  });
+  const loadedCategory = categoryQuery.data ?? null;
+  const initializedCategoryIdRef = useRef<string | null>(null);
   const [category, setCategory] = useState<CategoryFormValues>(emptyCategory);
-  const [loadedCategory, setLoadedCategory] = useState<ServiceCategory | null>(null);
-  const [loading, setLoading] = useState(isEditing);
+  const loading = isEditing && categoryQuery.isPending;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: async (values: CategoryFormValues) =>
+      categoryId ? updateServiceCategory(categoryId, values) : createServiceCategory(values),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["service-categories"] });
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deleteServiceCategory,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["service-categories"] });
+    },
+  });
 
   useEffect(() => {
-    let active = true;
-    if (!categoryId) {
-      return () => {
-        active = false;
-      };
-    }
-    void getServiceCategory(categoryId)
-      .then((result) => {
-        if (active) {
-          setLoadedCategory(result);
-          setCategory({
-            name: result.name,
-            times: result.times,
-            per: result.per,
-            periodUnit: result.periodUnit,
-            requirements: result.requirements,
-            customFields: result.customFields,
-          });
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load this category.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
+    if (loadedCategory && initializedCategoryIdRef.current !== loadedCategory.id) {
+      initializedCategoryIdRef.current = loadedCategory.id;
+      setCategory({
+        name: loadedCategory.name,
+        times: loadedCategory.times,
+        per: loadedCategory.per,
+        periodUnit: loadedCategory.periodUnit,
+        requirements: loadedCategory.requirements,
+        customFields: loadedCategory.customFields,
       });
-    return () => {
-      active = false;
-    };
-  }, [categoryId]);
+    }
+    if (categoryQuery.isError) {
+      setError(
+        categoryQuery.error instanceof Error
+          ? categoryQuery.error.message
+          : "Unable to load this category.",
+      );
+    }
+  }, [categoryQuery.error, categoryQuery.isError, loadedCategory]);
 
   function updateField<K extends keyof CategoryFormValues>(key: K, value: CategoryFormValues[K]) {
     setCategory((current) => ({ ...current, [key]: value }));
@@ -97,9 +102,9 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
     setError(null);
     try {
       if (categoryId) {
-        await updateServiceCategory(categoryId, category);
+        await saveMutation.mutateAsync(category);
       } else {
-        await createServiceCategory(category);
+        await saveMutation.mutateAsync(category);
       }
       route("/portal/service-categories");
     } catch (reason) {
@@ -116,7 +121,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
     setBusy(true);
     setError(null);
     try {
-      await deleteServiceCategory(categoryId);
+      await deleteMutation.mutateAsync(categoryId);
       route("/portal/service-categories");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this category.");

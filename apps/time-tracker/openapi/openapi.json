@@ -7543,7 +7543,7 @@
                                     "type": "object",
                                     "propertyNames": {
                                       "type": "string",
-                                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                                     },
                                     "additionalProperties": {
                                       "anyOf": [
@@ -7618,28 +7618,72 @@
                                       "isProtected": false,
                                       "options": [
                                         {
-                                          "label": "Salary",
-                                          "value": "salary"
+                                          "label": "Child support",
+                                          "value": "child_support"
                                         },
                                         {
-                                          "label": "TANF/AFDC",
-                                          "value": "tanf_afdc"
+                                          "label": "Employment income",
+                                          "value": "employment_income"
                                         },
                                         {
                                           "label": "Food stamps",
                                           "value": "food_stamps"
                                         },
                                         {
-                                          "label": "SSI",
-                                          "value": "ssi"
+                                          "label": "Food stamps - applied for but not receiving",
+                                          "value": "food_stamps_applied_for_but_not_receiving"
                                         },
                                         {
                                           "label": "Medicaid",
                                           "value": "medicaid"
                                         },
                                         {
+                                          "label": "Medicare",
+                                          "value": "medicare"
+                                        },
+                                        {
+                                          "label": "No financial resources",
+                                          "value": "no_financial_resources"
+                                        },
+                                        {
                                           "label": "Other",
                                           "value": "other"
+                                        },
+                                        {
+                                          "label": "Pension",
+                                          "value": "pension"
+                                        },
+                                        {
+                                          "label": "Social Security",
+                                          "value": "social_security"
+                                        },
+                                        {
+                                          "label": "Social Security Disability Insurance (SSDI)",
+                                          "value": "social_security_disability_insurance_ssdi"
+                                        },
+                                        {
+                                          "label": "Supplemental Security Income (SSI)",
+                                          "value": "supplemental_security_income_ssi"
+                                        },
+                                        {
+                                          "label": "Unemployment benefits",
+                                          "value": "unemployment_benefits"
+                                        },
+                                        {
+                                          "label": "Veterans benefits",
+                                          "value": "veterans_benefits"
+                                        },
+                                        {
+                                          "label": "Welfare / cash benefit / TANF",
+                                          "value": "welfare_cash_benefit_tanf"
+                                        },
+                                        {
+                                          "label": "WIC",
+                                          "value": "wic"
+                                        },
+                                        {
+                                          "label": "WIC - applied for but not receiving",
+                                          "value": "wic_applied_for_but_not_receiving"
                                         }
                                       ],
                                       "type": "array",
@@ -7673,28 +7717,68 @@
                                       "isProtected": false,
                                       "options": [
                                         {
-                                          "label": "Housing",
-                                          "value": "housing"
-                                        },
-                                        {
-                                          "label": "Utilities",
-                                          "value": "utilities"
-                                        },
-                                        {
-                                          "label": "Medical",
-                                          "value": "medical"
-                                        },
-                                        {
-                                          "label": "Insurance",
-                                          "value": "insurance"
-                                        },
-                                        {
                                           "label": "Cable",
                                           "value": "cable"
                                         },
                                         {
+                                          "label": "Car insurance",
+                                          "value": "car_insurance"
+                                        },
+                                        {
+                                          "label": "Car payment",
+                                          "value": "car_payment"
+                                        },
+                                        {
+                                          "label": "Child Care",
+                                          "value": "child_care"
+                                        },
+                                        {
+                                          "label": "credit/loans",
+                                          "value": "credit_loans"
+                                        },
+                                        {
+                                          "label": "Gas / electric",
+                                          "value": "gas_electric"
+                                        },
+                                        {
+                                          "label": "Homeowners insurance",
+                                          "value": "homeowners_insurance"
+                                        },
+                                        {
+                                          "label": "Life insurance",
+                                          "value": "life_insurance"
+                                        },
+                                        {
+                                          "label": "Medical expenses",
+                                          "value": "medical_expenses"
+                                        },
+                                        {
+                                          "label": "Mortgage",
+                                          "value": "mortgage"
+                                        },
+                                        {
+                                          "label": "Phone",
+                                          "value": "phone"
+                                        },
+                                        {
+                                          "label": "Rent",
+                                          "value": "rent"
+                                        },
+                                        {
+                                          "label": "Taxes",
+                                          "value": "taxes"
+                                        },
+                                        {
+                                          "label": "Water",
+                                          "value": "water"
+                                        },
+                                        {
                                           "label": "Other",
                                           "value": "other"
+                                        },
+                                        {
+                                          "label": "Transportation",
+                                          "value": "transportation"
                                         }
                                       ],
                                       "type": "array",
@@ -7726,24 +7810,40 @@
                                       "isProtected": false,
                                       "options": [
                                         {
-                                          "value": "self",
-                                          "label": "Self"
+                                          "value": "Church",
+                                          "label": "Church"
                                         },
                                         {
-                                          "value": "friend_family",
-                                          "label": "Friend or family"
+                                          "value": "Family member",
+                                          "label": "Family member"
                                         },
                                         {
-                                          "value": "agency",
-                                          "label": "Agency"
+                                          "value": "Friend / neighbor",
+                                          "label": "Friend / neighbor"
                                         },
                                         {
-                                          "value": "faith_community",
-                                          "label": "Faith community"
-                                        },
-                                        {
-                                          "value": "other",
+                                          "value": "Other",
                                           "label": "Other"
+                                        },
+                                        {
+                                          "value": "Other social service staff",
+                                          "label": "Other social service staff"
+                                        },
+                                        {
+                                          "value": "Police",
+                                          "label": "Police"
+                                        },
+                                        {
+                                          "value": "Previous client",
+                                          "label": "Previous client"
+                                        },
+                                        {
+                                          "value": "School",
+                                          "label": "School"
+                                        },
+                                        {
+                                          "value": "Self",
+                                          "label": "Self"
                                         }
                                       ],
                                       "anyOf": [
@@ -7769,10 +7869,6 @@
                                         {
                                           "value": "housing",
                                           "label": "Housing"
-                                        },
-                                        {
-                                          "value": "utilities",
-                                          "label": "Utilities"
                                         },
                                         {
                                           "value": "clothing",
@@ -7958,7 +8054,7 @@
                                               "null"
                                             ]
                                           },
-                                          "nationalityRace": {
+                                          "raceEthnicity": {
                                             "default": null,
                                             "title": "Race / ethnicity",
                                             "fieldType": "select",
@@ -7981,20 +8077,24 @@
                                                 "label": "Hispanic or Latino"
                                               },
                                               {
-                                                "value": "native_hawaiian_or_other_pacific_islander",
-                                                "label": "Native Hawaiian or Other Pacific Islander"
+                                                "value": "middle_eastern_or_north_african",
+                                                "label": "Middle Eastern or North African"
+                                              },
+                                              {
+                                                "value": "native_hawaiian_or_pacific_islander",
+                                                "label": "Native Hawaiian or Pacific Islander"
                                               },
                                               {
                                                 "value": "white",
                                                 "label": "White"
                                               },
                                               {
-                                                "value": "more_than_one_race",
-                                                "label": "More than one race"
+                                                "value": "two_or_more_races",
+                                                "label": "Two or more races"
                                               },
                                               {
-                                                "value": "other",
-                                                "label": "Other"
+                                                "value": "some_other_race",
+                                                "label": "Some other race"
                                               },
                                               {
                                                 "value": "prefer_not_to_answer",
@@ -8013,36 +8113,48 @@
                                             "isProtected": false,
                                             "options": [
                                               {
-                                                "value": "spouse",
-                                                "label": "Spouse / partner"
+                                                "value": "Aunt / Uncle",
+                                                "label": "Aunt / Uncle"
                                               },
                                               {
-                                                "value": "child",
-                                                "label": "Child"
+                                                "value": "Brother / Sister",
+                                                "label": "Brother / Sister"
                                               },
                                               {
-                                                "value": "parent",
-                                                "label": "Parent"
+                                                "value": "Child / stepchild",
+                                                "label": "Child / stepchild"
                                               },
                                               {
-                                                "value": "sibling",
-                                                "label": "Sibling"
+                                                "value": "Cousin",
+                                                "label": "Cousin"
                                               },
                                               {
-                                                "value": "grandparent",
-                                                "label": "Grandparent"
-                                              },
-                                              {
-                                                "value": "grandchild",
+                                                "value": "Grandchild",
                                                 "label": "Grandchild"
                                               },
                                               {
-                                                "value": "other_relative",
-                                                "label": "Other relative"
+                                                "value": "Grandniece / grandnephew",
+                                                "label": "Grandniece / grandnephew"
                                               },
                                               {
-                                                "value": "other",
-                                                "label": "Other"
+                                                "value": "Niece / nephew",
+                                                "label": "Niece / nephew"
+                                              },
+                                              {
+                                                "value": "Parent",
+                                                "label": "Parent"
+                                              },
+                                              {
+                                                "value": "Partner / spouse",
+                                                "label": "Partner / spouse"
+                                              },
+                                              {
+                                                "value": "Roommates",
+                                                "label": "Roommates"
+                                              },
+                                              {
+                                                "value": "Sibling",
+                                                "label": "Sibling"
                                               }
                                             ],
                                             "type": [
@@ -8077,7 +8189,7 @@
                                           "name",
                                           "dateOfBirth",
                                           "gender",
-                                          "nationalityRace",
+                                          "raceEthnicity",
                                           "relation",
                                           "active",
                                           "memberId"
@@ -8147,7 +8259,7 @@
                               "type": "object",
                               "propertyNames": {
                                 "type": "string",
-                                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                                "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                               },
                               "additionalProperties": {
                                 "anyOf": [
@@ -8468,7 +8580,7 @@
                     "type": "object",
                     "propertyNames": {
                       "type": "string",
-                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                     },
                     "additionalProperties": {
                       "anyOf": [
@@ -8520,7 +8632,7 @@
                           "type": "object",
                           "propertyNames": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                            "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                           },
                           "additionalProperties": {
                             "anyOf": [
@@ -8675,7 +8787,7 @@
                                 "type": "object",
                                 "propertyNames": {
                                   "type": "string",
-                                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                                 },
                                 "additionalProperties": {
                                   "anyOf": [
@@ -8750,28 +8862,72 @@
                                   "isProtected": false,
                                   "options": [
                                     {
-                                      "label": "Salary",
-                                      "value": "salary"
+                                      "label": "Child support",
+                                      "value": "child_support"
                                     },
                                     {
-                                      "label": "TANF/AFDC",
-                                      "value": "tanf_afdc"
+                                      "label": "Employment income",
+                                      "value": "employment_income"
                                     },
                                     {
                                       "label": "Food stamps",
                                       "value": "food_stamps"
                                     },
                                     {
-                                      "label": "SSI",
-                                      "value": "ssi"
+                                      "label": "Food stamps - applied for but not receiving",
+                                      "value": "food_stamps_applied_for_but_not_receiving"
                                     },
                                     {
                                       "label": "Medicaid",
                                       "value": "medicaid"
                                     },
                                     {
+                                      "label": "Medicare",
+                                      "value": "medicare"
+                                    },
+                                    {
+                                      "label": "No financial resources",
+                                      "value": "no_financial_resources"
+                                    },
+                                    {
                                       "label": "Other",
                                       "value": "other"
+                                    },
+                                    {
+                                      "label": "Pension",
+                                      "value": "pension"
+                                    },
+                                    {
+                                      "label": "Social Security",
+                                      "value": "social_security"
+                                    },
+                                    {
+                                      "label": "Social Security Disability Insurance (SSDI)",
+                                      "value": "social_security_disability_insurance_ssdi"
+                                    },
+                                    {
+                                      "label": "Supplemental Security Income (SSI)",
+                                      "value": "supplemental_security_income_ssi"
+                                    },
+                                    {
+                                      "label": "Unemployment benefits",
+                                      "value": "unemployment_benefits"
+                                    },
+                                    {
+                                      "label": "Veterans benefits",
+                                      "value": "veterans_benefits"
+                                    },
+                                    {
+                                      "label": "Welfare / cash benefit / TANF",
+                                      "value": "welfare_cash_benefit_tanf"
+                                    },
+                                    {
+                                      "label": "WIC",
+                                      "value": "wic"
+                                    },
+                                    {
+                                      "label": "WIC - applied for but not receiving",
+                                      "value": "wic_applied_for_but_not_receiving"
                                     }
                                   ],
                                   "type": "array",
@@ -8805,28 +8961,68 @@
                                   "isProtected": false,
                                   "options": [
                                     {
-                                      "label": "Housing",
-                                      "value": "housing"
-                                    },
-                                    {
-                                      "label": "Utilities",
-                                      "value": "utilities"
-                                    },
-                                    {
-                                      "label": "Medical",
-                                      "value": "medical"
-                                    },
-                                    {
-                                      "label": "Insurance",
-                                      "value": "insurance"
-                                    },
-                                    {
                                       "label": "Cable",
                                       "value": "cable"
                                     },
                                     {
+                                      "label": "Car insurance",
+                                      "value": "car_insurance"
+                                    },
+                                    {
+                                      "label": "Car payment",
+                                      "value": "car_payment"
+                                    },
+                                    {
+                                      "label": "Child Care",
+                                      "value": "child_care"
+                                    },
+                                    {
+                                      "label": "credit/loans",
+                                      "value": "credit_loans"
+                                    },
+                                    {
+                                      "label": "Gas / electric",
+                                      "value": "gas_electric"
+                                    },
+                                    {
+                                      "label": "Homeowners insurance",
+                                      "value": "homeowners_insurance"
+                                    },
+                                    {
+                                      "label": "Life insurance",
+                                      "value": "life_insurance"
+                                    },
+                                    {
+                                      "label": "Medical expenses",
+                                      "value": "medical_expenses"
+                                    },
+                                    {
+                                      "label": "Mortgage",
+                                      "value": "mortgage"
+                                    },
+                                    {
+                                      "label": "Phone",
+                                      "value": "phone"
+                                    },
+                                    {
+                                      "label": "Rent",
+                                      "value": "rent"
+                                    },
+                                    {
+                                      "label": "Taxes",
+                                      "value": "taxes"
+                                    },
+                                    {
+                                      "label": "Water",
+                                      "value": "water"
+                                    },
+                                    {
                                       "label": "Other",
                                       "value": "other"
+                                    },
+                                    {
+                                      "label": "Transportation",
+                                      "value": "transportation"
                                     }
                                   ],
                                   "type": "array",
@@ -8858,24 +9054,40 @@
                                   "isProtected": false,
                                   "options": [
                                     {
-                                      "value": "self",
-                                      "label": "Self"
+                                      "value": "Church",
+                                      "label": "Church"
                                     },
                                     {
-                                      "value": "friend_family",
-                                      "label": "Friend or family"
+                                      "value": "Family member",
+                                      "label": "Family member"
                                     },
                                     {
-                                      "value": "agency",
-                                      "label": "Agency"
+                                      "value": "Friend / neighbor",
+                                      "label": "Friend / neighbor"
                                     },
                                     {
-                                      "value": "faith_community",
-                                      "label": "Faith community"
-                                    },
-                                    {
-                                      "value": "other",
+                                      "value": "Other",
                                       "label": "Other"
+                                    },
+                                    {
+                                      "value": "Other social service staff",
+                                      "label": "Other social service staff"
+                                    },
+                                    {
+                                      "value": "Police",
+                                      "label": "Police"
+                                    },
+                                    {
+                                      "value": "Previous client",
+                                      "label": "Previous client"
+                                    },
+                                    {
+                                      "value": "School",
+                                      "label": "School"
+                                    },
+                                    {
+                                      "value": "Self",
+                                      "label": "Self"
                                     }
                                   ],
                                   "anyOf": [
@@ -8901,10 +9113,6 @@
                                     {
                                       "value": "housing",
                                       "label": "Housing"
-                                    },
-                                    {
-                                      "value": "utilities",
-                                      "label": "Utilities"
                                     },
                                     {
                                       "value": "clothing",
@@ -9090,7 +9298,7 @@
                                           "null"
                                         ]
                                       },
-                                      "nationalityRace": {
+                                      "raceEthnicity": {
                                         "default": null,
                                         "title": "Race / ethnicity",
                                         "fieldType": "select",
@@ -9113,20 +9321,24 @@
                                             "label": "Hispanic or Latino"
                                           },
                                           {
-                                            "value": "native_hawaiian_or_other_pacific_islander",
-                                            "label": "Native Hawaiian or Other Pacific Islander"
+                                            "value": "middle_eastern_or_north_african",
+                                            "label": "Middle Eastern or North African"
+                                          },
+                                          {
+                                            "value": "native_hawaiian_or_pacific_islander",
+                                            "label": "Native Hawaiian or Pacific Islander"
                                           },
                                           {
                                             "value": "white",
                                             "label": "White"
                                           },
                                           {
-                                            "value": "more_than_one_race",
-                                            "label": "More than one race"
+                                            "value": "two_or_more_races",
+                                            "label": "Two or more races"
                                           },
                                           {
-                                            "value": "other",
-                                            "label": "Other"
+                                            "value": "some_other_race",
+                                            "label": "Some other race"
                                           },
                                           {
                                             "value": "prefer_not_to_answer",
@@ -9145,36 +9357,48 @@
                                         "isProtected": false,
                                         "options": [
                                           {
-                                            "value": "spouse",
-                                            "label": "Spouse / partner"
+                                            "value": "Aunt / Uncle",
+                                            "label": "Aunt / Uncle"
                                           },
                                           {
-                                            "value": "child",
-                                            "label": "Child"
+                                            "value": "Brother / Sister",
+                                            "label": "Brother / Sister"
                                           },
                                           {
-                                            "value": "parent",
-                                            "label": "Parent"
+                                            "value": "Child / stepchild",
+                                            "label": "Child / stepchild"
                                           },
                                           {
-                                            "value": "sibling",
-                                            "label": "Sibling"
+                                            "value": "Cousin",
+                                            "label": "Cousin"
                                           },
                                           {
-                                            "value": "grandparent",
-                                            "label": "Grandparent"
-                                          },
-                                          {
-                                            "value": "grandchild",
+                                            "value": "Grandchild",
                                             "label": "Grandchild"
                                           },
                                           {
-                                            "value": "other_relative",
-                                            "label": "Other relative"
+                                            "value": "Grandniece / grandnephew",
+                                            "label": "Grandniece / grandnephew"
                                           },
                                           {
-                                            "value": "other",
-                                            "label": "Other"
+                                            "value": "Niece / nephew",
+                                            "label": "Niece / nephew"
+                                          },
+                                          {
+                                            "value": "Parent",
+                                            "label": "Parent"
+                                          },
+                                          {
+                                            "value": "Partner / spouse",
+                                            "label": "Partner / spouse"
+                                          },
+                                          {
+                                            "value": "Roommates",
+                                            "label": "Roommates"
+                                          },
+                                          {
+                                            "value": "Sibling",
+                                            "label": "Sibling"
                                           }
                                         ],
                                         "type": [
@@ -9209,7 +9433,7 @@
                                       "name",
                                       "dateOfBirth",
                                       "gender",
-                                      "nationalityRace",
+                                      "raceEthnicity",
                                       "relation",
                                       "active",
                                       "memberId"
@@ -9279,7 +9503,7 @@
                           "type": "object",
                           "propertyNames": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                            "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
                           },
                           "additionalProperties": {
                             "anyOf": [

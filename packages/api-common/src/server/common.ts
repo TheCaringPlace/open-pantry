@@ -32,7 +32,9 @@ export function createCommonServer(options: {
     trustProxy: true,
   }).withTypeProvider<ZodTypeProvider>();
 
-  app.register(rateLimit, { global: true, max: 300, timeWindow: "1 minute" });
+  if (!config.disableRateLimiting) {
+    app.register(rateLimit, { global: true, max: 300, timeWindow: "1 minute" });
+  }
   app.decorateRequest("pantryAuthContext", null);
 
   app.setValidatorCompiler(validatorCompiler);

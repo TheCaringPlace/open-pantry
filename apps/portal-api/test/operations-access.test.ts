@@ -315,7 +315,7 @@ describe("operations API access", () => {
           campaignId: null,
           date: "2026-12-02",
           amount: 0,
-          type: "General",
+          type: "Car",
         },
       },
     ] as const;
@@ -350,9 +350,14 @@ describe("operations API access", () => {
         }>()
         .forms.donation.fields.find(({ key }) => key === "type")?.options,
       [
-        { label: "General", value: "General" },
-        { label: "Pledge", value: "Pledge" },
-        { label: "Grant", value: "Grant" },
+        { label: "Car", value: "Car" },
+        { label: "Clothing", value: "Clothing" },
+        { label: "Food", value: "Food" },
+        { label: "Furniture", value: "Furniture" },
+        { label: "Household", value: "Household" },
+        { label: "Money", value: "Money" },
+        { label: "Other", value: "Other" },
+        { label: "School supplies", value: "School supplies" },
       ],
     );
     assert.equal(
@@ -375,7 +380,7 @@ describe("operations API access", () => {
       campaignId,
       date: "2026-12-02",
       amount: 0,
-      type: "General",
+      type: "Car",
     };
     const donation = await app.inject({ method: "POST", url: "/donations", payload: donationBody });
     assert.equal(donation.statusCode, 201, donation.body);
@@ -535,7 +540,7 @@ describe("operations API access", () => {
       payload: { amount: 30 },
     });
     assert.equal(historicalDonationUpdate.statusCode, 200, historicalDonationUpdate.body);
-    assert.equal(historicalDonationUpdate.json<{ type: string }>().type, "General");
+    assert.equal(historicalDonationUpdate.json<{ type: string }>().type, "Car");
     assert.equal(
       (await app.inject({ method: "DELETE", url: `/donations/${donationId}` })).statusCode,
       204,

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import {
   customFieldDefinitionSchema,
   customFieldKeySchema,
@@ -39,35 +41,37 @@ export default function FieldCatalogPage() {
   const [entityType, setEntityType] = useState<FieldEntity>("person");
   const [configuration, setConfiguration] = useState<FormsConfiguration | null>(null);
   const [savedConfiguration, setSavedConfiguration] = useState<FormsConfiguration | null>(null);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const queryClient = useQueryClient();
+  const configurationQuery = useQuery({
+    queryKey: ["forms-configuration"],
+    queryFn: getFormsConfiguration,
+  });
+  const saveMutation = useMutation({
+    mutationFn: saveFormsConfiguration,
+    onSuccess: (saved) => {
+      queryClient.setQueryData(["forms-configuration"], saved);
+      setConfiguration(saved);
+      setSavedConfiguration(saved);
+      setSuccess("Field changes saved.");
+    },
+  });
+  const loading = configurationQuery.isPending;
+  const configurationQueryError = getQueryErrorMessage(
+    configurationQuery.error,
+    configurationQuery.isError,
+    "Unable to load field definitions.",
+  );
+
   useEffect(() => {
-    let active = true;
-    void getFormsConfiguration()
-      .then((saved) => {
-        if (active) {
-          setConfiguration(saved);
-          setSavedConfiguration(saved);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load field definitions.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (configuration === null && configurationQuery.data) {
+      setConfiguration(configurationQuery.data);
+      setSavedConfiguration(configurationQuery.data);
+    }
+  }, [configuration, configurationQuery.data]);
 
   const currentConfig =
     configuration?.forms.find((form) => form.entityType === entityType) ??
@@ -132,10 +136,7 @@ export default function FieldCatalogPage() {
     setError(null);
     setSuccess(null);
     try {
-      const saved = await saveFormsConfiguration(configuration);
-      setConfiguration(saved);
-      setSavedConfiguration(saved);
-      setSuccess("Field changes saved.");
+      await saveMutation.mutateAsync(configuration);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save field changes.");
     } finally {
@@ -166,9 +167,9 @@ export default function FieldCatalogPage() {
         </select>
       </label>
 
-      {error && (
+      {(error ?? configurationQueryError) && (
         <Notice tone="warning" role="alert">
-          {error}
+          {error ?? configurationQueryError}
         </Notice>
       )}
       {success && <Notice>{success}</Notice>}
@@ -324,10 +325,17 @@ function FieldEditor({
             />
           </label>
           {field.fieldType === "income_expense" && (
-            <p class="text-sm text-slate-600">
-              Categories:{" "}
-              {field.options.map((option) => option.label).join(", ") || "None configured"}
-            </p>
+            <>
+              <OptionEditor
+                legend={`${field.label} categories`}
+                options={field.options}
+                onChange={(options) => onChange({ ...field, options })}
+              />
+              <p class="text-sm text-slate-600">
+                Existing client records keep their saved category values. Renamed or removed
+                categories remain visible on those records as previously recorded entries.
+              </p>
+            </>
           )}
           {field.fieldType !== "income_expense" && optionsManagedExternally && (
             <p class="text-sm text-slate-600">Role values are managed in Roles & permissions.</p>
@@ -336,6 +344,7 @@ function FieldEditor({
             !optionsManagedExternally &&
             (field.options.length > 0 || field.fieldType === "select") && (
               <OptionEditor
+                legend="Options"
                 options={field.options}
                 onChange={(options) => onChange({ ...field, options })}
               />
@@ -352,9 +361,11 @@ function FieldEditor({
 }
 
 function OptionEditor({
+  legend,
   options,
   onChange,
 }: {
+  legend: string;
   options: FieldOption[];
   onChange: (options: FieldOption[]) => void;
 }) {
@@ -373,7 +384,7 @@ function OptionEditor({
 
   return (
     <fieldset class="space-y-3">
-      <legend class="text-sm font-semibold text-slate-800">Options</legend>
+      <legend class="text-sm font-semibold text-slate-800">{legend}</legend>
       {options.map((option, index) => (
         <div class="grid gap-2 sm:grid-cols-[1fr_1fr_auto]" key={`option-${index}`}>
           <label class="space-y-1 text-sm">
@@ -468,9 +479,7 @@ function AddCustomFieldForm({
     setError(null);
     const parsedKey = customFieldKeySchema.safeParse(key.trim());
     if (!parsedKey.success) {
-      setError(
-        "Use a key starting with a lowercase letter, followed by lowercase letters, numbers, or underscores.",
-      );
+      setError("Use a key starting with a letter, followed by letters, numbers, or underscores.");
       return;
     }
     if (existingKeys.has(parsedKey.data)) {
@@ -530,7 +539,7 @@ function AddCustomFieldForm({
           <input
             class="min-h-11 w-full rounded-lg border border-slate-300 px-3 font-mono"
             onInput={(event) => setKey(event.currentTarget.value)}
-            pattern="[a-z][a-z0-9_]{0,63}"
+            pattern="[a-zA-Z][a-zA-Z0-9_]{0,63}"
             placeholder="preferred_name"
             required
             value={key}
@@ -571,7 +580,9 @@ function AddCustomFieldForm({
           </select>
         </label>
       </div>
-      {fieldType === "select" && <OptionEditor options={options} onChange={setOptions} />}
+      {fieldType === "select" && (
+        <OptionEditor legend="Options" options={options} onChange={setOptions} />
+      )}
       <Button variant="secondary" size="icon" aria-label="Add field" type="submit">
         <Plus aria-hidden="true" size={18} />
       </Button>

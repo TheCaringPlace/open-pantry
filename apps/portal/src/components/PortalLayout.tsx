@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
 import type {
   AccessPermission,
   PublicReportDefinition,
@@ -81,7 +82,13 @@ export function PortalLayout({
   const inReports = isReportPath(activePath);
   const inFinancials = isFinancialPath(activePath);
   const inFundraising = isFundraisingPath(activePath);
-  const [reports, setReports] = useState<PublicReportDefinition[]>([]);
+  const reportsQuery = useQuery({
+    queryKey: ["reports-catalog"],
+    queryFn: getReportsCatalog,
+    enabled: canAccessReports && inReports,
+  });
+  const reports: PublicReportDefinition[] =
+    canAccessReports && inReports ? (reportsQuery.data?.reports ?? []) : [];
   const mainNavigationRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDetailsElement>(null);
   const [mainNavigationOpen, setMainNavigationOpen] = useState(false);
@@ -120,29 +127,6 @@ export function PortalLayout({
   useEffect(() => {
     setMainNavigationOpen(false);
   }, [activePath]);
-
-  useEffect(() => {
-    const request = { active: true };
-    if (canAccessReports && inReports) {
-      void (async () => {
-        try {
-          const catalog = await getReportsCatalog();
-          if (request.active) {
-            setReports(catalog.reports);
-          }
-        } catch {
-          if (request.active) {
-            setReports([]);
-          }
-        }
-      })();
-    } else {
-      setReports([]);
-    }
-    return () => {
-      request.active = false;
-    };
-  }, [activePath, canAccessReports, inReports]);
 
   let navigation: NavigationGroup[];
   if (isHome || isPersonalPath || inPeople) {

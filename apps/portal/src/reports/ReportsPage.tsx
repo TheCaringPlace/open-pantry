@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import type {
   PublicReportDefinition,
   ReportQuery,
   ReportResult,
   ReportSection,
-  ReportsCatalog,
 } from "@thecaringplace/open-pantry-contracts";
 import {
   Notice,
@@ -33,7 +34,7 @@ const emptyReportRows: Record<string, unknown>[] = [];
 
 export default function ReportsPage({
   reportId,
-  access: _access = [],
+  access = [],
 }: {
   reportId?: string;
   access?: string[];
@@ -47,12 +48,31 @@ export default function ReportsPage({
         }
       : null,
   );
-  const [catalog, setCatalog] = useState<ReportsCatalog | null>(null);
-  const [result, setResult] = useState<ReportResult | null>(null);
+  const catalogQuery = useQuery({
+    queryKey: ["reports-catalog"],
+    queryFn: getReportsCatalog,
+  });
+  const catalog = catalogQuery.data;
   const [filters, setFilters] = useState<ReportQuery>(defaultFilters());
   const [appliedFilters, setAppliedFilters] = useState<ReportQuery>(defaultFilters());
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const resultQuery = useQuery({
+    queryKey: ["report-result", reportId, appliedFilters],
+    queryFn: () =>
+      reportId
+        ? getReport(reportId, appliedFilters)
+        : Promise.reject(new Error("No report selected")),
+    enabled: Boolean(reportId),
+  });
+  const result: ReportResult | undefined = resultQuery.data;
+  const loading = Boolean(reportId && resultQuery.isFetching);
+  const reportError = getQueryErrorMessage(
+    resultQuery.error,
+    resultQuery.isError,
+    "Unable to run this report.",
+  );
+  const error =
+    getQueryErrorMessage(catalogQuery.error, catalogQuery.isError, "Unable to load reports.") ??
+    reportError;
   const selectedReport = catalog?.reports.find(({ id }) => id === reportId);
   const facilityName =
     catalog?.facilities.find(({ id }) => id === appliedFilters.facilityId)?.name ??
@@ -61,43 +81,7 @@ export default function ReportsPage({
     selectedReport?.id === "financial-performance" ||
     selectedReport?.id === "annual-financial-performance";
   const reportScope = isFinancialReport ? "Organization-wide" : facilityName;
-
-  useEffect(() => {
-    void getReportsCatalog()
-      .then(setCatalog)
-      .catch((reason: unknown) =>
-        setError(reason instanceof Error ? reason.message : "Unable to load reports."),
-      );
-  }, []);
-
-  useEffect(() => {
-    const request = { active: true };
-    if (!reportId) {
-      setResult(null);
-    } else {
-      setLoading(true);
-      setError(null);
-      void (async () => {
-        try {
-          const report = await getReport(reportId, appliedFilters);
-          if (request.active) {
-            setResult(report);
-          }
-        } catch (reason) {
-          if (request.active) {
-            setError(reason instanceof Error ? reason.message : "Unable to run this report.");
-          }
-        } finally {
-          if (request.active) {
-            setLoading(false);
-          }
-        }
-      })();
-    }
-    return () => {
-      request.active = false;
-    };
-  }, [reportId, appliedFilters]);
+  const canManageOperations = access.includes("manageOperations");
 
   function updateFilter(key: keyof ReportQuery, value: string) {
     setFilters((current) => {
@@ -153,18 +137,20 @@ export default function ReportsPage({
           )}
         </div>
         <div class="flex gap-2 print:hidden">
-          <Button
-            variant="secondary"
-            disabled={!result || loading}
-            onClick={() => {
-              if (result) {
-                downloadCsv(result, reportScope);
-              }
-            }}
-            type="button"
-          >
-            <Download aria-hidden="true" size={16} /> Export CSV
-          </Button>
+          {canManageOperations && (
+            <Button
+              variant="secondary"
+              disabled={!result || loading}
+              onClick={() => {
+                if (result) {
+                  downloadCsv(result, reportScope);
+                }
+              }}
+              type="button"
+            >
+              <Download aria-hidden="true" size={16} /> Export CSV
+            </Button>
+          )}
           <Button
             variant="secondary"
             disabled={!result || loading}

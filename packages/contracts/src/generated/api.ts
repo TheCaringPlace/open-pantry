@@ -328,15 +328,12 @@ export interface paths {
                         "application/json": {
                             /** @default USD */
                             currency: string;
-                            annualGuidelines: {
-                                householdSizes1To8: number[];
-                                additionalMember: number;
-                            };
+                            /** @default 8 */
+                            maxHouseholdSize: number;
                             bands: {
                                 id: string;
                                 label: string;
-                                minPercent: number;
-                                maxPercent: number | null;
+                                annualIncomeLimits: number[];
                             }[];
                         };
                     };
@@ -447,15 +444,12 @@ export interface paths {
                     "application/json": {
                         /** @default USD */
                         currency?: string;
-                        annualGuidelines: {
-                            householdSizes1To8: number[];
-                            additionalMember: number;
-                        };
+                        /** @default 8 */
+                        maxHouseholdSize?: number;
                         bands: {
                             id: string;
                             label: string;
-                            minPercent: number;
-                            maxPercent: number | null;
+                            annualIncomeLimits: number[];
                         }[];
                     };
                 };
@@ -470,15 +464,12 @@ export interface paths {
                         "application/json": {
                             /** @default USD */
                             currency: string;
-                            annualGuidelines: {
-                                householdSizes1To8: number[];
-                                additionalMember: number;
-                            };
+                            /** @default 8 */
+                            maxHouseholdSize: number;
                             bands: {
                                 id: string;
                                 label: string;
-                                minPercent: number;
-                                maxPercent: number | null;
+                                annualIncomeLimits: number[];
                             }[];
                         };
                     };
@@ -634,7 +625,7 @@ export interface paths {
                             /** @enum {string} */
                             format: "open-pantry-configuration";
                             /** @enum {number} */
-                            version: 3;
+                            version: 1;
                             branding: {
                                 pantryName: string;
                                 primaryColor: string;
@@ -671,15 +662,12 @@ export interface paths {
                             incomeBands: {
                                 /** @default USD */
                                 currency: string;
-                                annualGuidelines: {
-                                    householdSizes1To8: number[];
-                                    additionalMember: number;
-                                };
+                                /** @default 8 */
+                                maxHouseholdSize: number;
                                 bands: {
                                     id: string;
                                     label: string;
-                                    minPercent: number;
-                                    maxPercent: number | null;
+                                    annualIncomeLimits: number[];
                                 }[];
                             };
                             roleAccess: {
@@ -847,7 +835,7 @@ export interface paths {
                         /** @enum {string} */
                         format: "open-pantry-configuration";
                         /** @enum {number} */
-                        version: 3;
+                        version: 1;
                         branding: {
                             pantryName: string;
                             primaryColor: string;
@@ -884,15 +872,12 @@ export interface paths {
                         incomeBands: {
                             /** @default USD */
                             currency?: string;
-                            annualGuidelines: {
-                                householdSizes1To8: number[];
-                                additionalMember: number;
-                            };
+                            /** @default 8 */
+                            maxHouseholdSize?: number;
                             bands: {
                                 id: string;
                                 label: string;
-                                minPercent: number;
-                                maxPercent: number | null;
+                                annualIncomeLimits: number[];
                             }[];
                         };
                         roleAccess: {
@@ -963,7 +948,7 @@ export interface paths {
                             /** @enum {string} */
                             format: "open-pantry-configuration";
                             /** @enum {number} */
-                            version: 3;
+                            version: 1;
                             branding: {
                                 pantryName: string;
                                 primaryColor: string;
@@ -1000,15 +985,12 @@ export interface paths {
                             incomeBands: {
                                 /** @default USD */
                                 currency: string;
-                                annualGuidelines: {
-                                    householdSizes1To8: number[];
-                                    additionalMember: number;
-                                };
+                                /** @default 8 */
+                                maxHouseholdSize: number;
                                 bands: {
                                     id: string;
                                     label: string;
-                                    minPercent: number;
-                                    maxPercent: number | null;
+                                    annualIncomeLimits: number[];
                                 }[];
                             };
                             roleAccess: {
@@ -3500,6 +3482,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
+                    sortBy?: string;
+                    sortDirection?: "asc" | "desc";
+                    sortType?: "text" | "number";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -5976,6 +5961,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/time-entry-total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    personId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totalHours: number;
+                        };
+                    };
+                };
+                /** @description The request is invalid, including field-level validation details when available. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication is required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description The caller is not authorized to perform this operation. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/my-time-entries": {
         parameters: {
             query?: never;
@@ -6196,6 +6335,7 @@ export interface paths {
                         autoClockOutAt?: string | null;
                         /** Facility */
                         facilityId: string;
+                        loggedTime?: number;
                     };
                 };
             };
@@ -6775,6 +6915,7 @@ export interface paths {
                         autoClockOutAt?: string | null;
                         /** Facility */
                         facilityId?: string;
+                        loggedTime?: number;
                     };
                 };
             };
@@ -7180,6 +7321,7 @@ export interface paths {
                         autoClockOutAt?: string | null;
                         /** Facility */
                         facilityId: string;
+                        loggedTime?: number;
                     };
                 };
             };
@@ -7736,6 +7878,7 @@ export interface paths {
                         autoClockOutAt?: string | null;
                         /** Facility */
                         facilityId: string;
+                        loggedTime?: number;
                     };
                 };
             };
@@ -7934,6 +8077,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
+                    sortBy?: "lastName" | "updatedAt";
+                    sortDirection?: "asc" | "desc";
+                    sortType?: "text";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -8023,7 +8169,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace: string | null;
+                                raceEthnicity: string | null;
                                 /**
                                  * Marital status
                                  * @default null
@@ -8160,7 +8306,7 @@ export interface paths {
                                      * Race / ethnicity
                                      * @default null
                                      */
-                                    nationalityRace: string | null;
+                                    raceEthnicity: string | null;
                                     /**
                                      * Relation
                                      * @default null
@@ -8379,7 +8525,7 @@ export interface paths {
                          * Race / ethnicity
                          * @default null
                          */
-                        nationalityRace?: string | null;
+                        raceEthnicity?: string | null;
                         /**
                          * Marital status
                          * @default null
@@ -8498,7 +8644,7 @@ export interface paths {
                              * Race / ethnicity
                              * @default null
                              */
-                            nationalityRace?: string | null;
+                            raceEthnicity?: string | null;
                             /**
                              * Relation
                              * @default null
@@ -8586,7 +8732,7 @@ export interface paths {
                              * Race / ethnicity
                              * @default null
                              */
-                            nationalityRace: string | null;
+                            raceEthnicity: string | null;
                             /**
                              * Marital status
                              * @default null
@@ -8723,7 +8869,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace: string | null;
+                                raceEthnicity: string | null;
                                 /**
                                  * Relation
                                  * @default null
@@ -8961,7 +9107,7 @@ export interface paths {
                              * Race / ethnicity
                              * @default null
                              */
-                            nationalityRace: string | null;
+                            raceEthnicity: string | null;
                             /**
                              * Marital status
                              * @default null
@@ -9098,7 +9244,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace: string | null;
+                                raceEthnicity: string | null;
                                 /**
                                  * Relation
                                  * @default null
@@ -9501,7 +9647,7 @@ export interface paths {
                          * Race / ethnicity
                          * @default null
                          */
-                        nationalityRace?: string | null;
+                        raceEthnicity?: string | null;
                         /**
                          * Marital status
                          * @default null
@@ -9619,7 +9765,7 @@ export interface paths {
                              * Race / ethnicity
                              * @default null
                              */
-                            nationalityRace?: string | null;
+                            raceEthnicity?: string | null;
                             /**
                              * Relation
                              * @default null
@@ -9707,7 +9853,7 @@ export interface paths {
                              * Race / ethnicity
                              * @default null
                              */
-                            nationalityRace: string | null;
+                            raceEthnicity: string | null;
                             /**
                              * Marital status
                              * @default null
@@ -9844,7 +9990,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace: string | null;
+                                raceEthnicity: string | null;
                                 /**
                                  * Relation
                                  * @default null
@@ -10285,7 +10431,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace: string | null;
+                                raceEthnicity: string | null;
                                 /**
                                  * Marital status
                                  * @default null
@@ -10422,7 +10568,7 @@ export interface paths {
                                      * Race / ethnicity
                                      * @default null
                                      */
-                                    nationalityRace: string | null;
+                                    raceEthnicity: string | null;
                                     /**
                                      * Relation
                                      * @default null
@@ -10620,7 +10766,7 @@ export interface paths {
                          * Race / ethnicity
                          * @default null
                          */
-                        nationalityRace?: string | null;
+                        raceEthnicity?: string | null;
                         /**
                          * Marital status
                          * @default null
@@ -10783,7 +10929,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace: string | null;
+                                raceEthnicity: string | null;
                                 /**
                                  * Marital status
                                  * @default null
@@ -10920,7 +11066,7 @@ export interface paths {
                                      * Race / ethnicity
                                      * @default null
                                      */
-                                    nationalityRace: string | null;
+                                    raceEthnicity: string | null;
                                     /**
                                      * Relation
                                      * @default null
@@ -11179,7 +11325,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace: string | null;
+                                raceEthnicity: string | null;
                                 /**
                                  * Marital status
                                  * @default null
@@ -11316,7 +11462,7 @@ export interface paths {
                                      * Race / ethnicity
                                      * @default null
                                      */
-                                    nationalityRace: string | null;
+                                    raceEthnicity: string | null;
                                     /**
                                      * Relation
                                      * @default null
@@ -11549,7 +11695,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace: string | null;
+                                raceEthnicity: string | null;
                                 /**
                                  * Marital status
                                  * @default null
@@ -11686,7 +11832,7 @@ export interface paths {
                                      * Race / ethnicity
                                      * @default null
                                      */
-                                    nationalityRace: string | null;
+                                    raceEthnicity: string | null;
                                     /**
                                      * Relation
                                      * @default null
@@ -11895,6 +12041,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
+                    sortBy?: string;
+                    sortDirection?: "asc" | "desc";
+                    sortType?: "text" | "number";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -12849,6 +12998,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
+                    sortBy?: string;
+                    sortDirection?: "asc" | "desc";
+                    sortType?: "text" | "number";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -14287,6 +14439,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
+                    sortBy?: string;
+                    sortDirection?: "asc" | "desc";
+                    sortType?: "text" | "number";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -15999,6 +16154,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
+                    sortBy?: string;
+                    sortDirection?: "asc" | "desc";
+                    sortType?: "text" | "number";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -16929,6 +17087,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
+                    sortBy?: string;
+                    sortDirection?: "asc" | "desc";
+                    sortType?: "text" | "number";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -17918,6 +18079,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
+                    sortBy?: "occurredAt" | "createdAt" | "status";
+                    sortDirection?: "asc" | "desc";
+                    sortType?: "text";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -18046,7 +18210,7 @@ export interface paths {
                                          * Race / ethnicity
                                          * @default null
                                          */
-                                        nationalityRace: string | null;
+                                        raceEthnicity: string | null;
                                         /**
                                          * Relation
                                          * @default null
@@ -18340,7 +18504,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace?: string | null;
+                                raceEthnicity?: string | null;
                                 /**
                                  * Relation
                                  * @default null
@@ -18477,7 +18641,7 @@ export interface paths {
                                      * Race / ethnicity
                                      * @default null
                                      */
-                                    nationalityRace: string | null;
+                                    raceEthnicity: string | null;
                                     /**
                                      * Relation
                                      * @default null
@@ -18930,7 +19094,7 @@ export interface paths {
                                      * Race / ethnicity
                                      * @default null
                                      */
-                                    nationalityRace: string | null;
+                                    raceEthnicity: string | null;
                                     /**
                                      * Relation
                                      * @default null
@@ -19384,7 +19548,7 @@ export interface paths {
                                  * Race / ethnicity
                                  * @default null
                                  */
-                                nationalityRace?: string | null;
+                                raceEthnicity?: string | null;
                                 /**
                                  * Relation
                                  * @default null
@@ -19521,7 +19685,7 @@ export interface paths {
                                      * Race / ethnicity
                                      * @default null
                                      */
-                                    nationalityRace: string | null;
+                                    raceEthnicity: string | null;
                                     /**
                                      * Relation
                                      * @default null

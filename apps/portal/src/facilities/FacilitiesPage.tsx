@@ -1,10 +1,15 @@
 import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
-import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import {
+  ActionLink,
+  PrimaryActionLink,
+  type AdvancedFilterField,
+} from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
+import { TableSortControl } from "../components/TableSort.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
@@ -13,6 +18,11 @@ import { usePagedData } from "../components/usePagedData.js";
 import { listFacilitiesPage } from "./api.js";
 import { facilitySchema, type Facility } from "@thecaringplace/open-pantry-contracts";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
+
+const facilitySortFields: AdvancedFilterField[] = [
+  { key: "name", label: "Facility" },
+  { key: "active", label: "Status" },
+];
 
 export default function FacilitiesPage({ canManageOperations }: { canManageOperations: boolean }) {
   const { fields: filterFields } = useAdvancedFilterFields("facility");
@@ -35,7 +45,13 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
     error,
     reload,
     loadAll,
-  } = usePagedData<Facility>(loadPage);
+    sorting,
+    setSorting,
+  } = usePagedData<Facility>(["facilities"], loadPage, "", {
+    sortBy: "name",
+    sortDirection: "asc",
+    sortType: "text",
+  });
 
   return (
     <>
@@ -50,6 +66,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
               </PrimaryActionLink>
             )}
             <DataExportButton
+              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<Facility>(facilitySchema, filterFields)}
               disabled={loading || facilities.length === 0}
               filename="facilities"
@@ -62,13 +79,30 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
         {error && <PagedDataError error={error} onRetry={reload} />}
         <AdvancedFilters
           searchControl={
-            <SearchField label="facilities" onSearchChange={setSearch} search={search} />
+            <SearchField
+              label="facilities"
+              onSearchChange={setSearch}
+              search={search}
+              disabled={loading}
+              className="min-w-[min(100%,16rem)] flex-1"
+            />
+          }
+          sortControl={
+            sorting ? (
+              <TableSortControl
+                fields={facilitySortFields}
+                sorting={sorting}
+                onChange={setSorting}
+                disabled={loading}
+              />
+            ) : undefined
           }
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Facility</TH>

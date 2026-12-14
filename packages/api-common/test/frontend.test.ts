@@ -32,6 +32,11 @@ describe.each([
     assert.equal(root.statusCode, 302);
     assert.equal(root.headers.location, `${basePath}/`);
 
+    const robots = await app.inject("/robots.txt");
+    assert.equal(robots.statusCode, 200);
+    assert.equal(robots.headers["content-type"], "text/plain; charset=utf-8");
+    assert.equal(robots.body, "User-agent: *\nDisallow: /\n");
+
     const noSlash = await app.inject(basePath);
     assert.equal(noSlash.statusCode, 302);
     assert.equal(noSlash.headers.location, `${basePath}/`);
