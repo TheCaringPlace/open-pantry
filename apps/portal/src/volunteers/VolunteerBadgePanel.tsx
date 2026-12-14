@@ -1,8 +1,8 @@
 import { useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type { VolunteerBadgeStatusResponse } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { getVolunteerBadge, issueVolunteerBadge, revokeVolunteerBadge } from "../people/api.js";
 import { VolunteerBadgePrint } from "./VolunteerBadgePrint.js";
 
@@ -16,7 +16,7 @@ export function VolunteerBadgePanel({
   isActive: boolean;
 }) {
   const [token, setToken] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const queryClient = useQueryClient();
   const statusQuery = useQuery({
     queryKey: ["volunteer-badge", personId],
@@ -41,7 +41,7 @@ export function VolunteerBadgePanel({
   });
   const loading = statusQuery.isPending;
   const busy = issueMutation.isPending || revokeMutation.isPending;
-  const loadError = getQueryErrorMessage(
+  const loadError = getQueryError(
     statusQuery.error,
     statusQuery.isError,
     "Unable to load badge status.",
@@ -61,7 +61,7 @@ export function VolunteerBadgePanel({
       const issued = await issueMutation.mutateAsync();
       setToken(issued.token);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to generate a volunteer badge.");
+      setError(cause instanceof Error ? cause : "Unable to generate a volunteer badge.");
     } finally {
     }
   }
@@ -75,7 +75,7 @@ export function VolunteerBadgePanel({
       await revokeMutation.mutateAsync();
       setToken(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to revoke the volunteer badge.");
+      setError(cause instanceof Error ? cause : "Unable to revoke the volunteer badge.");
     } finally {
     }
   }
@@ -88,7 +88,7 @@ export function VolunteerBadgePanel({
       </p>
       {(error ?? loadError) && (
         <Notice role="alert" tone="warning">
-          {error ?? loadError}
+          <ErrorContent error={error ?? loadError} />
         </Notice>
       )}
       {status?.active && (

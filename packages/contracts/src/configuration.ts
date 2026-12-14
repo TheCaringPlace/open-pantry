@@ -6,30 +6,26 @@ import { financialBudgetsSchema, financialCategoriesSchema } from "./financial-r
 import { incomeBandSettingsSchema } from "./income-bands.js";
 import { roleAccessSettingsSchema } from "./role-access.js";
 
-export const attachmentConfigurationSchema = z
-  .object({
-    tags: z
-      .array(z.string().trim().min(1).max(40))
-      .max(100)
-      .default(["Benefits", "Identity", "Medical", "Other"]),
-  })
-  .strict();
+export const attachmentConfigurationSchema = z.object({
+  tags: z
+    .array(z.string().trim().min(1).max(40))
+    .max(100)
+    .default(["Benefits", "Identity", "Medical", "Other"]),
+});
 
-export const systemConfigurationSchema = z
-  .object({
-    format: z.literal("open-pantry-configuration"),
-    version: z.literal(1),
-    branding: brandingSchema,
-    forms: formsConfigurationSchema,
-    incomeBands: incomeBandSettingsSchema,
-    roleAccess: roleAccessSettingsSchema,
-    financialCategories: financialCategoriesSchema,
-    financialBudgets: financialBudgetsSchema,
-    attachments: attachmentConfigurationSchema.default({
-      tags: ["Benefits", "Identity", "Medical", "Other"],
-    }),
-  })
-  .strict();
+export const systemConfigurationSchema = z.object({
+  format: z.literal("open-pantry-configuration"),
+  version: z.literal(1),
+  branding: brandingSchema,
+  forms: formsConfigurationSchema,
+  incomeBands: incomeBandSettingsSchema,
+  roleAccess: roleAccessSettingsSchema,
+  financialCategories: financialCategoriesSchema,
+  financialBudgets: financialBudgetsSchema,
+  attachments: attachmentConfigurationSchema.default({
+    tags: ["Benefits", "Identity", "Medical", "Other"],
+  }),
+});
 
 export type SystemConfiguration = z.infer<typeof systemConfigurationSchema>;
 export type AttachmentConfiguration = z.infer<typeof attachmentConfigurationSchema>;

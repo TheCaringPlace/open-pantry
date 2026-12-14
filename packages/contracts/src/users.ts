@@ -81,17 +81,13 @@ export const userCreateSchema = userProfileSchema;
 
 export const userUpdateSchema = userCreateSchema.partial();
 
-export const userBanRequestSchema = z
-  .object({
-    banExpires: z.iso.datetime().nullable(),
-    banReason: z.string().trim().max(1000).nullable(),
-  })
-  .strict();
+export const userBanRequestSchema = z.object({
+  banExpires: z.iso.datetime().nullable(),
+  banReason: z.string().trim().max(1000).nullable(),
+});
 
-export const userDeleteRequestSchema = z
-  .object({ userIds: z.array(text()).min(1).max(100) })
-  .strict();
-export const userDeleteResponseSchema = z.object({ deleted: z.array(text()) }).strict();
+export const userDeleteRequestSchema = z.object({ userIds: z.array(text()).min(1).max(100) });
+export const userDeleteResponseSchema = z.object({ deleted: z.array(text()) });
 
 export type UserCreateInput = ExactOptionalProperties<z.input<typeof userCreateSchema>>;
 export type UserUpdateInput = ExactOptionalProperties<z.input<typeof userUpdateSchema>>;

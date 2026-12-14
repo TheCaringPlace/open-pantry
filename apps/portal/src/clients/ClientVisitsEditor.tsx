@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import { Plus, Trash2 } from "lucide-preact";
 import {
   calculateMonthlyTotal,
@@ -13,7 +13,7 @@ import {
   type Visit,
   type VisitInput,
 } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { type EntitySelection } from "../components/EntityPicker.js";
 import { FacilityPickerField } from "../components/FacilityPickerField.js";
@@ -103,7 +103,7 @@ export function ClientVisitsEditor({
   const showToast = useToast();
   const copyHeading = useRef<HTMLHeadingElement>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [services, setServices] = useState<ServiceDefinition[]>([]);
   const [pendingServiceId, setPendingServiceId] = useState("");
   const [pendingQuantity, setPendingQuantity] = useState(1);
@@ -159,7 +159,7 @@ export function ClientVisitsEditor({
     },
   });
   const eligibilityWarnings = eligibilityQuery.data?.ineligibleCategories ?? [];
-  const eligibilityError = getQueryErrorMessage(
+  const eligibilityError = getQueryError(
     eligibilityQuery.error,
     eligibilityQuery.isError,
     "Unable to check service eligibility.",
@@ -208,9 +208,7 @@ export function ClientVisitsEditor({
     }
     if (servicesQuery.error) {
       setError(
-        servicesQuery.error instanceof Error
-          ? servicesQuery.error.message
-          : "Unable to load services.",
+        servicesQuery.error instanceof Error ? servicesQuery.error : "Unable to load services.",
       );
     }
   }, [servicesQuery.data, servicesQuery.error]);
@@ -224,7 +222,7 @@ export function ClientVisitsEditor({
     if (selectedVisitQuery.error) {
       setError(
         selectedVisitQuery.error instanceof Error
-          ? selectedVisitQuery.error.message
+          ? selectedVisitQuery.error
           : "Unable to load this visit.",
       );
     }
@@ -307,7 +305,7 @@ export function ClientVisitsEditor({
   const incomeBandPreviewLoading =
     hasSnapshot && (!previewDebounceReady || incomeBandQuery.isLoading);
   const incomeBandPreviewError =
-    incomeBandQuery.error instanceof Error ? incomeBandQuery.error.message : null;
+    incomeBandQuery.error instanceof Error ? incomeBandQuery.error : null;
   const currencyFormatter = incomeBandPreview
     ? new Intl.NumberFormat(undefined, {
         style: "currency",
@@ -429,7 +427,7 @@ export function ClientVisitsEditor({
       navigateToVisit("new");
       showToast("Visit copy is ready to review.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to copy this visit.");
+      setError(cause instanceof Error ? cause : "Unable to copy this visit.");
     } finally {
       setCopyingVisit(false);
     }
@@ -472,7 +470,7 @@ export function ClientVisitsEditor({
       showToast(visit.id ? "Visit saved." : "Visit created.");
       await onPersonUpdated();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save this visit.");
+      setError(cause instanceof Error ? cause : "Unable to save this visit.");
     } finally {
       setSaving(false);
     }
@@ -625,7 +623,7 @@ export function ClientVisitsEditor({
         )}
         {!visit && !loadingVisit && !copyingVisit && error && (
           <Notice role="alert" tone="warning">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {!visit && !loadingVisit && !copyingVisit && !error && (
@@ -676,7 +674,9 @@ export function ClientVisitsEditor({
                 <form class="space-y-4" onSubmit={(event) => void saveVisit(event)}>
                   {(error || visitFieldsError || administrationFieldsError) && (
                     <Notice role="alert" tone="warning">
-                      {error ?? visitFieldsError ?? administrationFieldsError}
+                      <ErrorContent
+                        error={error ?? visitFieldsError ?? administrationFieldsError}
+                      />
                     </Notice>
                   )}
                   <section aria-label="Visit details" class="grid gap-3 md:grid-cols-3">
@@ -760,9 +760,9 @@ export function ClientVisitsEditor({
                       <SummaryValue label="Income bracket" value={incomeBracketLabel} />
                     </div>
                     {incomeBandPreviewError && (
-                      <p class="text-sm text-rose-700" role="alert">
-                        {incomeBandPreviewError}
-                      </p>
+                      <div class="text-sm text-rose-700" role="alert">
+                        <ErrorContent error={incomeBandPreviewError} />
+                      </div>
                     )}
                   </section>
                   <div class="grid gap-4 border-t border-slate-200 pt-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
@@ -808,7 +808,10 @@ export function ClientVisitsEditor({
                       )}
                       {eligibilityError && (
                         <Notice role="alert" tone="warning">
-                          Unable to check eligibility: {eligibilityError}
+                          <div class="min-w-0 space-y-1">
+                            <p>Unable to check eligibility.</p>
+                            <ErrorContent error={eligibilityError} />
+                          </div>
                         </Notice>
                       )}
                       {eligibilityWarnings.map((warning) => (
@@ -938,7 +941,7 @@ export function ClientVisitsEditor({
                   </div>
                   {error && (
                     <Notice role="alert" tone="warning">
-                      {error}
+                      <ErrorContent error={error} />
                     </Notice>
                   )}
                   <Button disabled={saving || !canWriteContent} type="submit" variant="primary">

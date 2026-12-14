@@ -19,6 +19,7 @@ vi.mock("../src/time-entries/api.js", () => ({
   updateTimeEntry: api.updateTimeEntry,
 }));
 vi.mock("../src/people/api.js", () => ({
+  getCurrentPerson: vi.fn(),
   getPerson: api.getPerson,
   listPeopleByRolePage: api.listPeopleByRolePage,
 }));

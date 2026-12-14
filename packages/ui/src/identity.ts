@@ -1,10 +1,14 @@
 import { useQuery } from "@tanstack/preact-query";
-import { createPantryApiClient } from "@thecaringplace/open-pantry-api-client";
+import {
+  ApiResponseError,
+  createPantryApiClient,
+  unwrapApiResponse,
+} from "@thecaringplace/open-pantry-api-client";
 import type { Session } from "@thecaringplace/open-pantry-contracts";
 
 export interface IdentityState {
   session: Session | null;
-  error: string | null;
+  error: Error | null;
   refresh: () => void;
 }
 
@@ -15,16 +19,9 @@ export function useIdentity(): IdentityState {
     queryKey: ["identity"],
     queryFn: async (): Promise<Session> => {
       try {
-        const { data, error } = await api.GET("/api/me");
-        if (error) {
-          throw new Error("Sign-in status is temporarily unavailable.");
-        }
-        return data;
+        return await api.GET("/api/me").then(unwrapApiResponse);
       } catch (cause) {
-        if (
-          cause instanceof Error &&
-          cause.message === "Sign-in status is temporarily unavailable."
-        ) {
+        if (cause instanceof ApiResponseError) {
           throw cause;
         }
         throw new Error("The shared API is unavailable. Try again later.", { cause });
@@ -34,7 +31,7 @@ export function useIdentity(): IdentityState {
 
   return {
     session: sessionQuery.data ?? null,
-    error: sessionQuery.error instanceof Error ? sessionQuery.error.message : null,
+    error: sessionQuery.error,
     refresh: () => {
       void sessionQuery.refetch();
     },

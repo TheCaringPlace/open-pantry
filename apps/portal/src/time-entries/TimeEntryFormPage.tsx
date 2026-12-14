@@ -28,7 +28,7 @@ import { PageHeading } from "../components/PageHeading.js";
 import { ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
-import { Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button } from "@thecaringplace/open-pantry-ui";
 import {
   toIsoDateTime as toIsoTimestamp,
   toLocalDateTimeInput as toLocalDateTime,
@@ -89,7 +89,7 @@ export default function TimeEntryFormPage({
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const initialVolunteerId = timeEntryId
     ? null
     : (fixedPersonId ??
@@ -103,7 +103,7 @@ export default function TimeEntryFormPage({
   });
   const currentPersonQuery = useQuery({
     queryKey: ["current-person"],
-    queryFn: () => getCurrentPerson().catch(() => null),
+    queryFn: getCurrentPerson,
     enabled: !timeEntryId && myTimeEntriesOnly,
   });
   const fixedVolunteerQuery = useQuery({
@@ -183,7 +183,7 @@ export default function TimeEntryFormPage({
         currentPersonQuery.error ??
         fixedVolunteerQuery.error ??
         entryVolunteerQuery.error;
-      setError(failure instanceof Error ? failure.message : "Unable to load time entry.");
+      setError(failure instanceof Error ? failure : "Unable to load time entry.");
       setLoading(false);
       return;
     }
@@ -351,7 +351,7 @@ export default function TimeEntryFormPage({
         route(myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries");
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save time entry.");
+      setError(cause instanceof Error ? cause : "Unable to save time entry.");
     } finally {
       setSaving(false);
     }
@@ -371,7 +371,7 @@ export default function TimeEntryFormPage({
         route(myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries");
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to delete time entry.");
+      setError(cause instanceof Error ? cause : "Unable to delete time entry.");
       setSaving(false);
     }
   }
@@ -379,9 +379,9 @@ export default function TimeEntryFormPage({
   const content = (
     <>
       {(error || fieldsError) && (
-        <p class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">
-          {error ?? fieldsError}
-        </p>
+        <div class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">
+          <ErrorContent error={error ?? fieldsError} />
+        </div>
       )}
       {loading || fieldsLoading ? (
         <output class="text-slate-600">Loading time entry…</output>

@@ -32,13 +32,13 @@ function ScopedQueryProvider({ children }: { children: ComponentChildren }) {
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
 
-export function getQueryErrorMessage(
+export function getQueryError(
   error: unknown,
   isError: boolean,
   fallback: string,
-): string | null {
+): Error | string | null {
   if (!isError) {
     return null;
   }
-  return error instanceof Error ? error.message : fallback;
+  return error instanceof Error ? error : fallback;
 }

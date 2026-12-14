@@ -14,45 +14,43 @@ const defaultDonationTypeOptions = [
   { label: "School supplies", value: "School supplies" },
 ];
 
-export const donationFieldsSchema = z
-  .object({
-    personId: text().meta({
-      title: "Person",
-      fieldType: "relationship",
-      required: true,
-      isProtected: true,
-      referenceTarget: "people",
-    }),
-    campaignId: text().nullable().default(null).meta({
-      title: "Campaign",
-      fieldType: "relationship",
-      nullable: true,
-      isProtected: true,
-      referenceTarget: "campaigns",
-    }),
-    date: z.iso.date().meta({
-      title: "Date",
-      fieldType: "date",
-      required: true,
-      isProtected: true,
-    }),
-    amount: financialAmountSchema.meta({
-      title: "Amount",
-      fieldType: "number",
-      required: true,
-      isProtected: true,
-      min: 0,
-      step: 0.01,
-    }),
-    type: text().max(80).meta({
-      title: "Type",
-      fieldType: "select",
-      required: true,
-      isProtected: false,
-      options: defaultDonationTypeOptions,
-    }),
-  })
-  .strict();
+export const donationFieldsSchema = z.object({
+  personId: text().meta({
+    title: "Person",
+    fieldType: "relationship",
+    required: true,
+    isProtected: true,
+    referenceTarget: "people",
+  }),
+  campaignId: text().nullable().default(null).meta({
+    title: "Campaign",
+    fieldType: "relationship",
+    nullable: true,
+    isProtected: true,
+    referenceTarget: "campaigns",
+  }),
+  date: z.iso.date().meta({
+    title: "Date",
+    fieldType: "date",
+    required: true,
+    isProtected: true,
+  }),
+  amount: financialAmountSchema.meta({
+    title: "Amount",
+    fieldType: "number",
+    required: true,
+    isProtected: true,
+    min: 0,
+    step: 0.01,
+  }),
+  type: text().max(80).meta({
+    title: "Type",
+    fieldType: "select",
+    required: true,
+    isProtected: false,
+    options: defaultDonationTypeOptions,
+  }),
+});
 
 export const donationSchema = donationFieldsSchema.extend(persistedObjectFields);
 export const donationUpdateSchema = donationFieldsSchema.partial();

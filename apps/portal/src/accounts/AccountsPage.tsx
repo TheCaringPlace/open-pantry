@@ -1,7 +1,13 @@
 import { useCallback, useState } from "preact/hooks";
 import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
-import { ActionLink, Notice, PrimaryActionLink, Button } from "@thecaringplace/open-pantry-ui";
+import {
+  ErrorContent,
+  ActionLink,
+  Notice,
+  PrimaryActionLink,
+  Button,
+} from "@thecaringplace/open-pantry-ui";
 import { userSchema, type User } from "@thecaringplace/open-pantry-contracts";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { deleteUsers, displayRole, listUsersPage } from "./api.js";
@@ -117,7 +123,7 @@ export function AccountsPage({
     loadAll,
   } = usePagedData<User>(["accounts"], loadPage);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const deleteMutation = useMutation({
@@ -147,7 +153,7 @@ export function AccountsPage({
       setSelectedIds([]);
       setNotice(`${deleted.length} user(s) deleted.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete selected users.");
+      setError(reason instanceof Error ? reason : "Unable to delete selected users.");
     }
   }
 
@@ -175,7 +181,7 @@ export function AccountsPage({
         {pageError && <PagedDataError error={pageError} onRetry={reload} />}
         {error && (
           <Notice tone="warning" role="alert">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {notice && <Notice>{notice}</Notice>}

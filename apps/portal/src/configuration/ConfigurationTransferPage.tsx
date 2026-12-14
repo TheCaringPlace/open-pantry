@@ -1,7 +1,7 @@
 import { AdminCard } from "../components/AdminCard.js";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import { JsonTransferActions } from "../components/JsonTransferActions.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { getSystemConfiguration, importSystemConfiguration } from "./api.js";
@@ -12,7 +12,7 @@ import type { SystemConfigurationInput } from "@thecaringplace/open-pantry-contr
 export default function ConfigurationTransferPage() {
   useRecentItem({ type: "page", link: "/portal/configuration" });
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [imported, setImported] = useState(false);
   const queryClient = useQueryClient();
@@ -47,7 +47,7 @@ export default function ConfigurationTransferPage() {
       downloadJsonFile(configuration, "pantry-configuration");
       setNotice("Configuration exported. Keep the downloaded file somewhere secure.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to export configuration.");
+      setError(reason instanceof Error ? reason : "Unable to export configuration.");
     } finally {
       setWorking(false);
     }
@@ -89,7 +89,7 @@ export default function ConfigurationTransferPage() {
         "Configuration imported. Reload the app to apply the imported settings everywhere.",
       );
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to import configuration.");
+      setError(reason instanceof Error ? reason : "Unable to import configuration.");
     } finally {
       setWorking(false);
     }
@@ -110,7 +110,7 @@ export default function ConfigurationTransferPage() {
 
         {error && (
           <Notice tone="warning" role="alert">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {notice && <Notice>{notice}</Notice>}
@@ -146,7 +146,7 @@ function AttachmentTagSettings() {
   const [tagsText, setTagsText] = useState("");
   const initializedRef = useRef(false);
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -157,7 +157,7 @@ function AttachmentTagSettings() {
     if (configurationQuery.error) {
       setError(
         configurationQuery.error instanceof Error
-          ? configurationQuery.error.message
+          ? configurationQuery.error
           : "Unable to load attachment tags.",
       );
     }
@@ -199,7 +199,7 @@ function AttachmentTagSettings() {
       await saveMutation.mutateAsync(tags);
       setNotice("Attachment tag options saved.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save attachment tag options.");
+      setError(cause instanceof Error ? cause : "Unable to save attachment tag options.");
     } finally {
       setWorking(false);
     }
@@ -216,7 +216,7 @@ function AttachmentTagSettings() {
       </div>
       {error && (
         <Notice tone="warning" role="alert">
-          {error}
+          <ErrorContent error={error} />
         </Notice>
       )}
       {notice && <Notice>{notice}</Notice>}

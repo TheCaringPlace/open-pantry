@@ -1,8 +1,8 @@
 import { Pencil, Trash2 } from "lucide-preact";
 import { useMemo, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import type { Note, NoteEntityType } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
 import { useAuditActorNames } from "../components/useAuditActorNames.js";
@@ -19,7 +19,7 @@ export function EntityNotesPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const queryClient = useQueryClient();
   const notesQuery = useQuery({
     queryKey: ["notes", entityType, entityId],
@@ -32,11 +32,7 @@ export function EntityNotesPanel({
     [notes],
   );
   const actorNames = useAuditActorNames(actorIds);
-  const loadError = getQueryErrorMessage(
-    notesQuery.error,
-    notesQuery.isError,
-    "Unable to load notes.",
-  );
+  const loadError = getQueryError(notesQuery.error, notesQuery.isError, "Unable to load notes.");
 
   const addMutation = useMutation({
     mutationFn: (note: string) => createNote(entityType, entityId, note),
@@ -62,7 +58,7 @@ export function EntityNotesPanel({
       await addMutation.mutateAsync(draft);
       setDraft("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to add note.");
+      setError(cause instanceof Error ? cause : "Unable to add note.");
     } finally {
       setBusy(false);
     }
@@ -78,7 +74,7 @@ export function EntityNotesPanel({
       await updateMutation.mutateAsync({ noteId, note: editDraft });
       setEditingId(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to update note.");
+      setError(cause instanceof Error ? cause : "Unable to update note.");
     } finally {
       setBusy(false);
     }
@@ -93,7 +89,7 @@ export function EntityNotesPanel({
     try {
       await deleteMutation.mutateAsync(note.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to delete note.");
+      setError(cause instanceof Error ? cause : "Unable to delete note.");
     } finally {
       setBusy(false);
     }
@@ -107,7 +103,7 @@ export function EntityNotesPanel({
         </h2>
         {(error ?? loadError) && (
           <Notice role="alert" tone="warning">
-            {error ?? loadError}
+            <ErrorContent error={error ?? loadError} />
           </Notice>
         )}
         <form class="space-y-3" onSubmit={(event) => void addNote(event)}>

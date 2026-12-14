@@ -190,6 +190,50 @@ test("person tabs and the selected visit follow browser history", async ({ page 
   await expect(visitButton).toHaveAttribute("aria-pressed", "false");
 });
 
+for (const { name, pageUrl, endpoint } of [
+  { name: "Portal", pageUrl: "/portal/users", endpoint: "/api/users" },
+  {
+    name: "Time Tracker",
+    pageUrl: `http://127.0.0.1:${process.env.TIME_TRACKER_TEST_PORT}/time-tracker/`,
+    endpoint: "/api/time-tracking/facilities",
+  },
+]) {
+  test(`${name} shows the API error summary, details, and request ID`, async ({ page }) => {
+    const requestId = "b07ed747-a1f9-41b8-a3d5-f92060c49730";
+    await mockApi(page);
+    await page.route(
+      (url) => url.pathname === endpoint,
+      (route) =>
+        route.fulfill({
+          status: 400,
+          contentType: "application/problem+json",
+          headers: { "x-request-id": requestId },
+          json: {
+            status: 400,
+            title: "Bad Request",
+            detail: "One or more request fields are invalid.",
+            errors: [{ field: "query.cursor", message: "Invalid cursor." }],
+          },
+        }),
+    );
+    await page.goto(pageUrl);
+
+    const alert = page.getByRole("alert").filter({ hasText: requestId });
+    const summary = alert.getByText("Bad Request", { exact: true });
+    const detail = alert.getByText("One or more request fields are invalid.");
+    await expect(summary).toBeVisible();
+    await expect(detail).toBeVisible();
+    await expect(alert.getByText("Invalid cursor.", { exact: false })).toBeVisible();
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(detail).toBeHidden();
+    await expect(alert.getByText(requestId)).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(detail).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+}
+
 async function mockApi(
   page: Page,
   authenticated = true,

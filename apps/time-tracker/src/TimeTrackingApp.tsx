@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQueryClient } from "@tanstack/preact-query";
-import { BrandLockup, Button, listenForBadgeScans, Notice } from "@thecaringplace/open-pantry-ui";
+import {
+  ErrorContent,
+  BrandLockup,
+  Button,
+  listenForBadgeScans,
+  Notice,
+} from "@thecaringplace/open-pantry-ui";
 import { Clock3, MapPin, Settings2 } from "lucide-preact";
 import {
   type TimeTrackerSetupResponse,
@@ -46,7 +52,7 @@ export function TimeTrackingApp() {
   const [volunteer, setVolunteer] = useState<PersonLookupResponse | null>(null);
   const [tracker, setTracker] = useState(readTrackerConfig());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [idleSecondsRemaining, setIdleSecondsRemaining] = useState<number | null>(null);
   const [scannerDebugInput, setScannerDebugInput] = useState("");
@@ -78,7 +84,7 @@ export function TimeTrackingApp() {
         }),
       );
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to verify those details.");
+      setError(reason instanceof Error ? reason : "Unable to verify those details.");
     } finally {
       setBusy(false);
     }
@@ -101,9 +107,7 @@ export function TimeTrackingApp() {
           }),
         );
       } catch (reason) {
-        setError(
-          reason instanceof Error ? reason.message : "Unable to verify that volunteer badge.",
-        );
+        setError(reason instanceof Error ? reason : "Unable to verify that volunteer badge.");
       } finally {
         setBusy(false);
       }
@@ -194,7 +198,7 @@ export function TimeTrackingApp() {
       setTracker(initialized);
       setNotice(`This tracker is set up for ${initialized.facility.name}.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to set up this time tracker.");
+      setError(reason instanceof Error ? reason : "Unable to set up this time tracker.");
     } finally {
       setBusy(false);
     }
@@ -214,7 +218,7 @@ export function TimeTrackingApp() {
       );
       setNotice("Your volunteer time has started.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to start your volunteer time.");
+      setError(reason instanceof Error ? reason : "Unable to start your volunteer time.");
     } finally {
       setBusy(false);
     }
@@ -233,7 +237,7 @@ export function TimeTrackingApp() {
       queryClient.clear();
       setNotice(`Your volunteer time ended at ${formatLocalDateTime(clockedOutAt)}.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to finish your volunteer time.");
+      setError(reason instanceof Error ? reason : "Unable to finish your volunteer time.");
     } finally {
       setBusy(false);
     }
@@ -328,7 +332,7 @@ export function TimeTrackingApp() {
         {error && (
           <div class="mb-5">
             <Notice tone="warning" role="alert">
-              {error}
+              <ErrorContent error={error} />
             </Notice>
           </div>
         )}

@@ -3,7 +3,8 @@ import { Check, Download, Pencil, Paperclip, Trash2, X } from "lucide-preact";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import type { Attachment, AttachmentEntityType } from "@thecaringplace/open-pantry-contracts";
 import { attachmentSchema } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { fetchApiResponse } from "@thecaringplace/open-pantry-api-client";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { z } from "zod";
 
@@ -42,7 +43,7 @@ export function EntityAttachmentsPanel({
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [uploadStatus, setUploadStatus] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const uploadMutation = useMutation({
     mutationFn: async ({
       files,
@@ -117,7 +118,7 @@ export function EntityAttachmentsPanel({
     try {
       await uploadMutation.mutateAsync({ files: selected, description, tags: selectedTags });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to upload attachment.");
+      setError(cause instanceof Error ? cause : "Unable to upload attachment.");
     }
   }
 
@@ -135,7 +136,7 @@ export function EntityAttachmentsPanel({
       });
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to update attachment details.");
+      setError(cause instanceof Error ? cause : "Unable to update attachment details.");
       return false;
     }
   }
@@ -148,7 +149,7 @@ export function EntityAttachmentsPanel({
     try {
       await deleteMutation.mutateAsync(attachment);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to delete attachment.");
+      setError(cause instanceof Error ? cause : "Unable to delete attachment.");
     }
   }
 
@@ -163,7 +164,7 @@ export function EntityAttachmentsPanel({
         </div>
         {error && (
           <Notice role="alert" tone="warning">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         <div
@@ -263,11 +264,15 @@ export function EntityAttachmentsPanel({
           )}
           {attachmentsQuery.isError && !error && (
             <div class="flex items-center gap-3">
-              <p class="text-sm text-rose-700" role="alert">
-                {attachmentsQuery.error instanceof Error
-                  ? attachmentsQuery.error.message
-                  : "Unable to load attachments."}
-              </p>
+              <div class="text-sm text-rose-700" role="alert">
+                <ErrorContent
+                  error={
+                    attachmentsQuery.error instanceof Error
+                      ? attachmentsQuery.error
+                      : "Unable to load attachments."
+                  }
+                />
+              </div>
               <Button
                 onClick={() => void attachmentsQuery.refetch()}
                 type="button"
@@ -462,32 +467,13 @@ function AttachmentItem({
   );
 }
 
-async function requestResponse(path: string, init?: RequestInit) {
-  const response = await fetch(`/api${path}`, { ...init, credentials: "same-origin" });
-  if (!response.ok) {
-    let message = `Request failed (${response.status}).`;
-    try {
-      const body = z
-        .object({ detail: z.string().optional(), message: z.string().optional() })
-        .safeParse(await response.json());
-      if (body.success) {
-        message = body.data.detail ?? body.data.message ?? message;
-      }
-    } catch {
-      /* use the status fallback */
-    }
-    throw new Error(message);
-  }
-  return response;
-}
-
 async function requestJson(path: string, init?: RequestInit): Promise<unknown> {
-  const response = await requestResponse(path, init);
+  const response = await fetchApiResponse(`/api${path}`, init);
   return response.json();
 }
 
 async function requestNoContent(path: string, init?: RequestInit): Promise<void> {
-  await requestResponse(path, init);
+  await fetchApiResponse(`/api${path}`, init);
 }
 
 function formatBytes(bytes: number) {

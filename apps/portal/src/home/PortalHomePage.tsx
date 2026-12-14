@@ -1,13 +1,13 @@
 import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { useMutation, useQuery } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type {
   AccessPermission,
   PersonRole,
   RecentItem,
 } from "@thecaringplace/open-pantry-contracts";
-import { ActionLink, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, ActionLink, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
   BarChart3,
   Building2,
@@ -67,14 +67,14 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
   const peopleSearchMutation = useMutation({ mutationFn: searchPeople });
   const recentItems = recentItemsQuery.data?.items ?? [];
   const recentItemsLoading = recentItemsQuery.isPending;
-  const recentItemsError = getQueryErrorMessage(
+  const recentItemsError = getQueryError(
     recentItemsQuery.error,
     recentItemsQuery.isError,
     "Unable to load recent items.",
   );
   const activity = activityQuery.data ?? null;
   const activityLoading = canAccessReports && activityQuery.isPending;
-  const activityError = getQueryErrorMessage(
+  const activityError = getQueryError(
     activityQuery.error,
     activityQuery.isError,
     "Unable to load service activity.",
@@ -83,7 +83,7 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
   const searching = peopleSearchMutation.isPending;
   const searchError =
     validationError ??
-    getQueryErrorMessage(
+    getQueryError(
       peopleSearchMutation.error,
       peopleSearchMutation.isError,
       "Unable to search people.",
@@ -123,7 +123,7 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
           )}
           {activityError && (
             <Notice role="alert" tone="warning">
-              {activityError}
+              <ErrorContent error={activityError} />
             </Notice>
           )}
           {activity && !activityLoading && (
@@ -216,7 +216,7 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
 
       {recentItemsError && (
         <Notice role="alert" tone="warning">
-          {recentItemsError}
+          <ErrorContent error={recentItemsError} />
         </Notice>
       )}
       {!recentItemsLoading && recentItems.length > 0 && (
@@ -282,7 +282,7 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
             {searchError && (
               <div class="mt-4">
                 <Notice role="alert" tone="warning">
-                  {searchError}
+                  <ErrorContent error={searchError} />
                 </Notice>
               </div>
             )}

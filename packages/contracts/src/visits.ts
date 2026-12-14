@@ -33,19 +33,15 @@ export const visitEligibilityResponseSchema = z.object({
   ),
 });
 
-export const visitIncomeBandPreviewRequestSchema = z
-  .object({
-    monthlyIncomeTotal: z.number().finite().nonnegative(),
-    householdSize: z.number().int().positive(),
-  })
-  .strict();
+export const visitIncomeBandPreviewRequestSchema = z.object({
+  monthlyIncomeTotal: z.number().finite().nonnegative(),
+  householdSize: z.number().int().positive(),
+});
 
-export const visitIncomeBandPreviewResponseSchema = z
-  .object({
-    incomeBand: incomeBandResponseSchema,
-    currency: supportedCurrencyCodeSchema,
-  })
-  .strict();
+export const visitIncomeBandPreviewResponseSchema = z.object({
+  incomeBand: incomeBandResponseSchema,
+  currency: supportedCurrencyCodeSchema,
+});
 
 export const visitAdministrationSchema = z.object({
   serviceId: z.string().meta({

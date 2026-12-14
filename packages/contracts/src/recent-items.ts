@@ -18,17 +18,19 @@ export const recentItemTypeSchema = z.enum([
   "donation",
 ]);
 
-export const recentItemReferenceSchema = z
-  .object({ type: recentItemTypeSchema, id: text().optional(), link: text() })
-  .strict();
+export const recentItemReferenceSchema = z.object({
+  type: recentItemTypeSchema,
+  id: text().optional(),
+  link: text(),
+});
 
 export const recentItemSchema = recentItemReferenceSchema.extend({ label: text() });
 
-export const recentItemsResponseSchema = z
-  .object({ items: z.array(recentItemSchema).max(RECENT_ITEM_LIMIT) })
-  .strict();
+export const recentItemsResponseSchema = z.object({
+  items: z.array(recentItemSchema).max(RECENT_ITEM_LIMIT),
+});
 
-export const recordRecentItemRequestSchema = z.object({ item: recentItemReferenceSchema }).strict();
+export const recordRecentItemRequestSchema = z.object({ item: recentItemReferenceSchema });
 
 export type RecentItemType = z.infer<typeof recentItemTypeSchema>;
 export type RecentItemReference = z.infer<typeof recentItemReferenceSchema>;

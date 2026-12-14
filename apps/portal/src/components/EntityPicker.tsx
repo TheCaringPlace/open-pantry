@@ -197,9 +197,7 @@ export function EntityPicker<T>({
       {firstPageQuery.isError && (
         <PagedDataError
           error={
-            firstPageQuery.error instanceof Error
-              ? firstPageQuery.error.message
-              : "Unable to load records."
+            firstPageQuery.error instanceof Error ? firstPageQuery.error : "Unable to load records."
           }
           onRetry={() => void firstPageQuery.refetch()}
         />

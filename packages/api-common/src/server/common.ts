@@ -36,6 +36,9 @@ export function createCommonServer(options: {
     app.register(rateLimit, { global: true, max: 300, timeWindow: "1 minute" });
   }
   app.decorateRequest("pantryAuthContext", null);
+  app.addHook("onRequest", async (request, reply) => {
+    reply.header("x-request-id", request.id);
+  });
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

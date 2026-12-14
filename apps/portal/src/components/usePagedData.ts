@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient, type QueryKey } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import type { AdvancedFilter, PaginationQuery } from "@thecaringplace/open-pantry-contracts";
 import { fetchAllPages, type PageLoader } from "../shared/pagination.js";
@@ -114,6 +114,6 @@ export function usePagedData<T>(
     loadAll,
     resetPage,
     loading: queryResult.isFetching,
-    error: getQueryErrorMessage(queryResult.error, queryResult.isError, "Unable to load records."),
+    error: getQueryError(queryResult.error, queryResult.isError, "Unable to load records."),
   };
 }

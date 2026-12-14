@@ -17,7 +17,7 @@ import type { SettingsStore } from "../settings/settings-store.js";
 import { createAuditedRecord } from "../shared/audited-record.js";
 import { z } from "zod";
 
-const campaignParams = z.object({ campaignId: z.string().min(1) }).strict();
+const campaignParams = z.object({ campaignId: z.string().min(1) });
 
 function normalizeCampaignDates<
   T extends {

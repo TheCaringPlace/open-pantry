@@ -2,7 +2,7 @@ import { AdminCard } from "../components/AdminCard.js";
 import { useCallback } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
 import { Clock3, Plus } from "lucide-preact";
-import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
   timeEntryListItemSchema,
@@ -105,11 +105,15 @@ export default function TimeEntriesPage({
           <div>
             <h2 class="text-sm font-semibold text-slate-700">Completed time tracked</h2>
             {myTotalQuery.isError ? (
-              <p class="mt-1 text-sm text-red-700" role="alert">
-                {myTotalQuery.error instanceof Error
-                  ? myTotalQuery.error.message
-                  : "Unable to load your total time."}
-              </p>
+              <div class="mt-1 text-sm text-red-700" role="alert">
+                <ErrorContent
+                  error={
+                    myTotalQuery.error instanceof Error
+                      ? myTotalQuery.error
+                      : "Unable to load your total time."
+                  }
+                />
+              </div>
             ) : (
               <p aria-live="polite" class="mt-1 text-2xl font-bold text-slate-950">
                 {myTotalQuery.data === undefined

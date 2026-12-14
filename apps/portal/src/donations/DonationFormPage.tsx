@@ -9,7 +9,7 @@ import {
   type Donation,
   type Person,
 } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
@@ -40,7 +40,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
   const [campaignSelection, setCampaignSelection] = useState<EntitySelection | null>(null);
   const [loading, setLoading] = useState(isEditing);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const {
     fields: donationFields,
     loading: fieldsLoading,
@@ -91,7 +91,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
       setError(
         fieldsError ??
           (donationQuery.error instanceof Error
-            ? donationQuery.error.message
+            ? donationQuery.error
             : "Unable to load donation details."),
       );
       setLoading(false);
@@ -148,7 +148,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
       showToast(isEditing ? "Donation saved." : "Donation created.");
       route("/portal/donations");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save this donation.");
+      setError(reason instanceof Error ? reason : "Unable to save this donation.");
     } finally {
       setBusy(false);
     }
@@ -165,7 +165,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
       showToast("Donation deleted.");
       route("/portal/donations");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete this donation.");
+      setError(reason instanceof Error ? reason : "Unable to delete this donation.");
       setBusy(false);
     }
   }
@@ -184,7 +184,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
         </a>
         {error && (
           <Notice role="alert" tone="warning">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {loading ? (

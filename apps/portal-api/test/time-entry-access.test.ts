@@ -240,14 +240,19 @@ describe("time-entry read access", () => {
     assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 404);
   });
 
-  it("rejects caller-selected sort fields for time-entry lists", async () => {
+  it("ignores unsupported sort fields for time-entry lists", async () => {
     currentRole = "viewer";
 
-    const adminList = await app.inject("/time-entries?sortBy=personId");
-    assert.equal(adminList.statusCode, 400, adminList.body);
-
-    const personalList = await app.inject("/my-time-entries?sortDirection=asc");
-    assert.equal(personalList.statusCode, 400, personalList.body);
+    for (const [path, query] of [
+      ["/time-entries", "sortBy=personId"],
+      ["/my-time-entries", "sortDirection=asc"],
+    ] as const) {
+      const standard = await app.inject(path);
+      const withExtra = await app.inject(`${path}?${query}`);
+      assert.equal(standard.statusCode, 200, standard.body);
+      assert.equal(withExtra.statusCode, 200, withExtra.body);
+      assert.deepEqual(withExtra.json(), standard.json());
+    }
   });
 
   it("lets authenticated users view only their own entries without content access", async () => {

@@ -6,7 +6,7 @@ import {
   type AccessPermission,
   type RoleAccessSettings,
 } from "@thecaringplace/open-pantry-contracts";
-import { Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import { Info, Plus, Trash2 } from "lucide-preact";
 import { getRoleAccess, updateRoleAccess } from "./api.js";
 import { AdminCard } from "../components/AdminCard.js";
@@ -66,7 +66,7 @@ export function RoleAccessPage() {
   const [settings, setSettings] = useState<RoleAccessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const showToast = useToast();
   const [newRoleLabel, setNewRoleLabel] = useState("");
   const queryClient = useQueryClient();
@@ -86,7 +86,7 @@ export function RoleAccessPage() {
     if (settingsQuery.isError) {
       setError(
         settingsQuery.error instanceof Error
-          ? settingsQuery.error.message
+          ? settingsQuery.error
           : "Unable to load role access settings.",
       );
     }
@@ -150,7 +150,7 @@ export function RoleAccessPage() {
       setSettings(saved);
       showToast("Role access settings saved.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save role access settings.");
+      setError(reason instanceof Error ? reason : "Unable to save role access settings.");
     } finally {
       setBusy(false);
     }
@@ -166,7 +166,7 @@ export function RoleAccessPage() {
       </p>
       {error && (
         <Notice tone="warning" role="alert">
-          {error}
+          <ErrorContent error={error} />
         </Notice>
       )}
       {loading ? (

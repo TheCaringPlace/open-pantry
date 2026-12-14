@@ -1,4 +1,5 @@
 export { useIdentity } from "./identity.js";
+export { ErrorContent } from "./error-content.js";
 export { BrandLockup, BrandingProvider, useBranding } from "./branding.js";
 export { applyColorMode } from "./color-mode.js";
 export { BirthdayField } from "./birthday-field.js";

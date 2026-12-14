@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { useMutation, useQueryClient } from "@tanstack/preact-query";
-import { Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice } from "@thecaringplace/open-pantry-ui";
 import { JsonTransferActions } from "../components/JsonTransferActions.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { getReportsConfiguration, importReportsConfiguration } from "./api.js";
@@ -12,7 +12,7 @@ import type { ReportsConfigurationInput } from "@thecaringplace/open-pantry-cont
 export default function ReportsSettingsPage() {
   useRecentItem({ type: "page", link: "/portal/settings/reports" });
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const importMutation = useMutation({
@@ -37,7 +37,7 @@ export default function ReportsSettingsPage() {
       downloadJsonFile(configuration, "pantry-reports");
       setNotice("Report definitions exported.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to export reports.");
+      setError(reason instanceof Error ? reason : "Unable to export reports.");
     } finally {
       setWorking(false);
     }
@@ -74,7 +74,7 @@ export default function ReportsSettingsPage() {
         `Imported ${saved.reports.length} report definition${saved.reports.length === 1 ? "" : "s"}.`,
       );
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to import reports.");
+      setError(reason instanceof Error ? reason : "Unable to import reports.");
     } finally {
       setWorking(false);
     }
@@ -94,7 +94,7 @@ export default function ReportsSettingsPage() {
         </p>
         {error && (
           <Notice tone="warning" role="alert">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {notice && <Notice>{notice}</Notice>}

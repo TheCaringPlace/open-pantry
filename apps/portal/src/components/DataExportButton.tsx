@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation } from "@tanstack/preact-query";
 import { Download } from "lucide-preact";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { createTableCsv, type ExportColumn } from "../shared/table-csv.js";
 
 export function DataExportButton<T extends object>({
@@ -22,7 +22,7 @@ export function DataExportButton<T extends object>({
   const [selected, setSelected] = useState<string[]>([]);
   const [fieldFilter, setFieldFilter] = useState("");
   const [loadedCount, setLoadedCount] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const exportMutation = useMutation({
     mutationFn: loadRows,
     gcTime: 0,
@@ -76,7 +76,7 @@ export function DataExportButton<T extends object>({
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
       setOpen(false);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to export this table.");
+      setError(reason instanceof Error ? reason : "Unable to export this table.");
     } finally {
       exportMutation.reset();
     }
@@ -198,7 +198,7 @@ export function DataExportButton<T extends object>({
             {error && (
               <div class="mt-4">
                 <Notice role="alert" tone="warning">
-                  {error}
+                  <ErrorContent error={error} />
                 </Notice>
               </div>
             )}

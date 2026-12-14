@@ -13,7 +13,7 @@ import { accessPreHandler } from "../auth/routes.js";
 import { toISOString } from "../date-time.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 
-const idParams = z.object({ id: z.string().min(1) }).strict();
+const idParams = z.object({ id: z.string().min(1) });
 
 export function registerClientBadgeRoutes(
   app: PantryFastifyInstance,

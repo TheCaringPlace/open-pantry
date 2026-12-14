@@ -25,14 +25,17 @@ describe("recent item references", () => {
     });
   });
 
-  it("rejects unsupported types and malformed references", () => {
-    expect(() =>
+  it("strips unrecognized fields", () => {
+    expect(
       recentItemReferenceSchema.parse({
         type: "page",
         link: "/portal/branding",
-        extra: "not allowed",
+        extra: "ignored",
       }),
-    ).toThrow();
+    ).toEqual({ type: "page", link: "/portal/branding" });
+  });
+
+  it("rejects unsupported types", () => {
     expect(() =>
       recentItemReferenceSchema.parse({ type: "unknown", link: "/portal/branding" }),
     ).toThrow();

@@ -11,21 +11,18 @@ export const financialAmountSchema = z
     message: "Financial amounts must have no more than two decimal places.",
   });
 
-export const financialBudgetItemSchema = z
-  .object({
-    type: financialTypeSchema,
-    category: text().max(120),
-    name: text().max(200),
-    value: financialAmountSchema,
-  })
-  .strict();
+export const financialBudgetItemSchema = z.object({
+  type: financialTypeSchema,
+  category: text().max(120),
+  name: text().max(200),
+  value: financialAmountSchema,
+});
 
 export const financialBudgetSchema = z
   .object({
     year: z.number().int().min(1900).max(9999),
     items: z.array(financialBudgetItemSchema).max(500),
   })
-  .strict()
   .superRefine(({ items }, context) => {
     const keys = new Set<string>();
     for (const [index, item] of items.entries()) {
@@ -41,9 +38,7 @@ export const financialBudgetSchema = z
     }
   });
 
-export const financialCategoryNameSchema = z
-  .object({ name: text().max(200), active: z.boolean() })
-  .strict();
+export const financialCategoryNameSchema = z.object({ name: text().max(200), active: z.boolean() });
 
 export const financialCategorySchema = z
   .object({
@@ -52,7 +47,6 @@ export const financialCategorySchema = z
     active: z.boolean(),
     names: z.array(financialCategoryNameSchema).max(500),
   })
-  .strict()
   .superRefine(({ names }, context) => {
     const seenNames = new Set<string>();
     for (const [index, item] of names.entries()) {
@@ -69,7 +63,6 @@ export const financialCategorySchema = z
 
 export const financialCategoriesSchema = z
   .object({ categories: z.array(financialCategorySchema).max(300) })
-  .strict()
   .superRefine(({ categories }, context) => {
     const seenCategories = new Set<string>();
     for (const [index, item] of categories.entries()) {
@@ -91,7 +84,6 @@ export const financialBudgetsSchema = z
     fiscalYearStartMonth: z.number().int().min(1).max(12),
     budgets: z.array(financialBudgetSchema).min(1).max(100),
   })
-  .strict()
   .superRefine(({ currentYear, budgets }, context) => {
     const years = new Set<number>();
     for (const [index, budget] of budgets.entries()) {
@@ -113,40 +105,34 @@ export const financialBudgetsSchema = z
     }
   });
 
-export const financialBudgetsCurrentYearSchema = z
-  .object({ year: z.number().int().min(1900).max(9999) })
-  .strict();
+export const financialBudgetsCurrentYearSchema = z.object({
+  year: z.number().int().min(1900).max(9999),
+});
 
-export const financialFiscalYearStartMonthSchema = z
-  .object({ startMonth: z.number().int().min(1).max(12) })
-  .strict();
+export const financialFiscalYearStartMonthSchema = z.object({
+  startMonth: z.number().int().min(1).max(12),
+});
 
-export const financialBudgetYearParamsSchema = z
-  .object({ year: z.coerce.number().int().min(1900).max(9999) })
-  .strict();
+export const financialBudgetYearParamsSchema = z.object({
+  year: z.coerce.number().int().min(1900).max(9999),
+});
 
-export const financialSummaryQuerySchema = z
-  .object({
-    year: z.coerce.number().int().min(1900).max(9999),
-    type: financialTypeSchema,
-  })
-  .strict();
+export const financialSummaryQuerySchema = z.object({
+  year: z.coerce.number().int().min(1900).max(9999),
+  type: financialTypeSchema,
+});
 
-export const financialSummaryRowSchema = z
-  .object({
-    year: z.number().int().min(1900).max(9999),
-    month: z.string().regex(/^(00|0[1-9]|1[0-2])$/),
-    type: financialTypeSchema,
-    category: text().max(120),
-    name: text().max(200),
-    value: financialAmountSchema,
-  })
-  .strict();
+export const financialSummaryRowSchema = z.object({
+  year: z.number().int().min(1900).max(9999),
+  month: z.string().regex(/^(00|0[1-9]|1[0-2])$/),
+  type: financialTypeSchema,
+  category: text().max(120),
+  name: text().max(200),
+  value: financialAmountSchema,
+});
 
 export const financialSummaryRowsSchema = z.array(financialSummaryRowSchema).min(1).max(10_000);
-export const financialSummaryImportRequestSchema = z
-  .object({ rows: financialSummaryRowsSchema })
-  .strict();
+export const financialSummaryImportRequestSchema = z.object({ rows: financialSummaryRowsSchema });
 
 export const financialSummariesResponseSchema = z.object({
   summaries: z.array(financialSummaryRowSchema),
@@ -156,28 +142,24 @@ export const financialSummaryImportResponseSchema = z.object({
   imported: z.number().int().min(0),
 });
 
-export const financialOverviewSchema = z
-  .object({
-    currentYear: z.number().int().min(1900).max(9999),
-    fiscalYearStartMonth: z.number().int().min(1).max(12),
-    periodStart: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-    periodEnd: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-    asOf: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-    items: z
-      .array(
-        z
-          .object({
-            type: financialTypeSchema,
-            category: text().max(120),
-            name: text().max(200),
-            budget: financialAmountSchema,
-            actual: financialAmountSchema,
-          })
-          .strict(),
-      )
-      .max(10_000),
-  })
-  .strict();
+export const financialOverviewSchema = z.object({
+  currentYear: z.number().int().min(1900).max(9999),
+  fiscalYearStartMonth: z.number().int().min(1).max(12),
+  periodStart: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  periodEnd: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  asOf: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  items: z
+    .array(
+      z.object({
+        type: financialTypeSchema,
+        category: text().max(120),
+        name: text().max(200),
+        budget: financialAmountSchema,
+        actual: financialAmountSchema,
+      }),
+    )
+    .max(10_000),
+});
 
 export function financialBudgetYearForDate(
   calendarYear: number,

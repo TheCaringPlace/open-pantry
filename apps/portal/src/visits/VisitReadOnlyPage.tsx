@@ -1,9 +1,9 @@
 import { useState } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import { formatName } from "@thecaringplace/open-pantry-contracts";
 import type { Visit } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
@@ -20,7 +20,7 @@ export default function VisitReadOnlyPage({ visitId }: { visitId: string }) {
     enabled: Boolean(visit?.clientId),
   });
   const client = clientQuery.data ?? null;
-  const error = getQueryErrorMessage(visitQuery.error, visitQuery.isError, "Unable to load visit.");
+  const error = getQueryError(visitQuery.error, visitQuery.isError, "Unable to load visit.");
 
   if (error || !visit) {
     return (
@@ -28,7 +28,7 @@ export default function VisitReadOnlyPage({ visitId }: { visitId: string }) {
         <PageHeading title="Visit details" />
         {error ? (
           <Notice role="alert" tone="warning">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         ) : (
           <output>Loading visit…</output>

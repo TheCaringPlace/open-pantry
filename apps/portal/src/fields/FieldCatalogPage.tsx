@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import {
   customFieldDefinitionSchema,
   customFieldKeySchema,
@@ -14,7 +14,7 @@ import {
   type FieldType,
   type FormsResponse,
 } from "@thecaringplace/open-pantry-contracts";
-import { Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-preact";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
@@ -42,7 +42,7 @@ export default function FieldCatalogPage() {
   const [configuration, setConfiguration] = useState<FormsConfiguration | null>(null);
   const [savedConfiguration, setSavedConfiguration] = useState<FormsConfiguration | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
@@ -60,7 +60,7 @@ export default function FieldCatalogPage() {
     },
   });
   const loading = configurationQuery.isPending;
-  const configurationQueryError = getQueryErrorMessage(
+  const configurationQueryError = getQueryError(
     configurationQuery.error,
     configurationQuery.isError,
     "Unable to load field definitions.",
@@ -138,7 +138,7 @@ export default function FieldCatalogPage() {
     try {
       await saveMutation.mutateAsync(configuration);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save field changes.");
+      setError(reason instanceof Error ? reason : "Unable to save field changes.");
     } finally {
       setSaving(false);
     }
@@ -169,7 +169,7 @@ export default function FieldCatalogPage() {
 
       {(error ?? configurationQueryError) && (
         <Notice tone="warning" role="alert">
-          {error ?? configurationQueryError}
+          <ErrorContent error={error ?? configurationQueryError} />
         </Notice>
       )}
       {success && <Notice>{success}</Notice>}

@@ -1,6 +1,12 @@
 import RouterComponent, { Route } from "preact-router";
 import { useEffect, useState } from "preact/hooks";
-import { applyColorMode, Notice, SignInForm, useIdentity } from "@thecaringplace/open-pantry-ui";
+import {
+  ErrorContent,
+  applyColorMode,
+  Notice,
+  SignInForm,
+  useIdentity,
+} from "@thecaringplace/open-pantry-ui";
 import type { AccessPermission } from "@thecaringplace/open-pantry-contracts";
 import { PortalLayout } from "./components/PortalLayout.js";
 import { PantryQueryProvider } from "@thecaringplace/open-pantry-query";
@@ -176,7 +182,9 @@ function AuthenticatedPortalApp() {
     return (
       <IdentityPage>
         {error ? (
-          <Notice tone="warning">{error}</Notice>
+          <Notice tone="warning">
+            <ErrorContent error={error} />
+          </Notice>
         ) : (
           <output class="text-slate-500">Checking sign-in status…</output>
         )}
@@ -187,7 +195,11 @@ function AuthenticatedPortalApp() {
   if (!session.authenticated) {
     return (
       <IdentityPage>
-        {error && <Notice tone="warning">{error}</Notice>}
+        {error && (
+          <Notice tone="warning">
+            <ErrorContent error={error} />
+          </Notice>
+        )}
         <SignInForm onAuthenticated={refresh} />
       </IdentityPage>
     );
@@ -208,7 +220,11 @@ function AuthenticatedPortalApp() {
     return (
       <PantryQueryProvider cacheScope={user.id}>
         <PortalLayout access={user.access} activePath={activePath} displayName={displayName}>
-          {error && <Notice tone="warning">{error}</Notice>}
+          {error && (
+            <Notice tone="warning">
+              <ErrorContent error={error} />
+            </Notice>
+          )}
           <RouterComponent
             onChange={({ url }) => {
               setActivePath(new URL(url, window.location.href).pathname);
@@ -251,7 +267,11 @@ function AuthenticatedPortalApp() {
   return (
     <PantryQueryProvider cacheScope={user.id}>
       <PortalLayout access={user.access} activePath={activePath} displayName={displayName}>
-        {error && <Notice tone="warning">{error}</Notice>}
+        {error && (
+          <Notice tone="warning">
+            <ErrorContent error={error} />
+          </Notice>
+        )}
         <RouterComponent
           onChange={({ url }) => {
             setActivePath(new URL(url, window.location.href).pathname);

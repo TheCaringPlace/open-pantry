@@ -40,7 +40,7 @@ import { hasResourceAccess } from "../auth/resource-access.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 
-const idParams = z.object({ id: z.string().min(1) }).strict();
+const idParams = z.object({ id: z.string().min(1) });
 const namesQuerySchema = z.object({
   ids: z.union([z.string().min(1), z.array(z.string().min(1))]),
 });

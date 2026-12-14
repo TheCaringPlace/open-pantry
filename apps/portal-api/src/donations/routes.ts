@@ -18,7 +18,7 @@ import { fundraisingAccessPreHandler } from "../auth/routes.js";
 import type { SettingsStore } from "../settings/settings-store.js";
 import { createAuditedRecord } from "../shared/audited-record.js";
 
-const donationParams = z.object({ donationId: z.string().min(1) }).strict();
+const donationParams = z.object({ donationId: z.string().min(1) });
 const donationListQuerySchema = paginationQuerySchema.extend({
   campaignId: z.string().min(1).optional(),
   personId: z.string().min(1).optional(),

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type {
   PublicReportDefinition,
   ReportQuery,
@@ -8,6 +8,7 @@ import type {
   ReportSection,
 } from "@thecaringplace/open-pantry-contracts";
 import {
+  ErrorContent,
   Notice,
   PrimaryActionLink,
   Button,
@@ -65,13 +66,13 @@ export default function ReportsPage({
   });
   const result: ReportResult | undefined = resultQuery.data;
   const loading = Boolean(reportId && resultQuery.isFetching);
-  const reportError = getQueryErrorMessage(
+  const reportError = getQueryError(
     resultQuery.error,
     resultQuery.isError,
     "Unable to run this report.",
   );
   const error =
-    getQueryErrorMessage(catalogQuery.error, catalogQuery.isError, "Unable to load reports.") ??
+    getQueryError(catalogQuery.error, catalogQuery.isError, "Unable to load reports.") ??
     reportError;
   const selectedReport = catalog?.reports.find(({ id }) => id === reportId);
   const facilityName =
@@ -101,7 +102,7 @@ export default function ReportsPage({
         </div>
         {error && (
           <Notice tone="warning" role="alert">
-            {error}
+            <ErrorContent error={error} />
           </Notice>
         )}
         {catalog && catalog.reports.length > 0 && (
@@ -226,7 +227,7 @@ export default function ReportsPage({
 
       {error && (
         <Notice tone="warning" role="alert">
-          {error}
+          <ErrorContent error={error} />
         </Notice>
       )}
       {loading && <p class="text-sm text-slate-500">Preparing report…</p>}

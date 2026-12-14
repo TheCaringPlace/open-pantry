@@ -298,7 +298,13 @@ void describe("API server", () => {
   });
 
   it("rejects malformed person and facility requests and excludes kiosk operations", async () => {
-    const person = await app.inject({ method: "POST", url: "/api/people", payload: {} });
+    const requestId = "7961563c-3eea-4f60-b2ec-6790366fdbea";
+    const person = await app.inject({
+      method: "POST",
+      url: "/api/people",
+      headers: { "x-request-id": requestId },
+      payload: {},
+    });
     const facility = await app.inject({
       method: "POST",
       url: "/api/facilities",
@@ -316,6 +322,7 @@ void describe("API server", () => {
     });
 
     assert.equal(person.statusCode, 400);
+    assert.equal(person.headers["x-request-id"], requestId);
     assert.equal(facility.statusCode, 400);
     assert.equal(setup.statusCode, 404);
     assert.equal(recentItems.statusCode, 400);

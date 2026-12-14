@@ -2,7 +2,13 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useMutation } from "@tanstack/preact-query";
 import { brandingSchema, type Branding } from "@thecaringplace/open-pantry-contracts";
-import { Notice, useBranding, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import {
+  ErrorContent,
+  Notice,
+  useBranding,
+  Button,
+  RequiredIndicator,
+} from "@thecaringplace/open-pantry-ui";
 import { PageHeading } from "../components/PageHeading.js";
 import { useToast } from "../components/ToastProvider.js";
 import { saveBranding } from "./api.js";
@@ -14,7 +20,7 @@ export default function BrandingPage() {
   const { branding, refresh } = useBranding();
   const [form, setForm] = useState<Branding>(branding);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const showToast = useToast();
   const saveMutation = useMutation({
     mutationFn: saveBranding,
@@ -42,7 +48,7 @@ export default function BrandingPage() {
       await saveMutation.mutateAsync(parsed.data);
       showToast("Branding saved and applied across the apps.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save branding.");
+      setError(reason instanceof Error ? reason : "Unable to save branding.");
     } finally {
       setSaving(false);
     }
@@ -135,7 +141,7 @@ export default function BrandingPage() {
 
           {error && (
             <Notice tone="warning" role="alert">
-              {error}
+              <ErrorContent error={error} />
             </Notice>
           )}
           <Button variant="primary" disabled={saving || saveMutation.isPending} type="submit">

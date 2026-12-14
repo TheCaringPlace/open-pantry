@@ -26,7 +26,7 @@ import { ClientVisitHistory } from "../clients/ClientVisitHistory.js";
 import { ClientVisitsEditor } from "../clients/ClientVisitsEditor.js";
 import { ClientBadgePanel } from "../clients/ClientBadgePanel.js";
 import { HouseholdMembersEditor, IncomeExpenseEditor } from "../clients/PersonFieldEditors.js";
-import { Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button } from "@thecaringplace/open-pantry-ui";
 import { PersonRoleControl } from "./PersonRoleControl.js";
 import {
   clearPersonFormDraft,
@@ -159,7 +159,7 @@ export default function PersonFormPage({
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
   const loading = Boolean(clientId && personQuery.isLoading);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const initializedForRef = useRef<string | null>(null);
   const saveMutation = useMutation({
     mutationFn: async ({ id, person }: { id?: string; person: PersonCreate }) =>
@@ -411,9 +411,7 @@ export default function PersonFormPage({
       return;
     }
     if (personQuery.error) {
-      setError(
-        personQuery.error instanceof Error ? personQuery.error.message : "Unable to load person.",
-      );
+      setError(personQuery.error instanceof Error ? personQuery.error : "Unable to load person.");
       initializedForRef.current = key;
       return;
     }
@@ -478,7 +476,7 @@ export default function PersonFormPage({
         route(`/portal/people/${encodeURIComponent(created.id)}`);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save person.");
+      setError(cause instanceof Error ? cause : "Unable to save person.");
     } finally {
       setSaving(false);
     }
@@ -506,7 +504,7 @@ export default function PersonFormPage({
       showToast("Person deleted.");
       route("/portal/people");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to delete person.");
+      setError(cause instanceof Error ? cause : "Unable to delete person.");
     }
   }
 
@@ -560,9 +558,9 @@ export default function PersonFormPage({
         )}
         {(loading || fieldsLoading) && <output class="text-slate-600">Loading person form…</output>}
         {!loading && !fieldsLoading && fieldsError && (
-          <p class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
-            {fieldsError}
-          </p>
+          <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
+            <ErrorContent error={fieldsError} />
+          </div>
         )}
         {!loading && !fieldsLoading && !fieldsError && clientId && loadedClient && (
           <>
@@ -576,12 +574,12 @@ export default function PersonFormPage({
               <AdminCard class="max-w-7xl">
                 <form class="space-y-6" onSubmit={submit}>
                   {error && (
-                    <p
+                    <div
                       class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800"
                       role="alert"
                     >
-                      {error}
-                    </p>
+                      <ErrorContent error={error} />
+                    </div>
                   )}
                   {renderProfileFields()}
                   {renderSaveActions()}
@@ -624,9 +622,12 @@ export default function PersonFormPage({
           <AdminCard class="max-w-7xl">
             <form class="space-y-6" onSubmit={submit}>
               {error && (
-                <p class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800" role="alert">
-                  {error}
-                </p>
+                <div
+                  class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800"
+                  role="alert"
+                >
+                  <ErrorContent error={error} />
+                </div>
               )}
               <section aria-label="Participation roles" class="space-y-3">
                 <h2 class="text-lg font-semibold text-slate-900">Participation roles</h2>

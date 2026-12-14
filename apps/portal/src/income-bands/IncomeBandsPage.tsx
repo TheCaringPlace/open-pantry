@@ -11,7 +11,7 @@ import {
   type IncomeBand,
   type IncomeBandSettings,
 } from "@thecaringplace/open-pantry-contracts";
-import { Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
@@ -26,7 +26,7 @@ export default function IncomeBandsPage() {
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const showToast = useToast();
   const queryClient = useQueryClient();
   const settingsQuery = useQuery({
@@ -49,9 +49,7 @@ export default function IncomeBandsPage() {
     }
     if (settingsQuery.isError) {
       setError(
-        settingsQuery.error instanceof Error
-          ? settingsQuery.error.message
-          : "Unable to load income bands.",
+        settingsQuery.error instanceof Error ? settingsQuery.error : "Unable to load income bands.",
       );
       setLoading(false);
     }
@@ -130,7 +128,7 @@ export default function IncomeBandsPage() {
       setMaxHouseholdSizeDraft(String(saved.maxHouseholdSize));
       showToast("Income bands saved.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save income bands.");
+      setError(reason instanceof Error ? reason : "Unable to save income bands.");
     } finally {
       setSaving(false);
     }
@@ -275,7 +273,7 @@ export default function IncomeBandsPage() {
           </AdminCard>
           {error && (
             <Notice role="alert" tone="warning">
-              {error}
+              <ErrorContent error={error} />
             </Notice>
           )}
           <Button variant="primary" size="standard" disabled={saving} type="submit">

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
+import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type { ClientBadgeStatusResponse } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice, useBranding } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice, useBranding } from "@thecaringplace/open-pantry-ui";
 import { getClientBadge, issueClientBadge, revokeClientBadge } from "../people/api.js";
 
 export function ClientBadgePanel({
@@ -13,14 +13,14 @@ export function ClientBadgePanel({
   displayName: string;
 }) {
   const [token, setToken] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const queryClient = useQueryClient();
   const statusQuery = useQuery({
     queryKey: ["client-badge", clientId],
     queryFn: () => getClientBadge(clientId),
   });
   const status = statusQuery.data ?? null;
-  const loadError = getQueryErrorMessage(
+  const loadError = getQueryError(
     statusQuery.error,
     statusQuery.isError,
     "Unable to load client badge status.",
@@ -55,7 +55,7 @@ export function ClientBadgePanel({
       const issued = await issueMutation.mutateAsync();
       setToken(issued.token);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to generate client badge.");
+      setError(reason instanceof Error ? reason : "Unable to generate client badge.");
     } finally {
     }
   }
@@ -69,7 +69,7 @@ export function ClientBadgePanel({
       await revokeMutation.mutateAsync();
       setToken(null);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to revoke client badge.");
+      setError(reason instanceof Error ? reason : "Unable to revoke client badge.");
     } finally {
     }
   }
@@ -82,7 +82,7 @@ export function ClientBadgePanel({
       </p>
       {(error ?? loadError) && (
         <Notice role="alert" tone="warning">
-          {error ?? loadError}
+          <ErrorContent error={error ?? loadError} />
         </Notice>
       )}
       {status?.active && (

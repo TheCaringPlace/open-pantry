@@ -2,7 +2,7 @@ import { h } from "preact";
 import type { HTMLInputTypeAttribute, LooseInputHTMLAttributes, TargetedEvent } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import {
   formatName,
   type PersonCreate,
@@ -107,7 +107,7 @@ export default function VolunteerSelfProfilePage({
   useRecentItem(self ? { type: "page", link: "/portal/my-volunteer" } : null);
   const [values, setValuesState] = useState<PersonCreate>(emptyVolunteer);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   const queryClient = useQueryClient();
   const volunteerKey = self ? ["current-person"] : ["people", personId];
   const volunteerQuery = useQuery({
@@ -210,9 +210,7 @@ export default function VolunteerSelfProfilePage({
     }
     if (volunteerQuery.error) {
       setError(
-        volunteerQuery.error instanceof Error
-          ? volunteerQuery.error.message
-          : "Unable to load volunteer.",
+        volunteerQuery.error instanceof Error ? volunteerQuery.error : "Unable to load volunteer.",
       );
       initializedForRef.current = key;
       return;
@@ -277,7 +275,7 @@ export default function VolunteerSelfProfilePage({
         }
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save volunteer.");
+      setError(reason instanceof Error ? reason : "Unable to save volunteer.");
     } finally {
       setBusy(false);
     }
@@ -398,7 +396,7 @@ export default function VolunteerSelfProfilePage({
         <AdminCard class="max-w-4xl space-y-5">
           {error && (
             <Notice role="alert" tone="warning">
-              {error}
+              <ErrorContent error={error} />
             </Notice>
           )}
           {loading ? (

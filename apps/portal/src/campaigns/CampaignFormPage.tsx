@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import { useToast } from "../components/ToastProvider.js";
 import { campaignDetailsSchema, type Campaign } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
@@ -55,7 +55,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
     },
   });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | Error | null>(null);
   useRecentItem(
     campaignId && loadedCampaign?.id === campaignId
       ? {
@@ -87,7 +87,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
       showToast(isEditing ? "Campaign saved." : "Campaign created.");
       route("/portal/campaigns");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save this campaign.");
+      setError(reason instanceof Error ? reason : "Unable to save this campaign.");
     } finally {
       setBusy(false);
     }
@@ -107,7 +107,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
       showToast("Campaign deleted.");
       route("/portal/campaigns");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete this campaign.");
+      setError(reason instanceof Error ? reason : "Unable to delete this campaign.");
       setBusy(false);
     }
   }
@@ -161,10 +161,14 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
           </a>
           {(error || campaignQuery.isError) && (
             <Notice role="alert" tone="warning">
-              {error ??
-                (campaignQuery.error instanceof Error
-                  ? campaignQuery.error.message
-                  : "Unable to load this campaign.")}
+              <ErrorContent
+                error={
+                  error ??
+                  (campaignQuery.error instanceof Error
+                    ? campaignQuery.error
+                    : "Unable to load this campaign.")
+                }
+              />
             </Notice>
           )}
           {loading ? (
