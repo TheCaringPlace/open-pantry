@@ -32,15 +32,7 @@ const peoplePickerSearchFields = ["firstName", "middleName", "lastName", "email"
 const personFilterFields = new Set(
   Object.keys(personSchema.shape).filter((key) => key !== "householdMembers"),
 );
-const personJsonFields = new Set([
-  "roles",
-  "income",
-  "expense",
-  "incomeBand",
-  "documentation",
-  "customFields",
-]);
-const personArrayFields = new Set(["roles"]);
+const personSortFields = new Set(["lastName", "updatedAt"]);
 
 function personSearchCondition(fields: readonly string[], term: string) {
   const pattern = searchPattern(term);
@@ -101,9 +93,8 @@ export class PeopleRepository {
       "people",
       sortBy,
       sortType,
-      personFilterFields,
-      personJsonFields,
-      personArrayFields,
+      personSortFields,
+      new Set(),
     );
     let query = this.db
       .selectFrom("people")

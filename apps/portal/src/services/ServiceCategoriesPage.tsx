@@ -51,6 +51,8 @@ const categoryFilterFields: AdvancedFilterField[] = [
   { key: "updatedBy", label: "Updated by" },
 ];
 
+const categorySortFields: AdvancedFilterField[] = [{ key: "name", label: "Category" }];
+
 export default function ServiceCategoriesPage({
   canManageOperations,
 }: {
@@ -119,7 +121,7 @@ export default function ServiceCategoriesPage({
           sortControl={
             sorting ? (
               <TableSortControl
-                fields={categoryFilterFields}
+                fields={categorySortFields}
                 sorting={sorting}
                 onChange={setSorting}
               />

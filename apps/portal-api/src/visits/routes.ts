@@ -81,7 +81,7 @@ export function registerVisitRoutes(
       const query = request.query;
       const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
       const sorting = paginationSorting(query, {
-        sortBy: "createdAt",
+        sortBy: "occurredAt",
         sortDirection: "desc",
         sortType: "text",
       });

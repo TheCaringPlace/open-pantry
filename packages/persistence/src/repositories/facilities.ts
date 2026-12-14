@@ -23,7 +23,7 @@ const facilityFields = new Set([
   "updatedBy",
   "updatedAt",
 ]);
-const facilityJsonFields = new Set(["services", "hours", "customFields"]);
+const facilitySortFields = new Set(["name", "active"]);
 
 export class FacilityRepository {
   constructor(private readonly db: Database) {}
@@ -66,8 +66,8 @@ export class FacilityRepository {
       "facilities",
       sortBy,
       sortType,
-      facilityFields,
-      facilityJsonFields,
+      facilitySortFields,
+      new Set(),
     );
     let query = this.db
       .selectFrom("facilities")

@@ -8,13 +8,14 @@ import {
   type Visit,
 } from "@thecaringplace/open-pantry-contracts";
 import { randomUUID } from "node:crypto";
-import { sql, type Kysely, type Transaction } from "kysely";
+import { sql, type Kysely, type RawBuilder, type Transaction } from "kysely";
 import type { PersistenceDatabase } from "../index.js";
 import {
   advancedFilterCondition,
   searchPattern,
   sortableCursorCondition,
   sortableFieldExpression,
+  sortableValueExpression,
   timestampDateWindowCondition,
 } from "../query-helpers.js";
 import { jsonb } from "../sql.js";
@@ -34,7 +35,7 @@ type ClientKioskStartInput = {
   now: string;
 };
 const visitFilterFields = new Set(Object.keys(visitSchema.shape));
-const visitJsonFields = new Set(["administrations", "clientSnapshot", "customFields"]);
+const visitSortFields = new Set(["occurredAt", "status"]);
 
 export class VisitRepository {
   constructor(private readonly db: Database) {}
@@ -49,16 +50,27 @@ export class VisitRepository {
     sortDirection?: "asc" | "desc" | undefined;
     sortType?: "text" | "number" | undefined;
   }) {
-    const sortBy = options.sortBy ?? "createdAt";
+    const sortBy = options.sortBy ?? "occurredAt";
     const sortDirection = options.sortDirection ?? "desc";
     const sortType = options.sortType ?? "text";
-    const sortValue = sortableFieldExpression(
-      "v",
-      sortBy,
-      sortType,
-      visitFilterFields,
-      visitJsonFields,
-    );
+    let sortValue: RawBuilder<string | number | null>;
+    if (sortBy === "clientName") {
+      sortValue = sortableValueExpression(
+        sql<
+          string | null
+        >`concat_ws(' ', ${sql.ref("client.firstName")}, nullif(${sql.ref("client.middleName")}, ''), ${sql.ref("client.lastName")})`,
+        sortType,
+      );
+    } else if (sortBy === "performedByName") {
+      sortValue = sortableValueExpression(
+        sql<
+          string | null
+        >`case when ${sql.ref("runner.id")} is null then '' else coalesce(nullif(concat_ws(' ', ${sql.ref("runner.firstName")}, ${sql.ref("runner.lastName")}), ''), ${sql.ref("runner.id")}) end`,
+        sortType,
+      );
+    } else {
+      sortValue = sortableFieldExpression("v", sortBy, sortType, visitSortFields, new Set());
+    }
     const pattern = searchPattern(options.search ?? "");
     let query = this.db
       .selectFrom("visits as v")
