@@ -137,6 +137,7 @@ function ReferenceFilterPicker({
   return (
     <EntityPicker<ReferenceEntity>
       emptyMessage={`No ${field.label.toLowerCase()} references found.`}
+      queryKey={["references", field.referenceTarget]}
       getId={(item) => item.id}
       getLabel={reference.getLabel}
       label={field.label}

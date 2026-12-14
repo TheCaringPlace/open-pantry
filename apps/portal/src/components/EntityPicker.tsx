@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useQuery, type QueryKey } from "@tanstack/preact-query";
 import { Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { Check, Search, X } from "lucide-preact";
 import type { PageLoader } from "../shared/pagination.js";
@@ -15,6 +16,7 @@ export interface EntitySelection {
 
 export function EntityPicker<T>({
   label,
+  queryKey,
   loadPage,
   loadById,
   getId,
@@ -33,6 +35,7 @@ export function EntityPicker<T>({
   unavailableLabel,
 }: {
   label: string;
+  queryKey: QueryKey;
   loadPage: PageLoader<T>;
   loadById: (id: string) => Promise<T>;
   getId: (item: T) => string;
@@ -50,10 +53,12 @@ export function EntityPicker<T>({
   emptyMessage?: string;
   unavailableLabel?: string;
 }) {
-  const [firstPage, setFirstPage] = useState<T[]>([]);
-  const [firstPageLoading, setFirstPageLoading] = useState(true);
-  const [firstPageError, setFirstPageError] = useState<string | null>(null);
-  const [firstPageRetry, setFirstPageRetry] = useState(0);
+  const firstPageQuery = useQuery({
+    queryKey: [...queryKey, "initial-page"],
+    queryFn: async () => (await loadPage({ cursor: null, search: null })).items,
+  });
+  const firstPage = firstPageQuery.data ?? EMPTY_ITEMS;
+  const firstPageLoading = firstPageQuery.isPending;
   const [searchOpen, setSearchOpen] = useState(false);
   const [resolvedSelection, setResolvedSelection] = useState<EntitySelection | null>(null);
   const getIdRef = useRef(getId);
@@ -66,46 +71,22 @@ export function EntityPicker<T>({
     selectedRef.current = selected;
   });
 
-  useEffect(() => {
-    let active = true;
-    setFirstPageLoading(true);
-    setFirstPageError(null);
-    void loadPage({ cursor: null, search: null })
-      .then(({ items }) => {
-        if (active) {
-          setFirstPage(items);
-        }
-        return undefined;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setFirstPageError(cause instanceof Error ? cause.message : "Unable to load records.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setFirstPageLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [firstPageRetry, loadPage]);
-
   const selectedId = selected?.id ?? null;
+  const selectedQuery = useQuery({
+    queryKey: [...queryKey, "by-id", selectedId],
+    queryFn: () => (selectedId ? loadById(selectedId) : Promise.reject(new Error("No selection"))),
+    enabled: Boolean(
+      selectedId && !firstPageLoading && !firstPage.some((item) => getId(item) === selectedId),
+    ),
+  });
 
   useEffect(() => {
-    let active = true;
     if (!selectedId) {
       setResolvedSelection(null);
-      return () => {
-        active = false;
-      };
+      return;
     }
     if (firstPageLoading) {
-      return () => {
-        active = false;
-      };
+      return;
     }
 
     const itemOnFirstPage = firstPage.find((item) => getIdRef.current(item) === selectedId);
@@ -116,39 +97,35 @@ export function EntityPicker<T>({
         label: getLabelRef.current(itemOnFirstPage),
         ...(currentSelection?.description ? { description: currentSelection.description } : {}),
       });
-      return () => {
-        active = false;
-      };
+      return;
     }
 
-    setResolvedSelection({ id: selectedId, label: `Loading ${label.toLowerCase()}…` });
-    void loadById(selectedId)
-      .then((item) => {
-        if (getIdRef.current(item) !== selectedId) {
-          throw new Error("The lookup returned a different record.");
-        }
-        if (active) {
-          const currentSelection = selectedRef.current;
-          setResolvedSelection({
-            id: selectedId,
-            label: getLabelRef.current(item),
-            ...(currentSelection?.description ? { description: currentSelection.description } : {}),
-          });
-        }
-        return undefined;
-      })
-      .catch(() => {
-        if (active) {
-          setResolvedSelection({
-            id: selectedId,
-            label: unavailableLabel ?? `${label} unavailable`,
-          });
-        }
+    if (selectedQuery.isPending) {
+      setResolvedSelection({ id: selectedId, label: `Loading ${label.toLowerCase()}…` });
+    } else if (selectedQuery.data) {
+      if (getIdRef.current(selectedQuery.data) !== selectedId) {
+        setResolvedSelection({ id: selectedId, label: unavailableLabel ?? `${label} unavailable` });
+        return;
+      }
+      const currentSelection = selectedRef.current;
+      setResolvedSelection({
+        id: selectedId,
+        label: getLabelRef.current(selectedQuery.data),
+        ...(currentSelection?.description ? { description: currentSelection.description } : {}),
       });
-    return () => {
-      active = false;
-    };
-  }, [firstPage, firstPageLoading, label, loadById, selectedId, unavailableLabel]);
+    } else if (selectedQuery.isError) {
+      setResolvedSelection({ id: selectedId, label: unavailableLabel ?? `${label} unavailable` });
+    }
+  }, [
+    firstPage,
+    firstPageLoading,
+    label,
+    selectedId,
+    selectedQuery.data,
+    selectedQuery.isError,
+    selectedQuery.isPending,
+    unavailableLabel,
+  ]);
 
   let selectedForDisplay: EntitySelection | null = null;
   if (selectedId) {
@@ -217,10 +194,14 @@ export function EntityPicker<T>({
           <Search aria-hidden="true" size={18} />
         </Button>
       </div>
-      {firstPageError && (
+      {firstPageQuery.isError && (
         <PagedDataError
-          error={firstPageError}
-          onRetry={() => setFirstPageRetry((count) => count + 1)}
+          error={
+            firstPageQuery.error instanceof Error
+              ? firstPageQuery.error.message
+              : "Unable to load records."
+          }
+          onRetry={() => void firstPageQuery.refetch()}
         />
       )}
       {searchOpen && (
@@ -228,6 +209,7 @@ export function EntityPicker<T>({
           getId={getId}
           getLabel={getLabel}
           label={label}
+          queryKey={queryKey}
           loadPage={loadPage}
           multiple={multiple}
           onClose={() => setSearchOpen(false)}
@@ -248,8 +230,11 @@ export function EntityPicker<T>({
   );
 }
 
+const EMPTY_ITEMS: never[] = [];
+
 function EntityPickerSearch<T>({
   label,
+  queryKey,
   loadPage,
   getId,
   getLabel,
@@ -263,6 +248,7 @@ function EntityPickerSearch<T>({
   emptyMessage,
 }: {
   label: string;
+  queryKey: QueryKey;
   loadPage: PageLoader<T>;
   getId: (item: T) => string;
   getLabel: (item: T) => string;
@@ -275,7 +261,7 @@ function EntityPickerSearch<T>({
   onClose: () => void;
   emptyMessage?: string;
 }) {
-  const data = usePagedData(loadPage);
+  const data = usePagedData<T>(queryKey, loadPage);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const alreadySelected = new Set([
     ...selectedItems.map((item) => item.id),

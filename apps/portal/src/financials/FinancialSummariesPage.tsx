@@ -1,5 +1,5 @@
-import { useEffect, useState } from "preact/hooks";
-import type { FinancialBudgets, FinancialCategories } from "@thecaringplace/open-pantry-contracts";
+import { useState } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
@@ -13,37 +13,22 @@ type FinancialTab = "view" | "edit" | "import";
 export default function FinancialSummariesPage() {
   useRecentItem({ type: "page", link: "/portal/financials/summaries" });
   const [activeTab, setActiveTab] = useState<FinancialTab>("view");
-  const [categories, setCategories] = useState<FinancialCategories | null>(null);
-  const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);
-  const [settingsLoading, setSettingsLoading] = useState(true);
+  const settingsQuery = useQuery({
+    queryKey: ["financial-settings"],
+    queryFn: async () => {
+      const [categories, budgets] = await Promise.all([
+        getFinancialCategories(),
+        getFinancialBudgets(),
+      ]);
+      return { categories, budgets };
+    },
+  });
+  const categories = settingsQuery.data?.categories ?? null;
+  const budgets = settingsQuery.data?.budgets ?? null;
+  const settingsLoading = settingsQuery.isPending;
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void Promise.all([getFinancialCategories(), getFinancialBudgets()])
-      .then(([savedCategories, savedBudgets]) => {
-        if (active) {
-          setCategories(savedCategories);
-          setBudgets(savedBudgets);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load financial settings.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setSettingsLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   function reportSaved(message: string) {
     setNotice(message);

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import { Button, Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import type { PersonalAccessToken } from "@thecaringplace/open-pantry-contracts";
 import { PageHeading } from "../components/PageHeading.js";
@@ -12,46 +14,47 @@ import { AdminCard } from "../components/AdminCard.js";
 
 export default function AccessTokensPage() {
   useRecentItem({ type: "page", link: "/portal/access-tokens" });
-  const [tokens, setTokens] = useState<PersonalAccessToken[]>([]);
   const [name, setName] = useState("");
   const [expiresInDays, setExpiresInDays] = useState<30 | 90 | 365>(90);
   const [newToken, setNewToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const loadTokens = useCallback(async () => {
-    setError(null);
-    try {
-      setTokens(await listPersonalAccessTokens());
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to load personal access tokens.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadTokens();
-  }, [loadTokens]);
+  const queryClient = useQueryClient();
+  const tokensQuery = useQuery({
+    queryKey: ["personal-access-tokens"],
+    queryFn: listPersonalAccessTokens,
+  });
+  const tokens = tokensQuery.data ?? [];
+  const createMutation = useMutation({
+    mutationFn: createPersonalAccessToken,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["personal-access-tokens"] }),
+    gcTime: 0,
+  });
+  const revokeMutation = useMutation({
+    mutationFn: revokePersonalAccessToken,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["personal-access-tokens"] }),
+  });
+  const loading = tokensQuery.isPending;
+  const working = createMutation.isPending || revokeMutation.isPending;
+  const loadError = getQueryErrorMessage(
+    tokensQuery.error,
+    tokensQuery.isError,
+    "Unable to load personal access tokens.",
+  );
 
   async function handleCreate(event: SubmitEvent) {
     event.preventDefault();
-    setWorking(true);
     setError(null);
     setNotice(null);
     setNewToken(null);
     try {
-      const created = await createPersonalAccessToken({ name, expiresInDays });
+      const created = await createMutation.mutateAsync({ name, expiresInDays });
       setNewToken(created.token);
       setName("");
       setNotice("Token created. Copy it now; it will not be shown again.");
-      await loadTokens();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to create the token.");
     } finally {
-      setWorking(false);
     }
   }
 
@@ -59,18 +62,15 @@ export default function AccessTokensPage() {
     if (!window.confirm(`Revoke “${token.name}”? Any application using it will lose API access.`)) {
       return;
     }
-    setWorking(true);
     setError(null);
     setNotice(null);
     setNewToken(null);
     try {
-      await revokePersonalAccessToken(token.id);
+      await revokeMutation.mutateAsync(token.id);
       setNotice(`“${token.name}” was revoked.`);
-      await loadTokens();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to revoke the token.");
     } finally {
-      setWorking(false);
     }
   }
 
@@ -96,9 +96,9 @@ export default function AccessTokensPage() {
           share it.
         </p>
 
-        {error && (
+        {(error ?? loadError) && (
           <Notice tone="warning" role="alert">
-            {error}
+            {error ?? loadError}
           </Notice>
         )}
         {notice && <Notice>{notice}</Notice>}

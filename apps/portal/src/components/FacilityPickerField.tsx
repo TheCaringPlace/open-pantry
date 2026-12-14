@@ -24,6 +24,7 @@ export function FacilityPickerField({
   return (
     <EntityPicker<Facility>
       emptyMessage="No facilities found."
+      queryKey={["facilities"]}
       getId={(facility) => facility.id}
       getLabel={(facility) => facility.name || facility.id}
       label={label}

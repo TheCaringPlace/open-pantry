@@ -44,6 +44,7 @@ describe("ServiceAdministrationPicker", () => {
     );
 
     const picker = await screen.findByRole("combobox", { name: "Service" });
+    await screen.findByRole("option", { name: "Food box" });
     fireEvent.change(picker, { target: { value: service.id } });
 
     expect(onSelect).toHaveBeenCalledWith(service);

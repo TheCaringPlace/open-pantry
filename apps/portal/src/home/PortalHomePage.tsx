@@ -1,11 +1,11 @@
 import type { TargetedEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
+import { useMutation, useQuery } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import type {
   AccessPermission,
-  DailyActivityResponse,
-  PeopleSearchResponse,
-  RecentItem,
   PersonRole,
+  RecentItem,
 } from "@thecaringplace/open-pantry-contracts";
 import { ActionLink, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
@@ -46,99 +46,63 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
     access.includes("manageSettings");
   const canAccessReports = access.includes("viewReports");
   const canAccessFinancials = access.includes("manageFinancials");
-  const [activity, setActivity] = useState<DailyActivityResponse | null>(null);
-  const [activityLoading, setActivityLoading] = useState(true);
-  const [activityError, setActivityError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [resultQuery, setResultQuery] = useState<string | null>(null);
-  const [results, setResults] = useState<PeopleSearchResponse | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const [recentItems, setRecentItems] = useState<RecentItem[]>([]);
-  const [recentItemsLoading, setRecentItemsLoading] = useState(true);
-  const [recentItemsError, setRecentItemsError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void getRecentItems()
-      .then(({ items }) => {
-        if (active) {
-          setRecentItems(items);
-        }
-        return items;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setRecentItemsError(
-            reason instanceof Error ? reason.message : "Unable to load recent items.",
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setRecentItemsLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    if (!canAccessReports) {
-      setActivityLoading(false);
-    } else {
-      const now = new Date();
-      const from = new Date(now);
-      from.setDate(from.getDate() - 29);
-      void getDailyActivity({ from: localDate(from), to: localDate(now) })
-        .then((response) => {
-          if (active) {
-            setActivity(response);
-          }
-          return response;
-        })
-        .catch((reason: unknown) => {
-          if (active) {
-            setActivityError(
-              reason instanceof Error ? reason.message : "Unable to load service activity.",
-            );
-          }
-        })
-        .finally(() => {
-          if (active) {
-            setActivityLoading(false);
-          }
-        });
-    }
-    return () => {
-      active = false;
-    };
-  }, [canAccessReports]);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const recentItemsQuery = useQuery({
+    queryKey: ["recent-items"],
+    queryFn: getRecentItems,
+  });
+  const [activityRange] = useState(() => {
+    const now = new Date();
+    const from = new Date(now);
+    from.setDate(from.getDate() - 29);
+    return { from: localDate(from), to: localDate(now) };
+  });
+  const activityQuery = useQuery({
+    queryKey: ["daily-activity", activityRange],
+    queryFn: () => getDailyActivity(activityRange),
+    enabled: canAccessReports,
+  });
+  const peopleSearchMutation = useMutation({ mutationFn: searchPeople });
+  const recentItems = recentItemsQuery.data?.items ?? [];
+  const recentItemsLoading = recentItemsQuery.isPending;
+  const recentItemsError = getQueryErrorMessage(
+    recentItemsQuery.error,
+    recentItemsQuery.isError,
+    "Unable to load recent items.",
+  );
+  const activity = activityQuery.data ?? null;
+  const activityLoading = canAccessReports && activityQuery.isPending;
+  const activityError = getQueryErrorMessage(
+    activityQuery.error,
+    activityQuery.isError,
+    "Unable to load service activity.",
+  );
+  const results = peopleSearchMutation.data ?? null;
+  const searching = peopleSearchMutation.isPending;
+  const searchError =
+    validationError ??
+    getQueryErrorMessage(
+      peopleSearchMutation.error,
+      peopleSearchMutation.isError,
+      "Unable to search people.",
+    );
 
   async function searchDirectory(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     const search = query.trim();
     if (!search) {
-      setSearchError("Enter a person's name to search.");
+      peopleSearchMutation.reset();
+      setValidationError("Enter a person's name to search.");
       setResultQuery(null);
-      setResults(null);
       return;
     }
 
-    setSearching(true);
-    setSearchError(null);
+    setValidationError(null);
+    peopleSearchMutation.reset();
     setResultQuery(search);
-    setResults(null);
-    try {
-      setResults(await searchPeople(search));
-    } catch (reason) {
-      setSearchError(reason instanceof Error ? reason.message : "Unable to search people.");
-      setResultQuery(null);
-    } finally {
-      setSearching(false);
-    }
+    peopleSearchMutation.mutate(search);
   }
 
   return (

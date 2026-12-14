@@ -153,7 +153,9 @@ describe("Financial screens", () => {
     expect(confirm).toHaveBeenCalledWith(
       "Change the fiscal year to start in July? Existing budgets and imported records will be retained. The current budget year may change.",
     );
-    await waitFor(() => expect(api.setFinancialFiscalYearStartMonth).toHaveBeenCalledWith(7));
+    await waitFor(() =>
+      expect(api.setFinancialFiscalYearStartMonth).toHaveBeenCalledWith(7, expect.anything()),
+    );
     expect(fiscalMonth.value).toBe("7");
     expect(await screen.findByText(/2027 is the current budget year/)).toBeTruthy();
   });
@@ -231,6 +233,7 @@ describe("Financial screens", () => {
             }),
           ]),
         }),
+        expect.anything(),
       ),
     );
   });
@@ -245,7 +248,9 @@ describe("Financial screens", () => {
     expect(confirm).toHaveBeenCalledWith(
       "Delete the 2024 budget? Imported income and expense records for 2024 will be kept.",
     );
-    await waitFor(() => expect(api.deleteFinancialBudget).toHaveBeenCalledWith(2024));
+    await waitFor(() =>
+      expect(api.deleteFinancialBudget).toHaveBeenCalledWith(2024, expect.anything()),
+    );
     expect(await screen.findByRole("button", { name: "Delete 2026 budget" })).toBeTruthy();
   });
 
@@ -340,16 +345,19 @@ describe("Financial screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save January" }));
 
     await waitFor(() =>
-      expect(api.importFinancialSummaries).toHaveBeenCalledWith([
-        {
-          year: 2026,
-          month: "01",
-          type: "income",
-          category: "donations",
-          name: "Community",
-          value: 125.4,
-        },
-      ]),
+      expect(api.importFinancialSummaries).toHaveBeenCalledWith(
+        [
+          {
+            year: 2026,
+            month: "01",
+            type: "income",
+            category: "donations",
+            name: "Community",
+            value: 125.4,
+          },
+        ],
+        expect.anything(),
+      ),
     );
   });
 
@@ -366,16 +374,19 @@ describe("Financial screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save All year" }));
 
     await waitFor(() =>
-      expect(api.importFinancialSummaries).toHaveBeenCalledWith([
-        {
-          year: 2026,
-          month: "00",
-          type: "income",
-          category: "donations",
-          name: "Community",
-          value: 800,
-        },
-      ]),
+      expect(api.importFinancialSummaries).toHaveBeenCalledWith(
+        [
+          {
+            year: 2026,
+            month: "00",
+            type: "income",
+            category: "donations",
+            name: "Community",
+            value: 800,
+          },
+        ],
+        expect.anything(),
+      ),
     );
   });
 
@@ -462,24 +473,27 @@ describe("Financial screens", () => {
     fireEvent.click(upload.getByRole("button", { name: "Import 2 rows" }));
 
     await waitFor(() =>
-      expect(api.importFinancialSummaries).toHaveBeenCalledWith([
-        {
-          year: 2026,
-          month: "01",
-          type: "income",
-          category: "donations",
-          name: "Community",
-          value: 100,
-        },
-        {
-          year: 2026,
-          month: "01",
-          type: "income",
-          category: "donations",
-          name: "Community",
-          value: 50,
-        },
-      ]),
+      expect(api.importFinancialSummaries).toHaveBeenCalledWith(
+        [
+          {
+            year: 2026,
+            month: "01",
+            type: "income",
+            category: "donations",
+            name: "Community",
+            value: 100,
+          },
+          {
+            year: 2026,
+            month: "01",
+            type: "income",
+            category: "donations",
+            name: "Community",
+            value: 50,
+          },
+        ],
+        expect.anything(),
+      ),
     );
   });
 
@@ -498,16 +512,19 @@ describe("Financial screens", () => {
     fireEvent.click(await upload.findByRole("button", { name: "Import 1 row" }));
 
     await waitFor(() =>
-      expect(api.importFinancialSummaries).toHaveBeenCalledWith([
-        {
-          year: 2025,
-          month: "01",
-          type: "income",
-          category: "donations",
-          name: "Community",
-          value: 100.25,
-        },
-      ]),
+      expect(api.importFinancialSummaries).toHaveBeenCalledWith(
+        [
+          {
+            year: 2025,
+            month: "01",
+            type: "income",
+            category: "donations",
+            name: "Community",
+            value: 100.25,
+          },
+        ],
+        expect.anything(),
+      ),
     );
   });
 });

@@ -1,6 +1,8 @@
-import { useEffect, useState } from "preact/hooks";
-import type { Person, Visit } from "@thecaringplace/open-pantry-contracts";
+import { useState } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import { formatName } from "@thecaringplace/open-pantry-contracts";
+import type { Visit } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -9,31 +11,16 @@ import { getPerson } from "../people/api.js";
 import { getVisit } from "./api.js";
 
 export default function VisitReadOnlyPage({ visitId }: { visitId: string }) {
-  const [visit, setVisit] = useState<Visit | null>(null);
-  const [client, setClient] = useState<Person | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"details" | "notes-files">("details");
-
-  useEffect(() => {
-    let active = true;
-    void getVisit(visitId)
-      .then(async (record) => {
-        const person = await getPerson(record.clientId).catch(() => null);
-        if (active) {
-          setVisit(record);
-          setClient(person);
-        }
-        return record;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load visit.");
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [visitId]);
+  const visitQuery = useQuery({ queryKey: ["visits", visitId], queryFn: () => getVisit(visitId) });
+  const visit = visitQuery.data;
+  const clientQuery = useQuery({
+    queryKey: ["people", visit?.clientId],
+    queryFn: () => getPerson(visit?.clientId ?? ""),
+    enabled: Boolean(visit?.clientId),
+  });
+  const client = clientQuery.data ?? null;
+  const error = getQueryErrorMessage(visitQuery.error, visitQuery.isError, "Unable to load visit.");
 
   if (error || !visit) {
     return (

@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { createContext } from "preact";
-import { useCallback, useContext, useEffect, useState } from "preact/hooks";
+import { useCallback, useContext, useEffect } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
 import { defaultBranding, type Branding } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
 
@@ -21,19 +22,15 @@ export function BrandingProvider({
   appTitle: string;
   children: ComponentChildren;
 }) {
-  const [branding, setBranding] = useState<Branding>(defaultBranding);
+  const brandingQuery = useQuery({
+    queryKey: ["branding"],
+    queryFn: () => pantryApiClient.GET("/api/branding").then(unwrapApiResponse),
+  });
+  const branding = brandingQuery.data ?? defaultBranding;
+  const refetchBranding = brandingQuery.refetch;
   const refresh = useCallback(async () => {
-    try {
-      const result = await pantryApiClient.GET("/api/branding").then(unwrapApiResponse);
-      setBranding(result);
-    } catch {
-      // The defaults remain available if branding cannot be loaded.
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    await refetchBranding();
+  }, [refetchBranding]);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--brand-primary", branding.primaryColor);

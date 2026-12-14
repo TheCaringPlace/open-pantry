@@ -1,11 +1,11 @@
 import type { TargetedEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import {
   donationFieldsSchema,
   type Campaign,
   type Donation,
-  type FieldOption,
   type Person,
 } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
@@ -17,7 +17,7 @@ import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { EntityNotesPanel } from "../notes/EntityNotesPanel.js";
 import { listCampaignsPage, getCampaign } from "../campaigns/api.js";
-import { listFieldDefinitions } from "../fields/api.js";
+import { useFormFields } from "../fields/useFormFields.js";
 import { getPerson, listPeoplePage } from "../people/api.js";
 import { createDonation, deleteDonation, getDonation, updateDonation } from "./api.js";
 
@@ -36,10 +36,32 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
   const [loadedDonation, setLoadedDonation] = useState<Donation | null>(null);
   const [personSelection, setPersonSelection] = useState<EntitySelection | null>(null);
   const [campaignSelection, setCampaignSelection] = useState<EntitySelection | null>(null);
-  const [typeOptions, setTypeOptions] = useState<FieldOption[]>([]);
   const [loading, setLoading] = useState(isEditing);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const {
+    fields: donationFields,
+    loading: fieldsLoading,
+    error: fieldsError,
+  } = useFormFields("donation");
+  const queryClient = useQueryClient();
+  const donationQuery = useQuery({
+    queryKey: ["donations", donationId],
+    queryFn: () => getDonation(donationId ?? ""),
+    enabled: Boolean(donationId),
+  });
+  const initializedForRef = useRef<string | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: async ({ id, body }: { id?: string; body: DonationFormValues }) =>
+      id ? updateDonation(id, body) : createDonation(body),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["donations"] });
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deleteDonation,
+    onSuccess: async () => queryClient.invalidateQueries({ queryKey: ["donations"] }),
+  });
   useRecentItem(
     donationId && loadedDonation?.id === donationId
       ? {
@@ -50,53 +72,61 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
       : null,
   );
 
+  const typeOptions = useMemo(
+    () => donationFields.find(({ key }) => key === "type")?.options ?? [],
+    [donationFields],
+  );
   useEffect(() => {
-    let active = true;
-    const donationRequest = donationId ? getDonation(donationId) : Promise.resolve(null);
-    void Promise.all([donationRequest, listFieldDefinitions("donation")])
-      .then(([loaded, fields]) => {
-        if (!active) {
-          return undefined;
-        }
-        const options = fields.find(({ key }) => key === "type")?.options ?? [];
-        setTypeOptions(options);
-        if (loaded) {
-          setLoadedDonation(loaded);
-          setDonation(
-            donationFieldsSchema.parse({
-              personId: loaded.personId,
-              campaignId: loaded.campaignId,
-              date: loaded.date,
-              amount: loaded.amount,
-              type: loaded.type,
-            }),
-          );
-          setPersonSelection({ id: loaded.personId, label: "Loading person…" });
-          setCampaignSelection(
-            loaded.campaignId ? { id: loaded.campaignId, label: "Loading campaign…" } : null,
-          );
-        } else {
-          setDonation((current) => ({
-            ...current,
-            type: options[0]?.value ?? "",
-          }));
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load donation details.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [donationId]);
+    const key = donationId ?? "new";
+    if (
+      initializedForRef.current === key ||
+      fieldsLoading ||
+      (donationId && donationQuery.isLoading)
+    ) {
+      return;
+    }
+    if (fieldsError || donationQuery.isError) {
+      setError(
+        fieldsError ??
+          (donationQuery.error instanceof Error
+            ? donationQuery.error.message
+            : "Unable to load donation details."),
+      );
+      setLoading(false);
+      initializedForRef.current = key;
+    } else {
+      const loaded = donationQuery.data;
+      initializedForRef.current = key;
+      if (loaded) {
+        setLoadedDonation(loaded);
+        setDonation(
+          donationFieldsSchema.parse({
+            personId: loaded.personId,
+            campaignId: loaded.campaignId,
+            date: loaded.date,
+            amount: loaded.amount,
+            type: loaded.type,
+          }),
+        );
+        setPersonSelection({ id: loaded.personId, label: "Loading person…" });
+        setCampaignSelection(
+          loaded.campaignId ? { id: loaded.campaignId, label: "Loading campaign…" } : null,
+        );
+      } else {
+        setDonation((current) => ({ ...current, type: typeOptions[0]?.value ?? "" }));
+      }
+      setLoading(false);
+    }
+  }, [
+    donationId,
+    donationQuery.data,
+    donationQuery.error,
+    donationQuery.isError,
+    donationQuery.isLoading,
+    fieldsError,
+    fieldsLoading,
+    typeOptions,
+  ]);
 
   function updateField<K extends keyof DonationFormValues>(key: K, value: DonationFormValues[K]) {
     setDonation((current) => ({ ...current, [key]: value }));
@@ -109,9 +139,9 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
     try {
       const body = donationFieldsSchema.parse(donation);
       if (donationId) {
-        await updateDonation(donationId, body);
+        await saveMutation.mutateAsync({ id: donationId, body });
       } else {
-        await createDonation(body);
+        await saveMutation.mutateAsync({ body });
       }
       route("/portal/donations");
     } catch (reason) {
@@ -128,7 +158,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
     setBusy(true);
     setError(null);
     try {
-      await deleteDonation(donationId);
+      await deleteMutation.mutateAsync(donationId);
       route("/portal/donations");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this donation.");
@@ -159,6 +189,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
           <form class="space-y-5" onSubmit={(event) => void handleSubmit(event)}>
             <EntityPicker<Person>
               label="Person"
+              queryKey={["people", "donors"]}
               loadPage={(query) => listPeoplePage({ ...query, role: "donor" })}
               loadById={getPerson}
               getId={(person) => person.id}
@@ -181,6 +212,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
             />
             <EntityPicker<Campaign>
               label="Campaign (optional)"
+              queryKey={["campaigns"]}
               loadPage={listCampaignsPage}
               loadById={getCampaign}
               getId={(campaign) => campaign.id}

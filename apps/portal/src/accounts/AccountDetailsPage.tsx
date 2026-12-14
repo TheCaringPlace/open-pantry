@@ -1,6 +1,7 @@
 import { AdminCard } from "../components/AdminCard.js";
 import type { TargetedEvent } from "preact";
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import { Notice, PasswordChangeForm, Button } from "@thecaringplace/open-pantry-ui";
 import type { User, UserCreateInput } from "@thecaringplace/open-pantry-contracts";
@@ -47,61 +48,74 @@ export function AccountDetailsPage({
           link: `/portal/users/${encodeURIComponent(accountId)}`,
         },
   );
-  const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserCreateInput | null>(null);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [personNames, setVolunteerNames] = useState<Array<{ id: string; name: string }>>([]);
+  const queryClient = useQueryClient();
+  const userQuery = useQuery({
+    queryKey: ["accounts", accountId],
+    queryFn: () => getUser(accountId),
+  });
+  const user = userQuery.data ?? null;
+  const associationQuery = useQuery({
+    queryKey: ["user-person-association", accountId],
+    queryFn: () => getPersonForUser(accountId),
+    enabled: canManageUsers,
+  });
+  const peopleNamesQuery = useQuery({
+    queryKey: ["people-names", "volunteer"],
+    queryFn: () => listPeopleNames("volunteer"),
+    enabled: canManageUsers,
+  });
+  const personNames = peopleNamesQuery.data ?? [];
+  const initializedForRef = useRef<string | null>(null);
   const [linkedVolunteerId, setLinkedVolunteerId] = useState("");
   const [banReason, setBanReason] = useState("");
   const [banExpires, setBanExpires] = useState("");
 
-  const loadUser = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const loaded = await getUser(accountId);
-      setUser(loaded);
-      setProfile(profileFromUser(loaded));
-      setBanReason(loaded.banReason ?? "");
-      setBanExpires(toLocalDateTimeInput(loaded.banExpires ?? ""));
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to load this user.");
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (user && initializedForRef.current !== accountId) {
+      initializedForRef.current = accountId;
+      setProfile(profileFromUser(user));
+      setBanReason(user.banReason ?? "");
+      setBanExpires(toLocalDateTimeInput(user.banExpires ?? ""));
     }
-  }, [accountId]);
+  }, [accountId, user]);
 
   useEffect(() => {
-    void loadUser();
-  }, [loadUser]);
-
-  useEffect(() => {
-    let active = true;
-    if (canManageUsers) {
-      void Promise.all([getPersonForUser(accountId), listPeopleNames("volunteer")])
-        .then(([volunteer, names]) => {
-          if (active) {
-            setLinkedVolunteerId(volunteer?.id ?? "");
-            setVolunteerNames(names);
-          }
-          return true;
-        })
-        .catch((reason: unknown) => {
-          if (active) {
-            setError(
-              reason instanceof Error ? reason.message : "Unable to load volunteer association.",
-            );
-          }
-          return true;
-        });
+    if (associationQuery.data !== undefined) {
+      setLinkedVolunteerId(associationQuery.data?.id ?? "");
     }
-    return () => {
-      active = false;
-    };
-  }, [accountId, canManageUsers]);
+  }, [associationQuery.data]);
+
+  const saveMutation = useMutation({
+    mutationFn: (input: UserCreateInput) => updateUser(accountId, input),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["accounts", accountId], updated);
+      setProfile(profileFromUser(updated));
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteUsers([accountId]),
+    onSuccess: async () => queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+  });
+  const associationMutation = useMutation({
+    mutationFn: (personId: string | null) => associateUserWithPerson(accountId, personId),
+    onSuccess: async () =>
+      queryClient.invalidateQueries({ queryKey: ["user-person-association", accountId] }),
+  });
+  const banMutation = useMutation({
+    mutationFn: ({ reason, expires }: { reason: string | null; expires: string | null }) =>
+      banUser(accountId, { banReason: reason, banExpires: expires }),
+    onSuccess: (updated) => queryClient.setQueryData(["accounts", accountId], updated),
+  });
+  const unbanMutation = useMutation({
+    mutationFn: () => unbanUser(accountId),
+    onSuccess: (updated) => queryClient.setQueryData(["accounts", accountId], updated),
+  });
+  const loading = userQuery.isLoading;
+  const queryError = userQuery.error ?? associationQuery.error ?? peopleNamesQuery.error;
 
   function setField<K extends keyof UserCreateInput>(key: K, value: UserCreateInput[K]) {
     setProfile((current) => (current ? { ...current, [key]: value } : current));
@@ -116,10 +130,9 @@ export function AccountDetailsPage({
     setError(null);
     setNotice(null);
     try {
-      await updateUser(accountId, profile);
+      await saveMutation.mutateAsync(profile);
       setNotice("User updated.");
       onUpdated?.();
-      await loadUser();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to update this user.");
     } finally {
@@ -137,7 +150,7 @@ export function AccountDetailsPage({
     setBusy(true);
     setError(null);
     try {
-      await deleteUsers([user.id]);
+      await deleteMutation.mutateAsync();
       route("/portal/users");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this user.");
@@ -150,7 +163,7 @@ export function AccountDetailsPage({
     setError(null);
     setNotice(null);
     try {
-      await associateUserWithPerson(accountId, linkedVolunteerId || null);
+      await associationMutation.mutateAsync(linkedVolunteerId || null);
       setNotice("Volunteer association updated.");
     } catch (reason) {
       setError(
@@ -179,11 +192,10 @@ export function AccountDetailsPage({
     setError(null);
     setNotice(null);
     try {
-      const updated = await banUser(user.id, {
-        banReason: banReason.trim() || null,
-        banExpires: banExpiresIso,
+      await banMutation.mutateAsync({
+        reason: banReason.trim() || null,
+        expires: banExpiresIso,
       });
-      setUser(updated);
       setNotice("User banned.");
       onUpdated?.();
     } catch (reason) {
@@ -201,8 +213,7 @@ export function AccountDetailsPage({
     setError(null);
     setNotice(null);
     try {
-      const updated = await unbanUser(user.id);
-      setUser(updated);
+      await unbanMutation.mutateAsync();
       setBanReason("");
       setBanExpires("");
       setNotice("User unbanned.");
@@ -221,9 +232,10 @@ export function AccountDetailsPage({
           ← All users
         </a>
       )}
-      {error && (
+      {(error || queryError) && (
         <Notice tone="warning" role="alert">
-          {error}
+          {error ??
+            (queryError instanceof Error ? queryError.message : "Unable to load account details.")}
         </Notice>
       )}
       {notice && <Notice>{notice}</Notice>}

@@ -47,7 +47,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
     loadAll,
     sorting,
     setSorting,
-  } = usePagedData<Facility>(loadPage, "", {
+  } = usePagedData<Facility>(["facilities"], loadPage, "", {
     sortBy: "name",
     sortDirection: "asc",
     sortType: "text",

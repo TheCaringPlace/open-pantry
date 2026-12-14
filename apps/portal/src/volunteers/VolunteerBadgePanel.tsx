@@ -1,4 +1,6 @@
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import type { VolunteerBadgeStatusResponse } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { getVolunteerBadge, issueVolunteerBadge, revokeVolunteerBadge } from "../people/api.js";
@@ -13,37 +15,37 @@ export function VolunteerBadgePanel({
   displayName: string;
   isActive: boolean;
 }) {
-  const [status, setStatus] = useState<VolunteerBadgeStatusResponse | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    void getVolunteerBadge(personId)
-      .then((result) => {
-        if (active) {
-          setStatus(result);
-        }
-        return result;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load badge status.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [personId]);
+  const queryClient = useQueryClient();
+  const statusQuery = useQuery({
+    queryKey: ["volunteer-badge", personId],
+    queryFn: () => getVolunteerBadge(personId),
+  });
+  const status = statusQuery.data ?? null;
+  const issueMutation = useMutation({
+    mutationFn: () => issueVolunteerBadge(personId),
+    onSuccess: (issued) =>
+      queryClient.setQueryData<VolunteerBadgeStatusResponse>(["volunteer-badge", personId], {
+        active: true,
+        createdAt: issued.createdAt,
+      }),
+  });
+  const revokeMutation = useMutation({
+    mutationFn: () => revokeVolunteerBadge(personId),
+    onSuccess: () =>
+      queryClient.setQueryData<VolunteerBadgeStatusResponse>(["volunteer-badge", personId], {
+        active: false,
+        createdAt: null,
+      }),
+  });
+  const loading = statusQuery.isPending;
+  const busy = issueMutation.isPending || revokeMutation.isPending;
+  const loadError = getQueryErrorMessage(
+    statusQuery.error,
+    statusQuery.isError,
+    "Unable to load badge status.",
+  );
 
   async function generate() {
     if (
@@ -54,16 +56,13 @@ export function VolunteerBadgePanel({
     ) {
       return;
     }
-    setBusy(true);
     setError(null);
     try {
-      const issued = await issueVolunteerBadge(personId);
+      const issued = await issueMutation.mutateAsync();
       setToken(issued.token);
-      setStatus({ active: true, createdAt: issued.createdAt });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to generate a volunteer badge.");
     } finally {
-      setBusy(false);
     }
   }
 
@@ -71,16 +70,13 @@ export function VolunteerBadgePanel({
     if (!window.confirm("Revoke this volunteer badge? It will stop working immediately.")) {
       return;
     }
-    setBusy(true);
     setError(null);
     try {
-      await revokeVolunteerBadge(personId);
+      await revokeMutation.mutateAsync();
       setToken(null);
-      setStatus({ active: false, createdAt: null });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to revoke the volunteer badge.");
     } finally {
-      setBusy(false);
     }
   }
 
@@ -90,9 +86,9 @@ export function VolunteerBadgePanel({
       <p class="text-sm text-slate-600">
         Create a printable badge volunteers can use to check in and out.
       </p>
-      {error && (
+      {(error ?? loadError) && (
         <Notice role="alert" tone="warning">
-          {error}
+          {error ?? loadError}
         </Notice>
       )}
       {status?.active && (

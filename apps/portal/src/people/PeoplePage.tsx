@@ -96,7 +96,7 @@ function PeopleDirectory({
     loadAll,
     sorting,
     setSorting,
-  } = usePagedData<Person>(loadPage, "", {
+  } = usePagedData<Person>(["people", roleFilter], loadPage, "", {
     sortBy: "updatedAt",
     sortDirection: "desc",
     sortType: "text",

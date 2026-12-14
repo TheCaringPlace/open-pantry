@@ -1,6 +1,7 @@
-import { useEffect, useState } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import { ActionLink, Notice } from "@thecaringplace/open-pantry-ui";
-import type { FinancialOverview, FinancialType } from "@thecaringplace/open-pantry-contracts";
+import type { FinancialType } from "@thecaringplace/open-pantry-contracts";
 import { PageHeading } from "../components/PageHeading.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { getFinancialOverview } from "../reports/api.js";
@@ -9,35 +10,17 @@ const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency
 const financialTypes: FinancialType[] = ["income", "expense"];
 
 export default function FinancialOverviewPage() {
-  const [overview, setOverview] = useState<FinancialOverview | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void getFinancialOverview()
-      .then((response) => {
-        if (active) {
-          setOverview(response);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(
-            reason instanceof Error ? reason.message : "Unable to load Financials overview.",
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const overviewQuery = useQuery({
+    queryKey: ["financial-overview"],
+    queryFn: getFinancialOverview,
+  });
+  const overview = overviewQuery.data;
+  const loading = overviewQuery.isPending;
+  const error = getQueryErrorMessage(
+    overviewQuery.error,
+    overviewQuery.isError,
+    "Unable to load Financials overview.",
+  );
 
   if (loading) {
     return <p class="text-sm text-slate-500">Loading Financials overview…</p>;
