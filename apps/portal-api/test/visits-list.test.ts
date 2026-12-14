@@ -193,6 +193,24 @@ describe("visit list API", () => {
     assert.equal(changedSort.statusCode, 400, changedSort.body);
   });
 
+  it("sorts by createdAt through the indexed cursor path", async () => {
+    const firstPage = await app.inject("/visits?sortBy=createdAt&sortDirection=desc");
+
+    assert.equal(firstPage.statusCode, 200, firstPage.body);
+    const firstResult = firstPage.json();
+    assert.equal(firstResult.items[0].id, "visit-100");
+    assert.equal(firstResult.items.at(-1).id, "visit-051");
+    assert.equal(typeof firstResult.cursor, "string");
+
+    const secondPage = await app.inject(
+      `/visits?sortBy=createdAt&sortDirection=desc&cursor=${encodeURIComponent(firstResult.cursor)}`,
+    );
+
+    assert.equal(secondPage.statusCode, 200, secondPage.body);
+    assert.equal(secondPage.json().items[0].id, "visit-050");
+    assert.equal(secondPage.json().items.at(-1).id, "visit-001");
+  });
+
   it("sorts by indexed fields and includes runners without a volunteer role", async () => {
     const now = new Date().toISOString();
     const { householdMembers: _householdMembers, ...runner } = personSchema.parse({
@@ -296,6 +314,12 @@ describe("visit list API", () => {
           sortBy: "occurredAt",
           sortDirection: "asc",
           index: "visits_occurredat_asc_id_idx",
+        },
+        { sortBy: "createdAt", sortDirection: "desc", index: "visits_createdat_id_idx" },
+        {
+          sortBy: "createdAt",
+          sortDirection: "asc",
+          index: "visits_createdat_asc_id_idx",
         },
         { sortBy: "status", sortDirection: "asc", index: "visits_status_id_idx" },
         { sortBy: "status", sortDirection: "desc", index: "visits_status_desc_id_idx" },

@@ -263,6 +263,8 @@ create table if not exists visits (
 create index if not exists visits_clientId_idx on visits ("clientId");
 create index if not exists visits_occurredAt_id_idx on visits ("occurredAt" desc, id);
 create index if not exists visits_occurredAt_asc_id_idx on visits ("occurredAt", id);
+create index if not exists visits_createdAt_id_idx on visits ("createdAt" desc, id);
+create index if not exists visits_createdAt_asc_id_idx on visits ("createdAt", id);
 create index if not exists visits_status_id_idx on visits (status, id);
 create index if not exists visits_status_desc_id_idx on visits (status desc, id);
 
