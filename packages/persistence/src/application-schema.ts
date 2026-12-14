@@ -203,6 +203,8 @@ create index if not exists people_lastName_asc_id_idx
   on people ("lastName" asc nulls last, id);
 create index if not exists people_lastName_desc_id_idx
   on people ("lastName" desc nulls first, id);
+create index if not exists people_lastName_firstName_id_idx
+  on people ("lastName" asc nulls last, "firstName" asc nulls last, id);
 create index if not exists people_roles_gin_idx on people using gin (roles);
 
 do $$
@@ -238,6 +240,11 @@ create index if not exists "timeEntries_personId_idx"
   on "timeEntries" ("personId");
 create index if not exists "timeEntries_clockedOutAt_id_idx"
   on "timeEntries" ("clockedOutAt" desc, id desc);
+create index if not exists "timeEntries_personId_clockedOutAt_id_idx"
+  on "timeEntries" ("personId", "clockedOutAt" desc, id desc);
+create index if not exists "timeEntries_open_personId_clockedInAt_idx"
+  on "timeEntries" ("personId", "clockedInAt" desc)
+  where "clockedOutAt" is null;
 create index if not exists "timeEntries_completed_clockedInAt_idx"
   on "timeEntries" ("clockedInAt") where "clockedOutAt" is not null;
 create index if not exists "timeEntries_due_autoClockOutAt_idx"
@@ -263,6 +270,8 @@ create table if not exists visits (
 create index if not exists visits_clientId_idx on visits ("clientId");
 create index if not exists visits_occurredAt_id_idx on visits ("occurredAt" desc, id);
 create index if not exists visits_occurredAt_asc_id_idx on visits ("occurredAt", id);
+create index if not exists visits_createdAt_id_idx on visits ("createdAt" desc, id);
+create index if not exists visits_createdAt_asc_id_idx on visits ("createdAt", id);
 create index if not exists visits_status_id_idx on visits (status, id);
 create index if not exists visits_status_desc_id_idx on visits (status desc, id);
 

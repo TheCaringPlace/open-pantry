@@ -8,6 +8,8 @@ import { incomeBandResponseSchema, supportedCurrencyCodeSchema } from "./income-
 export const visitStatusSchema = z.enum(["in_progress", "completed", "cancelled"]);
 
 export const visitListQuerySchema = paginationQuerySchema.extend({
+  sortBy: z.enum(["occurredAt", "createdAt", "status"]).optional(),
+  sortType: z.literal("text").optional(),
   clientId: text().optional(),
 });
 

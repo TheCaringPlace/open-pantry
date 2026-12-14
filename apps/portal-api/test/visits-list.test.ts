@@ -14,10 +14,11 @@ import {
   type Persistence,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
-import Fastify from "fastify";
+import Fastify, { type FastifyError } from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
+import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
@@ -111,6 +112,9 @@ describe("visit list API", () => {
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
+    app.setErrorHandler((error: FastifyError, _request, reply) =>
+      sendProblem(reply, error.statusCode ?? 500, "The request could not be processed."),
+    );
     registerVisitRoutes(app, auth, persistence, settings);
     await app.ready();
   });
@@ -170,6 +174,12 @@ describe("visit list API", () => {
     assert.equal(response.statusCode, 400, response.body);
   });
 
+  it("rejects unsupported visit sort fields", async () => {
+    const response = await app.inject("/visits?sortBy=customFields.rank");
+
+    assert.equal(response.statusCode, 400, response.body);
+  });
+
   it("sorts by a supported field and keeps that order across pages", async () => {
     const firstPage = await app.inject("/visits?sortBy=occurredAt&sortDirection=asc");
 
@@ -191,6 +201,24 @@ describe("visit list API", () => {
       `/visits?sortBy=occurredAt&sortDirection=desc&cursor=${encodeURIComponent(firstResult.cursor)}`,
     );
     assert.equal(changedSort.statusCode, 400, changedSort.body);
+  });
+
+  it("sorts by createdAt through the indexed cursor path", async () => {
+    const firstPage = await app.inject("/visits?sortBy=createdAt&sortDirection=desc");
+
+    assert.equal(firstPage.statusCode, 200, firstPage.body);
+    const firstResult = firstPage.json();
+    assert.equal(firstResult.items[0].id, "visit-100");
+    assert.equal(firstResult.items.at(-1).id, "visit-051");
+    assert.equal(typeof firstResult.cursor, "string");
+
+    const secondPage = await app.inject(
+      `/visits?sortBy=createdAt&sortDirection=desc&cursor=${encodeURIComponent(firstResult.cursor)}`,
+    );
+
+    assert.equal(secondPage.statusCode, 200, secondPage.body);
+    assert.equal(secondPage.json().items[0].id, "visit-050");
+    assert.equal(secondPage.json().items.at(-1).id, "visit-001");
   });
 
   it("sorts by indexed fields and includes runners without a volunteer role", async () => {
@@ -296,6 +324,12 @@ describe("visit list API", () => {
           sortBy: "occurredAt",
           sortDirection: "asc",
           index: "visits_occurredat_asc_id_idx",
+        },
+        { sortBy: "createdAt", sortDirection: "desc", index: "visits_createdat_id_idx" },
+        {
+          sortBy: "createdAt",
+          sortDirection: "asc",
+          index: "visits_createdat_asc_id_idx",
         },
         { sortBy: "status", sortDirection: "asc", index: "visits_status_id_idx" },
         { sortBy: "status", sortDirection: "desc", index: "visits_status_desc_id_idx" },

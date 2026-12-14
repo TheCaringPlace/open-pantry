@@ -22,6 +22,17 @@ export function paginationApiParams(query: PaginationQuery) {
   };
 }
 
+export function paginationApiParamsWithoutSort(query: PaginationQuery) {
+  const params = paginationApiParams(query);
+  return {
+    ...(params.cursor ? { cursor: params.cursor } : {}),
+    ...(params.search ? { search: params.search } : {}),
+    ...(params.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
+    ...(params.sortDirection ? { sortDirection: params.sortDirection } : {}),
+    ...(params.filters ? { filters: params.filters } : {}),
+  };
+}
+
 export async function fetchAllPages<T>(
   loadPage: PageLoader<T>,
   query: Omit<PaginationQuery, "cursor"> = { search: null },
