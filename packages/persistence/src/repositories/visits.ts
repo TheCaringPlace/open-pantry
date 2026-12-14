@@ -14,7 +14,6 @@ import {
   advancedFilterCondition,
   searchPattern,
   sortableCursorCondition,
-  sortableFieldExpression,
   timestampDateWindowCondition,
 } from "../query-helpers.js";
 import { jsonb } from "../sql.js";
@@ -34,8 +33,6 @@ type ClientKioskStartInput = {
   now: string;
 };
 const visitFilterFields = new Set(Object.keys(visitSchema.shape));
-const visitSortFields = new Set(["occurredAt", "status"]);
-
 type VisitListIdsOptions = {
   cursor?: PaginationCursor | null | undefined;
   pageSize: number;
@@ -59,16 +56,21 @@ export class VisitRepository {
     const sortDirection = options.sortDirection ?? "desc";
     const sortType = options.sortType ?? "text";
     let sortValue: RawBuilder<string | number | null>;
-    if (sortType === "text" && sortBy === "occurredAt") {
+    if (sortType !== "text") {
+      throw new Error("Visit sorting only supports text values.");
+    }
+    if (sortBy === "occurredAt") {
       sortValue = sql<string | null>`${sql.ref("v.occurredAt")}`;
-    } else if (sortType === "text" && sortBy === "status") {
+    } else if (sortBy === "createdAt") {
+      sortValue = sql<string | null>`${sql.ref("v.createdAt")}`;
+    } else if (sortBy === "status") {
       sortValue = sql<string | null>`${sql.ref("v.status")}`;
     } else {
-      sortValue = sortableFieldExpression("v", sortBy, sortType, visitSortFields, new Set());
+      throw new Error(`Unsupported visit sort field: ${sortBy}`);
     }
     const cursorValue =
-      sortType === "text" && sortBy === "occurredAt"
-        ? sql<string | null>`${sql.ref("v.occurredAt")}::text`
+      sortBy === "occurredAt" || sortBy === "createdAt"
+        ? sql<string | null>`${sortValue}::text`
         : sortValue;
     const pattern = searchPattern(options.search ?? "");
     let query = this.db

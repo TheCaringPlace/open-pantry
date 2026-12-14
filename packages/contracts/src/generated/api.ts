@@ -6128,9 +6128,6 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
-                    sortBy?: string;
-                    sortDirection?: "asc" | "desc";
-                    sortType?: "text" | "number";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -7117,9 +7114,6 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
-                    sortBy?: string;
-                    sortDirection?: "asc" | "desc";
-                    sortType?: "text" | "number";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -8083,9 +8077,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
-                    sortBy?: string;
+                    sortBy?: "lastName" | "updatedAt";
                     sortDirection?: "asc" | "desc";
-                    sortType?: "text" | "number";
+                    sortType?: "text";
                     filters?: {
                         field: string;
                         /** @enum {string} */
@@ -18085,9 +18079,9 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
-                    sortBy?: string;
+                    sortBy?: "occurredAt" | "createdAt" | "status";
                     sortDirection?: "asc" | "desc";
-                    sortType?: "text" | "number";
+                    sortType?: "text";
                     filters?: {
                         field: string;
                         /** @enum {string} */

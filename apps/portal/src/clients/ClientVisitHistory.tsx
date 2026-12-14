@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useMemo } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import type { VisitListItem } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
 import { ReportChart } from "../reports/ReportChart.js";
@@ -6,9 +8,17 @@ import { fetchAllPages } from "../shared/pagination.js";
 import { listVisits } from "../visits/api.js";
 
 export function ClientVisitHistory({ clientId }: { clientId: string }) {
-  const [visits, setVisits] = useState<VisitListItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const visitsQuery = useQuery({
+    queryKey: ["visits", "history", clientId],
+    queryFn: () => fetchAllPages((query) => listVisits({ ...query, clientId })),
+  });
+  const visits = visitsQuery.data ?? EMPTY_VISITS;
+  const loading = visitsQuery.isPending;
+  const error = getQueryErrorMessage(
+    visitsQuery.error,
+    visitsQuery.isError,
+    "Unable to load visit history.",
+  );
   const serviceSummary = useMemo(() => {
     const totals = new Map<string, { name: string; quantity: number }>();
     for (const visit of visits) {
@@ -46,34 +56,6 @@ export function ClientVisitHistory({ clientId }: { clientId: string }) {
   } else if (!error) {
     visitCountLabel = `${visits.length} ${visits.length === 1 ? "visit" : "visits"} recorded`;
   }
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-
-    void fetchAllPages((query) => listVisits({ ...query, clientId }))
-      .then((loadedVisits) => {
-        if (active) {
-          setVisits(loadedVisits);
-        }
-        return loadedVisits;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load visit history.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [clientId]);
 
   return (
     <div class="max-w-7xl space-y-4">
@@ -175,3 +157,5 @@ export function ClientVisitHistory({ clientId }: { clientId: string }) {
     </div>
   );
 }
+
+const EMPTY_VISITS: VisitListItem[] = [];

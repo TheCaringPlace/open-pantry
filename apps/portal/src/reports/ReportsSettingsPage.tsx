@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { Notice } from "@thecaringplace/open-pantry-ui";
 import { JsonTransferActions } from "../components/JsonTransferActions.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -13,13 +14,27 @@ export default function ReportsSettingsPage() {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const importMutation = useMutation({
+    mutationFn: importReportsConfiguration,
+    gcTime: 0,
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(["reports-configuration"], saved);
+      await queryClient.invalidateQueries({ queryKey: ["reports-catalog"] });
+    },
+  });
 
   async function exportReports() {
     setWorking(true);
     setError(null);
     setNotice(null);
     try {
-      downloadJsonFile(await getReportsConfiguration(), "pantry-reports");
+      const configuration = await queryClient.fetchQuery({
+        queryKey: ["reports-configuration"],
+        queryFn: getReportsConfiguration,
+        staleTime: 0,
+      });
+      downloadJsonFile(configuration, "pantry-reports");
       setNotice("Report definitions exported.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to export reports.");
@@ -54,7 +69,7 @@ export default function ReportsSettingsPage() {
     }
     setWorking(true);
     try {
-      const saved = await importReportsConfiguration(configuration);
+      const saved = await importMutation.mutateAsync(configuration);
       setNotice(
         `Imported ${saved.reports.length} report definition${saved.reports.length === 1 ? "" : "s"}.`,
       );

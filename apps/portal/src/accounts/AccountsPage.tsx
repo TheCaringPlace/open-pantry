@@ -1,4 +1,5 @@
 import { useCallback, useState } from "preact/hooks";
+import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
 import { ActionLink, Notice, PrimaryActionLink, Button } from "@thecaringplace/open-pantry-ui";
 import { userSchema, type User } from "@thecaringplace/open-pantry-contracts";
@@ -114,18 +115,22 @@ export function AccountsPage({
     error: pageError,
     reload,
     loadAll,
-  } = usePagedData(loadPage);
+  } = usePagedData<User>(["accounts"], loadPage);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const deleteMutation = useMutation({
+    mutationFn: deleteUsers,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+  });
 
   const selectableUsers = users.filter((user) => user.id !== currentUserId);
   const allSelected =
     selectableUsers.length > 0 && selectableUsers.every((user) => selectedIds.includes(user.id));
 
   async function handleBulkDelete() {
-    if (selectedIds.length === 0 || deleting) {
+    if (selectedIds.length === 0 || deleteMutation.isPending) {
       return;
     }
     if (
@@ -135,19 +140,14 @@ export function AccountsPage({
     ) {
       return;
     }
-    setDeleting(true);
     setError(null);
     setNotice(null);
     try {
-      const deleted = await deleteUsers(selectedIds);
+      const deleted = await deleteMutation.mutateAsync(selectedIds);
       setSelectedIds([]);
       setNotice(`${deleted.length} user(s) deleted.`);
-      reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete selected users.");
-      reload();
-    } finally {
-      setDeleting(false);
     }
   }
 
@@ -184,11 +184,11 @@ export function AccountsPage({
             <p class="text-sm font-medium text-red-950">{selectedIds.length} user(s) selected</p>
             <Button
               variant="danger"
-              disabled={deleting}
+              disabled={deleteMutation.isPending}
               onClick={() => void handleBulkDelete()}
               type="button"
             >
-              {deleting ? "Deleting…" : "Delete selected"}
+              {deleteMutation.isPending ? "Deleting…" : "Delete selected"}
             </Button>
           </div>
         )}

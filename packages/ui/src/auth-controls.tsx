@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { useMutation } from "@tanstack/preact-query";
 import { z } from "zod";
 import { Button, Notice } from "./primitives.js";
 
@@ -39,7 +40,11 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const authMutation = useMutation({
+    mutationFn: ({ path, payload }: { path: string; payload: Record<string, unknown> }) =>
+      postAuth(path, payload),
+    gcTime: 0,
+  });
 
   return (
     <form
@@ -48,15 +53,17 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
         event.preventDefault();
         const form = event.currentTarget;
         const values = new FormData(form);
-        setBusy(true);
         setError(null);
         setNotice(null);
         try {
           if (mode === "reset-password") {
             const resetEmail = formValue(values, "email").trim();
-            const { response, result } = await postAuth("request-password-reset", {
-              email: resetEmail,
-              redirectTo: `${window.location.origin}/portal/set-password`,
+            const { response, result } = await authMutation.mutateAsync({
+              path: "request-password-reset",
+              payload: {
+                email: resetEmail,
+                redirectTo: `${window.location.origin}/portal/set-password`,
+              },
             });
             if (!response.ok) {
               throw new Error(result.message ?? "Unable to request a password reset.");
@@ -65,10 +72,13 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
             return;
           }
 
-          const { response, result } = await postAuth("sign-in/email", {
-            email: formValue(values, "email").trim(),
-            password: formValue(values, "password"),
-            callbackURL: window.location.pathname,
+          const { response, result } = await authMutation.mutateAsync({
+            path: "sign-in/email",
+            payload: {
+              email: formValue(values, "email").trim(),
+              password: formValue(values, "password"),
+              callbackURL: window.location.pathname,
+            },
           });
           if (!response.ok) {
             throw new Error(result.message ?? "Sign-in failed. Check your details and try again.");
@@ -77,7 +87,7 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
         } catch (reason) {
           setError(reason instanceof Error ? reason.message : "Sign-in failed. Please try again.");
         } finally {
-          setBusy(false);
+          authMutation.reset();
         }
       }}
     >
@@ -146,9 +156,9 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
             Back to sign in
           </Button>
         )}
-        <Button variant="primary" disabled={busy} type="submit">
+        <Button variant="primary" disabled={authMutation.isPending} type="submit">
           {(() => {
-            if (busy) {
+            if (authMutation.isPending) {
               return "Please wait…";
             }
             if (mode === "sign-in") {
@@ -165,7 +175,11 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
 export function PasswordChangeForm() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const authMutation = useMutation({
+    mutationFn: ({ path, payload }: { path: string; payload: Record<string, unknown> }) =>
+      postAuth(path, payload),
+    gcTime: 0,
+  });
 
   return (
     <details class="rounded-lg border border-slate-200 p-4">
@@ -189,12 +203,14 @@ export function PasswordChangeForm() {
             setError("Choose a password different from your current password.");
             return;
           }
-          setBusy(true);
           try {
-            const { response, result } = await postAuth("change-password", {
-              currentPassword,
-              newPassword,
-              revokeOtherSessions: true,
+            const { response, result } = await authMutation.mutateAsync({
+              path: "change-password",
+              payload: {
+                currentPassword,
+                newPassword,
+                revokeOtherSessions: true,
+              },
             });
             if (!response.ok) {
               throw new Error(result.message ?? "Could not change your password.");
@@ -204,7 +220,7 @@ export function PasswordChangeForm() {
           } catch (reason) {
             setError(reason instanceof Error ? reason.message : "Could not change your password.");
           } finally {
-            setBusy(false);
+            authMutation.reset();
           }
         }}
       >
@@ -246,8 +262,8 @@ export function PasswordChangeForm() {
           </Notice>
         )}
         {notice && <Notice>{notice}</Notice>}
-        <Button variant="dark" disabled={busy} type="submit">
-          {busy ? "Updating…" : "Update password"}
+        <Button variant="dark" disabled={authMutation.isPending} type="submit">
+          {authMutation.isPending ? "Updating…" : "Update password"}
         </Button>
       </form>
     </details>

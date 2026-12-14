@@ -1,3 +1,5 @@
+import { keepPreviousData, useQuery, useQueryClient, type QueryKey } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import type { AdvancedFilter, PaginationQuery } from "@thecaringplace/open-pantry-contracts";
 import { fetchAllPages, type PageLoader } from "../shared/pagination.js";
@@ -9,26 +11,22 @@ export type TableSort = {
 };
 
 export function usePagedData<T>(
+  queryKey: QueryKey,
   loadPage: PageLoader<T>,
   initialSearch = "",
   initialSort?: TableSort,
 ) {
-  const [items, setItems] = useState<T[]>([]);
-  const [nextCursor, setNextCursor] = useState<string>();
   const [cursorHistory, setCursorHistory] = useState<(string | null)[]>([null]);
   const [search, setSearchValue] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [filters, setFiltersValue] = useState<AdvancedFilter[]>([]);
   const [page, setPage] = useState(1);
-  const [reloadKey, setReloadKey] = useState(0);
   const [sorting, setSortingValue] = useState<TableSort | undefined>(initialSort);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       if (search !== debouncedSearch) {
-        setLoading(true);
         setCursorHistory([null]);
         setPage(1);
         setDebouncedSearch(search);
@@ -37,89 +35,66 @@ export function usePagedData<T>(
     return () => window.clearTimeout(timeout);
   }, [debouncedSearch, search]);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    const query: PaginationQuery = {
-      cursor: cursorHistory[page - 1] ?? null,
-      search: debouncedSearch || null,
-      ...(sorting ? sorting : {}),
-      ...(filters.length ? { filters } : {}),
-    };
-    void loadPage(query)
-      .then((result) => {
-        if (active) {
-          setItems(result.items);
-          setNextCursor(result.cursor);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setNextCursor(undefined);
-          setError(reason instanceof Error ? reason.message : "Unable to load records.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [cursorHistory, debouncedSearch, filters, loadPage, page, reloadKey, sorting]);
+  const paginationQuery: PaginationQuery = {
+    cursor: cursorHistory[page - 1] ?? null,
+    search: debouncedSearch || null,
+    ...(sorting ? sorting : {}),
+    ...(filters.length ? { filters } : {}),
+  };
+  const queryResult = useQuery({
+    queryKey: [...queryKey, "page", paginationQuery],
+    queryFn: () => loadPage(paginationQuery),
+    placeholderData: keepPreviousData,
+  });
+  const items = queryResult.data?.items ?? [];
+  const nextCursor = queryResult.data?.cursor;
 
   const setSearch = useCallback((value: string) => {
     setSearchValue(value);
   }, []);
   const resetPage = useCallback(() => {
-    setLoading(true);
     setCursorHistory([null]);
     setPage(1);
   }, []);
   const setFilters = useCallback((value: AdvancedFilter[]) => {
-    setLoading(true);
     setFiltersValue(value);
     setCursorHistory([null]);
     setPage(1);
   }, []);
   const setSorting = useCallback((value: TableSort) => {
-    setLoading(true);
     setSortingValue(value);
     setCursorHistory([null]);
     setPage(1);
   }, []);
   const previous = useCallback(() => {
-    setLoading(true);
     setPage((current) => Math.max(1, current - 1));
   }, []);
   const next = useCallback(() => {
     if (!nextCursor) {
       return;
     }
-    setLoading(true);
     setCursorHistory((current) => [...current.slice(0, page), nextCursor]);
     setPage((current) => current + 1);
   }, [nextCursor, page]);
-  const reload = useCallback(() => {
-    setLoading(true);
-    setReloadKey((key) => key + 1);
-  }, []);
+  const refetch = queryResult.refetch;
+  const reload = useCallback(() => void refetch(), [refetch]);
   const loadAll = useCallback(
-    (onProgress?: (loadedCount: number) => void) =>
-      fetchAllPages(
-        loadPage,
-        {
-          search: debouncedSearch || null,
-          pageSize: 100,
-          ...(sorting ? sorting : {}),
-          ...(filters.length ? { filters } : {}),
-        },
-        onProgress,
-      ),
-    [debouncedSearch, filters, loadPage, sorting],
+    async (onProgress?: (loadedCount: number) => void) => {
+      const query: Omit<PaginationQuery, "cursor"> = {
+        search: debouncedSearch || null,
+        pageSize: 100,
+        ...(sorting ? sorting : {}),
+        ...(filters.length ? { filters } : {}),
+      };
+      const loadCachedPage: PageLoader<T> = (pageQuery) =>
+        queryClient.fetchQuery({
+          queryKey: [...queryKey, "page", pageQuery],
+          queryFn: () => loadPage(pageQuery),
+          staleTime: 0,
+        });
+      return fetchAllPages(loadCachedPage, query, onProgress);
+    },
+    [debouncedSearch, filters, loadPage, queryClient, queryKey, sorting],
   );
 
   return {
@@ -138,7 +113,7 @@ export function usePagedData<T>(
     reload,
     loadAll,
     resetPage,
-    loading,
-    error,
+    loading: queryResult.isFetching,
+    error: getQueryErrorMessage(queryResult.error, queryResult.isError, "Unable to load records."),
   };
 }

@@ -1,28 +1,44 @@
-import type {
-  PeopleSearchResponse,
-  Person,
-  PersonCreate,
-  PersonAssociationInput,
-  PersonListQuery,
-  PersonRole,
-  PersonSelfUpdate,
-  PersonUpdate,
-  VolunteerBadgeIssueResponse,
-  VolunteerBadgeStatusResponse,
-  ClientBadgeIssueResponse,
-  ClientBadgeStatusResponse,
+import {
+  personListQuerySchema,
+  type PaginationQuery,
+  type PeopleSearchResponse,
+  type Person,
+  type PersonCreate,
+  type PersonAssociationInput,
+  type PersonRole,
+  type PersonSelfUpdate,
+  type PersonUpdate,
+  type VolunteerBadgeIssueResponse,
+  type VolunteerBadgeStatusResponse,
+  type ClientBadgeIssueResponse,
+  type ClientBadgeStatusResponse,
 } from "@thecaringplace/open-pantry-contracts";
 import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-api-client";
-import { paginationApiParams, type PagedResult } from "../shared/pagination.js";
+import {
+  paginationApiParams,
+  paginationApiParamsWithoutSort,
+  type PagedResult,
+} from "../shared/pagination.js";
 
 export type { PersonSelfUpdate } from "@thecaringplace/open-pantry-contracts";
 
-const personListApiParams = (query: PersonListQuery) => ({
-  ...paginationApiParams(query),
-  ...(query.role ? { role: query.role } : {}),
-});
+const personListApiParams = (query: PaginationQuery & { role?: PersonRole }, role?: PersonRole) => {
+  const parsed = personListQuerySchema.parse({
+    ...paginationApiParams(query),
+    ...(query.role ? { role: query.role } : {}),
+    ...(role ? { role } : {}),
+  });
+  return {
+    ...paginationApiParamsWithoutSort(parsed),
+    ...(parsed.sortBy !== undefined ? { sortBy: parsed.sortBy } : {}),
+    ...(parsed.sortType !== undefined ? { sortType: parsed.sortType } : {}),
+    ...(parsed.role !== undefined ? { role: parsed.role } : {}),
+  };
+};
 
-export const listPeoplePage = (query: PersonListQuery): Promise<PagedResult<Person>> =>
+export const listPeoplePage = (
+  query: PaginationQuery & { role?: PersonRole },
+): Promise<PagedResult<Person>> =>
   pantryApiClient
     .GET("/api/people", {
       params: { query: personListApiParams(query) },
@@ -30,12 +46,12 @@ export const listPeoplePage = (query: PersonListQuery): Promise<PagedResult<Pers
     .then(unwrapApiResponse);
 
 export const listPeopleByRolePage = (
-  query: PersonListQuery,
+  query: PaginationQuery,
   role: PersonRole,
 ): Promise<PagedResult<Person>> =>
   pantryApiClient
     .GET("/api/people", {
-      params: { query: { ...personListApiParams(query), role } },
+      params: { query: personListApiParams(query, role) },
     })
     .then(unwrapApiResponse);
 

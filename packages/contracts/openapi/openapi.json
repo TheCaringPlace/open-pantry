@@ -16999,39 +16999,6 @@
           },
           {
             "schema": {
-              "type": "string",
-              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
-            },
-            "in": "query",
-            "name": "sortBy",
-            "required": false
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "in": "query",
-            "name": "sortDirection",
-            "required": false
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "text",
-                "number"
-              ]
-            },
-            "in": "query",
-            "name": "sortType",
-            "required": false
-          },
-          {
-            "schema": {
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -19586,39 +19553,6 @@
             },
             "in": "query",
             "name": "pageSize",
-            "required": false
-          },
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
-            },
-            "in": "query",
-            "name": "sortBy",
-            "required": false
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "in": "query",
-            "name": "sortDirection",
-            "required": false
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "text",
-                "number"
-              ]
-            },
-            "in": "query",
-            "name": "sortType",
             "required": false
           },
           {
@@ -24769,7 +24703,10 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+              "enum": [
+                "lastName",
+                "updatedAt"
+              ]
             },
             "in": "query",
             "name": "sortBy",
@@ -24791,8 +24728,7 @@
             "schema": {
               "type": "string",
               "enum": [
-                "text",
-                "number"
+                "text"
               ]
             },
             "in": "query",
@@ -65794,7 +65730,11 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{0,127}$"
+              "enum": [
+                "occurredAt",
+                "createdAt",
+                "status"
+              ]
             },
             "in": "query",
             "name": "sortBy",
@@ -65816,8 +65756,7 @@
             "schema": {
               "type": "string",
               "enum": [
-                "text",
-                "number"
+                "text"
               ]
             },
             "in": "query",

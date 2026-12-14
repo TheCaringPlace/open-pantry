@@ -240,6 +240,16 @@ describe("time-entry read access", () => {
     assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 404);
   });
 
+  it("rejects caller-selected sort fields for time-entry lists", async () => {
+    currentRole = "viewer";
+
+    const adminList = await app.inject("/time-entries?sortBy=personId");
+    assert.equal(adminList.statusCode, 400, adminList.body);
+
+    const personalList = await app.inject("/my-time-entries?sortDirection=asc");
+    assert.equal(personalList.statusCode, 400, personalList.body);
+  });
+
   it("lets authenticated users view only their own entries without content access", async () => {
     currentRole = "volunteer";
     const list = await app.inject("/my-time-entries?personId=volunteer-2");

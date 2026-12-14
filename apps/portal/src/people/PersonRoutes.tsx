@@ -1,5 +1,5 @@
-import { useEffect, useState } from "preact/hooks";
-import type { Person } from "@thecaringplace/open-pantry-contracts";
+import { useState } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -7,7 +7,7 @@ import PersonFormPage from "./PersonFormPage.js";
 import { getPerson } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
-import type { PersonRole } from "@thecaringplace/open-pantry-contracts";
+import type { Person, PersonRole } from "@thecaringplace/open-pantry-contracts";
 
 type PersonPermissions = {
   canManageOperations: boolean;
@@ -64,38 +64,16 @@ export function PersonDetailsRoute({
     id: personId,
     link: personPath,
   });
-  const [person, setPerson] = useState<Person | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const personQuery = useQuery({
+    queryKey: ["people", personId],
+    queryFn: () => getPerson(personId),
+  });
+  const person = personQuery.data;
   const [readOnlyTab, setReadOnlyTab] = useState<"details" | "notes-files">(
     initialTab === "notes-files" ? "notes-files" : "details",
   );
 
-  useEffect(() => {
-    let active = true;
-    void getPerson(personId)
-      .then((record) => {
-        if (active) {
-          setPerson(record);
-        }
-        return record;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load person.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [personId]);
-
-  if (loading) {
+  if (personQuery.isPending) {
     return (
       <>
         <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
@@ -106,7 +84,7 @@ export function PersonDetailsRoute({
       </>
     );
   }
-  if (!person || error) {
+  if (!person || personQuery.isError) {
     return (
       <>
         <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
@@ -114,7 +92,7 @@ export function PersonDetailsRoute({
         </a>
         <PageHeading title="Manage person" />
         <Notice role="alert" tone="warning">
-          {error ?? "Person not found."}
+          {personQuery.error instanceof Error ? personQuery.error.message : "Person not found."}
         </Notice>
       </>
     );
@@ -203,7 +181,6 @@ export function PersonDetailsRoute({
     <PersonFormPage
       {...permissions}
       initialTab={initialTab}
-      onPersonUpdated={setPerson}
       personId={personId}
       {...(visitId ? { initialVisitId: visitId } : {})}
     />

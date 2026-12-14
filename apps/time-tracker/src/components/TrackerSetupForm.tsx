@@ -1,6 +1,6 @@
 import type { TargetedEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
-import type { TimeTrackerFacilityOption } from "@thecaringplace/open-pantry-contracts";
+import { useQuery } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import { KeyRound, MapPin, Settings2 } from "lucide-preact";
 import { listTimeTrackerFacilities } from "../api.js";
 import { Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
@@ -12,32 +12,17 @@ export function TrackerSetupForm({
   busy: boolean;
   onSetup: (facilityId: string, setupCode: string) => void;
 }) {
-  const [facilities, setFacilities] = useState<TimeTrackerFacilityOption[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const request = { active: true };
-    void (async () => {
-      try {
-        const result = await listTimeTrackerFacilities();
-        if (request.active) {
-          setFacilities(result);
-        }
-      } catch (reason) {
-        if (request.active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load locations.");
-        }
-      } finally {
-        if (request.active) {
-          setLoading(false);
-        }
-      }
-    })();
-    return () => {
-      request.active = false;
-    };
-  }, []);
+  const facilitiesQuery = useQuery({
+    queryKey: ["time-tracker-facilities"],
+    queryFn: listTimeTrackerFacilities,
+  });
+  const facilities = facilitiesQuery.data ?? [];
+  const loading = facilitiesQuery.isPending;
+  const error = getQueryErrorMessage(
+    facilitiesQuery.error,
+    facilitiesQuery.isError,
+    "Unable to load locations.",
+  );
 
   function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();

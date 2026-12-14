@@ -13,6 +13,7 @@ describe("EntityPicker selected-item lookup", () => {
         getId={(volunteer) => volunteer.id}
         getLabel={(volunteer) => volunteer.name}
         label="Volunteer"
+        queryKey={["test-volunteers"]}
         loadById={loadById}
         loadPage={async () => ({ items: [{ id: "first-page", name: "First Page Volunteer" }] })}
         onSelect={() => {}}
@@ -32,6 +33,7 @@ describe("EntityPicker selected-item lookup", () => {
         getId={(volunteer) => volunteer.id}
         getLabel={(volunteer) => volunteer.name}
         label="Volunteer"
+        queryKey={["test-volunteers"]}
         loadById={loadById}
         loadPage={async () => ({ items: [{ id: "first-page", name: "First Page Volunteer" }] })}
         onSelect={() => {}}

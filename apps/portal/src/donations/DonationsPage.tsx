@@ -43,7 +43,7 @@ export default function DonationsPage({
     loading,
     error,
     reload,
-  } = usePagedData<DonationListItem>(loadPage);
+  } = usePagedData<DonationListItem>(["donations", campaignId, personId], loadPage);
 
   return (
     <>

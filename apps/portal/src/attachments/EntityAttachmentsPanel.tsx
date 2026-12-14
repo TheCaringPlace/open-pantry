@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { Check, Download, Pencil, Paperclip, Trash2, X } from "lucide-preact";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import type { Attachment, AttachmentEntityType } from "@thecaringplace/open-pantry-contracts";
 import { attachmentSchema } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
@@ -18,61 +19,45 @@ export function EntityAttachmentsPanel({
   entityId: string;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [tagOptions, setTagOptions] = useState<string[]>([]);
+  const queryClient = useQueryClient();
+  const attachmentsKey = ["attachments", entityType, entityId] as const;
+  const attachmentsQuery = useQuery({
+    queryKey: attachmentsKey,
+    queryFn: async () => {
+      const [items, tags] = await Promise.all([
+        requestJson(
+          `/${entityType === "person" ? "people" : "visits"}/${encodeURIComponent(entityId)}/attachments`,
+        ),
+        requestJson("/attachment-tags"),
+      ]);
+      return {
+        attachments: z.array(attachmentSchema).parse(items),
+        tagOptions: z.array(z.string()).parse(tags),
+      };
+    },
+  });
+  const attachments = attachmentsQuery.data?.attachments ?? [];
+  const tagOptions = attachmentsQuery.data?.tagOptions ?? [];
   const [description, setDescription] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    const [items, tags] = await Promise.all([
-      requestJson(
-        `/${entityType === "person" ? "people" : "visits"}/${encodeURIComponent(entityId)}/attachments`,
-      ),
-      requestJson("/attachment-tags"),
-    ]);
-    setAttachments(z.array(attachmentSchema).parse(items));
-    setTagOptions(z.array(z.string()).parse(tags));
-  }, [entityId, entityType]);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    void refresh()
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load attachments.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [refresh]);
-
-  async function uploadFiles(files: FileList | File[]) {
-    const selected = Array.from(files);
-    if (!selected.length) {
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    let uploadedAny = false;
-    try {
-      for (const [index, file] of selected.entries()) {
+  const uploadMutation = useMutation({
+    mutationFn: async ({
+      files,
+      description: uploadDescription,
+      tags,
+    }: {
+      files: File[];
+      description: string;
+      tags: string[];
+    }) => {
+      for (const [index, file] of files.entries()) {
         if (file.size > maxBytes) {
           throw new Error(`${file.name} is larger than 20 MB.`);
         }
-        setUploadStatus(`Uploading ${index + 1} of ${selected.length}: ${file.name}`);
+        setUploadStatus(`Uploading ${index + 1} of ${files.length}: ${file.name}`);
         await requestJson(
           `/${entityType === "person" ? "people" : "visits"}/${encodeURIComponent(entityId)}/attachments`,
           {
@@ -80,26 +65,59 @@ export function EntityAttachmentsPanel({
             headers: {
               "content-type": "application/octet-stream",
               "x-attachment-filename": encodeURIComponent(file.name),
-              "x-attachment-description": encodeURIComponent(description),
-              "x-attachment-tags": encodeURIComponent(JSON.stringify(selectedTags)),
+              "x-attachment-description": encodeURIComponent(uploadDescription),
+              "x-attachment-tags": encodeURIComponent(JSON.stringify(tags)),
             },
             body: file,
           },
         );
-        uploadedAny = true;
       }
+    },
+    onSuccess: () => {
       setDescription("");
       setSelectedTags([]);
+    },
+    onSettled: async () => {
+      setUploadStatus("");
+      await queryClient.invalidateQueries({ queryKey: attachmentsKey });
+    },
+  });
+  const updateMutation = useMutation({
+    mutationFn: async ({
+      attachment,
+      description: updatedDescription,
+      tags,
+    }: {
+      attachment: Attachment;
+      description: string;
+      tags: string[];
+    }) =>
+      requestJson(`/attachments/${encodeURIComponent(attachment.id)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ description: updatedDescription, tags }),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: attachmentsKey }),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (attachment: Attachment) =>
+      requestNoContent(`/attachments/${encodeURIComponent(attachment.id)}`, {
+        method: "DELETE",
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: attachmentsKey }),
+  });
+  const busy = uploadMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+
+  async function uploadFiles(files: FileList | File[]) {
+    const selected = Array.from(files);
+    if (!selected.length) {
+      return;
+    }
+    setError(null);
+    try {
+      await uploadMutation.mutateAsync({ files: selected, description, tags: selectedTags });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to upload attachment.");
-    } finally {
-      if (uploadedAny) {
-        await refresh().catch((cause: unknown) => {
-          setError(cause instanceof Error ? cause.message : "Unable to refresh attachments.");
-        });
-      }
-      setUploadStatus("");
-      setBusy(false);
     }
   }
 
@@ -108,21 +126,17 @@ export function EntityAttachmentsPanel({
     nextDescription: string,
     tags: string[],
   ): Promise<boolean> {
-    setBusy(true);
     setError(null);
     try {
-      await requestJson(`/attachments/${encodeURIComponent(attachment.id)}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ description: nextDescription, tags }),
+      await updateMutation.mutateAsync({
+        attachment,
+        description: nextDescription,
+        tags,
       });
-      await refresh();
       return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update attachment details.");
       return false;
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -130,17 +144,11 @@ export function EntityAttachmentsPanel({
     if (!window.confirm(`Delete ${attachment.originalName}? This cannot be undone.`)) {
       return;
     }
-    setBusy(true);
     setError(null);
     try {
-      await requestNoContent(`/attachments/${encodeURIComponent(attachment.id)}`, {
-        method: "DELETE",
-      });
-      await refresh();
+      await deleteMutation.mutateAsync(attachment);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to delete attachment.");
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -250,11 +258,29 @@ export function EntityAttachmentsPanel({
           )}
         </div>
         <div aria-live="polite" class="space-y-3">
-          {loading && <p class="text-sm text-slate-500">Loading attachments…</p>}
-          {!loading && attachments.length === 0 && (
+          {(attachmentsQuery.isLoading || attachmentsQuery.isFetching) && (
+            <p class="text-sm text-slate-500">Loading attachments…</p>
+          )}
+          {attachmentsQuery.isError && !error && (
+            <div class="flex items-center gap-3">
+              <p class="text-sm text-rose-700" role="alert">
+                {attachmentsQuery.error instanceof Error
+                  ? attachmentsQuery.error.message
+                  : "Unable to load attachments."}
+              </p>
+              <Button
+                onClick={() => void attachmentsQuery.refetch()}
+                type="button"
+                variant="secondary"
+              >
+                Retry
+              </Button>
+            </div>
+          )}
+          {!attachmentsQuery.isLoading && !attachmentsQuery.isError && attachments.length === 0 && (
             <p class="text-sm text-slate-500">No attachments yet.</p>
           )}
-          {!loading &&
+          {!attachmentsQuery.isLoading &&
             attachments.length > 0 &&
             attachments.map((attachment) => (
               <AttachmentItem

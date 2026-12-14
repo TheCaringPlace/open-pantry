@@ -1,4 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import {
   customFieldDefinitionSchema,
   customFieldKeySchema,
@@ -39,35 +41,37 @@ export default function FieldCatalogPage() {
   const [entityType, setEntityType] = useState<FieldEntity>("person");
   const [configuration, setConfiguration] = useState<FormsConfiguration | null>(null);
   const [savedConfiguration, setSavedConfiguration] = useState<FormsConfiguration | null>(null);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const queryClient = useQueryClient();
+  const configurationQuery = useQuery({
+    queryKey: ["forms-configuration"],
+    queryFn: getFormsConfiguration,
+  });
+  const saveMutation = useMutation({
+    mutationFn: saveFormsConfiguration,
+    onSuccess: (saved) => {
+      queryClient.setQueryData(["forms-configuration"], saved);
+      setConfiguration(saved);
+      setSavedConfiguration(saved);
+      setSuccess("Field changes saved.");
+    },
+  });
+  const loading = configurationQuery.isPending;
+  const configurationQueryError = getQueryErrorMessage(
+    configurationQuery.error,
+    configurationQuery.isError,
+    "Unable to load field definitions.",
+  );
+
   useEffect(() => {
-    let active = true;
-    void getFormsConfiguration()
-      .then((saved) => {
-        if (active) {
-          setConfiguration(saved);
-          setSavedConfiguration(saved);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load field definitions.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (configuration === null && configurationQuery.data) {
+      setConfiguration(configurationQuery.data);
+      setSavedConfiguration(configurationQuery.data);
+    }
+  }, [configuration, configurationQuery.data]);
 
   const currentConfig =
     configuration?.forms.find((form) => form.entityType === entityType) ??
@@ -132,10 +136,7 @@ export default function FieldCatalogPage() {
     setError(null);
     setSuccess(null);
     try {
-      const saved = await saveFormsConfiguration(configuration);
-      setConfiguration(saved);
-      setSavedConfiguration(saved);
-      setSuccess("Field changes saved.");
+      await saveMutation.mutateAsync(configuration);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save field changes.");
     } finally {
@@ -166,9 +167,9 @@ export default function FieldCatalogPage() {
         </select>
       </label>
 
-      {error && (
+      {(error ?? configurationQueryError) && (
         <Notice tone="warning" role="alert">
-          {error}
+          {error ?? configurationQueryError}
         </Notice>
       )}
       {success && <Notice>{success}</Notice>}

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
+import { useMutation, useQuery } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import type { Person, PersonRole } from "@thecaringplace/open-pantry-contracts";
 import { updatePerson } from "./api.js";
 import { listTimeEntries } from "../time-entries/api.js";
@@ -6,8 +8,6 @@ import { listVisits } from "../visits/api.js";
 import { listDonationsPage } from "../donations/api.js";
 import { Button } from "@thecaringplace/open-pantry-ui";
 import { Plus, X } from "lucide-preact";
-
-type RoleAvailability = Partial<Record<PersonRole, boolean>>;
 
 export function PersonRoleControl({
   person,
@@ -22,8 +22,6 @@ export function PersonRoleControl({
   canWriteContent: boolean;
   onPersonUpdated: (person: Person) => void;
 }) {
-  const [roleAvailability, setRoleAvailability] = useState<RoleAvailability>({});
-  const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showAddOptions, setShowAddOptions] = useState(false);
@@ -42,54 +40,60 @@ export function PersonRoleControl({
     donor: "Donor",
   };
 
-  useEffect(() => {
-    let active = true;
-    setChecking(true);
-    setRoleAvailability({});
-    setError(null);
-    const checks: Array<Promise<[PersonRole, boolean]>> = [];
-    if (hasClientRole) {
-      checks.push(
-        listVisits({ clientId: person.id, cursor: null, search: null, pageSize: 1 }).then(
-          ({ items }): [PersonRole, boolean] => ["client", items.length === 0],
-        ),
-      );
-    }
-    if (hasVolunteerRole) {
-      checks.push(
-        listTimeEntries({ personId: person.id, cursor: null, search: null, pageSize: 1 }).then(
-          ({ items }): [PersonRole, boolean] => ["volunteer", items.length === 0],
-        ),
-      );
-    }
-    if (hasDonorRole) {
-      checks.push(
-        listDonationsPage({ cursor: null, search: null, pageSize: 1 }, undefined, person.id).then(
-          ({ items }): [PersonRole, boolean] => ["donor", items.length === 0],
-        ),
-      );
-    }
-    void Promise.all(checks)
-      .then((availability) => {
-        if (active) {
-          setRoleAvailability(Object.fromEntries(availability));
-        }
-        return availability;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to check role history.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setChecking(false);
-        }
+  const availabilityQuery = useQuery({
+    queryKey: [
+      "person-role-availability",
+      person.id,
+      hasClientRole,
+      hasVolunteerRole,
+      hasDonorRole,
+    ],
+    enabled: hasClientRole || hasVolunteerRole || hasDonorRole,
+    queryFn: async () => {
+      const checks: Array<Promise<[PersonRole, boolean]>> = [];
+      if (hasClientRole) {
+        checks.push(
+          listVisits({ clientId: person.id, cursor: null, search: null, pageSize: 1 }).then(
+            ({ items }): [PersonRole, boolean] => ["client", items.length === 0],
+          ),
+        );
+      }
+      if (hasVolunteerRole) {
+        checks.push(
+          listTimeEntries({ personId: person.id, cursor: null, search: null, pageSize: 1 }).then(
+            ({ items }): [PersonRole, boolean] => ["volunteer", items.length === 0],
+          ),
+        );
+      }
+      if (hasDonorRole) {
+        checks.push(
+          listDonationsPage({ cursor: null, search: null, pageSize: 1 }, undefined, person.id).then(
+            ({ items }): [PersonRole, boolean] => ["donor", items.length === 0],
+          ),
+        );
+      }
+      return Object.fromEntries(await Promise.all(checks));
+    },
+  });
+  const checking = availabilityQuery.isPending;
+  const availabilityError = getQueryErrorMessage(
+    availabilityQuery.error,
+    availabilityQuery.isError,
+    "Unable to check role history.",
+  );
+  const changeRoleMutation = useMutation({
+    mutationFn: async ({ role, add }: { role: PersonRole; add: boolean }) => {
+      const roles = add
+        ? [...new Set([...person.roles, role])]
+        : person.roles.filter((currentRole) => currentRole !== role);
+      return updatePerson(person.id, {
+        roles,
+        ...(add && role === "volunteer" && !person.status ? { status: "active" } : {}),
       });
-    return () => {
-      active = false;
-    };
-  }, [person.id, hasClientRole, hasVolunteerRole, hasDonorRole]);
+    },
+    onSuccess: onPersonUpdated,
+  });
+  const roleAvailability = availabilityQuery.data ?? {};
 
   const allRoles: PersonRole[] = ["client", "volunteer", "donor"];
   const addableRoles = allRoles.filter(
@@ -100,14 +104,7 @@ export function PersonRoleControl({
     setBusy(true);
     setError(null);
     try {
-      const roles = add
-        ? [...new Set([...person.roles, role])]
-        : person.roles.filter((currentRole) => currentRole !== role);
-      const updated = await updatePerson(person.id, {
-        roles,
-        ...(add && role === "volunteer" && !person.status ? { status: "active" } : {}),
-      });
-      onPersonUpdated(updated);
+      await changeRoleMutation.mutateAsync({ role, add });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update participation roles.");
     } finally {
@@ -131,7 +128,7 @@ export function PersonRoleControl({
       return "Checking for related entries…";
     }
     if (roleAvailability[role] === undefined) {
-      return error ?? "Unable to verify related entries; try again later.";
+      return error ?? availabilityError ?? "Unable to verify related entries; try again later.";
     }
     if (!roleAvailability[role]) {
       const removalReasonByRole: Record<PersonRole, string> = {

@@ -1,5 +1,6 @@
 import type { TargetedEvent } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   type AccessPermission,
   type RoleAccessSettings,
@@ -67,15 +68,35 @@ export function RoleAccessPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [newRoleLabel, setNewRoleLabel] = useState("");
+  const queryClient = useQueryClient();
+  const settingsQuery = useQuery({ queryKey: ["role-access"], queryFn: getRoleAccess });
+  const saveMutation = useMutation({
+    mutationFn: updateRoleAccess,
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(["role-access"], saved);
+      await queryClient.invalidateQueries({ queryKey: ["role-access"] });
+    },
+  });
 
   useEffect(() => {
-    void getRoleAccess()
-      .then(setSettings)
-      .catch((reason: unknown) =>
-        setError(reason instanceof Error ? reason.message : "Unable to load role access settings."),
-      )
-      .finally(() => setLoading(false));
-  }, []);
+    if (settings === null && settingsQuery.data) {
+      setSettings(settingsQuery.data);
+    }
+    if (settingsQuery.isError) {
+      setError(
+        settingsQuery.error instanceof Error
+          ? settingsQuery.error.message
+          : "Unable to load role access settings.",
+      );
+    }
+    setLoading(settingsQuery.isPending);
+  }, [
+    settings,
+    settingsQuery.data,
+    settingsQuery.error,
+    settingsQuery.isError,
+    settingsQuery.isPending,
+  ]);
 
   function updatePermission(roleId: string, permission: AccessPermission, enabled: boolean) {
     setSettings(
@@ -125,7 +146,7 @@ export function RoleAccessPage() {
     setError(null);
     setNotice(null);
     try {
-      const saved = await updateRoleAccess(settings);
+      const saved = await saveMutation.mutateAsync(settings);
       setSettings(saved);
       setNotice("Role access settings saved.");
     } catch (reason) {
