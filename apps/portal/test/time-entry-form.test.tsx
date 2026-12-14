@@ -68,6 +68,7 @@ vi.mock("../src/components/DangerZone.js", () => ({
 }));
 
 import TimeEntryFormPage from "../src/time-entries/TimeEntryFormPage.js";
+import { ToastProvider } from "../src/components/ToastProvider.js";
 
 const formFields = [
   {
@@ -156,6 +157,7 @@ describe("TimeEntryFormPage", () => {
         onClose={vi.fn()}
         onSaved={onSaved}
       />,
+      { wrapper: ToastProvider },
     );
 
     expect(await screen.findByText("Taylor Volunteer")).toBeTruthy();
@@ -193,6 +195,7 @@ describe("TimeEntryFormPage", () => {
         onSaved={onSaved}
         timeEntryId="entry-1"
       />,
+      { wrapper: ToastProvider },
     );
 
     const duration = await screen.findByRole("spinbutton", { name: "Duration (hours)" });
@@ -231,6 +234,7 @@ describe("TimeEntryFormPage", () => {
         onSaved={onSaved}
         timeEntryId="entry-1"
       />,
+      { wrapper: ToastProvider },
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Delete time entry" }));

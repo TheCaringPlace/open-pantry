@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../src/reports/api.js", () => api);
 
 import FinancialBudgetsPage from "../src/financials/FinancialBudgetsPage.js";
+import { ToastProvider } from "../src/components/ToastProvider.js";
 import FinancialCategoriesPage from "../src/financials/FinancialCategoriesPage.js";
 import FinancialOverviewPage from "../src/financials/FinancialOverviewPage.js";
 import FinancialSummariesPage from "../src/financials/FinancialSummariesPage.js";
@@ -123,7 +124,7 @@ describe("Financial screens", () => {
   });
 
   it("shows categories as collapsed accordions that expand to edit names", async () => {
-    const { container } = render(<FinancialCategoriesPage />);
+    const { container } = render(<FinancialCategoriesPage />, { wrapper: ToastProvider });
 
     await screen.findByText(/donations/);
     const accordion = container.querySelector("details");
@@ -139,9 +140,18 @@ describe("Financial screens", () => {
     );
   });
 
+  it("confirms a categories and names save in the shared toast", async () => {
+    render(<FinancialCategoriesPage />, { wrapper: ToastProvider });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Save categories and names" }));
+
+    const confirmation = await screen.findByText("Financial categories and names saved.");
+    expect(confirmation.closest('output[aria-live="polite"]')).toBeTruthy();
+  });
+
   it("saves the fiscal year start from financial settings and keeps prior data", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<FinancialCategoriesPage />);
+    render(<FinancialCategoriesPage />, { wrapper: ToastProvider });
 
     const fiscalMonth = await screen.findByRole<HTMLSelectElement>("combobox", {
       name: "Fiscal year starts in",
@@ -157,11 +167,12 @@ describe("Financial screens", () => {
       expect(api.setFinancialFiscalYearStartMonth).toHaveBeenCalledWith(7, expect.anything()),
     );
     expect(fiscalMonth.value).toBe("7");
-    expect(await screen.findByText(/2027 is the current budget year/)).toBeTruthy();
+    const confirmation = await screen.findByText(/2027 is the current budget year/);
+    expect(confirmation.closest('output[aria-live="polite"]')).toBeTruthy();
   });
 
   it("shows inactive definitions in a historic budget, not the current budget", async () => {
-    render(<FinancialBudgetsPage />);
+    render(<FinancialBudgetsPage />, { wrapper: ToastProvider });
 
     expect(await screen.findByRole("heading", { name: "Annual budgets" })).toBeTruthy();
     expect(
@@ -185,7 +196,7 @@ describe("Financial screens", () => {
   });
 
   it("keeps opening another year outside the budget form and the danger zone last", async () => {
-    const { container } = render(<FinancialBudgetsPage />);
+    const { container } = render(<FinancialBudgetsPage />, { wrapper: ToastProvider });
 
     const newBudgetYear = await screen.findByLabelText("New budget year");
     const savedBudgetYear = screen.getByLabelText("Budget year");
@@ -201,7 +212,7 @@ describe("Financial screens", () => {
   });
 
   it("organizes budgets into income and expense columns with category subtotals", async () => {
-    render(<FinancialBudgetsPage />);
+    render(<FinancialBudgetsPage />, { wrapper: ToastProvider });
 
     expect(await screen.findByRole("heading", { name: "Income" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Expenses" })).toBeTruthy();
@@ -211,7 +222,7 @@ describe("Financial screens", () => {
   });
 
   it("accepts and saves annual budget amounts with two decimal places", async () => {
-    render(<FinancialBudgetsPage />);
+    render(<FinancialBudgetsPage />, { wrapper: ToastProvider });
 
     const amount = await screen.findByRole<HTMLInputElement>("spinbutton", {
       name: "donations Community annual value",
@@ -240,7 +251,7 @@ describe("Financial screens", () => {
 
   it("deletes a non-current budget without deleting its imported records", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<FinancialBudgetsPage />);
+    render(<FinancialBudgetsPage />, { wrapper: ToastProvider });
     await screen.findByRole("heading", { name: "Annual budgets" });
     fireEvent.change(screen.getByLabelText("Budget year"), { target: { value: "2024" } });
     fireEvent.click(await screen.findByRole("button", { name: "Delete 2024 budget" }));

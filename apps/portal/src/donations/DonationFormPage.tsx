@@ -2,6 +2,7 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
+import { useToast } from "../components/ToastProvider.js";
 import {
   donationFieldsSchema,
   type Campaign,
@@ -31,6 +32,7 @@ const emptyDonation: DonationFormValues = {
 };
 
 export default function DonationFormPage({ donationId }: { donationId?: string }) {
+  const showToast = useToast();
   const isEditing = donationId !== undefined;
   const [donation, setDonation] = useState<DonationFormValues>(emptyDonation);
   const [loadedDonation, setLoadedDonation] = useState<Donation | null>(null);
@@ -143,6 +145,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
       } else {
         await saveMutation.mutateAsync({ body });
       }
+      showToast(isEditing ? "Donation saved." : "Donation created.");
       route("/portal/donations");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this donation.");
@@ -159,6 +162,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
     setError(null);
     try {
       await deleteMutation.mutateAsync(donationId);
+      showToast("Donation deleted.");
       route("/portal/donations");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this donation.");

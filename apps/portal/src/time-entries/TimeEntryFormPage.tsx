@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { route } from "preact-router";
+import { useToast } from "../components/ToastProvider.js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   formatName,
@@ -60,6 +62,7 @@ export default function TimeEntryFormPage({
   onSaved?: () => void;
   timeEntryId?: string;
 }) {
+  const showToast = useToast();
   let recentItem: RecentItemReference | null = null;
   if (!onClose && !onSaved && timeEntryId) {
     recentItem = {
@@ -341,12 +344,11 @@ export default function TimeEntryFormPage({
         onlyMine: myTimeEntriesOnly,
         ...(timeEntryId ? { id: timeEntryId } : {}),
       });
+      showToast(timeEntryId ? "Time entry saved." : "Time entry created.");
       if (onSaved) {
         onSaved();
       } else {
-        window.location.assign(
-          myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries",
-        );
+        route(myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause : "Unable to save time entry.");
@@ -362,12 +364,11 @@ export default function TimeEntryFormPage({
     setSaving(true);
     try {
       await deleteMutation.mutateAsync({ id: timeEntryId, onlyMine: myTimeEntriesOnly });
+      showToast("Time entry deleted.");
       if (onSaved) {
         onSaved();
       } else {
-        window.location.assign(
-          myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries",
-        );
+        route(myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause : "Unable to delete time entry.");

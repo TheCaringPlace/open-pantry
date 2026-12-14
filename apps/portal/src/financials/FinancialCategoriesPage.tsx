@@ -9,6 +9,7 @@ import {
 import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { Plus } from "lucide-preact";
 import { PageHeading } from "../components/PageHeading.js";
+import { useToast } from "../components/ToastProvider.js";
 import {
   getFinancialBudgets,
   getFinancialCategories,
@@ -24,7 +25,7 @@ export default function FinancialCategoriesPage() {
   const [fiscalYearStartMonth, setFiscalYearStartMonth] = useState<number | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | Error | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const showToast = useToast();
 
   const queryClient = useQueryClient();
   const settingsQuery = useQuery({
@@ -71,11 +72,10 @@ export default function FinancialCategoriesPage() {
     }
     setWorking(true);
     setError(null);
-    setNotice(null);
     try {
       setConfiguration(await categoriesMutation.mutateAsync(parsed.data));
       await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
-      setNotice("Financial categories and names saved.");
+      showToast("Financial categories and names saved.");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save financial categories.");
     } finally {
@@ -104,13 +104,12 @@ export default function FinancialCategoriesPage() {
 
     setWorking(true);
     setError(null);
-    setNotice(null);
     try {
       const updatedBudgets = await fiscalMutation.mutateAsync(fiscalYearStartMonth);
       await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setBudgets(updatedBudgets);
       setFiscalYearStartMonth(updatedBudgets.fiscalYearStartMonth);
-      setNotice(
+      showToast(
         `Fiscal year settings saved. ${updatedBudgets.currentYear} is the current budget year; prior budgets and imported records are retained.`,
       );
     } catch (reason) {
@@ -150,7 +149,6 @@ export default function FinancialCategoriesPage() {
           <ErrorContent error={error} />
         </Notice>
       )}
-      {notice && <Notice>{notice}</Notice>}
 
       <AdminCard class="space-y-4">
         <div>

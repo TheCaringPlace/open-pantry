@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { useToast } from "../components/ToastProvider.js";
 import {
   defaultFacilityHours,
   facilityDetailsSchema,
@@ -67,6 +68,7 @@ const emptyFacility: FacilityFormValues = {
 };
 
 export default function FacilityFormPage({ facilityId }: { facilityId?: string }) {
+  const showToast = useToast();
   useRecentItem(
     facilityId
       ? {
@@ -173,11 +175,8 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     setError(null);
     try {
       const body = facilityDetailsSchema.parse({ ...facility, hours: normalizedHours(hours) });
-      if (facilityId) {
-        await saveMutation.mutateAsync(body);
-      } else {
-        await saveMutation.mutateAsync(body);
-      }
+      await saveMutation.mutateAsync(body);
+      showToast(facilityId ? "Facility saved." : "Facility created.");
       route("/portal/facilities");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this facility.");
@@ -194,6 +193,7 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     setError(null);
     try {
       await deleteMutation.mutateAsync(facilityId);
+      showToast("Facility deleted.");
       route("/portal/facilities");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this facility.");

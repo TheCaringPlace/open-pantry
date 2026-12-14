@@ -45,6 +45,13 @@ describe("visit list API", () => {
   let settingsDirectory: string;
   let closePersistence: (() => Promise<void>) | undefined;
 
+  async function deleteSortFixtures(visits: { id: string }[], people: { id: string }[]) {
+    const visitIds = visits.map(({ id }) => id);
+    const peopleIds = people.map(({ id }) => id);
+    await db.deleteFrom("visits").where("id", "in", visitIds).execute();
+    await db.deleteFrom("people").where("id", "in", peopleIds).execute();
+  }
+
   before(async () => {
     database = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(database) });
@@ -274,22 +281,70 @@ describe("visit list API", () => {
         ["sort-visit-cancelled", "sort-visit-completed"],
       );
     } finally {
-      await db
-        .deleteFrom("visits")
-        .where(
-          "id",
-          "in",
-          visits.map(({ id }) => id),
-        )
-        .execute();
-      await db
-        .deleteFrom("people")
-        .where(
-          "id",
-          "in",
-          people.map(({ id }) => id),
-        )
-        .execute();
+      await deleteSortFixtures(visits, people);
+    }
+  });
+
+  it("sorts visit relationship columns by displayed name across pages", async () => {
+    const now = new Date().toISOString();
+    const people = [
+      ["sort-client-alpha", "client", "SortClient", "Alpha"],
+      ["sort-client-zulu", "client", "SortClient", "Zulu"],
+      ["sort-runner-alpha", "volunteer", "SortRunner", "Alpha"],
+      ["sort-runner-zulu", "volunteer", "SortRunner", "Zulu"],
+    ].map(([id, role, firstName, lastName]) => {
+      const { householdMembers: _householdMembers, ...person } = personSchema.parse({
+        id,
+        roles: [role],
+        firstName,
+        lastName,
+        createdAt: now,
+        updatedAt: now,
+      });
+      return person;
+    });
+    const visits = [
+      ["sort-visit-alpha-client", "sort-client-alpha", "sort-runner-zulu"],
+      ["sort-visit-zulu-client", "sort-client-zulu", "sort-runner-alpha"],
+    ].map(([id, clientId, performedByVolunteerId]) =>
+      visitSchema.parse({
+        id,
+        clientId,
+        performedByVolunteerId,
+        occurredAt: now,
+        status: "completed",
+        legacyId: "",
+        administrations: [],
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    await db.insertInto("people").values(people).execute();
+    await db.insertInto("visits").values(visits).execute();
+
+    try {
+      for (const [sortBy, queryParams, expectedNames] of [
+        ["clientName", { search: "SortClient" }, ["SortClient Zulu", "SortClient Alpha"]],
+        ["performedByName", {}, ["SortRunner Zulu", "SortRunner Alpha"]],
+      ] as const) {
+        const query = new URLSearchParams({
+          ...queryParams,
+          sortBy,
+          sortDirection: "desc",
+          pageSize: "1",
+        });
+        for (const expectedName of expectedNames) {
+          const response = await app.inject(`/visits?${query}`);
+          assert.equal(response.statusCode, 200, response.body);
+          const { items, cursor } = response.json();
+          assert.equal(items[0][sortBy], expectedName);
+          if (cursor) {
+            query.set("cursor", cursor);
+          }
+        }
+      }
+    } finally {
+      await deleteSortFixtures(visits, people);
     }
   });
 

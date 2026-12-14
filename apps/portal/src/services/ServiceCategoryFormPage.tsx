@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { useToast } from "../components/ToastProvider.js";
 import {
   serviceRequirementOptions,
   type ServiceCategory,
@@ -35,6 +36,7 @@ const emptyCategory: CategoryFormValues = {
 };
 
 export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: string }) {
+  const showToast = useToast();
   useRecentItem(
     categoryId
       ? {
@@ -101,11 +103,8 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
     setBusy(true);
     setError(null);
     try {
-      if (categoryId) {
-        await saveMutation.mutateAsync(category);
-      } else {
-        await saveMutation.mutateAsync(category);
-      }
+      await saveMutation.mutateAsync(category);
+      showToast(categoryId ? "Service category saved." : "Service category created.");
       route("/portal/service-categories");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this category.");
@@ -122,6 +121,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
     setError(null);
     try {
       await deleteMutation.mutateAsync(categoryId);
+      showToast("Service category deleted.");
       route("/portal/service-categories");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this category.");

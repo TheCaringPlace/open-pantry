@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { useToast } from "../components/ToastProvider.js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   financialBudgetSchema,
@@ -32,7 +33,7 @@ export default function FinancialBudgetsPage() {
   const [newBudgetYear, setNewBudgetYear] = useState(String(currentYear));
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | Error | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const showToast = useToast();
 
   const queryClient = useQueryClient();
   const settingsQuery = useQuery({
@@ -85,7 +86,6 @@ export default function FinancialBudgetsPage() {
     const saved = budgets?.budgets.find((entry) => entry.year === year);
     setBudget(saved ?? { year, items: [] });
     setError(null);
-    setNotice(null);
   }
 
   function openNewBudgetYear() {
@@ -116,7 +116,6 @@ export default function FinancialBudgetsPage() {
     }
     setWorking(true);
     setError(null);
-    setNotice(null);
     const visibleKeys = new Set(definitions.map(itemKey));
     const byKey = new Map(budget.items.map((item) => [itemKey(item), item]));
     const items: FinancialBudgetItem[] = [
@@ -137,7 +136,7 @@ export default function FinancialBudgetsPage() {
       setBudgets(saved);
       await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setBudget(parsed.data);
-      setNotice(`The ${parsed.data.year} budget was saved.`);
+      showToast(`The ${parsed.data.year} budget was saved.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save the budget.");
     } finally {
@@ -151,12 +150,11 @@ export default function FinancialBudgetsPage() {
     }
     setWorking(true);
     setError(null);
-    setNotice(null);
     try {
       const updated = await currentMutation.mutateAsync(budget.year);
       setBudgets(updated);
       await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
-      setNotice(`${budget.year} is now the current budget.`);
+      showToast(`${budget.year} is now the current budget.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to change the current budget.");
     } finally {
@@ -179,13 +177,12 @@ export default function FinancialBudgetsPage() {
     }
     setWorking(true);
     setError(null);
-    setNotice(null);
     try {
       const updated = await deleteMutation.mutateAsync(budget.year);
       setBudgets(updated);
       await queryClient.invalidateQueries({ queryKey: ["financial-settings"] });
       setBudget(updated.budgets.find(({ year }) => year === updated.currentYear) ?? null);
-      setNotice(`The ${budget.year} budget was deleted. Imported records were kept.`);
+      showToast(`The ${budget.year} budget was deleted. Imported records were kept.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete the budget.");
     } finally {
@@ -219,7 +216,6 @@ export default function FinancialBudgetsPage() {
           <ErrorContent error={error} />
         </Notice>
       )}
-      {notice && <Notice>{notice}</Notice>}
 
       <AdminCard class="max-w-6xl space-y-5">
         <div>

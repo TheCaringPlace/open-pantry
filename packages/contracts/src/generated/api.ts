@@ -18079,7 +18079,7 @@ export interface paths {
                     cursor?: string | null;
                     search?: string | null;
                     pageSize?: number;
-                    sortBy?: "occurredAt" | "createdAt" | "status";
+                    sortBy?: "occurredAt" | "createdAt" | "status" | "clientName" | "performedByName";
                     sortDirection?: "asc" | "desc";
                     sortType?: "text";
                     filters?: {
