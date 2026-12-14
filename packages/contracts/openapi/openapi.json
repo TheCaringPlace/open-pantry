@@ -65733,7 +65733,9 @@
               "enum": [
                 "occurredAt",
                 "createdAt",
-                "status"
+                "status",
+                "clientName",
+                "performedByName"
               ]
             },
             "in": "query",

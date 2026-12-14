@@ -23,6 +23,8 @@ import type { AdvancedFilterField } from "@thecaringplace/open-pantry-ui";
 const visitSortFields: AdvancedFilterField[] = [
   { key: "occurredAt", label: "Visit date", valueType: "datetime" },
   { key: "createdAt", label: "Created date", valueType: "datetime" },
+  { key: "clientName", label: "Client" },
+  { key: "performedByName", label: "Performed By" },
   { key: "status", label: "Status" },
 ];
 const clientVisitSortFields: AdvancedFilterField[] = [

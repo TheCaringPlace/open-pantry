@@ -33,6 +33,12 @@ type ClientKioskStartInput = {
   now: string;
 };
 const visitFilterFields = new Set(Object.keys(visitSchema.shape));
+const clientName = sql<string>`concat_ws(' ', ${sql.ref("client.firstName")}, nullif(${sql.ref("client.middleName")}, ''), ${sql.ref("client.lastName")})`;
+const performedByName = sql<string>`coalesce(
+  nullif(concat_ws(' ', nullif(${sql.ref("runner.firstName")}, ''), nullif(${sql.ref("runner.lastName")}, '')), ''),
+  ${sql.ref("v.performedByVolunteerId")},
+  ''
+)`;
 type VisitListIdsOptions = {
   cursor?: PaginationCursor | null | undefined;
   pageSize: number;
@@ -55,16 +61,16 @@ export class VisitRepository {
     const sortBy = options.sortBy ?? "occurredAt";
     const sortDirection = options.sortDirection ?? "desc";
     const sortType = options.sortType ?? "text";
-    let sortValue: RawBuilder<string | number | null>;
+    let sortValue: RawBuilder<string | null>;
     if (sortType !== "text") {
       throw new Error("Visit sorting only supports text values.");
     }
-    if (sortBy === "occurredAt") {
-      sortValue = sql<string | null>`${sql.ref("v.occurredAt")}`;
-    } else if (sortBy === "createdAt") {
-      sortValue = sql<string | null>`${sql.ref("v.createdAt")}`;
-    } else if (sortBy === "status") {
-      sortValue = sql<string | null>`${sql.ref("v.status")}`;
+    if (sortBy === "occurredAt" || sortBy === "createdAt" || sortBy === "status") {
+      sortValue = sql<string | null>`${sql.ref(`v.${sortBy}`)}`;
+    } else if (sortBy === "clientName") {
+      sortValue = clientName;
+    } else if (sortBy === "performedByName") {
+      sortValue = performedByName;
     } else {
       throw new Error(`Unsupported visit sort field: ${sortBy}`);
     }
@@ -77,8 +83,10 @@ export class VisitRepository {
       .selectFrom("visits as v")
       .innerJoin("people as client", "client.id", "v.clientId")
       .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`);
-    if (options.search) {
+    if (options.search || sortBy === "performedByName") {
       query = query.leftJoin("people as runner", "runner.id", "v.performedByVolunteerId");
+    }
+    if (options.search) {
       query = query.where((expression) =>
         expression.or([
           sql<boolean>`${sql.ref("v.legacyId")} ilike ${pattern}`,
@@ -86,7 +94,7 @@ export class VisitRepository {
           sql<boolean>`${sql.ref("v.occurredAt")}::text ilike ${pattern}`,
           sql<boolean>`${sql.ref("runner.firstName")} ilike ${pattern}`,
           sql<boolean>`${sql.ref("runner.lastName")} ilike ${pattern}`,
-          sql<boolean>`concat_ws(' ', ${sql.ref("client.firstName")}, nullif(${sql.ref("client.middleName")}, ''), ${sql.ref("client.lastName")}) ilike ${pattern}`,
+          sql<boolean>`${clientName} ilike ${pattern}`,
           sql<boolean>`${sql.ref("client.legacyId")} ilike ${pattern}`,
           sql<boolean>`${sql.ref("v.administrations")}::text ilike ${pattern}`,
         ]),
@@ -146,11 +154,7 @@ export class VisitRepository {
         "v.updatedBy",
         "v.updatedAt",
       ])
-      .select(
-        sql<string>`concat_ws(' ', ${sql.ref("client.firstName")}, nullif(${sql.ref("client.middleName")}, ''), ${sql.ref("client.lastName")})`.as(
-          "clientName",
-        ),
-      )
+      .select(clientName.as("clientName"))
       .where("v.id", "in", visitIds)
       .orderBy("v.occurredAt", "desc")
       .orderBy("v.id")
