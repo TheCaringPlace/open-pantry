@@ -85,6 +85,9 @@ export function registerVisitRoutes(
         sortDirection: "desc",
         sortType: "text",
       });
+      if (sorting.sortType !== "text") {
+        return sendProblem(reply, 400, "Visit sorting only supports text values.");
+      }
       const decodedCursor = query.cursor ? decodePaginationCursor(query.cursor, sorting) : null;
       if (query.cursor && !decodedCursor) {
         return sendProblem(reply, 400, "The visit cursor is invalid.");
@@ -98,10 +101,15 @@ export function registerVisitRoutes(
         ...sorting,
       });
       const page = rows.slice(0, pageSize);
-      const visits = await loadVisits(
+      const loadedVisits = await loadVisits(
         persistence,
         page.map(({ id }) => id),
       );
+      const visitsById = new Map(loadedVisits.map((visit) => [visit.id, visit]));
+      const visits = page.flatMap(({ id }) => {
+        const visit = visitsById.get(id);
+        return visit ? [visit] : [];
+      });
       const nextCursor = nextPaginationCursor(rows, pageSize, sorting);
       const response = {
         items: visits,

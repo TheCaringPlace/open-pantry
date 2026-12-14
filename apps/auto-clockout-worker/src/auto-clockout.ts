@@ -1,7 +1,7 @@
 export function startAutoClockOutWorker(
   processDueEntries: () => Promise<void>,
   onError: (error: unknown) => void,
-  intervalMs = 30_000,
+  intervalMs = 5 * 60_000,
 ): { stop: () => Promise<void> } {
   let stopped = false;
   const isStopped = (): boolean => stopped;

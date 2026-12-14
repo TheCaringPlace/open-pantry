@@ -36,8 +36,8 @@ services:
     deploy:
       resources:
         limits:
-          memory: ${POSTGRES_MEMORY_LIMIT:-1G}
-          cpus: "${POSTGRES_CPU_LIMIT:-1.0}"
+          memory: ${POSTGRES_MEMORY_LIMIT:-2G}
+          cpus: "${POSTGRES_CPU_LIMIT:-2.0}"
 
   init:
     image: ghcr.io/thecaringplace/open-pantry-portal-api:latest
@@ -123,7 +123,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: ${PORTAL_MEMORY_LIMIT:-768M}
+          memory: ${PORTAL_MEMORY_LIMIT:-1G}
           cpus: "${PORTAL_CPU_LIMIT:-1.0}"
 
   time-tracker:
@@ -170,7 +170,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: ${TRACKER_MEMORY_LIMIT:-384M}
+          memory: ${TRACKER_MEMORY_LIMIT:-512M}
           cpus: "${TRACKER_CPU_LIMIT:-0.50}"
 
   auto-clockout-worker:
@@ -193,7 +193,7 @@ services:
       resources:
         limits:
           memory: ${WORKER_MEMORY_LIMIT:-256M}
-          cpus: "${WORKER_CPU_LIMIT:-0.50}"
+          cpus: "${WORKER_CPU_LIMIT:-0.25}"
 
 volumes:
   postgres_data:
