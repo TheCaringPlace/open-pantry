@@ -14,10 +14,11 @@ import {
   type Persistence,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
-import Fastify from "fastify";
+import Fastify, { type FastifyError } from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
+import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
@@ -111,6 +112,9 @@ describe("visit list API", () => {
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
+    app.setErrorHandler((error: FastifyError, _request, reply) =>
+      sendProblem(reply, error.statusCode ?? 500, "The request could not be processed."),
+    );
     registerVisitRoutes(app, auth, persistence, settings);
     await app.ready();
   });
@@ -166,6 +170,12 @@ describe("visit list API", () => {
 
   it("rejects numeric sorting for the indexed visit sort fields", async () => {
     const response = await app.inject("/visits?sortBy=occurredAt&sortType=number");
+
+    assert.equal(response.statusCode, 400, response.body);
+  });
+
+  it("rejects unsupported visit sort fields", async () => {
+    const response = await app.inject("/visits?sortBy=customFields.rank");
 
     assert.equal(response.statusCode, 400, response.body);
   });

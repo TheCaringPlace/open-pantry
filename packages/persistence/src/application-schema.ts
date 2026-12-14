@@ -203,6 +203,8 @@ create index if not exists people_lastName_asc_id_idx
   on people ("lastName" asc nulls last, id);
 create index if not exists people_lastName_desc_id_idx
   on people ("lastName" desc nulls first, id);
+create index if not exists people_lastName_firstName_id_idx
+  on people ("lastName" asc nulls last, "firstName" asc nulls last, id);
 create index if not exists people_roles_gin_idx on people using gin (roles);
 
 do $$
@@ -238,6 +240,11 @@ create index if not exists "timeEntries_personId_idx"
   on "timeEntries" ("personId");
 create index if not exists "timeEntries_clockedOutAt_id_idx"
   on "timeEntries" ("clockedOutAt" desc, id desc);
+create index if not exists "timeEntries_personId_clockedOutAt_id_idx"
+  on "timeEntries" ("personId", "clockedOutAt" desc, id desc);
+create index if not exists "timeEntries_open_personId_clockedInAt_idx"
+  on "timeEntries" ("personId", "clockedInAt" desc)
+  where "clockedOutAt" is null;
 create index if not exists "timeEntries_completed_clockedInAt_idx"
   on "timeEntries" ("clockedInAt") where "clockedOutAt" is not null;
 create index if not exists "timeEntries_due_autoClockOutAt_idx"

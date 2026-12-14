@@ -116,9 +116,10 @@ export const timeEntryListItemSchema = timeEntrySchema.extend({
 });
 export const timeEntryListResponseSchema = paginate(timeEntryListItemSchema);
 export const timeEntryTotalResponseSchema = z.object({ totalHours: z.number().min(0) });
-export const timeEntryListQuerySchema = paginationQuerySchema.extend({
-  personId: text().optional(),
-});
+export const timeEntryListQuerySchema = paginationQuerySchema
+  .omit({ sortBy: true, sortDirection: true, sortType: true })
+  .extend({ personId: text().optional() })
+  .strict();
 export const timeEntryTotalQuerySchema = z.object({ personId: text() });
 
 export function roundTimeEntryDuration(clockedInAt: string, clockedOutAt: string | null): number {

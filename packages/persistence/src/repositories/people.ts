@@ -111,8 +111,13 @@ export class PeopleRepository {
   }) {
     const sortBy = options.sortBy ?? "updatedAt";
     const sortDirection = options.sortDirection ?? "desc";
-    const sortColumn = personSortFields.has(sortBy) ? sortBy : "id";
-    const sortValue = sql<string | null>`${sql.ref(`people.${sortColumn}`)}`;
+    if (!personSortFields.has(sortBy)) {
+      throw new Error(`Unsupported people sort field: ${sortBy}`);
+    }
+    if (options.sortType !== undefined && options.sortType !== "text") {
+      throw new Error("People sorting only supports text values.");
+    }
+    const sortValue = sql<string | null>`${sql.ref(`people.${sortBy}`)}`;
     const cursorSortValue = sql<string | null>`${sortValue}::text`;
     let query = this.db
       .selectFrom("people")
