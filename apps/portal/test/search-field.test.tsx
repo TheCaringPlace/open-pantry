@@ -15,4 +15,12 @@ describe("SearchField", () => {
 
     expect(onSearchChange).toHaveBeenCalledWith("Avery");
   });
+
+  it("disables the search input while results are loading", () => {
+    render(<SearchField label="clients" onSearchChange={vi.fn()} search="" disabled />);
+
+    const search = screen.getByRole("searchbox", { name: "Search clients" });
+    expect(search.hasAttribute("disabled")).toBe(true);
+    expect(search.className).toContain("disabled:opacity-60");
+  });
 });

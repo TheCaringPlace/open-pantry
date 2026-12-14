@@ -193,12 +193,20 @@ export function AccountsPage({
           </div>
         )}
         <AdvancedFilters
-          searchControl={<SearchField label="users" onSearchChange={setSearch} search={search} />}
+          searchControl={
+            <SearchField
+              label="users"
+              onSearchChange={setSearch}
+              search={search}
+              disabled={loading}
+            />
+          }
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <th class="w-12 px-4 py-3">

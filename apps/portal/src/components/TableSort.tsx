@@ -6,13 +6,18 @@ export function TableSortControl({
   fields,
   sorting,
   onChange,
+  disabled = false,
 }: {
   fields: AdvancedFilterField[];
   sorting: TableSort;
   onChange: (sorting: TableSort) => void;
+  disabled?: boolean;
 }) {
   return (
-    <fieldset class="flex shrink-0 items-center overflow-hidden rounded-md border border-slate-300 bg-white">
+    <fieldset
+      class={`flex shrink-0 items-center overflow-hidden rounded-md border border-slate-300 bg-white ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
+      disabled={disabled}
+    >
       <legend class="sr-only">Sort controls</legend>
       <label class="sr-only" htmlFor="table-sort-field">
         Sort field

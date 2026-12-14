@@ -128,6 +128,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
               label="service types"
               onSearchChange={setSearch}
               search={search}
+              disabled={loading}
               className="min-w-[min(100%,16rem)] flex-1"
             />
           }
@@ -137,14 +138,16 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
                 fields={serviceSortFields}
                 sorting={sorting}
                 onChange={setSorting}
+                disabled={loading}
               />
             ) : undefined
           }
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Service type</TH>

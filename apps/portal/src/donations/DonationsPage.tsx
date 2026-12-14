@@ -73,13 +73,19 @@ export default function DonationsPage({
         {error && <PagedDataError error={error} onRetry={reload} />}
         <AdvancedFilters
           searchControl={
-            <SearchField label="donations" onSearchChange={setSearch} search={search} />
+            <SearchField
+              label="donations"
+              onSearchChange={setSearch}
+              search={search}
+              disabled={loading}
+            />
           }
           fields={filterFields.filter((field) => !campaignId || field.key !== "campaignId")}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Date</TH>
