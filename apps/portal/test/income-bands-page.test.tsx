@@ -6,6 +6,7 @@ import {
 } from "@thecaringplace/open-pantry-contracts";
 import { getIncomeBandSettings, saveIncomeBandSettings } from "../src/income-bands/api.js";
 import IncomeBandsPage from "../src/income-bands/IncomeBandsPage.js";
+import { ToastProvider } from "../src/components/ToastProvider.js";
 
 vi.mock("../src/income-bands/api.js", () => ({
   getIncomeBandSettings: vi.fn(),
@@ -23,7 +24,7 @@ beforeEach(() => {
 
 describe("IncomeBandsPage", () => {
   it("shows default settings and links to the HUD reference", async () => {
-    render(<IncomeBandsPage />);
+    render(<IncomeBandsPage />, { wrapper: ToastProvider });
 
     const hudLink = await screen.findByRole("link", { name: "HUD reference" });
     expect(hudLink.getAttribute("href")).toBe("https://www.huduser.gov/portal/datasets/il.html");
@@ -63,7 +64,7 @@ describe("IncomeBandsPage", () => {
     vi.spyOn(globalThis.crypto, "randomUUID").mockReturnValue(
       "00000000-0000-4000-8000-000000000001",
     );
-    render(<IncomeBandsPage />);
+    render(<IncomeBandsPage />, { wrapper: ToastProvider });
 
     await screen.findByRole("button", { name: "Save" });
     fireEvent.change(screen.getByRole("combobox", { name: /Currency/ }), {
@@ -85,7 +86,7 @@ describe("IncomeBandsPage", () => {
 
   it("reports load failures", async () => {
     vi.mocked(getIncomeBandSettings).mockRejectedValue(new Error("Settings unavailable"));
-    render(<IncomeBandsPage />);
+    render(<IncomeBandsPage />, { wrapper: ToastProvider });
 
     expect(await screen.findByText("Settings unavailable")).toBeTruthy();
   });

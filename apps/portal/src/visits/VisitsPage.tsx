@@ -35,6 +35,8 @@ export default function VisitsPage({
   clientId,
   canWriteContent = true,
   selectedVisitId = null,
+  copyingVisit = false,
+  savingVisit = false,
   onSelectVisit,
   onCreateVisit,
   onCopyVisit,
@@ -44,11 +46,15 @@ export default function VisitsPage({
   clientId?: string;
   canWriteContent?: boolean;
   selectedVisitId?: string | null;
+  copyingVisit?: boolean;
+  savingVisit?: boolean;
   onSelectVisit?: (visitId: string) => void;
   onCreateVisit?: () => void;
   onCopyVisit?: (visitId: string) => void;
 }) {
   const { fields: filterFields } = useAdvancedFilterFields("visit");
+  const canSelectVisit = clientId && onSelectVisit && !copyingVisit;
+  const copyDisabled = copyingVisit || savingVisit;
   const loadPage = useCallback(
     (query: Parameters<typeof listVisits>[0]) =>
       listVisits({ ...query, ...(clientId ? { clientId } : {}) }),
@@ -98,6 +104,7 @@ export default function VisitsPage({
             {canWriteContent && onCreateVisit && (
               <button
                 class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-white hover:bg-brand-primary/90"
+                disabled={copyingVisit}
                 onClick={onCreateVisit}
                 type="button"
               >
@@ -195,9 +202,9 @@ export default function VisitsPage({
             {visits.length > 0 &&
               visits.map((visit) => (
                 <tr
-                  class={`hover:bg-slate-50 ${clientId && onSelectVisit ? "cursor-pointer" : ""}`}
+                  class={`hover:bg-slate-50 ${canSelectVisit ? "cursor-pointer" : ""}`}
                   key={visit.id}
-                  onClick={clientId && onSelectVisit ? () => onSelectVisit(visit.id) : undefined}
+                  onClick={canSelectVisit ? () => onSelectVisit(visit.id) : undefined}
                 >
                   {clientId ? (
                     <td class="px-4 py-3 font-medium">
@@ -206,6 +213,7 @@ export default function VisitsPage({
                           <button
                             aria-pressed={selectedVisitId === visit.id}
                             class={`text-left underline-offset-2 hover:underline ${selectedVisitId === visit.id ? "font-bold text-brand-primary" : "text-brand-primary"}`}
+                            disabled={copyingVisit}
                             onClick={(event) => {
                               event.stopPropagation();
                               onSelectVisit(visit.id);
@@ -224,16 +232,21 @@ export default function VisitsPage({
                         )}
                         {canWriteContent && onCopyVisit && (
                           <Button
+                            aria-disabled={copyDisabled || undefined}
                             aria-label={`Copy visit from ${new Date(visit.occurredAt).toLocaleDateString()}`}
+                            class="shrink-0 text-sm aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
                             onClick={(event) => {
                               event.stopPropagation();
-                              onCopyVisit(visit.id);
+                              if (!copyDisabled) {
+                                onCopyVisit(visit.id);
+                              }
                             }}
-                            size="icon"
+                            title="Start a new visit using these details. Nothing is saved until you select Create visit."
                             type="button"
                             variant="primary-outline"
                           >
                             <Copy aria-hidden="true" size={16} />
+                            Copy
                           </Button>
                         )}
                       </div>

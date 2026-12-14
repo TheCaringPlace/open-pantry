@@ -22,6 +22,7 @@ vi.mock("preact-router", () => ({ route: api.route }));
 vi.mock("../src/home/useRecentItem.js", () => ({ useRecentItem: vi.fn() }));
 
 import CampaignFormPage from "../src/campaigns/CampaignFormPage.js";
+import { ToastProvider } from "../src/components/ToastProvider.js";
 
 describe("CampaignFormPage", () => {
   beforeEach(() => {
@@ -35,7 +36,7 @@ describe("CampaignFormPage", () => {
   });
 
   it("creates a campaign when optional dates are left blank", async () => {
-    render(<CampaignFormPage />);
+    render(<CampaignFormPage />, { wrapper: ToastProvider });
 
     fireEvent.input(screen.getByRole("textbox", { name: "Name" }), {
       target: { value: "Winter fundraiser" },
@@ -73,7 +74,7 @@ describe("CampaignFormPage", () => {
       customFields: {},
     });
     api.updateCampaign.mockResolvedValue(undefined);
-    render(<CampaignFormPage campaignId="campaign-1" />);
+    render(<CampaignFormPage campaignId="campaign-1" />, { wrapper: ToastProvider });
 
     fireEvent.click(await screen.findByRole("tab", { name: "Donations" }));
     fireEvent.click(screen.getByRole("tab", { name: "Campaign details" }));
@@ -88,6 +89,7 @@ describe("CampaignFormPage", () => {
         expect.objectContaining({ name: "Updated fundraiser", startDate: null, endDate: null }),
       );
     });
+    expect(await screen.findByText("Campaign saved.")).toBeTruthy();
   });
 
   it("deletes an existing campaign after confirmation", async () => {
@@ -106,11 +108,12 @@ describe("CampaignFormPage", () => {
     });
     api.deleteCampaign.mockResolvedValue(undefined);
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<CampaignFormPage campaignId="campaign-1" />);
+    render(<CampaignFormPage campaignId="campaign-1" />, { wrapper: ToastProvider });
 
     fireEvent.click(await screen.findByRole("button", { name: "Delete campaign" }));
 
     await waitFor(() => expect(api.deleteCampaign.mock.calls[0]?.[0]).toBe("campaign-1"));
+    expect(await screen.findByText("Campaign deleted.")).toBeTruthy();
     expect(window.confirm).toHaveBeenCalledWith(
       "Delete Existing fundraiser? This cannot be undone.",
     );

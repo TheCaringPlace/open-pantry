@@ -1,4 +1,5 @@
 import type { TargetedEvent } from "preact";
+import { useToast } from "../components/ToastProvider.js";
 import { useEffect, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
@@ -66,7 +67,7 @@ export function RoleAccessPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const showToast = useToast();
   const [newRoleLabel, setNewRoleLabel] = useState("");
   const queryClient = useQueryClient();
   const settingsQuery = useQuery({ queryKey: ["role-access"], queryFn: getRoleAccess });
@@ -144,11 +145,10 @@ export function RoleAccessPage() {
     }
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       const saved = await saveMutation.mutateAsync(settings);
       setSettings(saved);
-      setNotice("Role access settings saved.");
+      showToast("Role access settings saved.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save role access settings.");
     } finally {
@@ -169,7 +169,6 @@ export function RoleAccessPage() {
           {error}
         </Notice>
       )}
-      {notice && <Notice>{notice}</Notice>}
       {loading ? (
         <p class="text-slate-500">Loading role access…</p>
       ) : (

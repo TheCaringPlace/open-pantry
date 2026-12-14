@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { route } from "preact-router";
+import { useToast } from "../components/ToastProvider.js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   formatName,
@@ -147,6 +149,7 @@ export default function PersonFormPage({
   onPersonUpdated?: (person: Person) => void;
 }) {
   const clientId = personId;
+  const showToast = useToast();
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("person");
   const { fields: householdMemberFields } = useFormFields("household_member");
   const queryClient = useQueryClient();
@@ -517,9 +520,11 @@ export default function PersonFormPage({
         setLoadedClient(saved);
         updateValues(personFormValues(saved));
         clearPersonFormDraft(clientId);
+        showToast("Person saved.");
       } else {
         const created = await saveMutation.mutateAsync({ person: values });
-        window.location.assign(`/portal/people/${encodeURIComponent(created.id)}`);
+        showToast("Person created.");
+        route(`/portal/people/${encodeURIComponent(created.id)}`);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save person.");
@@ -547,7 +552,8 @@ export default function PersonFormPage({
     }
     try {
       await deleteMutation.mutateAsync(clientId);
-      window.location.assign("/portal/people");
+      showToast("Person deleted.");
+      route("/portal/people");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to delete person.");
     }

@@ -5,6 +5,7 @@ import type { AccessPermission } from "@thecaringplace/open-pantry-contracts";
 import { PortalLayout } from "./components/PortalLayout.js";
 import { PantryQueryProvider } from "@thecaringplace/open-pantry-query";
 import { lazyPage } from "./components/LazyPage.js";
+import { ToastProvider } from "./components/ToastProvider.js";
 import { IdentityPage } from "./pages/IdentityPage.js";
 import { NotFoundPage } from "./pages/NotFoundPage.js";
 // oxlint-disable-next-line import/no-unassigned-import -- Vite bundles the shared Tailwind stylesheet.
@@ -162,7 +163,11 @@ export default function App() {
   if (window.location.pathname === "/portal/set-password") {
     return <SetPasswordPage />;
   }
-  return <AuthenticatedPortalApp />;
+  return (
+    <ToastProvider>
+      <AuthenticatedPortalApp />
+    </ToastProvider>
+  );
 }
 
 function AuthenticatedPortalApp() {
