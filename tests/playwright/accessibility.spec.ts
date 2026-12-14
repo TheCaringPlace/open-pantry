@@ -113,6 +113,83 @@ test("Time Tracker setup page", async ({ page }) => {
   await expectNoAxeViolations(page);
 });
 
+test("person tabs and the selected visit follow browser history", async ({ page }) => {
+  const personId = "history-client";
+  const visitId = "history-visit";
+  const personPath = `/portal/people/${personId}`;
+  const visitsPath = `${personPath}/visits`;
+  const occurredAt = "2025-01-15T12:00:00.000Z";
+  const visit = {
+    id: visitId,
+    clientId: personId,
+    clientName: "Taylor Person",
+    occurredAt,
+    status: "in_progress",
+    performedByVolunteerId: null,
+    performedByName: null,
+    legacyId: "",
+    administrations: [],
+    customFields: {},
+  };
+
+  await mockApi(page);
+  await page.route(`**/api/people/${personId}`, (route) =>
+    route.fulfill({
+      json: {
+        id: personId,
+        firstName: "Taylor",
+        lastName: "Person",
+        roles: ["client"],
+        income: [],
+        expense: [],
+        documentation: [],
+        householdMembers: [],
+        customFields: {},
+      },
+    }),
+  );
+  await page.route("**/api/forms", (route) =>
+    route.fulfill({
+      json: {
+        forms: { person: { fields: [] }, household_member: { fields: [] }, visit: { fields: [] } },
+      },
+    }),
+  );
+  await page.route(/\/api\/visits(?:\?.*)?$/, (route) =>
+    route.fulfill({ json: { items: [visit] } }),
+  );
+  await page.route(`**/api/visits/${visitId}`, (route) => route.fulfill({ json: visit }));
+
+  await page.goto(personPath);
+  const visitDate = await page.evaluate((date) => new Date(date).toLocaleDateString(), occurredAt);
+  const visitButton = page.getByRole("button", { name: visitDate, exact: true });
+  const visitSections = page.getByRole("tablist", { name: "Visit sections" });
+  const visitsTab = page.getByRole("tab", { name: "Visits", exact: true });
+  await visitsTab.click();
+  await visitButton.click();
+  await expect(visitSections).toBeVisible();
+  await page.getByRole("tab", { name: "Visit history" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Visit history" })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(`${visitsPath}/${visitId}`);
+  await expect(visitsTab).toHaveAttribute("aria-selected", "true");
+  await expect(visitButton).toHaveAttribute("aria-pressed", "true");
+  await expect(visitSections).toBeVisible();
+
+  await page.goBack();
+  await expect(visitButton).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText("Select a visit date or add a visit.")).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole("tab", { name: "Basic demographics", selected: true })).toBeVisible();
+
+  await page.goForward();
+  await expect(page).toHaveURL(visitsPath);
+  await expect(visitsTab).toHaveAttribute("aria-selected", "true");
+  await expect(visitButton).toHaveAttribute("aria-pressed", "false");
+});
+
 async function mockApi(
   page: Page,
   authenticated = true,
