@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useQuery, useQueryClient } from "@tanstack/preact-query";
 import { Plus, X } from "lucide-preact";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
@@ -46,39 +47,14 @@ export function VolunteerTimeEntries({
     error,
     reload,
     loadAll,
-  } = usePagedData<TimeEntryListItem>(loadPage);
+  } = usePagedData<TimeEntryListItem>(["time-entries", personId], loadPage);
   const [form, setForm] = useState<{ timeEntryId?: string } | null>(null);
-  const [totalHours, setTotalHours] = useState<number | null>(null);
-  const [totalLoading, setTotalLoading] = useState(true);
-  const [totalError, setTotalError] = useState<string | null>(null);
-  const [totalReloadKey, setTotalReloadKey] = useState(0);
+  const queryClient = useQueryClient();
+  const totalQuery = useQuery({
+    queryKey: ["time-entry-total", personId],
+    queryFn: () => getTimeEntryTotal(personId),
+  });
   const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    setTotalLoading(true);
-    setTotalError(null);
-    void getTimeEntryTotal(personId)
-      .then((result) => {
-        if (active) {
-          setTotalHours(result.totalHours);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setTotalError(reason instanceof Error ? reason.message : "Unable to load total hours.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setTotalLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [personId, totalReloadKey]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -96,20 +72,23 @@ export function VolunteerTimeEntries({
   const finishForm = useCallback(() => {
     setForm(null);
     reload();
-    setTotalReloadKey((key) => key + 1);
-  }, [reload]);
+    void queryClient.invalidateQueries({ queryKey: ["time-entry-total", personId] });
+    void queryClient.invalidateQueries({ queryKey: ["time-entries", personId] });
+  }, [personId, queryClient, reload]);
 
   return (
     <section aria-label="Time entries" class="space-y-5">
       <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
         <p class="text-sm font-medium text-slate-600">Total volunteer hours</p>
         <output aria-live="polite" class="text-xl font-semibold text-slate-900">
-          {formatTotalHoursDisplay(totalLoading, totalHours)}
+          {formatTotalHoursDisplay(totalQuery.isPending, totalQuery.data?.totalHours ?? null)}
         </output>
       </div>
-      {totalError && (
+      {totalQuery.isError && (
         <Notice role="alert" tone="warning">
-          {totalError}
+          {totalQuery.error instanceof Error
+            ? totalQuery.error.message
+            : "Unable to load total hours."}
         </Notice>
       )}
       <div class="flex flex-wrap items-center justify-end gap-2">
@@ -130,13 +109,19 @@ export function VolunteerTimeEntries({
       {error && <PagedDataError error={error} onRetry={reload} />}
       <AdvancedFilters
         searchControl={
-          <SearchField label="time entries" onSearchChange={setSearch} search={search} />
+          <SearchField
+            label="time entries"
+            onSearchChange={setSearch}
+            search={search}
+            disabled={loading}
+          />
         }
         fields={filterFields}
         filters={filters}
         onApply={setFilters}
+        disabled={loading}
       />
-      <Table>
+      <Table loading={loading}>
         <TableHead>
           <tr>
             <TH>Date</TH>

@@ -1,9 +1,26 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { startAutoClockOutWorker } from "../src/auto-clockout.js";
 
 describe("volunteer auto-clock-out worker", () => {
+  it("checks for due entries every five minutes by default", async () => {
+    vi.useFakeTimers();
+    const processDueEntries = vi.fn(async () => {});
+    const worker = startAutoClockOutWorker(processDueEntries, () => {});
+
+    try {
+      assert.equal(processDueEntries.mock.calls.length, 1);
+      await vi.advanceTimersByTimeAsync(5 * 60_000 - 1);
+      assert.equal(processDueEntries.mock.calls.length, 1);
+      await vi.advanceTimersByTimeAsync(1);
+      assert.equal(processDueEntries.mock.calls.length, 2);
+    } finally {
+      await worker.stop();
+      vi.useRealTimers();
+    }
+  });
+
   it('updates expired entries in the quoted "timeEntries" table', async () => {
     const database = new PGlite();
     await database.exec(`

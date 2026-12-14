@@ -2,7 +2,7 @@ import { createPersistence } from "@thecaringplace/open-pantry-persistence";
 import { startAutoClockOutWorker } from "./auto-clockout.js";
 
 const lockKey = 1_902_741_623;
-const intervalMs = 30_000;
+const intervalMs = 5 * 60_000;
 const isProduction = process.env.NODE_ENV === "production";
 let databaseUrl = isProduction
   ? process.env.DATABASE_URL

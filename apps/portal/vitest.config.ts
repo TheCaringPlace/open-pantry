@@ -6,7 +6,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: "jsdom",
-      isolate: false,
+      setupFiles: ["./test/setup.tsx"],
       environmentOptions: {
         jsdom: { url: "http://localhost:5173/portal/" },
       },

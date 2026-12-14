@@ -8,14 +8,16 @@ import {
   type Person,
 } from "@thecaringplace/open-pantry-contracts";
 import { randomUUID } from "node:crypto";
-import { sql, type Insertable, type Kysely, type Transaction, type Updateable } from "kysely";
-import type { PersistenceDatabase } from "../index.js";
 import {
-  advancedFilterCondition,
-  searchPattern,
-  sortableCursorCondition,
-  sortableFieldExpression,
-} from "../query-helpers.js";
+  sql,
+  type Insertable,
+  type Kysely,
+  type RawBuilder,
+  type Transaction,
+  type Updateable,
+} from "kysely";
+import type { PersistenceDatabase } from "../index.js";
+import { advancedFilterCondition, searchPattern } from "../query-helpers.js";
 import { jsonb } from "../sql.js";
 
 type Database = Kysely<PersistenceDatabase>;
@@ -40,6 +42,27 @@ function personSearchCondition(fields: readonly string[], term: string) {
     fields.map((field) => sql`${sql.ref(`people.${field}`)} ilike ${pattern}`),
     sql` or `,
   )})`;
+}
+
+function personRoleCondition(roles: readonly Person["roles"][number][]) {
+  return sql<boolean>`people.roles && ARRAY[${sql.join(roles.map((role) => sql`${role}`))}]::text[]`;
+}
+
+function personCursorCondition(
+  sortValue: RawBuilder<string | null>,
+  cursor: PaginationCursor,
+  direction: "asc" | "desc",
+) {
+  const id = sql.ref("people.id");
+  if (cursor.sortValue === null) {
+    return direction === "desc"
+      ? sql<boolean>`((${sortValue} is null and ${id} > ${cursor.id}) or ${sortValue} is not null)`
+      : sql<boolean>`(${sortValue} is null and ${id} > ${cursor.id})`;
+  }
+  const comparison = direction === "asc" ? sql.raw(">") : sql.raw("<");
+  return direction === "desc"
+    ? sql<boolean>`((${sortValue} ${comparison} ${cursor.sortValue} and ${sortValue} is not null) or (${sortValue} = ${cursor.sortValue} and ${id} > ${cursor.id}))`
+    : sql<boolean>`((${sortValue} ${comparison} ${cursor.sortValue}) or ${sortValue} is null or (${sortValue} = ${cursor.sortValue} and ${id} > ${cursor.id}))`;
 }
 
 function withPersonJsonbValues<
@@ -88,37 +111,32 @@ export class PeopleRepository {
   }) {
     const sortBy = options.sortBy ?? "updatedAt";
     const sortDirection = options.sortDirection ?? "desc";
-    const sortType = options.sortType ?? "text";
-    const sortValue = sortableFieldExpression(
-      "people",
-      sortBy,
-      sortType,
-      personSortFields,
-      new Set(),
-    );
+    if (!personSortFields.has(sortBy)) {
+      throw new Error(`Unsupported people sort field: ${sortBy}`);
+    }
+    if (options.sortType !== undefined && options.sortType !== "text") {
+      throw new Error("People sorting only supports text values.");
+    }
+    const sortValue = sql<string | null>`${sql.ref(`people.${sortBy}`)}`;
+    const cursorSortValue = sql<string | null>`${sortValue}::text`;
     let query = this.db
       .selectFrom("people")
       .selectAll("people")
-      .select(sortValue.as("sortValue"))
-      .orderBy(sql<boolean>`(${sortValue} is null)`, "asc")
+      .select(cursorSortValue.as("sortValue"))
       .orderBy(sortValue, sortDirection)
       .orderBy("people.id", "asc")
       .limit(options.pageSize + 1);
     if (options.cursor) {
-      query = query.where(
-        sortableCursorCondition("people", sortValue, options.cursor, sortDirection, sortType),
-      );
+      query = query.where(personCursorCondition(sortValue, options.cursor, sortDirection));
     }
     if (options.visibleRoles) {
       const visibleRoles = options.visibleRoles;
       if (options.role && !options.visibleRoles.includes(options.role)) {
         query = query.where(sql<boolean>`false`);
       } else if (options.role) {
-        query = query.where(sql<boolean>`people.roles @> ARRAY[${options.role}]::text[]`);
+        query = query.where(personRoleCondition([options.role]));
       } else if (options.visibleRoles.length) {
-        query = query.where((eb) =>
-          eb.or(visibleRoles.map((role) => sql<boolean>`people.roles @> ARRAY[${role}]::text[]`)),
-        );
+        query = query.where(personRoleCondition(visibleRoles));
       } else {
         query = query.where(sql<boolean>`false`);
       }
@@ -210,9 +228,7 @@ export class PeopleRepository {
     }
     if (visibleRoles !== null) {
       query = visibleRoles.length
-        ? query.where((eb) =>
-            eb.or(visibleRoles.map((role) => sql<boolean>`roles @> ARRAY[${role}]::text[]`)),
-          )
+        ? query.where(personRoleCondition(visibleRoles))
         : query.where(sql<boolean>`false`);
     }
     return query.execute();

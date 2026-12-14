@@ -1,14 +1,14 @@
-import { useEffect, useState } from "preact/hooks";
-import type { Person } from "@thecaringplace/open-pantry-contracts";
-import { Button, Notice, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { route } from "preact-router";
+import { useQuery } from "@tanstack/preact-query";
+import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
-import ClientFormPage from "../clients/ClientFormPage.js";
-import VolunteerFormPage from "../volunteers/VolunteerFormPage.js";
-import DonorFormPage from "./DonorFormPage.js";
+import PersonFormPage from "./PersonFormPage.js";
 import { getPerson } from "./api.js";
+import { personTabPath, type PersonTab } from "./personPaths.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
+import type { Person, PersonRole } from "@thecaringplace/open-pantry-contracts";
 
 type PersonPermissions = {
   canManageOperations: boolean;
@@ -20,19 +20,16 @@ type PersonPermissions = {
 
 export function PersonCreateRoute(permissions: PersonPermissions) {
   const initialRole = new URLSearchParams(window.location.search).get("role");
-  if (initialRole === "volunteer" && permissions.canManageOperations) {
-    return <VolunteerFormPage {...permissions} />;
-  }
-  if (initialRole === "donor" && permissions.canManageFundraising) {
-    return <DonorFormPage {...permissions} />;
-  }
-  if (
-    initialRole === "client" &&
-    (permissions.canWriteContent || permissions.canManageOperations)
-  ) {
-    return <ClientFormPage {...permissions} />;
-  }
-  if (initialRole !== null) {
+  const canManageRole: Record<PersonRole, boolean> = {
+    client: permissions.canWriteContent || permissions.canManageOperations,
+    volunteer: permissions.canManageOperations,
+    donor: permissions.canManageFundraising,
+  };
+  const validRole =
+    initialRole === "client" || initialRole === "volunteer" || initialRole === "donor"
+      ? initialRole
+      : null;
+  if (initialRole !== null && (!validRole || !canManageRole[validRole])) {
     return (
       <>
         <PageHeading title="Add a person" />
@@ -42,97 +39,32 @@ export function PersonCreateRoute(permissions: PersonPermissions) {
       </>
     );
   }
-  return (
-    <>
-      <PageHeading title="Add a person" />
-      <section aria-label="Choose a person role" class="grid gap-4 md:grid-cols-3">
-        {(permissions.canWriteContent || permissions.canManageOperations) && (
-          <AdminCard class="space-y-4">
-            <h2 class="text-lg font-semibold">Client</h2>
-            <p class="text-sm text-slate-600">
-              Start with client details. You can also add a volunteer role to this person.
-            </p>
-            <PrimaryActionLink href="/portal/people/new?role=client">Continue</PrimaryActionLink>
-          </AdminCard>
-        )}
-        {permissions.canManageOperations && (
-          <AdminCard class="space-y-4">
-            <h2 class="text-lg font-semibold">Volunteer</h2>
-            <p class="text-sm text-slate-600">
-              Start with volunteer details. You can also add a client role to this person.
-            </p>
-            <PrimaryActionLink href="/portal/people/new?role=volunteer">Continue</PrimaryActionLink>
-          </AdminCard>
-        )}
-        {permissions.canManageFundraising && (
-          <AdminCard class="space-y-4">
-            <h2 class="text-lg font-semibold">Donor</h2>
-            <p class="text-sm text-slate-600">
-              Add donor contact details before recording a donation.
-            </p>
-            <PrimaryActionLink href="/portal/people/new?role=donor">Continue</PrimaryActionLink>
-          </AdminCard>
-        )}
-      </section>
-    </>
-  );
+  return <PersonFormPage {...permissions} {...(validRole ? { initialRole: validRole } : {})} />;
 }
 
 export function PersonDetailsRoute({
   personId,
   visitId,
-  initialTab = "profile",
+  tab = "profile",
   ...permissions
 }: PersonPermissions & {
   personId: string;
   visitId?: string;
-  initialTab?:
-    | "profile"
-    | "visits"
-    | "history-eligibility"
-    | "notes-files"
-    | "time-entries"
-    | "badges"
-    | "donations";
+  tab?: PersonTab;
 }) {
-  const personPath = `/portal/people/${encodeURIComponent(personId)}`;
+  const personPath = personTabPath(personId);
   useRecentItem({
     type: "person",
     id: personId,
     link: personPath,
   });
-  const [person, setPerson] = useState<Person | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [readOnlyTab, setReadOnlyTab] = useState<"details" | "notes-files">(
-    initialTab === "notes-files" ? "notes-files" : "details",
-  );
+  const personQuery = useQuery({
+    queryKey: ["people", personId],
+    queryFn: () => getPerson(personId),
+  });
+  const person = personQuery.data;
 
-  useEffect(() => {
-    let active = true;
-    void getPerson(personId)
-      .then((record) => {
-        if (active) {
-          setPerson(record);
-        }
-        return record;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load person.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [personId]);
-
-  if (loading) {
+  if (personQuery.isPending) {
     return (
       <>
         <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
@@ -143,7 +75,7 @@ export function PersonDetailsRoute({
       </>
     );
   }
-  if (!person || error) {
+  if (!person || personQuery.isError) {
     return (
       <>
         <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
@@ -151,7 +83,7 @@ export function PersonDetailsRoute({
         </a>
         <PageHeading title="Manage person" />
         <Notice role="alert" tone="warning">
-          {error ?? "Person not found."}
+          {personQuery.error instanceof Error ? personQuery.error.message : "Person not found."}
         </Notice>
       </>
     );
@@ -176,6 +108,7 @@ export function PersonDetailsRoute({
   }
 
   if (!permissions.canWriteContent && !permissions.canManageOperations) {
+    const showNotesFiles = tab === "notes-files";
     return (
       <>
         <PageHeading title={formatPersonName(person)} />
@@ -187,9 +120,13 @@ export function PersonDetailsRoute({
           >
             <Button
               aria-controls="person-readonly-details-panel"
-              aria-selected={readOnlyTab === "details"}
+              aria-selected={!showNotesFiles}
               id="person-readonly-details-tab"
-              onClick={() => setReadOnlyTab("details")}
+              onClick={() => {
+                if (showNotesFiles) {
+                  route(personPath);
+                }
+              }}
               role="tab"
               type="button"
               variant="tab"
@@ -198,9 +135,13 @@ export function PersonDetailsRoute({
             </Button>
             <Button
               aria-controls="person-readonly-notes-files-panel"
-              aria-selected={readOnlyTab === "notes-files"}
+              aria-selected={showNotesFiles}
               id="person-readonly-notes-files-tab"
-              onClick={() => setReadOnlyTab("notes-files")}
+              onClick={() => {
+                if (!showNotesFiles) {
+                  route(personTabPath(personId, "notes-files"));
+                }
+              }}
               role="tab"
               type="button"
               variant="tab"
@@ -210,7 +151,7 @@ export function PersonDetailsRoute({
           </div>
           <div
             aria-labelledby="person-readonly-details-tab"
-            hidden={readOnlyTab !== "details"}
+            hidden={showNotesFiles}
             id="person-readonly-details-panel"
             role="tabpanel"
           >
@@ -223,56 +164,23 @@ export function PersonDetailsRoute({
           </div>
           <div
             aria-labelledby="person-readonly-notes-files-tab"
-            hidden={readOnlyTab !== "notes-files"}
+            hidden={!showNotesFiles}
             id="person-readonly-notes-files-panel"
             role="tabpanel"
           >
-            {readOnlyTab === "notes-files" && (
-              <EntityNotesAndFilesPanel entityId={personId} entityType="person" />
-            )}
+            {showNotesFiles && <EntityNotesAndFilesPanel entityId={personId} entityType="person" />}
           </div>
         </div>
       </>
     );
   }
 
-  if (hasClientRole) {
-    return (
-      <ClientFormPage
-        {...permissions}
-        clientId={personId}
-        initialTab={initialTab}
-        onPersonUpdated={setPerson}
-        {...(visitId ? { initialVisitId: visitId } : {})}
-      />
-    );
-  }
-  if (hasDonorRole) {
-    return (
-      <DonorFormPage
-        {...permissions}
-        initialTab={
-          initialTab === "notes-files" ||
-          initialTab === "donations" ||
-          initialTab === "time-entries"
-            ? initialTab
-            : "profile"
-        }
-        onPersonUpdated={setPerson}
-        personId={personId}
-      />
-    );
-  }
   return (
-    <VolunteerFormPage
+    <PersonFormPage
       {...permissions}
-      initialTab={
-        initialTab === "notes-files" || initialTab === "time-entries" || initialTab === "badges"
-          ? initialTab
-          : "profile"
-      }
-      onPersonUpdated={setPerson}
       personId={personId}
+      tab={tab}
+      {...(visitId ? { visitId } : {})}
     />
   );
 }

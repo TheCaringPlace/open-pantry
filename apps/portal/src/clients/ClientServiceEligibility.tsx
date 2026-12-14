@@ -1,4 +1,6 @@
-import { useEffect, useState } from "preact/hooks";
+import { useMemo } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import { Check, X } from "lucide-preact";
 import type {
   ServiceDefinition,
@@ -11,48 +13,33 @@ import { getVisitEligibility } from "../visits/api.js";
 type IneligibleCategory = VisitEligibilityResponse["ineligibleCategories"][number];
 
 export function ClientServiceEligibility({ clientId }: { clientId: string }) {
-  const [services, setServices] = useState<ServiceDefinition[]>([]);
-  const [ineligibleCategories, setIneligibleCategories] = useState<IneligibleCategory[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const request = { active: true };
-    setLoading(true);
-    setError(null);
-
-    void (async () => {
-      try {
-        const activeServices = (await listServiceDefinitions()).filter((service) => service.active);
-        const eligibility = activeServices.length
-          ? await getVisitEligibility({
-              clientId,
-              occurredAt: new Date().toISOString(),
-              serviceIds: activeServices.map(({ id }) => id),
-            })
-          : { ineligibleCategories: [] };
-
-        if (request.active) {
-          setServices(activeServices);
-          setIneligibleCategories(eligibility.ineligibleCategories);
-        }
-      } catch (reason) {
-        if (request.active) {
-          setError(
-            reason instanceof Error ? reason.message : "Unable to check service eligibility.",
-          );
-        }
-      } finally {
-        if (request.active) {
-          setLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      request.active = false;
-    };
-  }, [clientId]);
+  const servicesQuery = useQuery({
+    queryKey: ["service-definitions", "active"],
+    queryFn: async () => (await listServiceDefinitions()).filter((service) => service.active),
+  });
+  const services: ServiceDefinition[] = servicesQuery.data ?? [];
+  const occurredAt = useMemo(() => new Date().toISOString(), []);
+  const eligibilityQuery = useQuery({
+    queryKey: ["visit-eligibility", clientId, occurredAt, services.map(({ id }) => id)],
+    queryFn: () =>
+      services.length
+        ? getVisitEligibility({
+            clientId,
+            occurredAt,
+            serviceIds: services.map(({ id }) => id),
+          })
+        : Promise.resolve({ ineligibleCategories: [] }),
+    enabled: servicesQuery.isSuccess,
+  });
+  const ineligibleCategories: IneligibleCategory[] =
+    eligibilityQuery.data?.ineligibleCategories ?? [];
+  const loading = servicesQuery.isPending || eligibilityQuery.isPending;
+  const errorQuery = servicesQuery.isError ? servicesQuery : eligibilityQuery;
+  const error = getQueryErrorMessage(
+    errorQuery.error,
+    errorQuery.isError,
+    "Unable to check service eligibility.",
+  );
 
   const ineligibleByCategory = new Map(
     ineligibleCategories.map((category) => [category.categoryId, category]),

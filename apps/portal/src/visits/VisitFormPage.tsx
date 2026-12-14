@@ -1,5 +1,7 @@
 import type { TargetedEvent } from "preact";
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import {
   Button,
   ConfiguredFieldRenderer,
@@ -12,7 +14,7 @@ import {
   type Person,
   type ServiceDefinition,
   type Visit,
-  type VisitEligibilityResponse,
+  type VisitInput,
 } from "@thecaringplace/open-pantry-contracts";
 import { getCurrentPerson, getPerson, listPeopleByRolePage } from "../people/api.js";
 import { listServiceDefinitions } from "../services/api.js";
@@ -101,125 +103,154 @@ function VisitEditorPage({
   const [selectedClient, setSelectedClient] = useState<EntitySelection | null>(null);
   const [selectedRunner, setSelectedRunner] = useState<EntitySelection | null>(null);
   const [services, setServices] = useState<ServiceDefinition[]>([]);
-  const [loading, setLoading] = useState(isEditing || Boolean(initialClientId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [eligibilityWarnings, setEligibilityWarnings] = useState<
-    VisitEligibilityResponse["ineligibleCategories"]
-  >([]);
-  const [eligibilityLoading, setEligibilityLoading] = useState(false);
-  const [eligibilityError, setEligibilityError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"details" | "notes-files">("details");
+  const initializedForRef = useRef<string | null>(null);
+  const queryClient = useQueryClient();
+  const servicesQuery = useQuery({
+    queryKey: ["service-definitions"],
+    queryFn: listServiceDefinitions,
+  });
+  const visitQuery = useQuery({
+    queryKey: ["visits", visitId],
+    queryFn: () => getVisit(visitId ?? ""),
+    enabled: visitId !== undefined,
+  });
+  const initialClientQuery = useQuery({
+    queryKey: ["people", "clients", initialClientId],
+    queryFn: () => getPerson(initialClientId ?? ""),
+    enabled: Boolean(initialClientId && !visitId),
+  });
+  const ownVolunteerQuery = useQuery({
+    queryKey: ["current-person"],
+    queryFn: () => getCurrentPerson().catch(() => null),
+    enabled: !visitId && !canManageOperations,
+  });
+  const visitVolunteerQuery = useQuery({
+    queryKey: ["people", "volunteers", visitQuery.data?.performedByVolunteerId],
+    queryFn: () => getPerson(visitQuery.data?.performedByVolunteerId ?? "").catch(() => null),
+    enabled: Boolean(visitQuery.data?.performedByVolunteerId && !canManageOperations),
+  });
+  const saveMutation = useMutation({
+    mutationFn: async ({ id, input }: { id?: string; input: VisitInput }) =>
+      id ? updateVisit(id, input) : createVisit(input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["visits"] });
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deleteVisit,
+    onSuccess: async () => queryClient.invalidateQueries({ queryKey: ["visits"] }),
+  });
 
   useEffect(() => {
     setActiveTab("details");
   }, [visitId]);
 
+  const loading =
+    servicesQuery.isPending ||
+    (visitId !== undefined && visitQuery.isPending) ||
+    (Boolean(initialClientId && !visitId) && initialClientQuery.isPending) ||
+    (!visitId && !canManageOperations && ownVolunteerQuery.isPending) ||
+    (Boolean(visitQuery.data?.performedByVolunteerId && !canManageOperations) &&
+      visitVolunteerQuery.isPending);
+
   useEffect(() => {
-    const request = { active: true };
-    void (async () => {
-      try {
-        const [loadedServices, visitResult, initialClient, ownVolunteer] = await Promise.all([
-          listServiceDefinitions(),
-          visitId ? getVisit(visitId) : Promise.resolve(undefined),
-          initialClientId && !visitId ? getPerson(initialClientId) : Promise.resolve(undefined),
-          !visitId && !canManageOperations
-            ? getCurrentPerson().catch(() => null)
-            : Promise.resolve(null),
-        ]);
-        const visitVolunteer =
-          visitResult?.performedByVolunteerId && !canManageOperations
-            ? await getPerson(visitResult.performedByVolunteerId).catch(() => null)
-            : null;
-        if (!request.active) {
-          return;
-        }
-        setServices(loadedServices);
-        if (visitResult) {
-          setLoadedVisit(visitResult);
-          setVisit(visitResult);
-          setSelectedClient({ id: visitResult.clientId, label: "Resolving client…" });
-          if (!visitResult.performedByVolunteerId) {
-            setSelectedRunner(null);
-          } else if (visitVolunteer) {
-            setSelectedRunner(volunteerSelection(visitVolunteer));
-          } else {
-            setSelectedRunner({
-              id: visitResult.performedByVolunteerId,
-              label: "Resolving volunteer…",
-            });
-          }
-        } else {
-          setLoadedVisit(null);
-          setSelectedClient(initialClient ? clientSelection(initialClient) : null);
-          setSelectedRunner(ownVolunteer ? volunteerSelection(ownVolunteer) : null);
-          setVisit({
-            ...emptyVisit,
-            occurredAt: new Date().toISOString(),
-            ...(ownVolunteer ? { performedByVolunteerId: ownVolunteer.id } : {}),
-            ...(initialClient ? { clientId: initialClient.id } : {}),
-          });
-        }
-      } catch (reason) {
-        if (request.active) {
-          setError(reason instanceof Error ? reason.message : "Unable to load visit details.");
-        }
-      } finally {
-        if (request.active) {
-          setLoading(false);
-        }
+    const key = visitId ?? initialClientId ?? "new";
+    if (initializedForRef.current === key) {
+      return;
+    }
+    if (
+      servicesQuery.isError ||
+      visitQuery.isError ||
+      initialClientQuery.isError ||
+      ownVolunteerQuery.isError
+    ) {
+      const failure =
+        servicesQuery.error ??
+        visitQuery.error ??
+        initialClientQuery.error ??
+        ownVolunteerQuery.error;
+      setError(failure instanceof Error ? failure.message : "Unable to load visit details.");
+      return;
+    }
+    if (!servicesQuery.data || loading) {
+      return;
+    }
+    const visitResult = visitQuery.data;
+    const initialClient = initialClientQuery.data;
+    const ownVolunteer = ownVolunteerQuery.data;
+    const visitVolunteer = visitVolunteerQuery.data;
+    initializedForRef.current = key;
+    setServices(servicesQuery.data);
+    if (visitResult) {
+      setLoadedVisit(visitResult);
+      setVisit(visitResult);
+      setSelectedClient({ id: visitResult.clientId, label: "Resolving client…" });
+      if (!visitResult.performedByVolunteerId) {
+        setSelectedRunner(null);
+      } else if (visitVolunteer) {
+        setSelectedRunner(volunteerSelection(visitVolunteer));
+      } else {
+        setSelectedRunner({
+          id: visitResult.performedByVolunteerId,
+          label: "Resolving volunteer…",
+        });
       }
-    })();
-    return () => {
-      request.active = false;
-    };
-  }, [canManageOperations, initialClientId, visitId]);
+    } else {
+      setLoadedVisit(null);
+      setSelectedClient(initialClient ? clientSelection(initialClient) : null);
+      setSelectedRunner(ownVolunteer ? volunteerSelection(ownVolunteer) : null);
+      setVisit({
+        ...emptyVisit,
+        occurredAt: new Date().toISOString(),
+        ...(ownVolunteer ? { performedByVolunteerId: ownVolunteer.id } : {}),
+        ...(initialClient ? { clientId: initialClient.id } : {}),
+      });
+    }
+  }, [
+    canManageOperations,
+    initialClientId,
+    initialClientQuery.data,
+    initialClientQuery.error,
+    initialClientQuery.isError,
+    loading,
+    ownVolunteerQuery.data,
+    ownVolunteerQuery.error,
+    ownVolunteerQuery.isError,
+    servicesQuery.data,
+    servicesQuery.error,
+    servicesQuery.isError,
+    visitId,
+    visitQuery.data,
+    visitQuery.error,
+    visitQuery.isError,
+    visitVolunteerQuery.data,
+  ]);
 
   const selectedServiceIdsKey = [
     ...new Set(visit.administrations.map(({ serviceId }) => serviceId)),
   ].join("\u001f");
 
-  useEffect(() => {
-    const serviceIds = selectedServiceIdsKey ? selectedServiceIdsKey.split("\u001f") : [];
-    const request = { active: true };
-    if (visitId || !visit.clientId || serviceIds.length === 0) {
-      setEligibilityWarnings([]);
-      setEligibilityLoading(false);
-      setEligibilityError(null);
-    } else {
-      setEligibilityWarnings([]);
-      setEligibilityLoading(true);
-      setEligibilityError(null);
-      void getVisitEligibility({
+  const eligibilityServiceIds = selectedServiceIdsKey ? selectedServiceIdsKey.split("\u001f") : [];
+  const eligibilityQuery = useQuery({
+    queryKey: ["visit-eligibility", visit.clientId, visit.occurredAt, eligibilityServiceIds],
+    queryFn: () =>
+      getVisitEligibility({
         clientId: visit.clientId,
         occurredAt: visit.occurredAt,
-        serviceIds,
-      })
-        .then(({ ineligibleCategories }) => {
-          if (request.active) {
-            setEligibilityWarnings(ineligibleCategories);
-          }
-          return ineligibleCategories;
-        })
-        .catch((reason: unknown) => {
-          if (request.active) {
-            setEligibilityWarnings([]);
-            setEligibilityError(
-              reason instanceof Error ? reason.message : "Unable to check service eligibility.",
-            );
-          }
-        })
-        .finally(() => {
-          if (request.active) {
-            setEligibilityLoading(false);
-          }
-        });
-    }
-
-    return () => {
-      request.active = false;
-    };
-  }, [selectedServiceIdsKey, visit.clientId, visit.occurredAt, visitId]);
+        serviceIds: eligibilityServiceIds,
+      }),
+    enabled: !visitId && Boolean(visit.clientId && eligibilityServiceIds.length),
+  });
+  const eligibilityWarnings = eligibilityQuery.data?.ineligibleCategories ?? [];
+  const eligibilityLoading = eligibilityQuery.isPending && eligibilityQuery.isEnabled;
+  const eligibilityError = getQueryErrorMessage(
+    eligibilityQuery.error,
+    eligibilityQuery.isError,
+    "Unable to check service eligibility.",
+  );
 
   async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
@@ -230,22 +261,22 @@ function VisitEditorPage({
       if (Number.isNaN(occurredAt.getTime())) {
         throw new Error("Enter a valid visit date and time.");
       }
-      const input = {
-        ...visit,
+      const input: VisitInput = {
+        status: visit.status,
+        legacyId: visit.legacyId,
+        clientId: visit.clientId,
         occurredAt: occurredAt.toISOString(),
+        performedByVolunteerId: visit.performedByVolunteerId,
         clientSnapshot: visit.clientSnapshot
           ? { ...visit.clientSnapshot, incomeBand: visit.clientSnapshot.incomeBand ?? null }
           : visit.clientSnapshot,
-        administrations: visit.administrations.map((administration) => ({
+        administrations: visit.administrations.map(({ comments, ...administration }) => ({
           ...administration,
-          comments: administration.comments ?? "",
+          ...(comments !== undefined ? { comments } : {}),
         })),
+        customFields: visit.customFields,
       };
-      if (visitId) {
-        await updateVisit(visitId, input);
-      } else {
-        await createVisit(input);
-      }
+      await saveMutation.mutateAsync({ ...(visitId ? { id: visitId } : {}), input });
       window.location.assign("/portal/visits");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save this visit.");
@@ -264,7 +295,7 @@ function VisitEditorPage({
     setBusy(true);
     setError(null);
     try {
-      await deleteVisit(visitId);
+      await deleteMutation.mutateAsync(visitId);
       window.location.assign("/portal/visits");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete this visit.");
@@ -349,6 +380,7 @@ function VisitEditorPage({
                     label={performerField.label}
                     loadById={getPerson}
                     loadPage={loadVolunteerPage}
+                    queryKey={["people", "volunteers"]}
                     onSelect={(volunteer) => {
                       setSelectedRunner(volunteerSelection(volunteer));
                       setVisit((current) => ({ ...current, performedByVolunteerId: volunteer.id }));
@@ -361,6 +393,7 @@ function VisitEditorPage({
                 {clientField?.isVisible && (
                   <EntityPicker<VisitClient>
                     emptyMessage="No clients found."
+                    queryKey={["people", "clients"]}
                     getDescription={clientDescription}
                     getId={(client) => client.id}
                     getLabel={formatName}

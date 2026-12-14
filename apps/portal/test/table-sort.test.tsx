@@ -29,4 +29,18 @@ describe("TableSortControl", () => {
 
     expect(onChange).toHaveBeenCalledWith({ ...sorting, sortDirection: "desc" });
   });
+
+  it("disables sort controls while results are loading", () => {
+    const { container } = render(
+      <TableSortControl
+        fields={[{ key: "name", label: "Name" }]}
+        sorting={{ sortBy: "name", sortDirection: "asc", sortType: "text" }}
+        onChange={vi.fn()}
+        disabled
+      />,
+    );
+
+    expect(container.querySelector("fieldset")?.disabled).toBe(true);
+    expect(container.querySelector("fieldset")?.className).toContain("opacity-60");
+  });
 });

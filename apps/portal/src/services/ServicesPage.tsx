@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
 import { Plus, Tags } from "lucide-preact";
 import {
   ActionLink,
@@ -9,7 +10,6 @@ import {
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
   serviceDefinitionSchema,
-  type ServiceCategory,
   type ServiceDefinition,
 } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
@@ -32,8 +32,10 @@ const serviceSortFields: AdvancedFilterField[] = [
 
 export default function ServicesPage({ canManageOperations }: { canManageOperations: boolean }) {
   const { fields: filterFields } = useAdvancedFilterFields("service");
-  const [categories, setCategories] = useState<ServiceCategory[] | null>(null);
-  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const categoriesQuery = useQuery({
+    queryKey: ["service-categories"],
+    queryFn: listServiceCategories,
+  });
   const loadPage = useCallback(
     (query: Parameters<typeof listServiceDefinitionsPage>[0]) => listServiceDefinitionsPage(query),
     [],
@@ -55,34 +57,15 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
     loadAll,
     sorting,
     setSorting,
-  } = usePagedData<ServiceDefinition>(loadPage, "", {
+  } = usePagedData<ServiceDefinition>(["service-definitions"], loadPage, "", {
     sortBy: "name",
     sortDirection: "asc",
     sortType: "text",
   });
 
-  useEffect(() => {
-    let active = true;
-    void listServiceCategories()
-      .then((result) => {
-        if (active) {
-          setCategories(result);
-        }
-        return undefined;
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setCategoryError(
-            reason instanceof Error ? reason.message : "Unable to load service categories.",
-          );
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const categoryNames = new Map(categories?.map((category) => [category.id, category.name]));
+  const categoryNames = new Map(
+    categoriesQuery.data?.map((category) => [category.id, category.name]),
+  );
 
   return (
     <>
@@ -117,9 +100,11 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
       />
       <section aria-label="Service types list" class="space-y-5">
         {error && <PagedDataError error={error} onRetry={reload} />}
-        {categoryError && (
+        {categoriesQuery.isError && (
           <Notice role="alert" tone="warning">
-            {categoryError}
+            {categoriesQuery.error instanceof Error
+              ? categoriesQuery.error.message
+              : "Unable to load service categories."}
           </Notice>
         )}
         <AdvancedFilters
@@ -128,6 +113,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
               label="service types"
               onSearchChange={setSearch}
               search={search}
+              disabled={loading}
               className="min-w-[min(100%,16rem)] flex-1"
             />
           }
@@ -137,14 +123,16 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
                 fields={serviceSortFields}
                 sorting={sorting}
                 onChange={setSorting}
+                disabled={loading}
               />
             ) : undefined
           }
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Service type</TH>
@@ -185,7 +173,7 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
                   </td>
                   <td class="px-4 py-4 text-slate-700">
                     {(() => {
-                      if (categories === null) {
+                      if (categoriesQuery.isPending) {
                         return "Loading categories…";
                       }
                       if (canManageOperations && categoryNames.has(service.categoryId)) {

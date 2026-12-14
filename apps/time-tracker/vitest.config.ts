@@ -6,6 +6,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: "jsdom",
+      setupFiles: ["./test/setup.tsx"],
       include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
       coverage: { thresholds: { lines: 86 } },
     },

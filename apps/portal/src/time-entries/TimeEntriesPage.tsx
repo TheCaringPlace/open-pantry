@@ -1,5 +1,6 @@
 import { AdminCard } from "../components/AdminCard.js";
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
 import { Clock3, Plus } from "lucide-preact";
 import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
@@ -34,33 +35,11 @@ export default function TimeEntriesPage({
   const showMyTotal = myTimeEntriesOnly || !canManageUsers;
   const canManageEntries = canWriteContent || myTimeEntriesOnly;
   const { fields: filterFields } = useAdvancedFilterFields("time_entry");
-  const [myTotalHours, setMyTotalHours] = useState<number | null>(null);
-  const [myTotalError, setMyTotalError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    if (showMyTotal) {
-      const loadTotal = async () => {
-        try {
-          const { totalHours } = await getMyTimeTotal();
-          if (active) {
-            setMyTotalHours(totalHours);
-          }
-        } catch (reason) {
-          if (active) {
-            setMyTotalError(
-              reason instanceof Error ? reason.message : "Unable to load your total time.",
-            );
-          }
-        }
-      };
-      void loadTotal();
-    }
-
-    return () => {
-      active = false;
-    };
-  }, [showMyTotal]);
+  const myTotalQuery = useQuery({
+    queryKey: ["my-time-total"],
+    queryFn: getMyTimeTotal,
+    enabled: showMyTotal,
+  });
 
   const loadPage = useCallback(
     (query: Parameters<typeof listTimeEntries>[0]) => {
@@ -86,7 +65,10 @@ export default function TimeEntriesPage({
     error,
     reload,
     loadAll,
-  } = usePagedData<TimeEntryListItem>(loadPage);
+  } = usePagedData<TimeEntryListItem>(
+    [myTimeEntriesOnly ? "my-time-entries" : "time-entries"],
+    loadPage,
+  );
 
   return (
     <>
@@ -122,13 +104,17 @@ export default function TimeEntriesPage({
           <Clock3 aria-hidden="true" class="mt-1 text-slate-600" size={22} />
           <div>
             <h2 class="text-sm font-semibold text-slate-700">Completed time tracked</h2>
-            {myTotalError ? (
+            {myTotalQuery.isError ? (
               <p class="mt-1 text-sm text-red-700" role="alert">
-                {myTotalError}
+                {myTotalQuery.error instanceof Error
+                  ? myTotalQuery.error.message
+                  : "Unable to load your total time."}
               </p>
             ) : (
               <p aria-live="polite" class="mt-1 text-2xl font-bold text-slate-950">
-                {myTotalHours === null ? "Loading…" : formatLoggedTime(myTotalHours)}
+                {myTotalQuery.data === undefined
+                  ? "Loading…"
+                  : formatLoggedTime(myTotalQuery.data.totalHours)}
               </p>
             )}
             <p class="mt-1 text-xs text-slate-600">Open shifts are not included until clock-out.</p>
@@ -148,13 +134,15 @@ export default function TimeEntriesPage({
               label={canManageEntries ? "time entries" : "your time entries"}
               onSearchChange={setSearch}
               search={search}
+              disabled={loading}
             />
           }
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Date</TH>

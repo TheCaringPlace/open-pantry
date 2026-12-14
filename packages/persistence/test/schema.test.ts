@@ -55,17 +55,45 @@ describe("PostgreSQL persistence schema", () => {
             'timeEntries_personId_idx',
             'timeEntries_clockedOutAt_id_idx',
             'timeEntries_completed_clockedInAt_idx',
+            'timeEntries_due_autoClockOutAt_idx',
+            'timeEntries_open_personId_clockedInAt_idx',
+            'timeEntries_personId_clockedOutAt_id_idx',
+            'people_lastname_asc_id_idx',
+            'people_lastname_desc_id_idx',
+            'people_lastname_firstname_id_idx',
+            'people_roles_gin_idx',
+            'people_updatedat_asc_id_idx',
+            'people_updatedat_desc_id_idx',
             'visits_clientid_idx',
-            'visits_occurredat_id_idx'
+            'visits_createdat_asc_id_idx',
+            'visits_createdat_id_idx',
+            'visits_occurredat_asc_id_idx',
+            'visits_occurredat_id_idx',
+            'visits_status_desc_id_idx',
+            'visits_status_id_idx'
           )
         order by indexname
       `);
       expect(performanceIndexes.rows.map(({ indexname }) => indexname)).toEqual([
+        "people_lastname_asc_id_idx",
+        "people_lastname_desc_id_idx",
+        "people_lastname_firstname_id_idx",
+        "people_roles_gin_idx",
+        "people_updatedat_asc_id_idx",
+        "people_updatedat_desc_id_idx",
         "timeEntries_clockedOutAt_id_idx",
         "timeEntries_completed_clockedInAt_idx",
+        "timeEntries_due_autoClockOutAt_idx",
+        "timeEntries_open_personId_clockedInAt_idx",
+        "timeEntries_personId_clockedOutAt_id_idx",
         "timeEntries_personId_idx",
         "visits_clientid_idx",
+        "visits_createdat_asc_id_idx",
+        "visits_createdat_id_idx",
+        "visits_occurredat_asc_id_idx",
         "visits_occurredat_id_idx",
+        "visits_status_desc_id_idx",
+        "visits_status_id_idx",
       ]);
 
       const campaignColumns = await database.query<{ column_name: string }>(

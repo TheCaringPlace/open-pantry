@@ -24,6 +24,7 @@ export function ServiceAdministrationPicker({
   return (
     <EntityPicker<ServiceDefinition>
       emptyMessage="No services found."
+      queryKey={["service-definitions"]}
       getId={(service) => service.id}
       getLabel={serviceLabel}
       label={label}

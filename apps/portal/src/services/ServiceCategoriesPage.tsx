@@ -79,7 +79,7 @@ export default function ServiceCategoriesPage({
     loadAll,
     sorting,
     setSorting,
-  } = usePagedData<ServiceCategory>(loadPage, "", {
+  } = usePagedData<ServiceCategory>(["service-categories"], loadPage, "", {
     sortBy: "name",
     sortDirection: "asc",
     sortType: "text",
@@ -115,6 +115,7 @@ export default function ServiceCategoriesPage({
               label="service categories"
               onSearchChange={setSearch}
               search={search}
+              disabled={loading}
               className="min-w-[min(100%,16rem)] flex-1"
             />
           }
@@ -124,14 +125,16 @@ export default function ServiceCategoriesPage({
                 fields={categorySortFields}
                 sorting={sorting}
                 onChange={setSorting}
+                disabled={loading}
               />
             ) : undefined
           }
           fields={categoryFilterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Category</TH>

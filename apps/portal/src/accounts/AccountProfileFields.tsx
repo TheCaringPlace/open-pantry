@@ -1,10 +1,9 @@
 import type { UserCreateInput } from "@thecaringplace/open-pantry-contracts";
-import { useEffect, useState } from "preact/hooks";
+import { useQuery } from "@tanstack/preact-query";
 import { Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
 import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getRoleAccess } from "../role-access/api.js";
-import type { RoleAccessSettings } from "@thecaringplace/open-pantry-contracts";
 
 export function AccountProfileFields({
   profile,
@@ -16,12 +15,7 @@ export function AccountProfileFields({
   emailDisabled?: boolean;
 }) {
   const { fields, fieldsByKey, loading, error } = useFormFields("user");
-  const [roleAccess, setRoleAccess] = useState<RoleAccessSettings | null>(null);
-  useEffect(() => {
-    void getRoleAccess()
-      .then(setRoleAccess)
-      .catch(() => setRoleAccess(null));
-  }, []);
+  const roleAccessQuery = useQuery({ queryKey: ["role-access"], queryFn: getRoleAccess });
   const visibleCustomFields = fields.some((field) => field.isCustom && field.isVisible);
 
   return (
@@ -67,7 +61,7 @@ export function AccountProfileFields({
                 >
                   <option value="">Select a role</option>
                   <option value="admin">Admin</option>
-                  {roleAccess?.roles
+                  {roleAccessQuery.data?.roles
                     .filter((role) => role.id !== "admin")
                     .map((role) => (
                       <option key={role.id} value={role.id}>

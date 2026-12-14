@@ -196,19 +196,19 @@ describe("people list API", () => {
     }
   });
 
-  it("does not sort by unsupported custom fields", async () => {
+  it("keeps native null sort order and cursor pagination for last names", async () => {
     const now = new Date().toISOString();
     const people = [
-      ["custom-sort-low", 2],
-      ["custom-sort-high", 10],
-      ["custom-sort-middle", 5],
-    ].map(([id, rank]) => {
+      ["cursor-sort-alpha", "Alpha"],
+      ["cursor-sort-beta", "Beta"],
+      ["cursor-sort-null-a", null],
+      ["cursor-sort-null-b", null],
+    ].map(([id, lastName]) => {
       const { householdMembers: _householdMembers, ...person } = personSchema.parse({
         id,
-        firstName: id,
-        lastName: "Custom sort",
+        firstName: "CursorSort",
+        lastName,
         roles: ["client"],
-        customFields: { rank },
         createdAt: now,
         updatedAt: now,
       });
@@ -217,26 +217,65 @@ describe("people list API", () => {
     await db.insertInto("people").values(people).execute();
 
     try {
-      const firstPage = await app.inject(
-        "/people?role=client&search=Custom%20sort&sortBy=customFields.rank&sortType=number&sortDirection=asc&pageSize=2",
-      );
+      for (const [direction, expectedIds] of [
+        [
+          "asc",
+          ["cursor-sort-alpha", "cursor-sort-beta", "cursor-sort-null-a", "cursor-sort-null-b"],
+        ],
+        [
+          "desc",
+          ["cursor-sort-null-a", "cursor-sort-null-b", "cursor-sort-beta", "cursor-sort-alpha"],
+        ],
+      ] as const) {
+        const ids: string[] = [];
+        let cursor: string | undefined;
+        do {
+          const query = new URLSearchParams({
+            role: "client",
+            search: "CursorSort",
+            sortBy: "lastName",
+            sortDirection: direction,
+            pageSize: "2",
+          });
+          if (cursor) {
+            query.set("cursor", cursor);
+          }
+          const response = await app.inject(`/people?${query}`);
+          assert.equal(response.statusCode, 200, response.body);
+          const body = response.json();
+          ids.push(...body.items.map((person: { id: string }) => person.id));
+          cursor = body.cursor;
+        } while (cursor);
 
-      assert.equal(firstPage.statusCode, 200, firstPage.body);
-      assert.deepEqual(
-        firstPage.json().items.map((person: { id: string }) => person.id),
-        ["custom-sort-high", "custom-sort-low"],
-      );
-      assert.equal(typeof firstPage.json().cursor, "string");
+        assert.deepEqual(ids, expectedIds);
+      }
 
-      const secondPage = await app.inject(
-        `/people?role=client&search=Custom%20sort&sortBy=customFields.rank&sortType=number&sortDirection=asc&pageSize=2&cursor=${encodeURIComponent(firstPage.json().cursor)}`,
-      );
+      const updatedAtIds: string[] = [];
+      let updatedAtCursor: string | undefined;
+      do {
+        const query = new URLSearchParams({
+          role: "client",
+          search: "CursorSort",
+          sortBy: "updatedAt",
+          sortDirection: "desc",
+          pageSize: "2",
+        });
+        if (updatedAtCursor) {
+          query.set("cursor", updatedAtCursor);
+        }
+        const response = await app.inject(`/people?${query}`);
+        assert.equal(response.statusCode, 200, response.body);
+        const body = response.json();
+        updatedAtIds.push(...body.items.map((person: { id: string }) => person.id));
+        updatedAtCursor = body.cursor;
+      } while (updatedAtCursor);
 
-      assert.equal(secondPage.statusCode, 200, secondPage.body);
-      assert.deepEqual(
-        secondPage.json().items.map((person: { id: string }) => person.id),
-        ["custom-sort-middle"],
-      );
+      assert.deepEqual(updatedAtIds, [
+        "cursor-sort-alpha",
+        "cursor-sort-beta",
+        "cursor-sort-null-a",
+        "cursor-sort-null-b",
+      ]);
     } finally {
       await db
         .deleteFrom("people")
@@ -247,6 +286,14 @@ describe("people list API", () => {
         )
         .execute();
     }
+  });
+
+  it("rejects unsupported people sort fields and value types", async () => {
+    const unsupportedField = await app.inject("/people?sortBy=customFields.rank&sortType=number");
+    assert.equal(unsupportedField.statusCode, 400, unsupportedField.body);
+
+    const unsupportedType = await app.inject("/people?sortBy=lastName&sortType=number");
+    assert.equal(unsupportedType.statusCode, 400, unsupportedType.body);
   });
 
   it("limits people reads to clients without operations access", async () => {

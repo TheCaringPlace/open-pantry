@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import {
   formatName,
   roundTimeEntryDuration,
   timeEntryCreateSchema,
   type Person,
+  type TimeEntryCreateInput,
 } from "@thecaringplace/open-pantry-contracts";
 import {
   createMyTimeEntry,
@@ -89,83 +91,162 @@ export default function TimeEntryFormPage({
     ? null
     : (fixedPersonId ??
       (canManageUsers ? new URLSearchParams(window.location.search).get("personId") : null));
+  const queryClient = useQueryClient();
+  const entryQuery = useQuery({
+    queryKey: [myTimeEntriesOnly ? "my-time-entries" : "time-entries", timeEntryId],
+    queryFn: () =>
+      myTimeEntriesOnly ? getMyTimeEntry(timeEntryId ?? "") : getTimeEntry(timeEntryId ?? ""),
+    enabled: Boolean(timeEntryId),
+  });
+  const currentPersonQuery = useQuery({
+    queryKey: ["current-person"],
+    queryFn: () => getCurrentPerson().catch(() => null),
+    enabled: !timeEntryId && myTimeEntriesOnly,
+  });
+  const fixedVolunteerQuery = useQuery({
+    queryKey: ["people", "volunteers", initialVolunteerId],
+    queryFn: () => getPerson(initialVolunteerId ?? ""),
+    enabled: Boolean(!timeEntryId && initialVolunteerId),
+  });
+  const entryVolunteerId = entryQuery.data?.personId;
+  const entryVolunteerQuery = useQuery({
+    queryKey: ["people", "volunteers", entryVolunteerId],
+    queryFn: () => getPerson(entryVolunteerId ?? "").catch(() => null),
+    enabled: Boolean(
+      timeEntryId && !myTimeEntriesOnly && !fixedPersonId && !canManageUsers && entryVolunteerId,
+    ),
+  });
+  const initializedForRef = useRef<string | null>(null);
+  const saveMutation = useMutation({
+    mutationFn: async ({
+      input,
+      id,
+      onlyMine,
+    }: {
+      input: TimeEntryCreateInput;
+      id?: string;
+      onlyMine: boolean;
+    }) => {
+      if (id) {
+        return onlyMine ? updateMyTimeEntry(id, input) : updateTimeEntry(id, input);
+      }
+      return onlyMine ? createMyTimeEntry(input) : createTimeEntry(input);
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["time-entries"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-time-entries"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-time-total"] }),
+        queryClient.invalidateQueries({ queryKey: ["time-entry-total"] }),
+      ]);
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: ({ id, onlyMine }: { id: string; onlyMine: boolean }) =>
+      onlyMine ? deleteMyTimeEntry(id) : deleteTimeEntry(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["time-entries"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-time-entries"] }),
+        queryClient.invalidateQueries({ queryKey: ["my-time-total"] }),
+        queryClient.invalidateQueries({ queryKey: ["time-entry-total"] }),
+      ]);
+    },
+  });
 
   useEffect(() => {
-    let active = true;
-    let loadInitialData: Promise<unknown> = Promise.resolve();
-    if (timeEntryId) {
-      const entryRequest = myTimeEntriesOnly
-        ? getMyTimeEntry(timeEntryId)
-        : getTimeEntry(timeEntryId);
-      loadInitialData = entryRequest.then(async (entry) => {
-        let volunteer: Person | null = null;
-        if (myTimeEntriesOnly) {
-          volunteer = await getCurrentPerson().catch(() => null);
-        } else if (fixedPersonId) {
-          volunteer = await getPerson(fixedPersonId).catch(() => null);
-        } else if (!canManageUsers) {
-          volunteer = await getPerson(entry.personId).catch(() => null);
-        }
-        if (active) {
-          setSelectedVolunteer(
-            volunteer?.id === entry.personId
-              ? volunteerSelection(volunteer)
-              : { id: entry.personId, label: "Resolving volunteer…" },
-          );
-          setSelectedFacility({ id: entry.facilityId, label: "Resolving facility…" });
-          setValues({
-            personId: entry.personId,
-            facilityId: entry.facilityId,
-            clockedInAt: toLocalDateTime(entry.clockedInAt),
-            clockedOutAt: entry.clockedOutAt ? toLocalDateTime(entry.clockedOutAt) : "",
-            autoClockOutAt: entry.autoClockOutAt ? toLocalDateTime(entry.autoClockOutAt) : "",
-          });
-          setLoggedTimeOverride(entry.clockedOutAt ? String(entry.loggedTime) : null);
-        }
-        return true;
-      });
-    } else if (myTimeEntriesOnly) {
-      loadInitialData = getCurrentPerson().then((volunteer) => {
-        if (active && volunteer) {
-          setSelectedVolunteer(volunteerSelection(volunteer));
-          setValues((current) => ({ ...current, personId: volunteer.id }));
-        }
-        if (!volunteer) {
-          throw new Error("Your account is not associated with a volunteer record.");
-        }
-        return true;
-      });
-    } else if (initialVolunteerId) {
-      loadInitialData = getPerson(initialVolunteerId).then((volunteer) => {
-        if (active) {
-          setSelectedVolunteer(volunteerSelection(volunteer));
-          setValues((current) => ({ ...current, personId: volunteer.id }));
-        }
-        return true;
-      });
+    const key = timeEntryId ?? (myTimeEntriesOnly ? "my-new" : (initialVolunteerId ?? "new"));
+    if (initializedForRef.current === key) {
+      return;
     }
-    void loadInitialData
-      .then(() => {
-        if (active) {
-          setError(null);
-        }
-        return true;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load time entry.");
-        }
-        return true;
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
+    let volunteer = null;
+    if (myTimeEntriesOnly) {
+      volunteer = currentPersonQuery.data;
+    } else if (timeEntryId && fixedPersonId) {
+      volunteer = fixedVolunteerQuery.data;
+    } else if (timeEntryId) {
+      volunteer = entryVolunteerQuery.data;
+    } else if (initialVolunteerId) {
+      volunteer = fixedVolunteerQuery.data;
+    }
+    if (
+      entryQuery.isError ||
+      currentPersonQuery.isError ||
+      fixedVolunteerQuery.isError ||
+      entryVolunteerQuery.isError
+    ) {
+      const failure =
+        entryQuery.error ??
+        currentPersonQuery.error ??
+        fixedVolunteerQuery.error ??
+        entryVolunteerQuery.error;
+      setError(failure instanceof Error ? failure.message : "Unable to load time entry.");
+      setLoading(false);
+      return;
+    }
+    if (
+      entryQuery.isLoading ||
+      currentPersonQuery.isLoading ||
+      fixedVolunteerQuery.isLoading ||
+      entryVolunteerQuery.isLoading
+    ) {
+      return;
+    }
+    if (myTimeEntriesOnly && !volunteer) {
+      setError("Your account is not associated with a volunteer record.");
+      setLoading(false);
+      return;
+    }
+    initializedForRef.current = key;
+    if (entryQuery.data) {
+      const entry = entryQuery.data;
+      setSelectedVolunteer(
+        volunteer?.id === entry.personId
+          ? volunteerSelection(volunteer)
+          : { id: entry.personId, label: "Resolving volunteer…" },
+      );
+      setSelectedFacility({ id: entry.facilityId, label: "Resolving facility…" });
+      setValues({
+        personId: entry.personId,
+        facilityId: entry.facilityId,
+        clockedInAt: toLocalDateTime(entry.clockedInAt),
+        clockedOutAt: entry.clockedOutAt ? toLocalDateTime(entry.clockedOutAt) : "",
+        autoClockOutAt: entry.autoClockOutAt ? toLocalDateTime(entry.autoClockOutAt) : "",
       });
-    return () => {
-      active = false;
-    };
-  }, [canManageUsers, fixedPersonId, initialVolunteerId, myTimeEntriesOnly, timeEntryId]);
+      setLoggedTimeOverride(entry.clockedOutAt ? String(entry.loggedTime) : null);
+    } else if (volunteer) {
+      setSelectedVolunteer(volunteerSelection(volunteer));
+      setValues((current) => ({ ...current, personId: volunteer.id }));
+    }
+    setError(null);
+    setLoading(false);
+  }, [
+    canManageUsers,
+    currentPersonQuery.data,
+    currentPersonQuery.error,
+    currentPersonQuery.isError,
+    currentPersonQuery.isPending,
+    currentPersonQuery.isLoading,
+    entryQuery.data,
+    entryQuery.error,
+    entryQuery.isError,
+    entryQuery.isPending,
+    entryQuery.isLoading,
+    entryVolunteerQuery.data,
+    entryVolunteerQuery.error,
+    entryVolunteerQuery.isError,
+    entryVolunteerQuery.isPending,
+    entryVolunteerQuery.isLoading,
+    fixedPersonId,
+    fixedVolunteerQuery.data,
+    fixedVolunteerQuery.error,
+    fixedVolunteerQuery.isError,
+    fixedVolunteerQuery.isPending,
+    fixedVolunteerQuery.isLoading,
+    initialVolunteerId,
+    myTimeEntriesOnly,
+    timeEntryId,
+  ]);
 
   function updateField(key: keyof TimeEntryFields, value: string) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -195,6 +276,7 @@ export default function TimeEntryFormPage({
       return (
         <EntityPicker<Person>
           emptyMessage="No volunteers found."
+          queryKey={["people", "volunteers"]}
           getDescription={(volunteer) => volunteer.email ?? ""}
           getId={(volunteer) => volunteer.id}
           getLabel={formatName}
@@ -254,17 +336,11 @@ export default function TimeEntryFormPage({
     const input = loggedTime === undefined ? timeEntryInput : { ...timeEntryInput, loggedTime };
     setSaving(true);
     try {
-      if (timeEntryId) {
-        if (myTimeEntriesOnly) {
-          await updateMyTimeEntry(timeEntryId, input);
-        } else {
-          await updateTimeEntry(timeEntryId, input);
-        }
-      } else if (myTimeEntriesOnly) {
-        await createMyTimeEntry(input);
-      } else {
-        await createTimeEntry(input);
-      }
+      await saveMutation.mutateAsync({
+        input,
+        onlyMine: myTimeEntriesOnly,
+        ...(timeEntryId ? { id: timeEntryId } : {}),
+      });
       if (onSaved) {
         onSaved();
       } else {
@@ -285,11 +361,7 @@ export default function TimeEntryFormPage({
     }
     setSaving(true);
     try {
-      if (myTimeEntriesOnly) {
-        await deleteMyTimeEntry(timeEntryId);
-      } else {
-        await deleteTimeEntry(timeEntryId);
-      }
+      await deleteMutation.mutateAsync({ id: timeEntryId, onlyMine: myTimeEntriesOnly });
       if (onSaved) {
         onSaved();
       } else {

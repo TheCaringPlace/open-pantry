@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
+import { route } from "preact-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
+import { getQueryErrorMessage } from "@thecaringplace/open-pantry-query";
 import { Plus, Trash2 } from "lucide-preact";
 import {
   calculateMonthlyTotal,
@@ -8,8 +11,7 @@ import {
   type Person,
   type ServiceDefinition,
   type Visit,
-  type VisitIncomeBandPreviewResponse,
-  type VisitEligibilityResponse,
+  type VisitInput,
 } from "@thecaringplace/open-pantry-contracts";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
@@ -22,6 +24,7 @@ import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getFacility } from "../facilities/api.js";
 import { getPerson, listPeopleByRolePage } from "../people/api.js";
+import { personTabPath } from "../people/personPaths.js";
 import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
 import { listServiceDefinitions } from "../services/api.js";
 import { IncomeExpenseEditor } from "./PersonFieldEditors.js";
@@ -51,24 +54,31 @@ const emptyVisit: Visit = {
   updatedAt: new Date().toISOString(),
 };
 
+function newVisitFor(client: Person): Visit {
+  return {
+    ...emptyVisit,
+    clientId: client.id,
+    occurredAt: new Date().toISOString(),
+    clientSnapshot: snapshotFromPerson(client),
+  };
+}
+
 export function ClientVisitsEditor({
   client,
-  initialVisitId,
+  visitId,
   canManageOperations,
   canManageUsers,
   canWriteContent,
   personFields,
   onPersonUpdated,
-  onRouteVisitChange,
 }: {
   client: Person;
-  initialVisitId?: string;
+  visitId: string | undefined;
   canManageOperations: boolean;
   canManageUsers: boolean;
   canWriteContent: boolean;
   personFields: FormField[];
   onPersonUpdated: () => Promise<void>;
-  onRouteVisitChange: (visitId: string | null) => void;
 }) {
   const {
     fields: visitFields,
@@ -83,7 +93,7 @@ export function ClientVisitsEditor({
     error: administrationFieldsError,
   } = useFormFields("service_administration");
   const [visit, setVisit] = useState<Visit | null>(null);
-  const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
+  const selectedVisitId = visitId === "new" ? null : (visitId ?? null);
   const [visitTab, setVisitTab] = useState<"details" | "notes-files">("details");
   const [refreshKey, setRefreshKey] = useState(0);
   const [loadingVisit, setLoadingVisit] = useState(false);
@@ -92,221 +102,163 @@ export function ClientVisitsEditor({
   const [services, setServices] = useState<ServiceDefinition[]>([]);
   const [pendingServiceId, setPendingServiceId] = useState("");
   const [pendingQuantity, setPendingQuantity] = useState(1);
-  const [eligibilityWarnings, setEligibilityWarnings] = useState<
-    VisitEligibilityResponse["ineligibleCategories"]
-  >([]);
-  const [eligibilityError, setEligibilityError] = useState<string | null>(null);
-  const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const [facilitySelection, setFacilitySelection] = useState<EntitySelection | null>(null);
   const [selectedVolunteer, setSelectedVolunteer] = useState<EntitySelection | null>(null);
-  const [incomeBandPreview, setIncomeBandPreview] = useState<VisitIncomeBandPreviewResponse | null>(
-    null,
-  );
-  const [incomeBandPreviewLoading, setIncomeBandPreviewLoading] = useState(false);
-  const [incomeBandPreviewError, setIncomeBandPreviewError] = useState<string | null>(null);
   const loadVolunteerPage = useCallback(
     (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "volunteer"),
     [],
   );
-
-  const updateVisitPath = useCallback(
-    (visitId: string | null, updateParent = true) => {
-      const path = `/portal/people/${encodeURIComponent(client.id)}/visits/${visitId ? encodeURIComponent(visitId) : "new"}`;
-      if (window.location.pathname !== path) {
-        window.history.pushState({}, "", path);
-      }
-      if (updateParent) {
-        onRouteVisitChange(visitId ?? "new");
-      }
-    },
-    [client.id, onRouteVisitChange],
+  const queryClient = useQueryClient();
+  const servicesQuery = useQuery({
+    queryKey: ["service-definitions"],
+    queryFn: listServiceDefinitions,
+  });
+  const selectedVisitQuery = useQuery({
+    queryKey: ["visits", selectedVisitId],
+    queryFn: () => getVisit(selectedVisitId ?? ""),
+    enabled: Boolean(selectedVisitId),
+  });
+  const performerId = selectedVisitQuery.data?.performedByVolunteerId;
+  const performerQuery = useQuery({
+    queryKey: ["people", "volunteers", performerId],
+    queryFn: () => getPerson(performerId ?? ""),
+    enabled: Boolean(performerId),
+  });
+  const facilityId = visit?.clientSnapshot?.facilityId ?? null;
+  const facilityQuery = useQuery({
+    queryKey: ["facilities", facilityId],
+    queryFn: () => getFacility(facilityId ?? ""),
+    enabled: Boolean(facilityId),
+  });
+  const serviceIdsKey =
+    visit?.administrations.map(({ serviceId }) => serviceId).join("\u001f") ?? "";
+  const eligibilityServiceIds = serviceIdsKey ? [...new Set(serviceIdsKey.split("\u001f"))] : [];
+  const eligibilityEnabled = Boolean(
+    !visit?.id && visit?.id !== undefined && eligibilityServiceIds.length,
   );
-
-  const startNewVisit = useCallback(
-    (updatePath = true) => {
-      const now = new Date().toISOString();
-      setSelectedVisitId(null);
-      setVisitTab("details");
-      setVisit({
-        ...emptyVisit,
-        id: "",
+  const eligibilityQuery = useQuery({
+    queryKey: ["visit-eligibility", client.id, visit?.occurredAt, eligibilityServiceIds],
+    queryFn: () =>
+      getVisitEligibility({
         clientId: client.id,
-        occurredAt: now,
-        clientSnapshot: snapshotFromPerson(client),
-      });
-      setFacilitySelection(
-        client.facilityId ? { id: client.facilityId, label: "Resolving facility…" } : null,
-      );
-      setSelectedVolunteer(null);
-      setError(null);
-      if (updatePath) {
-        updateVisitPath(null);
-      }
+        occurredAt: visit?.occurredAt ?? "",
+        serviceIds: eligibilityServiceIds,
+      }),
+    enabled: eligibilityEnabled,
+  });
+  const saveVisitMutation = useMutation({
+    mutationFn: async ({ id, input }: { id?: string; input: VisitInput }) =>
+      id ? updateVisit(id, input) : createVisit(input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["visits"] });
     },
-    [client, updateVisitPath],
+  });
+  const eligibilityWarnings = eligibilityQuery.data?.ineligibleCategories ?? [];
+  const eligibilityError = getQueryErrorMessage(
+    eligibilityQuery.error,
+    eligibilityQuery.isError,
+    "Unable to check service eligibility.",
   );
+  const eligibilityLoading = eligibilityQuery.isLoading;
 
-  useEffect(() => {
-    if (initialVisitId === "new") {
-      startNewVisit(false);
-    } else if (initialVisitId) {
-      setSelectedVisitId(initialVisitId);
-      setVisitTab("details");
-      setVisit(null);
-    } else {
-      setSelectedVisitId(null);
-      setVisitTab("details");
-      setVisit(null);
+  function navigateToVisit(nextVisitId: string) {
+    if (visitId !== nextVisitId) {
+      route(`${personTabPath(client.id, "visits")}/${encodeURIComponent(nextVisitId)}`);
     }
-  }, [initialVisitId, startNewVisit]);
+  }
+
+  function startNewVisit() {
+    setVisitTab("details");
+    setVisit(newVisitFor(client));
+    setError(null);
+    navigateToVisit("new");
+  }
 
   useEffect(() => {
-    let active = true;
-    void listServiceDefinitions()
-      .then((loaded) => {
-        if (active) {
-          setServices(loaded);
-        }
-        return loaded;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load services.");
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    setVisitTab("details");
+    setError(null);
+    setVisit((current) => {
+      if (visitId === "new") {
+        // A newly started or copied draft may already be loaded.
+        return current?.id === "" && current.clientId === client.id ? current : newVisitFor(client);
+      }
+      return current?.id === visitId ? current : null;
+    });
+  }, [client, visitId]);
 
   useEffect(() => {
-    let active = true;
+    if (servicesQuery.data) {
+      setServices(servicesQuery.data);
+    }
+    if (servicesQuery.error) {
+      setError(
+        servicesQuery.error instanceof Error
+          ? servicesQuery.error.message
+          : "Unable to load services.",
+      );
+    }
+  }, [servicesQuery.data, servicesQuery.error]);
+
+  useEffect(() => {
     if (!selectedVisitId) {
       setLoadingVisit(false);
-      return () => {
-        active = false;
-      };
+      return;
     }
-    setLoadingVisit(true);
-    setError(null);
-    void getVisit(selectedVisitId)
-      .then((loaded) => {
-        if (active) {
-          if (loaded.clientId !== client.id) {
-            throw new Error("This visit does not belong to this client.");
-          }
-          setVisit({
-            ...loaded,
-            clientSnapshot: loaded.clientSnapshot ?? snapshotFromPerson(client),
-          });
-        }
-        return loaded;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Unable to load this visit.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoadingVisit(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [client, selectedVisitId]);
+    setLoadingVisit(selectedVisitQuery.isLoading);
+    if (selectedVisitQuery.error) {
+      setError(
+        selectedVisitQuery.error instanceof Error
+          ? selectedVisitQuery.error.message
+          : "Unable to load this visit.",
+      );
+    }
+    const loaded = selectedVisitQuery.data;
+    if (loaded) {
+      if (loaded.clientId !== client.id) {
+        setError("This visit does not belong to this client.");
+      } else {
+        setError(null);
+        setVisit({
+          ...loaded,
+          clientSnapshot: loaded.clientSnapshot ?? snapshotFromPerson(client),
+        });
+      }
+    }
+  }, [
+    client,
+    selectedVisitId,
+    selectedVisitQuery.data,
+    selectedVisitQuery.error,
+    selectedVisitQuery.isLoading,
+  ]);
 
   useEffect(() => {
-    let active = true;
     const volunteerId = visit?.performedByVolunteerId;
     if (!volunteerId) {
       setSelectedVolunteer(null);
-      return () => {
-        active = false;
-      };
+      return;
     }
     setSelectedVolunteer({ id: volunteerId, label: "Resolving volunteer…" });
-    void getPerson(volunteerId)
-      .then((volunteer) => {
-        if (active) {
-          setSelectedVolunteer({ id: volunteer.id, label: formatName(volunteer) });
-        }
-        return volunteer;
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [visit?.performedByVolunteerId]);
-
-  const serviceIdsKey =
-    visit?.administrations.map(({ serviceId }) => serviceId).join("\u001f") ?? "";
-  useEffect(() => {
-    const serviceIds = serviceIdsKey ? [...new Set(serviceIdsKey.split("\u001f"))] : [];
-    let active = true;
-    if (visit?.id === undefined || visit.id || serviceIds.length === 0) {
-      setEligibilityWarnings([]);
-      setEligibilityError(null);
-      setEligibilityLoading(false);
-      return () => {
-        active = false;
-      };
+    if (performerQuery.data) {
+      setSelectedVolunteer({ id: performerQuery.data.id, label: formatName(performerQuery.data) });
     }
-    setEligibilityLoading(true);
-    setEligibilityError(null);
-    void getVisitEligibility({
-      clientId: client.id,
-      occurredAt: visit.occurredAt,
-      serviceIds,
-    })
-      .then(({ ineligibleCategories }) => {
-        if (active) {
-          setEligibilityWarnings(ineligibleCategories);
-        }
-        return ineligibleCategories;
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setEligibilityError(
-            cause instanceof Error ? cause.message : "Unable to check service eligibility.",
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setEligibilityLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [client.id, serviceIdsKey, visit?.id, visit?.occurredAt]);
+  }, [performerQuery.data, visit?.performedByVolunteerId]);
 
   useEffect(() => {
-    let active = true;
-    const facilityId = visit?.clientSnapshot?.facilityId;
     if (!facilityId) {
       setFacilitySelection(null);
-      return () => {
-        active = false;
-      };
+      return;
     }
     setFacilitySelection((current) =>
       current?.id === facilityId ? current : { id: facilityId, label: "Resolving facility…" },
     );
-    void getFacility(facilityId)
-      .then((facility) => {
-        if (active) {
-          setFacilitySelection({ id: facility.id, label: facility.name || facility.id });
-        }
-        return facility;
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [visit?.clientSnapshot?.facilityId]);
+    if (facilityQuery.data) {
+      setFacilitySelection({
+        id: facilityQuery.data.id,
+        label: facilityQuery.data.name || facilityQuery.data.id,
+      });
+    }
+  }, [facilityId, facilityQuery.data]);
 
   const snapshot = visit?.clientSnapshot ?? null;
   const monthlyIncomeTotal = calculateMonthlyTotal(
@@ -318,6 +270,28 @@ export function ClientVisitsEditor({
   const householdSize =
     1 + (snapshot?.householdMembers.filter((member) => member.active).length ?? 0);
   const hasSnapshot = snapshot !== null;
+  const [previewInput, setPreviewInput] = useState<{
+    monthlyIncomeTotal: number;
+    householdSize: number;
+  } | null>(null);
+  const previewDebounceReady =
+    previewInput?.monthlyIncomeTotal === monthlyIncomeTotal &&
+    previewInput.householdSize === householdSize;
+  const incomeBandQuery = useQuery({
+    queryKey: ["visit-income-band-preview", monthlyIncomeTotal, householdSize],
+    queryFn: () => {
+      if (!previewInput) {
+        throw new Error("Income preview is not ready.");
+      }
+      return previewVisitIncomeBand(previewInput);
+    },
+    enabled: hasSnapshot && previewDebounceReady,
+  });
+  const incomeBandPreview = incomeBandQuery.data ?? null;
+  const incomeBandPreviewLoading =
+    hasSnapshot && (!previewDebounceReady || incomeBandQuery.isLoading);
+  const incomeBandPreviewError =
+    incomeBandQuery.error instanceof Error ? incomeBandQuery.error.message : null;
   const currencyFormatter = incomeBandPreview
     ? new Intl.NumberFormat(undefined, {
         style: "currency",
@@ -334,44 +308,14 @@ export function ClientVisitsEditor({
   }
 
   useEffect(() => {
-    let active = true;
     if (!hasSnapshot) {
-      setIncomeBandPreview(null);
-      setIncomeBandPreviewLoading(false);
-      setIncomeBandPreviewError(null);
-      return () => {
-        active = false;
-      };
+      setPreviewInput(null);
+      return undefined;
     }
-
-    setIncomeBandPreviewLoading(true);
-    setIncomeBandPreviewError(null);
     const timeout = window.setTimeout(() => {
-      void previewVisitIncomeBand({ monthlyIncomeTotal, householdSize })
-        .then((preview) => {
-          if (active) {
-            setIncomeBandPreview(preview);
-          }
-          return undefined;
-        })
-        .catch((cause: unknown) => {
-          if (active) {
-            setIncomeBandPreviewError(
-              cause instanceof Error ? cause.message : "Unable to calculate income bracket.",
-            );
-          }
-        })
-        .finally(() => {
-          if (active) {
-            setIncomeBandPreviewLoading(false);
-          }
-        });
+      setPreviewInput({ monthlyIncomeTotal, householdSize });
     }, 250);
-
-    return () => {
-      active = false;
-      window.clearTimeout(timeout);
-    };
+    return () => window.clearTimeout(timeout);
   }, [hasSnapshot, householdSize, monthlyIncomeTotal]);
 
   const serviceById = new Map(services.map((service) => [service.id, service]));
@@ -428,17 +372,19 @@ export function ClientVisitsEditor({
     setPendingQuantity(1);
   }
 
-  async function copyVisit(visitId: string) {
+  async function copyVisit(sourceVisitId: string) {
     setLoadingVisit(true);
     setError(null);
     try {
-      const source = await getVisit(visitId);
+      const source = await queryClient.fetchQuery({
+        queryKey: ["visits", sourceVisitId],
+        queryFn: () => getVisit(sourceVisitId),
+      });
       if (source.clientId !== client.id) {
         throw new Error("This visit does not belong to this client.");
       }
       const sourceSnapshot = source.clientSnapshot ?? snapshotFromPerson(client);
       const now = new Date().toISOString();
-      setSelectedVisitId(null);
       setVisitTab("details");
       setVisit({
         ...source,
@@ -462,7 +408,7 @@ export function ClientVisitsEditor({
         },
         customFields: { ...source.customFields },
       });
-      updateVisitPath(null, false);
+      navigateToVisit("new");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to copy this visit.");
     } finally {
@@ -496,10 +442,12 @@ export function ClientVisitsEditor({
         clientSnapshot: { ...snapshot, incomeBand: snapshot.incomeBand ?? null },
         customFields: visit.customFields,
       };
-      const saved = visit.id ? await updateVisit(visit.id, input) : await createVisit(input);
+      const saved = await saveVisitMutation.mutateAsync({
+        ...(visit.id ? { id: visit.id } : {}),
+        input,
+      });
       setVisit(saved);
-      setSelectedVisitId(saved.id);
-      updateVisitPath(saved.id);
+      navigateToVisit(saved.id);
       setRefreshKey((current) => current + 1);
       await onPersonUpdated();
     } catch (cause) {
@@ -629,14 +577,7 @@ export function ClientVisitsEditor({
           clientId={client.id}
           onCreateVisit={startNewVisit}
           onCopyVisit={(id) => void copyVisit(id)}
-          onSelectVisit={(id) => {
-            if (id !== selectedVisitId) {
-              setSelectedVisitId(id);
-              setVisitTab("details");
-              setVisit(null);
-            }
-            updateVisitPath(id);
-          }}
+          onSelectVisit={navigateToVisit}
           selectedVisitId={selectedVisitId}
         />
       </aside>
@@ -725,6 +666,7 @@ export function ClientVisitsEditor({
                         label={performerField.label}
                         loadById={getPerson}
                         loadPage={loadVolunteerPage}
+                        queryKey={["people", "volunteers"]}
                         onSelect={(volunteer) => {
                           setSelectedVolunteer({ id: volunteer.id, label: formatName(volunteer) });
                           updateVisitValue({ performedByVolunteerId: volunteer.id });

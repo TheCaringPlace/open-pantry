@@ -1,5 +1,6 @@
 import { render } from "preact";
 import { BrandingProvider } from "@thecaringplace/open-pantry-ui";
+import { PantryQueryProvider } from "@thecaringplace/open-pantry-query";
 import App from "./App.js";
 
 const root = document.getElementById("app");
@@ -8,8 +9,10 @@ if (!root) {
 }
 
 render(
-  <BrandingProvider appTitle="Portal">
-    <App />
-  </BrandingProvider>,
+  <PantryQueryProvider cacheScope="portal-shell">
+    <BrandingProvider appTitle="Portal">
+      <App />
+    </BrandingProvider>
+  </PantryQueryProvider>,
   root,
 );

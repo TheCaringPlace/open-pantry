@@ -189,6 +189,8 @@ export const personSchema = personProfileSchema.extend({
 
 export const personListResponseSchema = paginate(personSchema);
 export const personListQuerySchema = paginationQuerySchema.extend({
+  sortBy: z.enum(["lastName", "updatedAt"]).optional(),
+  sortType: z.literal("text").optional(),
   role: personRoleSchema.optional(),
 });
 

@@ -22,6 +22,7 @@ import type { AdvancedFilterField } from "@thecaringplace/open-pantry-ui";
 
 const visitSortFields: AdvancedFilterField[] = [
   { key: "occurredAt", label: "Visit date", valueType: "datetime" },
+  { key: "createdAt", label: "Created date", valueType: "datetime" },
   { key: "clientName", label: "Client" },
   { key: "performedByName", label: "Performed By" },
   { key: "status", label: "Status" },
@@ -72,7 +73,7 @@ export default function VisitsPage({
     loadAll,
     sorting,
     setSorting,
-  } = usePagedData<VisitListItem>(loadPage, "", {
+  } = usePagedData<VisitListItem>(["visits", clientId], loadPage, "", {
     sortBy: "occurredAt",
     sortDirection: "desc",
     sortType: "text",
@@ -123,6 +124,7 @@ export default function VisitsPage({
                 label="visits"
                 onSearchChange={setSearch}
                 search={search}
+                disabled={loading}
                 className="min-w-[min(100%,16rem)] flex-1"
               />
             }
@@ -132,12 +134,14 @@ export default function VisitsPage({
                   fields={visitSortFields}
                   sorting={sorting}
                   onChange={setSorting}
+                  disabled={loading}
                 />
               ) : undefined
             }
             fields={filterFields}
             filters={filters}
             onApply={setFilters}
+            disabled={loading}
           />
         )}
         {clientId && sorting && (
@@ -145,9 +149,10 @@ export default function VisitsPage({
             fields={clientVisitSortFields}
             sorting={sorting}
             onChange={setSorting}
+            disabled={loading}
           />
         )}
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>

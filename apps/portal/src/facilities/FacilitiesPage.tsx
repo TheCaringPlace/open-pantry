@@ -47,7 +47,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
     loadAll,
     sorting,
     setSorting,
-  } = usePagedData<Facility>(loadPage, "", {
+  } = usePagedData<Facility>(["facilities"], loadPage, "", {
     sortBy: "name",
     sortDirection: "asc",
     sortType: "text",
@@ -83,6 +83,7 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
               label="facilities"
               onSearchChange={setSearch}
               search={search}
+              disabled={loading}
               className="min-w-[min(100%,16rem)] flex-1"
             />
           }
@@ -92,14 +93,16 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
                 fields={facilitySortFields}
                 sorting={sorting}
                 onChange={setSorting}
+                disabled={loading}
               />
             ) : undefined
           }
           fields={filterFields}
           filters={filters}
           onApply={setFilters}
+          disabled={loading}
         />
-        <Table>
+        <Table loading={loading}>
           <TableHead>
             <tr>
               <TH>Facility</TH>

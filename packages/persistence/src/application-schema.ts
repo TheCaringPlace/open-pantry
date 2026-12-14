@@ -195,6 +195,33 @@ create index if not exists "householdMembers_personId_idx"
 create unique index if not exists people_userId_unique
   on people ("userId") where "userId" is not null;
 
+create index if not exists people_updatedAt_asc_id_idx
+  on people ("updatedAt", id);
+create index if not exists people_updatedAt_desc_id_idx
+  on people ("updatedAt" desc, id);
+create index if not exists people_lastName_asc_id_idx
+  on people ("lastName" asc nulls last, id);
+create index if not exists people_lastName_desc_id_idx
+  on people ("lastName" desc nulls first, id);
+create index if not exists people_lastName_firstName_id_idx
+  on people ("lastName" asc nulls last, "firstName" asc nulls last, id);
+create index if not exists people_roles_gin_idx on people using gin (roles);
+
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_trgm') then
+    execute 'create extension if not exists pg_trgm';
+    execute 'create index if not exists people_search_trigram_idx on people using gin (
+      "firstName" gin_trgm_ops,
+      "middleName" gin_trgm_ops,
+      "lastName" gin_trgm_ops,
+      "legacyId" gin_trgm_ops,
+      email gin_trgm_ops,
+      phone gin_trgm_ops
+    )';
+  end if;
+end $$;
+
 create table if not exists "timeEntries" (
   id text primary key,
   "personId" text not null references people (id) on delete restrict,
@@ -213,8 +240,16 @@ create index if not exists "timeEntries_personId_idx"
   on "timeEntries" ("personId");
 create index if not exists "timeEntries_clockedOutAt_id_idx"
   on "timeEntries" ("clockedOutAt" desc, id desc);
+create index if not exists "timeEntries_personId_clockedOutAt_id_idx"
+  on "timeEntries" ("personId", "clockedOutAt" desc, id desc);
+create index if not exists "timeEntries_open_personId_clockedInAt_idx"
+  on "timeEntries" ("personId", "clockedInAt" desc)
+  where "clockedOutAt" is null;
 create index if not exists "timeEntries_completed_clockedInAt_idx"
   on "timeEntries" ("clockedInAt") where "clockedOutAt" is not null;
+create index if not exists "timeEntries_due_autoClockOutAt_idx"
+  on "timeEntries" ("autoClockOutAt")
+  where "clockedOutAt" is null and "autoClockOutAt" is not null;
 
 create table if not exists visits (
   id text primary key,
@@ -234,6 +269,11 @@ create table if not exists visits (
 
 create index if not exists visits_clientId_idx on visits ("clientId");
 create index if not exists visits_occurredAt_id_idx on visits ("occurredAt" desc, id);
+create index if not exists visits_occurredAt_asc_id_idx on visits ("occurredAt", id);
+create index if not exists visits_createdAt_id_idx on visits ("createdAt" desc, id);
+create index if not exists visits_createdAt_asc_id_idx on visits ("createdAt", id);
+create index if not exists visits_status_id_idx on visits (status, id);
+create index if not exists visits_status_desc_id_idx on visits (status desc, id);
 
 create table if not exists notes (
   id text primary key,

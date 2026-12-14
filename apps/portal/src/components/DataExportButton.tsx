@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useMutation } from "@tanstack/preact-query";
 import { Download } from "lucide-preact";
 import { Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { createTableCsv, type ExportColumn } from "../shared/table-csv.js";
@@ -20,9 +21,13 @@ export function DataExportButton<T extends object>({
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [fieldFilter, setFieldFilter] = useState("");
-  const [exporting, setExporting] = useState(false);
   const [loadedCount, setLoadedCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const exportMutation = useMutation({
+    mutationFn: loadRows,
+    gcTime: 0,
+  });
+  const exporting = exportMutation.isPending;
   const sortedColumns = columns.toSorted((left, right) => left.label.localeCompare(right.label));
   const normalizedFilter = fieldFilter.trim().toLocaleLowerCase();
   const visibleColumns = normalizedFilter
@@ -56,11 +61,10 @@ export function DataExportButton<T extends object>({
     if (!selected.length || exporting) {
       return;
     }
-    setExporting(true);
     setLoadedCount(0);
     setError(null);
     try {
-      const rows = await loadRows(setLoadedCount);
+      const rows = await exportMutation.mutateAsync(setLoadedCount);
       const chosenColumns = sortedColumns.filter(({ key }) => selected.includes(key));
       const csv = createTableCsv(rows, chosenColumns);
       const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
@@ -74,7 +78,7 @@ export function DataExportButton<T extends object>({
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to export this table.");
     } finally {
-      setExporting(false);
+      exportMutation.reset();
     }
   }
 
