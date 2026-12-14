@@ -24,6 +24,18 @@ import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/s
 import { registerVisitRoutes } from "@thecaringplace/open-pantry-portal-api/visits/routes.js";
 import { connectTestPersistence } from "./support/persistence.js";
 
+type ExplainPlanNode = {
+  "Index Name"?: string;
+  Plans?: ExplainPlanNode[];
+};
+
+function planIndexNames(plan: ExplainPlanNode): string[] {
+  return [
+    ...(plan["Index Name"] ? [plan["Index Name"]] : []),
+    ...(plan.Plans ?? []).flatMap(planIndexNames),
+  ];
+}
+
 describe("visit list API", () => {
   let database: PGlite;
   let db: Kysely<PersistenceDatabase>;
@@ -152,6 +164,12 @@ describe("visit list API", () => {
     assert.equal(response.statusCode, 400, response.body);
   });
 
+  it("rejects numeric sorting for the indexed visit sort fields", async () => {
+    const response = await app.inject("/visits?sortBy=occurredAt&sortType=number");
+
+    assert.equal(response.statusCode, 400, response.body);
+  });
+
   it("sorts by a supported field and keeps that order across pages", async () => {
     const firstPage = await app.inject("/visits?sortBy=occurredAt&sortDirection=asc");
 
@@ -175,37 +193,30 @@ describe("visit list API", () => {
     assert.equal(changedSort.statusCode, 400, changedSort.body);
   });
 
-  it("sorts visit table relationship columns by their displayed names", async () => {
+  it("sorts by indexed fields and includes runners without a volunteer role", async () => {
     const now = new Date().toISOString();
-    const people = [
-      ["sort-client-alpha", ["client"], "SortClient", "Alpha"],
-      ["sort-client-zulu", ["client"], "SortClient", "Zulu"],
-      ["sort-runner-alpha", ["volunteer"], "SortRunner", "Alpha"],
-      ["sort-runner-zulu", ["volunteer"], "SortRunner", "Zulu"],
-    ].map(([id, roles, firstName, lastName]) => {
-      const { householdMembers: _householdMembers, ...person } = personSchema.parse({
-        id,
-        roles,
-        firstName,
-        lastName,
-        createdAt: now,
-        updatedAt: now,
-      });
-      return person;
+    const { householdMembers: _householdMembers, ...runner } = personSchema.parse({
+      id: "sort-runner-other-role",
+      roles: ["donor"],
+      firstName: "Sort",
+      lastName: "Runner",
+      createdAt: now,
+      updatedAt: now,
     });
+    const people = [runner];
     await db.insertInto("people").values(people).execute();
 
     const visits = [
-      ["sort-visit-alpha-client", "sort-client-alpha", "sort-runner-zulu"],
-      ["sort-visit-zulu-client", "sort-client-zulu", "sort-runner-alpha"],
-    ].map(([id, clientId, runnerId]) =>
+      ["sort-visit-cancelled", "cancelled", null],
+      ["sort-visit-completed", "completed", runner.id],
+    ].map(([id, status, runnerId]) =>
       visitSchema.parse({
         id,
         occurredAt: now,
         performedByVolunteerId: runnerId,
-        status: "completed",
-        legacyId: "",
-        clientId,
+        status,
+        legacyId: "IndexSort",
+        clientId: "client-1",
         administrations: [],
         createdAt: now,
         updatedAt: now,
@@ -214,27 +225,26 @@ describe("visit list API", () => {
     await db.insertInto("visits").values(visits).execute();
 
     try {
-      const clientFirstPage = await app.inject(
-        "/visits?search=SortClient&sortBy=clientName&sortDirection=asc&pageSize=1",
+      const firstPage = await app.inject(
+        "/visits?search=IndexSort&sortBy=status&sortDirection=asc&pageSize=1",
       );
-      assert.equal(clientFirstPage.statusCode, 200, clientFirstPage.body);
-      assert.equal(clientFirstPage.json().items[0].id, "sort-visit-alpha-client");
-      const clientSecondPage = await app.inject(
-        `/visits?search=SortClient&sortBy=clientName&sortDirection=asc&pageSize=1&cursor=${encodeURIComponent(clientFirstPage.json().cursor)}`,
+      assert.equal(firstPage.statusCode, 200, firstPage.body);
+      assert.equal(firstPage.json().items[0].id, "sort-visit-cancelled");
+      const secondPage = await app.inject(
+        `/visits?search=IndexSort&sortBy=status&sortDirection=asc&pageSize=1&cursor=${encodeURIComponent(firstPage.json().cursor)}`,
       );
-      assert.equal(clientSecondPage.statusCode, 200, clientSecondPage.body);
-      assert.equal(clientSecondPage.json().items[0].id, "sort-visit-zulu-client");
+      assert.equal(secondPage.statusCode, 200, secondPage.body);
+      assert.equal(secondPage.json().items[0].id, "sort-visit-completed");
+      assert.equal(secondPage.json().items[0].performedByName, "Sort Runner");
 
-      const runnerFirstPage = await app.inject(
-        "/visits?search=SortRunner&sortBy=performedByName&sortDirection=asc&pageSize=1",
+      const fullPage = await app.inject(
+        "/visits?search=IndexSort&sortBy=status&sortDirection=asc&pageSize=2",
       );
-      assert.equal(runnerFirstPage.statusCode, 200, runnerFirstPage.body);
-      assert.equal(runnerFirstPage.json().items[0].id, "sort-visit-zulu-client");
-      const runnerSecondPage = await app.inject(
-        `/visits?search=SortRunner&sortBy=performedByName&sortDirection=asc&pageSize=1&cursor=${encodeURIComponent(runnerFirstPage.json().cursor)}`,
+      assert.equal(fullPage.statusCode, 200, fullPage.body);
+      assert.deepEqual(
+        fullPage.json().items.map((visit: { id: string }) => visit.id),
+        ["sort-visit-cancelled", "sort-visit-completed"],
       );
-      assert.equal(runnerSecondPage.statusCode, 200, runnerSecondPage.body);
-      assert.equal(runnerSecondPage.json().items[0].id, "sort-visit-alpha-client");
     } finally {
       await db
         .deleteFrom("visits")
@@ -262,5 +272,53 @@ describe("visit list API", () => {
       visits.map(({ id }) => id),
       ["visit-000"],
     );
+  });
+
+  it("uses PostgreSQL indexes for every supported visit sort", async () => {
+    await database.exec(`
+      insert into visits (id, "occurredAt", status, "legacyId", "clientId", administrations)
+      select
+        'index-plan-' || visit_number::text,
+        '2026-01-01T00:00:00Z'::timestamptz + visit_number * interval '1 second',
+        case when visit_number % 2 = 0 then 'completed' else 'cancelled' end,
+        '',
+        'client-1',
+        '[]'::jsonb
+      from generate_series(1, 10000) as visit_number;
+      analyze visits;
+      analyze people;
+    `);
+
+    try {
+      const expectedIndexes = [
+        { sortBy: "occurredAt", sortDirection: "desc", index: "visits_occurredat_id_idx" },
+        {
+          sortBy: "occurredAt",
+          sortDirection: "asc",
+          index: "visits_occurredat_asc_id_idx",
+        },
+        { sortBy: "status", sortDirection: "asc", index: "visits_status_id_idx" },
+        { sortBy: "status", sortDirection: "desc", index: "visits_status_desc_id_idx" },
+      ] as const;
+
+      for (const { sortBy, sortDirection, index } of expectedIndexes) {
+        const query = persistence.visitRepository
+          .listIdsQuery({ pageSize: 50, sortBy, sortDirection, sortType: "text" })
+          .compile();
+        const result = await database.query<{ "QUERY PLAN": { Plan: ExplainPlanNode }[] }>(
+          `explain (format json) ${query.sql}`,
+          query.parameters.map(String),
+        );
+        const plan = result.rows[0]?.["QUERY PLAN"]?.[0]?.Plan;
+
+        assert.ok(plan, `PostgreSQL returned no plan for ${sortBy} ${sortDirection}.`);
+        assert.ok(
+          planIndexNames(plan).includes(index),
+          `Expected ${index} for ${sortBy} ${sortDirection}; got ${JSON.stringify(plan)}.`,
+        );
+      }
+    } finally {
+      await database.exec("delete from visits where id like 'index-plan-%'");
+    }
   });
 });

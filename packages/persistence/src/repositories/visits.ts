@@ -15,7 +15,6 @@ import {
   searchPattern,
   sortableCursorCondition,
   sortableFieldExpression,
-  sortableValueExpression,
   timestampDateWindowCondition,
 } from "../query-helpers.js";
 import { jsonb } from "../sql.js";
@@ -37,48 +36,47 @@ type ClientKioskStartInput = {
 const visitFilterFields = new Set(Object.keys(visitSchema.shape));
 const visitSortFields = new Set(["occurredAt", "status"]);
 
+type VisitListIdsOptions = {
+  cursor?: PaginationCursor | null | undefined;
+  pageSize: number;
+  search?: string | null | undefined;
+  clientId?: string | null | undefined;
+  filters?: AdvancedFilter[] | null | undefined;
+  sortBy?: string | undefined;
+  sortDirection?: "asc" | "desc" | undefined;
+  sortType?: "text" | "number" | undefined;
+};
+
 export class VisitRepository {
   constructor(private readonly db: Database) {}
 
-  listIds(options: {
-    cursor?: PaginationCursor | null | undefined;
-    pageSize: number;
-    search?: string | null | undefined;
-    clientId?: string | null | undefined;
-    filters?: AdvancedFilter[] | null | undefined;
-    sortBy?: string | undefined;
-    sortDirection?: "asc" | "desc" | undefined;
-    sortType?: "text" | "number" | undefined;
-  }) {
+  listIds(options: VisitListIdsOptions) {
+    return this.listIdsQuery(options).execute();
+  }
+
+  listIdsQuery(options: VisitListIdsOptions) {
     const sortBy = options.sortBy ?? "occurredAt";
     const sortDirection = options.sortDirection ?? "desc";
     const sortType = options.sortType ?? "text";
     let sortValue: RawBuilder<string | number | null>;
-    if (sortBy === "clientName") {
-      sortValue = sortableValueExpression(
-        sql<
-          string | null
-        >`concat_ws(' ', ${sql.ref("client.firstName")}, nullif(${sql.ref("client.middleName")}, ''), ${sql.ref("client.lastName")})`,
-        sortType,
-      );
-    } else if (sortBy === "performedByName") {
-      sortValue = sortableValueExpression(
-        sql<
-          string | null
-        >`case when ${sql.ref("runner.id")} is null then '' else coalesce(nullif(concat_ws(' ', ${sql.ref("runner.firstName")}, ${sql.ref("runner.lastName")}), ''), ${sql.ref("runner.id")}) end`,
-        sortType,
-      );
+    if (sortType === "text" && sortBy === "occurredAt") {
+      sortValue = sql<string | null>`${sql.ref("v.occurredAt")}`;
+    } else if (sortType === "text" && sortBy === "status") {
+      sortValue = sql<string | null>`${sql.ref("v.status")}`;
     } else {
       sortValue = sortableFieldExpression("v", sortBy, sortType, visitSortFields, new Set());
     }
+    const cursorValue =
+      sortType === "text" && sortBy === "occurredAt"
+        ? sql<string | null>`${sql.ref("v.occurredAt")}::text`
+        : sortValue;
     const pattern = searchPattern(options.search ?? "");
     let query = this.db
       .selectFrom("visits as v")
       .innerJoin("people as client", "client.id", "v.clientId")
-      .leftJoin("people as runner", "runner.id", "v.performedByVolunteerId")
-      .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`)
-      .where(sql<boolean>`(runner.id is null or runner.roles @> ARRAY['volunteer']::text[])`);
+      .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`);
     if (options.search) {
+      query = query.leftJoin("people as runner", "runner.id", "v.performedByVolunteerId");
       query = query.where((expression) =>
         expression.or([
           sql<boolean>`${sql.ref("v.legacyId")} ilike ${pattern}`,
@@ -105,12 +103,10 @@ export class VisitRepository {
     }
     return query
       .select(["v.id", "v.occurredAt"])
-      .select(sortValue.as("sortValue"))
-      .orderBy(sql<boolean>`(${sortValue} is null)`, "asc")
+      .select(cursorValue.as("sortValue"))
       .orderBy(sortValue, sortDirection)
       .orderBy("v.id", "asc")
-      .limit(options.pageSize + 1)
-      .execute();
+      .limit(options.pageSize + 1);
   }
   previousVisits(clientIds: string[], earliestPeriodStart: string, occurredAt: string) {
     return this.db
@@ -131,7 +127,6 @@ export class VisitRepository {
       .innerJoin("people as client", "client.id", "v.clientId")
       .leftJoin("people as runner", "runner.id", "v.performedByVolunteerId")
       .where(sql<boolean>`client.roles @> ARRAY['client']::text[]`)
-      .where(sql<boolean>`(runner.id is null or runner.roles @> ARRAY['volunteer']::text[])`)
       .select([
         "v.id",
         "v.occurredAt",
