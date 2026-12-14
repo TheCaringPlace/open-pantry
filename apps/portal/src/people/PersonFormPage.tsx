@@ -564,7 +564,6 @@ export default function PersonFormPage({
         action={
           clientId &&
           loadedClient &&
-          onPersonUpdated &&
           (canManageOperations || canWriteContent || canManageFundraising) ? (
             <PersonRoleControl
               canManageFundraising={canManageFundraising}
