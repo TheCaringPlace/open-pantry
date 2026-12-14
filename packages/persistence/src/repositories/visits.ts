@@ -34,7 +34,7 @@ type ClientKioskStartInput = {
   now: string;
 };
 const visitFilterFields = new Set(Object.keys(visitSchema.shape));
-const visitSortFields = new Set(["occurredAt", "status"]);
+const visitSortFields = new Set(["occurredAt", "createdAt", "status"]);
 
 type VisitListIdsOptions = {
   cursor?: PaginationCursor | null | undefined;
@@ -61,14 +61,16 @@ export class VisitRepository {
     let sortValue: RawBuilder<string | number | null>;
     if (sortType === "text" && sortBy === "occurredAt") {
       sortValue = sql<string | null>`${sql.ref("v.occurredAt")}`;
+    } else if (sortType === "text" && sortBy === "createdAt") {
+      sortValue = sql<string | null>`${sql.ref("v.createdAt")}`;
     } else if (sortType === "text" && sortBy === "status") {
       sortValue = sql<string | null>`${sql.ref("v.status")}`;
     } else {
       sortValue = sortableFieldExpression("v", sortBy, sortType, visitSortFields, new Set());
     }
     const cursorValue =
-      sortType === "text" && sortBy === "occurredAt"
-        ? sql<string | null>`${sql.ref("v.occurredAt")}::text`
+      sortType === "text" && (sortBy === "occurredAt" || sortBy === "createdAt")
+        ? sql<string | null>`${sql.ref(`v.${sortBy}`)}::text`
         : sortValue;
     const pattern = searchPattern(options.search ?? "");
     let query = this.db
