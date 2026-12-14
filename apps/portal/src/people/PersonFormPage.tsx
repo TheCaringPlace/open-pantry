@@ -229,13 +229,13 @@ export default function PersonFormPage({
   const availablePersonTabs: Array<{ id: PersonTab; label: string }> = [
     { id: "profile", label: "Basic demographics" },
     ...(loadedClient?.roles.includes("client") ? clientRoleTabs : []),
-    ...(clientId && loadedClient ? [notesFilesTab] : []),
     ...(canViewTimeEntries ? [{ id: "time-entries" as const, label: "Time entries" }] : []),
     ...(canManageOperations &&
     (loadedClient?.roles.includes("client") || loadedClient?.roles.includes("volunteer"))
       ? [{ id: "badges" as const, label: "Badges" }]
       : []),
     ...(canViewDonations ? [{ id: "donations" as const, label: "Donations" }] : []),
+    ...(clientId && loadedClient ? [notesFilesTab] : []),
   ];
   const visibleActiveTab = availablePersonTabs.some(({ id }) => id === activeTab)
     ? activeTab

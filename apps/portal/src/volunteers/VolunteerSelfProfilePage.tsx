@@ -349,17 +349,6 @@ export default function VolunteerSelfProfilePage({
           >
             Profile
           </Button>
-          <Button
-            variant="tab"
-            aria-controls="volunteer-notes-files-panel"
-            aria-selected={visibleActiveTab === "notes-files"}
-            id="volunteer-notes-files-tab"
-            onClick={() => navigateToTab("notes-files")}
-            role="tab"
-            type="button"
-          >
-            Notes &amp; files
-          </Button>
           {canViewTimeEntries && (
             <Button
               variant="tab"
@@ -386,6 +375,17 @@ export default function VolunteerSelfProfilePage({
               Badges
             </Button>
           )}
+          <Button
+            variant="tab"
+            aria-controls="volunteer-notes-files-panel"
+            aria-selected={visibleActiveTab === "notes-files"}
+            id="volunteer-notes-files-tab"
+            onClick={() => navigateToTab("notes-files")}
+            role="tab"
+            type="button"
+          >
+            Notes &amp; files
+          </Button>
         </div>
       )}
       <div
