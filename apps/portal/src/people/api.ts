@@ -76,6 +76,11 @@ export const getVolunteerBadge = (id: string): Promise<VolunteerBadgeStatusRespo
     .GET("/api/people/{id}/badge", { params: { path: { id } } })
     .then(unwrapApiResponse);
 
+export const getVolunteerBadgeForPrint = (id: string): Promise<VolunteerBadgeIssueResponse> =>
+  pantryApiClient
+    .GET("/api/people/{id}/badge/print", { params: { path: { id } } })
+    .then(unwrapApiResponse);
+
 export const issueVolunteerBadge = (id: string): Promise<VolunteerBadgeIssueResponse> =>
   pantryApiClient
     .POST("/api/people/{id}/badge", { params: { path: { id } } })
@@ -90,6 +95,11 @@ export const revokeVolunteerBadge = (id: string): Promise<void> =>
 export const getClientBadge = (id: string): Promise<ClientBadgeStatusResponse> =>
   pantryApiClient
     .GET("/api/people/{id}/client-badge", { params: { path: { id } } })
+    .then(unwrapApiResponse);
+
+export const getClientBadgeForPrint = (id: string): Promise<ClientBadgeIssueResponse> =>
+  pantryApiClient
+    .GET("/api/people/{id}/client-badge/print", { params: { path: { id } } })
     .then(unwrapApiResponse);
 
 export const issueClientBadge = (id: string): Promise<ClientBadgeIssueResponse> =>

@@ -17,6 +17,7 @@ const generated = {
   APP_DB_PASSWORD: randomBytes(32).toString("hex"),
   BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
   TIME_TRACKER_TOKEN_SECRET: randomBytes(32).toString("hex"),
+  BADGE_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
   BOOTSTRAP_ADMIN_PASSWORD: randomBytes(24).toString("base64url"),
 };
 for (const [key, value] of Object.entries(generated)) {

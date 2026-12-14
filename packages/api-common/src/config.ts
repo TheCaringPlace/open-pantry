@@ -29,6 +29,7 @@ const environmentSchema = z
 
     BETTER_AUTH_SECRET: optionalSecret,
     TIME_TRACKER_TOKEN_SECRET: optionalSecret,
+    BADGE_ENCRYPTION_KEY: optionalSecret.pipe(z.hex().length(64).optional()),
     BOOTSTRAP_ADMIN_EMAIL: optionalTrimmedString,
     BOOTSTRAP_ADMIN_PASSWORD: optionalSecret,
     PUBLIC_APP_URL: optionalTrimmedString,
@@ -72,6 +73,18 @@ const environmentSchema = z
         code: "custom",
         path: ["TIME_TRACKER_TOKEN_SECRET"],
         message: "must contain at least 32 characters in production",
+      });
+    }
+
+    if (
+      environment.NODE_ENV === "production" &&
+      environment.SERVICE_ROLE === "portal" &&
+      !environment.BADGE_ENCRYPTION_KEY
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["BADGE_ENCRYPTION_KEY"],
+        message: "is required in production for the Portal",
       });
     }
 
@@ -123,6 +136,7 @@ export function parseConfig(input: NodeJS.ProcessEnv) {
     logLevel: environment.LOG_LEVEL,
     betterAuthSecret: environment.BETTER_AUTH_SECRET,
     timeTrackerTokenSecret: environment.TIME_TRACKER_TOKEN_SECRET,
+    badgeEncryptionKey: environment.BADGE_ENCRYPTION_KEY,
     bootstrapAdminEmail: environment.BOOTSTRAP_ADMIN_EMAIL,
     bootstrapAdminPassword: environment.BOOTSTRAP_ADMIN_PASSWORD,
     publicAppUrl: isProduction

@@ -159,6 +159,9 @@ export default function PersonFormPage({
   const [selectedFacility, setSelectedFacility] = useState<EntitySelection | null>(null);
   const loading = Boolean(clientId && personQuery.isLoading);
   const [saving, setSaving] = useState(false);
+  const [visibleBadgePreview, setVisibleBadgePreview] = useState<"client" | "volunteer" | null>(
+    null,
+  );
   const [error, setError] = useState<string | Error | null>(null);
   const initializedForRef = useRef<string | null>(null);
   const saveMutation = useMutation({
@@ -716,13 +719,24 @@ export default function PersonFormPage({
               role="tabpanel"
             >
               {visibleActiveTab === "badges" && loadedClient.roles.includes("client") && (
-                <ClientBadgePanel clientId={clientId} displayName={formatName(loadedClient)} />
+                <ClientBadgePanel
+                  clientId={clientId}
+                  displayName={formatName(loadedClient)}
+                  preview={{
+                    visible: visibleBadgePreview === "client",
+                    onReady: () => setVisibleBadgePreview("client"),
+                  }}
+                />
               )}
               {visibleActiveTab === "badges" && loadedClient.roles.includes("volunteer") && (
                 <VolunteerBadgePanel
                   displayName={formatName(loadedClient)}
                   isActive={loadedClient.status === "active"}
                   personId={clientId}
+                  preview={{
+                    visible: visibleBadgePreview === "volunteer",
+                    onReady: () => setVisibleBadgePreview("volunteer"),
+                  }}
                 />
               )}
             </div>

@@ -169,6 +169,11 @@ create table if not exists "volunteerBadges" (
   "revokedAt" timestamptz
 );
 
+-- Pre-encryption badges were test data and have no recoverable barcode.
+alter table "volunteerBadges" add column if not exists "tokenCiphertext" text;
+delete from "volunteerBadges" where "tokenCiphertext" is null;
+alter table "volunteerBadges" alter column "tokenCiphertext" set not null;
+
 create unique index if not exists "volunteerBadges_active_person_unique"
   on "volunteerBadges" ("personId") where "revokedAt" is null;
 
@@ -182,6 +187,10 @@ create table if not exists "clientBadges" (
   "createdAt" timestamptz not null default now(),
   "revokedAt" timestamptz
 );
+
+alter table "clientBadges" add column if not exists "tokenCiphertext" text;
+delete from "clientBadges" where "tokenCiphertext" is null;
+alter table "clientBadges" alter column "tokenCiphertext" set not null;
 
 create unique index if not exists "clientBadges_active_person_unique"
   on "clientBadges" ("personId") where "revokedAt" is null;

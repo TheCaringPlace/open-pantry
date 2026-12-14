@@ -3,20 +3,28 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type { ClientBadgeStatusResponse } from "@thecaringplace/open-pantry-contracts";
 import { ErrorContent, Button, Notice, useBranding } from "@thecaringplace/open-pantry-ui";
-import { getClientBadge, issueClientBadge, revokeClientBadge } from "../people/api.js";
+import {
+  getClientBadge,
+  getClientBadgeForPrint,
+  issueClientBadge,
+  revokeClientBadge,
+} from "../people/api.js";
+import { useBadgePrint, type BadgePreviewControls } from "../people/useBadgePrint.js";
 
 export function ClientBadgePanel({
   clientId,
   displayName,
+  preview,
 }: {
   clientId: string;
   displayName: string;
+  preview?: BadgePreviewControls;
 }) {
-  const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | Error | null>(null);
   const queryClient = useQueryClient();
+  const queryKey = ["client-badge", clientId] as const;
   const statusQuery = useQuery({
-    queryKey: ["client-badge", clientId],
+    queryKey,
     queryFn: () => getClientBadge(clientId),
   });
   const status = statusQuery.data ?? null;
@@ -25,26 +33,26 @@ export function ClientBadgePanel({
     statusQuery.isError,
     "Unable to load client badge status.",
   );
-  const issueMutation = useMutation({
-    mutationFn: () => issueClientBadge(clientId),
-    onSuccess: (issued) =>
-      queryClient.setQueryData<ClientBadgeStatusResponse>(["client-badge", clientId], {
-        active: true,
-        createdAt: issued.createdAt,
-      }),
+  const { prepare, token, clearPreview } = useBadgePrint({
+    queryKey,
+    status,
+    issue: () => issueClientBadge(clientId),
+    reprint: () => getClientBadgeForPrint(clientId),
+    preview,
   });
   const revokeMutation = useMutation({
     mutationFn: () => revokeClientBadge(clientId),
     onSuccess: () =>
-      queryClient.setQueryData<ClientBadgeStatusResponse>(["client-badge", clientId], {
+      queryClient.setQueryData<ClientBadgeStatusResponse>(queryKey, {
         active: false,
         createdAt: null,
       }),
   });
-  const busy = issueMutation.isPending || revokeMutation.isPending;
+  const busy = prepare.isPending || revokeMutation.isPending;
 
-  async function generate() {
+  async function prepareBadge(action: "issue" | "reprint") {
     if (
+      action === "issue" &&
       status?.active &&
       !window.confirm("Generating a new badge will disable the current badge. Continue?")
     ) {
@@ -52,11 +60,9 @@ export function ClientBadgePanel({
     }
     setError(null);
     try {
-      const issued = await issueMutation.mutateAsync();
-      setToken(issued.token);
+      await prepare.mutateAsync(action);
     } catch (reason) {
-      setError(reason instanceof Error ? reason : "Unable to generate client badge.");
-    } finally {
+      setError(reason instanceof Error ? reason : "Unable to prepare the client badge.");
     }
   }
 
@@ -67,10 +73,9 @@ export function ClientBadgePanel({
     setError(null);
     try {
       await revokeMutation.mutateAsync();
-      setToken(null);
+      clearPreview();
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to revoke client badge.");
-    } finally {
     }
   }
 
@@ -92,12 +97,21 @@ export function ClientBadgePanel({
         </p>
       )}
       <div class="flex flex-wrap gap-3">
+        {status?.active && (
+          <Button disabled={busy} onClick={() => void prepareBadge("reprint")} type="button">
+            {prepare.isPending && prepare.variables === "reprint" ? "Preparing…" : "Reprint badge"}
+          </Button>
+        )}
         <Button
           disabled={busy || status === null || statusQuery.isPending}
-          onClick={() => void generate()}
+          onClick={() => void prepareBadge("issue")}
           type="button"
+          variant={status?.active ? "secondary" : "primary"}
         >
-          {getBadgeActionLabel(busy, status?.active ?? false)}
+          {getBadgeActionLabel(
+            prepare.isPending && prepare.variables === "issue",
+            status?.active ?? false,
+          )}
         </Button>
         {status?.active && (
           <Button disabled={busy} onClick={() => void revoke()} type="button" variant="secondary">
@@ -105,7 +119,7 @@ export function ClientBadgePanel({
           </Button>
         )}
       </div>
-      {token && <ClientBadgePrint displayName={displayName} token={token} />}
+      {!busy && token && <ClientBadgePrint key={token} displayName={displayName} token={token} />}
     </section>
   );
 }

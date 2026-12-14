@@ -15,6 +15,45 @@ describe("PostgreSQL persistence schema", () => {
     }
   });
 
+  it("removes hash-only test badges during upgrade and preserves encrypted badges on rerun", async () => {
+    const database = new PGlite();
+
+    try {
+      await database.exec(applicationSchemaSql);
+      await database.exec(`
+        alter table "volunteerBadges" drop column "tokenCiphertext";
+        alter table "clientBadges" drop column "tokenCiphertext";
+        insert into people (id, roles) values ('person-1', array['client', 'volunteer']);
+        insert into "volunteerBadges" (id, "personId", "tokenHash")
+          values ('old-volunteer', 'person-1', 'old-volunteer-hash');
+        insert into "clientBadges" (id, "personId", "tokenHash")
+          values ('old-client', 'person-1', 'old-client-hash');
+      `);
+
+      await database.exec(applicationSchemaSql);
+      await database.exec(`
+        insert into "volunteerBadges" (id, "personId", "tokenHash", "tokenCiphertext")
+          values ('new-volunteer', 'person-1', 'new-volunteer-hash', 'volunteer-ciphertext');
+        insert into "clientBadges" (id, "personId", "tokenHash", "tokenCiphertext")
+          values ('new-client', 'person-1', 'new-client-hash', 'client-ciphertext');
+      `);
+      await database.exec(applicationSchemaSql);
+
+      const { rows } = await database.query(`
+        select id, "tokenCiphertext" from "clientBadges"
+        union all
+        select id, "tokenCiphertext" from "volunteerBadges"
+        order by id
+      `);
+      expect(rows).toEqual([
+        { id: "new-client", tokenCiphertext: "client-ciphertext" },
+        { id: "new-volunteer", tokenCiphertext: "volunteer-ciphertext" },
+      ]);
+    } finally {
+      await database.close();
+    }
+  });
+
   it("creates the application schema idempotently on a fresh database", async () => {
     const database = new PGlite();
 

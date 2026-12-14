@@ -11,7 +11,7 @@ This guide covers how to develop Open Pantry.
 ## Build and Start the App
 
 1. Run `pnpm install`
-2. Run `pnpm secrets:init` once. It creates `.env` with random PostgreSQL, Better Auth, and bootstrap-password values.
+2. Run `pnpm secrets:init` once to create `.env` with random secrets. If you already have an `.env` without `BADGE_ENCRYPTION_KEY`, generate one with `openssl rand -hex 32` and add it to the existing file.
 3. Run `pnpm dev` this will create the Postgres Docker container and start the app
 4. Open the Portal at `http://localhost:5173/portal/` and the Time Tracker at `http://localhost:5175/time-tracker/`
 5. Sign in to the Portal with `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`.

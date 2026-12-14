@@ -49,7 +49,7 @@ describe("client visit kiosk API", () => {
     )`.execute(db);
     await sql`create table "clientBadges" (
       id text primary key, "personId" text not null, "tokenHash" text not null,
-      "createdAt" text not null, "revokedAt" text
+      "tokenCiphertext" text not null, "createdAt" text not null, "revokedAt" text
     )`.execute(db);
     await sql`create table "serviceDefinitions" (id text primary key, name text not null, active boolean not null)`.execute(
       db,
@@ -144,6 +144,7 @@ describe("client visit kiosk API", () => {
         id: "client-badge-1",
         personId: "client-1",
         tokenHash: createHash("sha256").update(badgeToken).digest("hex"),
+        tokenCiphertext: "unused-by-kiosk",
         createdAt: new Date().toISOString(),
         revokedAt: null,
       })

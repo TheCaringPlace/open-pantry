@@ -67,7 +67,7 @@ PORTAL_PORT=127.0.0.1:8080
 TIME_TRACKER_PORT=127.0.0.1:8081
 ```
 
-Use your actual hostname and an administrator email you control. Application images are pinned by digest in `compose.yaml`, so deployments do not silently track mutable image tags. The helper independently generates `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `BETTER_AUTH_SECRET`, `TIME_TRACKER_TOKEN_SECRET`, and `BOOTSTRAP_ADMIN_PASSWORD`; keep all generated values. Production requires both application secrets to be at least 32 characters. `BETTER_AUTH_SECRET` is used by the initializer and Portal only; `TIME_TRACKER_TOKEN_SECRET` is used by Portal and Time Tracker to sign kiosk credentials. Do not substitute one for the other. Treat `.env` like a password file: do not commit, email, or put it in a public backup. The helper creates it with owner-only permissions; preserve those permissions.
+Use your actual hostname and an administrator email you control. Application images are pinned by digest in `compose.yaml`, so deployments do not silently track mutable image tags. The helper independently generates `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `BETTER_AUTH_SECRET`, `TIME_TRACKER_TOKEN_SECRET`, `BADGE_ENCRYPTION_KEY`, and `BOOTSTRAP_ADMIN_PASSWORD`; keep all generated values. Production requires the Better Auth and Time Tracker secrets to be at least 32 characters. `BETTER_AUTH_SECRET` is used by the initializer and Portal only; `TIME_TRACKER_TOKEN_SECRET` is used by Portal and Time Tracker to sign kiosk credentials. `BADGE_ENCRYPTION_KEY` is a 64-character hexadecimal key used only by the Portal to encrypt badge barcodes. Treat `.env` like a password file: do not commit, email, or put it in a public backup. The helper creates it with owner-only permissions; preserve those permissions.
 
 The bootstrap administrator is created only when the authentication database has no users. Set the intended email before the first launch, sign in with the generated bootstrap password, and then create individual staff accounts with appropriate roles. Public self-registration is disabled. Keep the bootstrap password in a secure password manager and do not share administrator accounts.
 
@@ -248,7 +248,7 @@ The repository includes [`scripts/backup/restore-drill.sh`](../scripts/backup/re
 
 ### Upgrade
 
-Before an upgrade, make and verify a current backup. Then update the source checkout to the intended release/tag and rebuild/restart:
+Before an upgrade, make and verify a current backup. If your existing `.env` has no `BADGE_ENCRYPTION_KEY`, generate one with `openssl rand -hex 32` and add it before starting the updated Portal. Keep a secure copy of the key separate from database backups; losing it prevents reprinting issued badges. The badge schema upgrade removes test badge records created with the previous hash-only storage. Then update the source checkout to the intended release/tag and rebuild/restart:
 
 ```sh
 git fetch --tags

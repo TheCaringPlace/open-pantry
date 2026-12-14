@@ -52,13 +52,14 @@ describe("environment configuration", () => {
 
     assert.equal(trackerConfig.betterAuthSecret, undefined);
     assert.equal(trackerConfig.timeTrackerTokenSecret, "t".repeat(32));
+    assert.equal(trackerConfig.badgeEncryptionKey, undefined);
     assert.throws(
       () => parseConfig({ NODE_ENV: "production", SERVICE_ROLE: "tracker" }),
       /TIME_TRACKER_TOKEN_SECRET/,
     );
   });
 
-  it("requires both secrets for Portal and only the auth secret for initialization", () => {
+  it("requires the Portal secrets and only the auth secret for initialization", () => {
     assert.throws(
       () =>
         parseConfig({
@@ -71,6 +72,23 @@ describe("environment configuration", () => {
     assert.throws(
       () => parseConfig({ NODE_ENV: "production", SERVICE_ROLE: "portal" }),
       /BETTER_AUTH_SECRET/,
+    );
+
+    const portalEnvironment = {
+      NODE_ENV: "production",
+      SERVICE_ROLE: "portal",
+      BETTER_AUTH_SECRET: "a".repeat(32),
+      TIME_TRACKER_TOKEN_SECRET: "t".repeat(32),
+    };
+    assert.throws(() => parseConfig(portalEnvironment), /BADGE_ENCRYPTION_KEY/);
+    assert.throws(
+      () => parseConfig({ ...portalEnvironment, BADGE_ENCRYPTION_KEY: "x".repeat(64) }),
+      /BADGE_ENCRYPTION_KEY/,
+    );
+    const key = "ab".repeat(32);
+    assert.equal(
+      parseConfig({ ...portalEnvironment, BADGE_ENCRYPTION_KEY: key }).badgeEncryptionKey,
+      key,
     );
 
     const initConfig = parseConfig({
