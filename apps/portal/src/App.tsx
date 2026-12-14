@@ -8,6 +8,7 @@ import { lazyPage } from "./components/LazyPage.js";
 import { ToastProvider } from "./components/ToastProvider.js";
 import { IdentityPage } from "./pages/IdentityPage.js";
 import { NotFoundPage } from "./pages/NotFoundPage.js";
+import type { PersonTab } from "./people/personPaths.js";
 // oxlint-disable-next-line import/no-unassigned-import -- Vite bundles the shared Tailwind stylesheet.
 import "@thecaringplace/open-pantry-ui/style.css";
 
@@ -46,14 +47,7 @@ const PersonDetailsRoute = lazyPage<
   {
     personId: string;
     visitId?: string;
-    initialTab?:
-      | "profile"
-      | "visits"
-      | "history-eligibility"
-      | "notes-files"
-      | "time-entries"
-      | "badges"
-      | "donations";
+    tab?: PersonTab;
   } & PersonRoutePermissions
 >(() =>
   import("./people/PersonRoutes.js").then(({ PersonDetailsRoute: Page }) => ({ default: Page })),
@@ -402,7 +396,7 @@ function AuthenticatedPortalApp() {
               canManageFundraising={canManageFundraising}
               canReadContent={canReadContent}
               canWriteContent={canWriteContent}
-              initialTab="visits"
+              tab="visits"
               path="/portal/people/:personId/visits/:visitId"
             />
           )}
@@ -414,7 +408,7 @@ function AuthenticatedPortalApp() {
               canManageFundraising={canManageFundraising}
               canReadContent={canReadContent}
               canWriteContent={canWriteContent}
-              initialTab="visits"
+              tab="visits"
               path="/portal/people/:personId/visits"
             />
           )}
@@ -426,7 +420,7 @@ function AuthenticatedPortalApp() {
               canManageFundraising={canManageFundraising}
               canReadContent={canReadContent}
               canWriteContent={canWriteContent}
-              initialTab="history-eligibility"
+              tab="visit-history"
               path="/portal/people/:personId/visit-history"
             />
           )}
@@ -438,7 +432,7 @@ function AuthenticatedPortalApp() {
               canManageFundraising={canManageFundraising}
               canReadContent={canReadContent}
               canWriteContent={canWriteContent}
-              initialTab="time-entries"
+              tab="time-entries"
               path="/portal/people/:personId/time-entries"
             />
           )}
@@ -450,7 +444,7 @@ function AuthenticatedPortalApp() {
               canManageFundraising={canManageFundraising}
               canReadContent={canReadContent}
               canWriteContent={canWriteContent}
-              initialTab="donations"
+              tab="donations"
               path="/portal/people/:personId/donations"
             />
           )}
@@ -462,7 +456,7 @@ function AuthenticatedPortalApp() {
               canManageFundraising={canManageFundraising}
               canReadContent={canReadContent}
               canWriteContent={canWriteContent}
-              initialTab="notes-files"
+              tab="notes-files"
               path="/portal/people/:personId/notes-files"
             />
           )}
@@ -474,7 +468,7 @@ function AuthenticatedPortalApp() {
               canManageFundraising={canManageFundraising}
               canReadContent={canReadContent}
               canWriteContent={canWriteContent}
-              initialTab="badges"
+              tab="badges"
               path="/portal/people/:personId/badges"
             />
           )}
