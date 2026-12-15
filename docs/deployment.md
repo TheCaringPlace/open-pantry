@@ -85,7 +85,7 @@ docker compose up -d
 docker compose ps
 ```
 
-The Portal, Time Tracker, initializer, and auto-clockout worker use the `latest` tags published to GHCR by CI. PostgreSQL is pinned by digest in `compose.yaml`, and Dependabot proposes updates within PostgreSQL 17. A PostgreSQL major upgrade requires a planned migration of the existing database volume. The Compose resource limits have conservative defaults and can be tuned with the `*_MEMORY_LIMIT` and `*_CPU_LIMIT` variables documented in [Environment variables](environment-variables.md).
+The Portal, Time Tracker, initializer, and auto-clockout worker use the `latest` tags published to GHCR by CI. PostgreSQL is pinned by digest in `compose.yaml`, and Dependabot proposes image updates, including major versions. A PostgreSQL major upgrade requires a planned migration of the existing database volume. The Compose resource limits have conservative defaults and can be tuned with the `*_MEMORY_LIMIT` and `*_CPU_LIMIT` variables documented in [Environment variables](environment-variables.md).
 
 Compose first starts PostgreSQL, then runs the `init` service once. Initialization creates/updates the application schema, runs Better Auth migrations, initializes settings, and creates the bootstrap administrator if the authentication database has no users. The Portal, Time Tracker, and worker wait for successful completion. The initializer exits after completion; it is not a long-running service. Wait for the Portal and Time Tracker to become healthy, and inspect startup or runtime logs with:
 

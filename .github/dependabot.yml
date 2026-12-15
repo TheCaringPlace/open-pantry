@@ -27,6 +27,3 @@ updates:
       # CI publishes these images, and Compose builds the local variants.
       - dependency-name: thecaringplace/open-pantry-*
       - dependency-name: caring-place-pantry-*
-      # Existing database volumes need a planned PostgreSQL major upgrade.
-      - dependency-name: postgres
-        versions: [">= 18"]
