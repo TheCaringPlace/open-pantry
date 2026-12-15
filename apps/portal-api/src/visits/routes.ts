@@ -16,7 +16,7 @@ import {
   type VisitListItem,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
-import type { PantryAuth } from "../auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { z } from "zod";
 import { contentAccessPreHandler, resourceAccessPreHandler } from "../auth/routes.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";

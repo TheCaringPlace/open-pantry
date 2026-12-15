@@ -15,7 +15,7 @@ import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import { applicationSchemaSql } from "@thecaringplace/open-pantry-persistence";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { registerAttachmentRoutes } from "@thecaringplace/open-pantry-portal-api/attachments/routes.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { connectTestPersistence } from "./support/persistence.js";

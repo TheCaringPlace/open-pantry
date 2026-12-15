@@ -1,5 +1,6 @@
 import { createPersistence, type Persistence } from "@thecaringplace/open-pantry-persistence";
-import { createPantryAuth, type PantryAuth } from "./auth/auth.js";
+import { createPantryAuth, type PantryAuth } from "@thecaringplace/open-pantry-auth";
+import { sendPasswordSetupEmail } from "./mail/password-setup.js";
 import { registerAuthManagementRoutes, registerAuthRoutes } from "./auth/routes.js";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import { registerFieldDefinitionRoutes } from "./forms/routes.js";
@@ -24,7 +25,7 @@ export function buildPortalServer() {
     throw new Error("DEV_DATABASE_URL or DATABASE_URL is required to start the Portal API.");
   }
   const persistence = createPersistence(config.databaseUrl);
-  const auth = createPantryAuth(persistence.betterAuthPool);
+  const auth = createPantryAuth(persistence.betterAuthPool, sendPasswordSetupEmail);
   const settings = new SettingsStore(config.settingsDirectory);
   return createPortalServer(persistence, auth, settings);
 }

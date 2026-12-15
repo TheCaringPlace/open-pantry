@@ -16,7 +16,7 @@ import { PGliteDialect } from "kysely-pglite-dialect";
 import { volunteerBadgeIssueResponseSchema } from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { registerVolunteerBadgeRoutes } from "@thecaringplace/open-pantry-portal-api/people/badge-routes.js";
 import { registerClientBadgeRoutes } from "@thecaringplace/open-pantry-portal-api/people/client-badge-routes.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";

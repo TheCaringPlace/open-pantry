@@ -18,6 +18,8 @@
     },
     "//#typecheck:root": {
       "dependsOn": [
+        "@thecaringplace/open-pantry-auth#build",
+        "@thecaringplace/open-pantry-initializer#build",
         "@thecaringplace/open-pantry-portal-api#build",
         "@thecaringplace/open-pantry-tracker-api#build"
       ],

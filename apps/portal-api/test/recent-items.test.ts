@@ -12,7 +12,7 @@ import {
   applicationSchemaSql,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
-import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerUserRoutes } from "@thecaringplace/open-pantry-portal-api/users/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";

@@ -40,8 +40,8 @@ services:
           cpus: "${POSTGRES_CPU_LIMIT:-2.0}"
 
   init:
-    image: ghcr.io/thecaringplace/open-pantry-portal-api:latest
-    command: ["node", "apps/portal-api/dist/initialize.js"]
+    image: ghcr.io/thecaringplace/open-pantry-initializer:latest
+    command: ["node", "apps/initializer/dist/initialize.js"]
     restart: "no"
     logging: *default-logging
     environment:
@@ -72,7 +72,7 @@ services:
     networks:
       - default
       - caddy_proxy
-    image: ghcr.io/thecaringplace/open-pantry-portal-api:latest
+    image: ghcr.io/thecaringplace/open-pantry-portal:latest
     command: ["node", "apps/portal-api/dist/start.js"]
     restart: unless-stopped
     logging: *default-logging
@@ -131,7 +131,7 @@ services:
     networks:
       - default
       - caddy_proxy
-    image: ghcr.io/thecaringplace/open-pantry-tracker-api:latest
+    image: ghcr.io/thecaringplace/open-pantry-time-tracker:latest
     command: ["node", "apps/tracker-api/dist/tracker-start.js"]
     restart: unless-stopped
     logging: *default-logging

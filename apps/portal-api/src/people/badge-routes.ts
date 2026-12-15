@@ -9,7 +9,7 @@ import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import { z } from "zod";
-import type { PantryAuth } from "../auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { accessPreHandler } from "../auth/routes.js";
 import { toISOString } from "../date-time.js";
 import type { SettingsStore } from "../settings/settings-store.js";

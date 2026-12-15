@@ -19,7 +19,7 @@ import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
-import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerVisitRoutes } from "@thecaringplace/open-pantry-portal-api/visits/routes.js";

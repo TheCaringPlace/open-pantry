@@ -23,7 +23,7 @@ import {
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import { z } from "zod";
-import type { PantryAuth } from "../auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { accessPreHandler } from "../auth/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import type { SettingsStore } from "../settings/settings-store.js";

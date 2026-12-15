@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
-import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { createPortalServer } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { buildTrackerServerForTests } from "@thecaringplace/open-pantry-tracker-api/tracker-server.js";

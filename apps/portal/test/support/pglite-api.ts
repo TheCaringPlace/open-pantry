@@ -5,8 +5,9 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { getMigrations } from "better-auth/db/migration";
 import { createPersistence } from "@thecaringplace/open-pantry-persistence";
-import { createPantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
+import { createPantryAuth } from "@thecaringplace/open-pantry-auth";
 import { createPortalServer } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
+import { sendPasswordSetupEmail } from "@thecaringplace/open-pantry-portal-api/mail/password-setup.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 
 export interface PGliteApi {
@@ -35,7 +36,7 @@ export async function startPGliteApi(): Promise<PGliteApi> {
     const authDatabaseUrl = `postgres://postgres:postgres@${socketServer.getServerConn()}/postgres`;
     persistence = createPersistence(authDatabaseUrl);
     await persistence.ensureSchema();
-    const auth = createPantryAuth(persistence.betterAuthPool);
+    const auth = createPantryAuth(persistence.betterAuthPool, sendPasswordSetupEmail);
     await (await getMigrations(auth.options)).runMigrations();
     await settings.initialize();
 

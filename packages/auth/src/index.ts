@@ -1,10 +1,11 @@
-import { betterAuth, type BetterAuthOptions } from "better-auth";
+import { betterAuth, type Auth, type BetterAuthOptions } from "better-auth";
 import { admin } from "better-auth/plugins/admin";
 import type { Pool } from "pg";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
-import { sendPasswordSetupEmail } from "../mail/password-setup.js";
 
-function getAuthOptions(database: Pool) {
+type PasswordSetupEmailSender = (to: string, token: string) => Promise<void>;
+
+function getAuthOptions(database: Pool, sendPasswordSetupEmail?: PasswordSetupEmailSender) {
   const trustedOrigins = new Set([new URL(config.publicAppUrl).origin]);
   if (!config.isProduction) {
     for (const origin of config.devTrustedOrigins) {
@@ -25,9 +26,19 @@ function getAuthOptions(database: Pool) {
       minPasswordLength: 12,
       maxPasswordLength: 128,
       autoSignIn: false,
-      sendResetPassword: async ({ user, token }: { user: { email: string }; token: string }) => {
-        await sendPasswordSetupEmail(user.email, token);
-      },
+      ...(sendPasswordSetupEmail
+        ? {
+            sendResetPassword: async ({
+              user,
+              token,
+            }: {
+              user: { email: string };
+              token: string;
+            }) => {
+              await sendPasswordSetupEmail(user.email, token);
+            },
+          }
+        : {}),
     },
     session: {
       expiresIn: 60 * 60 * 12,
@@ -55,6 +66,11 @@ function getAuthOptions(database: Pool) {
   } satisfies BetterAuthOptions;
 }
 
-export const createPantryAuth = (database: Pool) => betterAuth(getAuthOptions(database));
+export function createPantryAuth(
+  database: Pool,
+  sendPasswordSetupEmail?: PasswordSetupEmailSender,
+): Auth<ReturnType<typeof getAuthOptions>> {
+  return betterAuth(getAuthOptions(database, sendPasswordSetupEmail));
+}
 
-export type PantryAuth = ReturnType<typeof createPantryAuth>;
+export type PantryAuth = Auth<ReturnType<typeof getAuthOptions>>;
