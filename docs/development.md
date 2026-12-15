@@ -31,9 +31,9 @@ This guide covers how to develop Open Pantry.
 
 ## Releases
 
-Releases are created automatically from pushes to `main` after CI passes. Use [Conventional Commits](https://www.conventionalcommits.org/) in commit messages (including squash-merge titles): `feat:` creates a minor release, `fix:` creates a patch release, and a breaking change marked with `!` or a `BREAKING CHANGE:` footer creates a major release. Other commit types do not trigger a release by themselves.
+Releases are created automatically from pushes to `main` after CI passes. semantic-release analyzes commit messages using [Conventional Commits](https://www.conventionalcommits.org/) (including squash-merge titles): `feat:` creates a minor release, `fix:` creates a patch release, and a breaking change marked with `!` or a `BREAKING CHANGE:` footer creates a major release. Other commit types do not trigger a release by themselves. Releases are tagged `vX.Y.Z` and published as GitHub Releases with generated notes.
 
-Each release is published as a GitHub Release with generated notes. Successful pushes to `main` publish four images to GHCR: Portal (UI and API), Time Tracker (static site and API), the one-shot initializer, and the auto-clockout worker. Images receive `latest` and commit-SHA tags; use the commit-SHA tag to pin a specific build.
+Successful pushes to `main` publish four images to GHCR: Portal (UI and API), Time Tracker (static site and API), the one-shot initializer, and the auto-clockout worker. Images receive `latest` and commit-SHA tags; a release also receives its plain `X.Y.Z` version tag. Use an immutable SHA or version tag to pin a specific build.
 
 ## Other Important Commands
 
