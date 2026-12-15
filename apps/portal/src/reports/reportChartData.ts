@@ -3,7 +3,7 @@ import { reportNumericValue, reportTextValue } from "./reportValues.js";
 
 type ChartSection = Extract<ReportSection, { type: "chart" }>;
 
-export type ReportChartDataset = { label: string; values: (number | null)[] };
+type ReportChartDataset = { label: string; values: (number | null)[] };
 
 export function getReportChartData(section: ChartSection, rows: Record<string, unknown>[]) {
   const labels = [...new Set(rows.map((row) => reportTextValue(row[section.labelField])))];
