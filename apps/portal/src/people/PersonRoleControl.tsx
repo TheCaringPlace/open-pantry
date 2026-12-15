@@ -8,20 +8,19 @@ import { listVisits } from "../visits/api.js";
 import { listDonationsPage } from "../donations/api.js";
 import { ErrorContent, Button } from "@thecaringplace/open-pantry-ui";
 import { Plus, X } from "lucide-preact";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 export function PersonRoleControl({
   person,
-  canManageOperations,
-  canManageFundraising,
-  canWriteContent,
   onPersonUpdated,
 }: {
   person: Person;
-  canManageOperations: boolean;
-  canManageFundraising: boolean;
-  canWriteContent: boolean;
   onPersonUpdated: (person: Person) => void;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
+  const canManageFundraising = hasPermission("manageFundraising");
+  const canWriteContent = hasPermission("writeContent");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | Error | null>(null);
   const [showAddOptions, setShowAddOptions] = useState(false);

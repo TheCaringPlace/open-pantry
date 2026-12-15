@@ -9,21 +9,18 @@ import { personTabPath, type PersonTab } from "./personPaths.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import type { Person, PersonRole } from "@thecaringplace/open-pantry-contracts";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
-type PersonPermissions = {
-  canManageOperations: boolean;
-  canManageUsers: boolean;
-  canManageFundraising: boolean;
-  canReadContent: boolean;
-  canWriteContent: boolean;
-};
-
-export function PersonCreateRoute(permissions: PersonPermissions) {
+export function PersonCreateRoute() {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
+  const canManageFundraising = hasPermission("manageFundraising");
+  const canWriteContent = hasPermission("writeContent");
   const initialRole = new URLSearchParams(window.location.search).get("role");
   const canManageRole: Record<PersonRole, boolean> = {
-    client: permissions.canWriteContent || permissions.canManageOperations,
-    volunteer: permissions.canManageOperations,
-    donor: permissions.canManageFundraising,
+    client: canWriteContent || canManageOperations,
+    volunteer: canManageOperations,
+    donor: canManageFundraising,
   };
   const validRole =
     initialRole === "client" || initialRole === "volunteer" || initialRole === "donor"
@@ -39,19 +36,23 @@ export function PersonCreateRoute(permissions: PersonPermissions) {
       </>
     );
   }
-  return <PersonFormPage {...permissions} {...(validRole ? { initialRole: validRole } : {})} />;
+  return <PersonFormPage {...(validRole ? { initialRole: validRole } : {})} />;
 }
 
 export function PersonDetailsRoute({
   personId,
   visitId,
   tab = "profile",
-  ...permissions
-}: PersonPermissions & {
+}: {
   personId: string;
   visitId?: string;
   tab?: PersonTab;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
+  const canManageFundraising = hasPermission("manageFundraising");
+  const canReadContent = hasPermission("readContent") || hasPermission("writeContent");
+  const canWriteContent = hasPermission("writeContent");
   const personPath = personTabPath(personId);
   useRecentItem({
     type: "person",
@@ -91,11 +92,11 @@ export function PersonDetailsRoute({
     );
   }
 
-  const canManageClientProfile = permissions.canReadContent || permissions.canManageOperations;
+  const canManageClientProfile = canReadContent || canManageOperations;
   const hasClientRole = person.roles.includes("client") && canManageClientProfile;
-  const hasDonorRole = person.roles.includes("donor") && permissions.canManageFundraising;
+  const hasDonorRole = person.roles.includes("donor") && canManageFundraising;
 
-  if (!hasClientRole && !hasDonorRole && !permissions.canManageOperations) {
+  if (!hasClientRole && !hasDonorRole && !canManageOperations) {
     return (
       <>
         <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
@@ -109,7 +110,7 @@ export function PersonDetailsRoute({
     );
   }
 
-  if (!permissions.canWriteContent && !permissions.canManageOperations) {
+  if (!canWriteContent && !canManageOperations) {
     const showNotesFiles = tab === "notes-files";
     return (
       <>
@@ -177,14 +178,7 @@ export function PersonDetailsRoute({
     );
   }
 
-  return (
-    <PersonFormPage
-      {...permissions}
-      personId={personId}
-      tab={tab}
-      {...(visitId ? { visitId } : {})}
-    />
-  );
+  return <PersonFormPage personId={personId} tab={tab} {...(visitId ? { visitId } : {})} />;
 }
 
 function formatPersonName(person: Person) {

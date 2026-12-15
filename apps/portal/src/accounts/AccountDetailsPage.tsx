@@ -3,7 +3,13 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
-import { ErrorContent, Notice, PasswordChangeForm, Button } from "@thecaringplace/open-pantry-ui";
+import {
+  ErrorContent,
+  Notice,
+  PasswordChangeForm,
+  Button,
+  toLocalDateTimeInput,
+} from "@thecaringplace/open-pantry-ui";
 import type { User, UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 import { AccountProfileFields } from "./AccountProfileFields.js";
 import { banUser, deleteUsers, getUser, unbanUser, updateUser } from "./api.js";
@@ -12,8 +18,8 @@ import { DangerZone } from "../components/DangerZone.js";
 import { associateUserWithPerson, getPersonForUser } from "../people/api.js";
 import type { EntitySelection } from "../components/EntityPicker.js";
 import { VolunteerPicker, volunteerSelection } from "../components/VolunteerPicker.js";
-import { toLocalDateTimeInput } from "../shared/date-time.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 function profileFromUser(user: User): UserCreateInput {
   return {
@@ -32,17 +38,15 @@ function userName(user: User): string {
 
 export function AccountDetailsPage({
   accountId,
-  canManageOperations,
-  canManageUsers = false,
-  currentUserId,
   onUpdated,
 }: {
   accountId: string;
-  canManageOperations: boolean;
-  canManageUsers?: boolean;
-  currentUserId: string;
   onUpdated?: () => void;
 }) {
+  const { user: authenticatedUser, hasPermission } = usePortalAuth();
+  const currentUserId = authenticatedUser.id;
+  const canManageOperations = hasPermission("manageOperations");
+  const canManageUsers = hasPermission("manageUsers");
   useRecentItem(
     accountId === currentUserId
       ? { type: "page", link: "/portal/profile" }

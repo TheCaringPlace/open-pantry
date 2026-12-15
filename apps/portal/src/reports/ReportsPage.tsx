@@ -19,27 +19,25 @@ import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { Table, TableHead } from "../components/Table.js";
 import { ReportChart } from "./ReportChart.js";
+import { getReportChartData } from "./reportChartData.js";
 import { createReportCsv } from "./reportCsv.js";
+import { formatReportTextValue, reportNumericValue, reportTextValue } from "./reportValues.js";
 import { getReport, getReportsCatalog } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { formatUtcDate, toLocalDateInput } from "../shared/formatting.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import { createCurrencyFormatter } from "../shared/currency.js";
 
 const numberFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
-const currencyFormat = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
+const currencyFormat = createCurrencyFormatter("USD", "en-US", {
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });
 const chartColors = ["#d24700", "#0f766e", "#2563eb", "#7c3aed", "#b45309"];
 const emptyReportRows: Record<string, unknown>[] = [];
 
-export default function ReportsPage({
-  reportId,
-  access = [],
-}: {
-  reportId?: string;
-  access?: string[];
-}) {
+export default function ReportsPage({ reportId }: { reportId?: string }) {
+  const { hasPermission } = usePortalAuth();
   useRecentItem(
     reportId
       ? {
@@ -82,7 +80,7 @@ export default function ReportsPage({
     selectedReport?.id === "financial-performance" ||
     selectedReport?.id === "annual-financial-performance";
   const reportScope = isFinancialReport ? "Organization-wide" : facilityName;
-  const canManageOperations = access.includes("manageOperations");
+  const canManageOperations = hasPermission("manageOperations");
 
   function updateFilter(key: keyof ReportQuery, value: string) {
     setFilters((current) => {
@@ -236,7 +234,7 @@ export default function ReportsPage({
           <p class="text-sm text-slate-600">
             {isFinancialReport
               ? `Year range ${result.filters.from.slice(0, 4)}–${result.filters.to.slice(0, 4)}`
-              : `${formatDate(result.filters.from)} – ${formatDate(result.filters.to)} · ${reportScope}`}
+              : `${formatUtcDate(result.filters.from)} – ${formatUtcDate(result.filters.to)} · ${reportScope}`}
             {isFinancialReport && <span class="ml-2">· {reportScope}</span>}
             <span class="ml-2 text-xs text-slate-500 print:hidden">
               Generated {new Date(result.generatedAt).toLocaleString()}
@@ -386,7 +384,9 @@ function ReportSectionView({
   const rows = datasets[section.query] ?? emptyReportRows;
   const sectionRows = useMemo(() => {
     const filter = section.filter;
-    return filter ? rows.filter((row) => textValue(row[filter.field]) === filter.equals) : rows;
+    return filter
+      ? rows.filter((row) => reportTextValue(row[filter.field]) === filter.equals)
+      : rows;
   }, [rows, section]);
 
   if (section.type === "metric") {
@@ -407,45 +407,15 @@ function ReportSectionView({
   }
 
   if (section.type === "chart") {
-    const labels = [...new Set(sectionRows.map((row) => textValue(row[section.labelField])))];
-    const dynamicSeries = section.series.find(({ labelField }) => labelField !== undefined);
-    if (dynamicSeries?.labelField) {
-      const valuesBySeries = new Map<string, Map<string, number | null>>();
-      for (const row of sectionRows) {
-        const seriesLabel = textValue(row[dynamicSeries.labelField]);
-        const label = textValue(row[section.labelField]);
-        let values = valuesBySeries.get(seriesLabel);
-        if (!values) {
-          values = new Map();
-          valuesBySeries.set(seriesLabel, values);
-        }
-        values.set(label, numericValue(row[dynamicSeries.valueField]));
-      }
-
-      return (
-        <ReportChart
-          title={section.title}
-          type={section.chartType}
-          indexAxis={section.indexAxis}
-          labels={labels}
-          datasets={[...valuesBySeries].map(([label, values], index) => ({
-            label,
-            values: labels.map((value) => values.get(value) ?? null),
-            color: chartColors[index % chartColors.length] ?? chartColors[0] ?? "#d24700",
-          }))}
-        />
-      );
-    }
-
+    const { labels, datasets: chartDatasets } = getReportChartData(section, sectionRows);
     return (
       <ReportChart
         title={section.title}
         type={section.chartType}
         indexAxis={section.indexAxis}
         labels={labels}
-        datasets={section.series.map((series, index) => ({
-          label: series.label ?? "",
-          values: sectionRows.map((row) => numericValue(row[series.valueField])),
+        datasets={chartDatasets.map((dataset, index) => ({
+          ...dataset,
           color: chartColors[index % chartColors.length] ?? chartColors[0] ?? "#d24700",
         }))}
       />
@@ -473,7 +443,7 @@ function ReportSectionView({
       <tbody class="divide-y divide-slate-100">
         {visibleRows.length ? (
           visibleRows.map((row, rowIndex) => (
-            <tr key={`${rowIndex}-${textValue(row[section.columns[0]?.key ?? ""])}`}>
+            <tr key={`${rowIndex}-${reportTextValue(row[section.columns[0]?.key ?? ""])}`}>
               {section.columns.map((column) => (
                 <td class="whitespace-nowrap px-4 py-3 text-slate-700" key={column.key}>
                   {formatCell(row[column.key], column.format, column.key)}
@@ -495,32 +465,7 @@ function ReportSectionView({
 
 function defaultFilters(): ReportQuery {
   const now = new Date();
-  return { from: `${now.getFullYear()}-01-01`, to: localDate(now) };
-}
-
-function localDate(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function formatDate(value: string) {
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString(undefined, {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
-}
-
-function numericValue(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") {
-    return null;
-  }
-  const number = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
-function textValue(value: unknown): string {
-  return typeof value === "string" || typeof value === "number" || typeof value === "boolean"
-    ? String(value)
-    : "";
+  return { from: `${now.getFullYear()}-01-01`, to: toLocalDateInput(now) };
 }
 
 function formatMetric(value: number, format: "number" | "decimal" | "currency" | "percent") {
@@ -542,7 +487,7 @@ function formatCell(
     return "—";
   }
   if (format !== "text") {
-    const number = numericValue(value);
+    const number = reportNumericValue(value);
     if (number === null) {
       return "—";
     }
@@ -554,14 +499,7 @@ function formatCell(
     }
     return numberFormat.format(number);
   }
-  if (key === "period" && typeof value === "string" && /^\d{4}-\d{2}$/.test(value)) {
-    return new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(new Date(`${value}-01T00:00:00Z`));
-  }
-  return textValue(value);
+  return formatReportTextValue(value, key);
 }
 
 function downloadCsv(result: ReportResult, facilityName: string) {

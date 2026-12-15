@@ -12,21 +12,27 @@ import {
   type Visit,
   type VisitInput,
 } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import {
+  ConfiguredCustomFields,
+  ConfiguredFieldRenderer,
+  ErrorContent,
+  Button,
+  Notice,
+  toIsoDateTime,
+  toLocalDateTimeInput,
+} from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { type EntitySelection } from "../components/EntityPicker.js";
 import { FacilityPickerField } from "../components/FacilityPickerField.js";
 import { ServiceAdministrationPicker } from "../components/ServiceAdministrationPicker.js";
 import { VolunteerPerformerField } from "../components/VolunteerPerformerField.js";
 import { volunteerSelection } from "../components/VolunteerPicker.js";
-import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { useToast } from "../components/ToastProvider.js";
 import { getFacility } from "../facilities/api.js";
 import { getPerson } from "../people/api.js";
 import { personTabPath } from "../people/personPaths.js";
-import { toIsoDateTime, toLocalDateTimeInput } from "../shared/date-time.js";
 import { listServiceDefinitions } from "../services/api.js";
 import { IncomeExpenseEditor } from "./PersonFieldEditors.js";
 import VisitsPage from "../visits/VisitsPage.js";
@@ -38,6 +44,7 @@ import {
   previewVisitIncomeBand,
   updateVisit,
 } from "../visits/api.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const emptyVisit: Visit = {
   id: "",
@@ -67,20 +74,16 @@ function newVisitFor(client: Person): Visit {
 export function ClientVisitsEditor({
   client,
   visitId,
-  canManageOperations,
-  canManageUsers,
-  canWriteContent,
   personFields,
   onPersonUpdated,
 }: {
   client: Person;
   visitId: string | undefined;
-  canManageOperations: boolean;
-  canManageUsers: boolean;
-  canWriteContent: boolean;
   personFields: FormField[];
   onPersonUpdated: () => Promise<void>;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canWriteContent = hasPermission("writeContent");
   const {
     fields: visitFields,
     fieldsByKey: visitFieldsByKey,
@@ -586,9 +589,6 @@ export function ClientVisitsEditor({
       <aside class="min-w-0">
         <VisitsPage
           key={refreshKey}
-          canManageOperations={canManageOperations}
-          canManageUsers={canManageUsers}
-          canWriteContent={canWriteContent}
           clientId={client.id}
           copyingVisit={copyingVisit}
           onCreateVisit={startNewVisit}
@@ -697,7 +697,6 @@ export function ClientVisitsEditor({
                     />
                     {performerField?.isVisible && (
                       <VolunteerPerformerField
-                        canManageOperations={canManageOperations}
                         label={performerField.label}
                         onSelect={(volunteer) => {
                           setSelectedVolunteer(volunteerSelection(volunteer));

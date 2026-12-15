@@ -31,6 +31,7 @@ import {
   UsersRound,
 } from "lucide-preact";
 import { getReportsCatalog } from "../reports/api.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 type NavigationGroup = {
   label: string;
@@ -58,15 +59,14 @@ const mainNavigationClosedClass = `hidden ${mainNavigationClasses}`;
 
 export function PortalLayout({
   activePath,
-  access,
-  displayName,
   children,
 }: {
   activePath: string;
-  access: AccessPermission[];
-  displayName: string;
   children: ComponentChildren;
 }) {
+  const { user } = usePortalAuth();
+  const access = user.access;
+  const displayName = user.name || user.email || user.id;
   const canAccessPeople =
     hasContentAccess(access) ||
     access.includes("manageOperations") ||

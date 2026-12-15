@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formFieldSchema } from "@thecaringplace/open-pantry-contracts";
 
@@ -38,27 +38,31 @@ vi.mock("../src/components/FacilityPickerField.js", () => ({
     </button>
   ),
 }));
-vi.mock("../src/fields/ConfiguredFields.js", () => ({
-  ConfiguredFieldRenderer: ({
-    field,
-    onChange,
-    value,
-  }: {
-    field: { label: string };
-    onChange: (value: string) => void;
-    value: string;
-  }) => (
-    <label>
-      {field.label}
-      <input
-        aria-label={field.label}
-        onInput={(event) => onChange(event.currentTarget.value)}
-        type="datetime-local"
-        value={value}
-      />
-    </label>
-  ),
-}));
+vi.mock("@thecaringplace/open-pantry-ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@thecaringplace/open-pantry-ui")>();
+  return {
+    ...actual,
+    ConfiguredFieldRenderer: ({
+      field,
+      onChange,
+      value,
+    }: {
+      field: { label: string };
+      onChange: (value: string) => void;
+      value: string;
+    }) => (
+      <label>
+        {field.label}
+        <input
+          aria-label={field.label}
+          onInput={(event) => onChange(event.currentTarget.value)}
+          type="datetime-local"
+          value={value}
+        />
+      </label>
+    ),
+  };
+});
 vi.mock("../src/components/DangerZone.js", () => ({
   DangerZone: ({ onDelete, buttonLabel }: { onDelete: () => void; buttonLabel: string }) => (
     <button onClick={onDelete} type="button">
@@ -69,6 +73,7 @@ vi.mock("../src/components/DangerZone.js", () => ({
 
 import TimeEntryFormPage from "../src/time-entries/TimeEntryFormPage.js";
 import { ToastProvider } from "../src/components/ToastProvider.js";
+import { renderWithPortalAuth } from "./renderWithPortalAuth.js";
 
 const formFields = [
   {
@@ -150,14 +155,16 @@ afterEach(cleanup);
 describe("TimeEntryFormPage", () => {
   it("creates a time entry for a fixed volunteer", async () => {
     const onSaved = vi.fn();
-    render(
-      <TimeEntryFormPage
-        fixedPersonId="volunteer-1"
-        hideAutoClockOut
-        onClose={vi.fn()}
-        onSaved={onSaved}
-      />,
-      { wrapper: ToastProvider },
+    renderWithPortalAuth(
+      <ToastProvider>
+        <TimeEntryFormPage
+          fixedPersonId="volunteer-1"
+          hideAutoClockOut
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ToastProvider>,
+      ["writeContent"],
     );
 
     expect(await screen.findByText("Taylor Volunteer")).toBeTruthy();
@@ -188,14 +195,16 @@ describe("TimeEntryFormPage", () => {
       autoClockOutAt: null,
       loggedTime: 1,
     });
-    render(
-      <TimeEntryFormPage
-        fixedPersonId="volunteer-1"
-        onClose={vi.fn()}
-        onSaved={onSaved}
-        timeEntryId="entry-1"
-      />,
-      { wrapper: ToastProvider },
+    renderWithPortalAuth(
+      <ToastProvider>
+        <TimeEntryFormPage
+          fixedPersonId="volunteer-1"
+          onClose={vi.fn()}
+          onSaved={onSaved}
+          timeEntryId="entry-1"
+        />
+      </ToastProvider>,
+      ["writeContent"],
     );
 
     const duration = await screen.findByRole("spinbutton", { name: "Duration (hours)" });
@@ -227,14 +236,16 @@ describe("TimeEntryFormPage", () => {
       loggedTime: 0,
     });
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(
-      <TimeEntryFormPage
-        fixedPersonId="volunteer-1"
-        onClose={vi.fn()}
-        onSaved={onSaved}
-        timeEntryId="entry-1"
-      />,
-      { wrapper: ToastProvider },
+    renderWithPortalAuth(
+      <ToastProvider>
+        <TimeEntryFormPage
+          fixedPersonId="volunteer-1"
+          onClose={vi.fn()}
+          onSaved={onSaved}
+          timeEntryId="entry-1"
+        />
+      </ToastProvider>,
+      ["writeContent"],
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Delete time entry" }));

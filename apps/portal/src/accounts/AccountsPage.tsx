@@ -20,15 +20,16 @@ import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 interface UserRowProps {
   user: User;
-  currentUserId: string;
   selected: boolean;
   onSelectionChange: (selected: boolean) => void;
 }
 
-function UserRow({ user, currentUserId, selected, onSelectionChange }: UserRowProps) {
+function UserRow({ user, selected, onSelectionChange }: UserRowProps) {
+  const currentUserId = usePortalAuth().user.id;
   const isCurrentUser = user.id === currentUserId;
   const userPath = isCurrentUser
     ? "/portal/profile"
@@ -94,13 +95,8 @@ function UserRow({ user, currentUserId, selected, onSelectionChange }: UserRowPr
   );
 }
 
-export function AccountsPage({
-  canManageOperations,
-  currentUserId,
-}: {
-  canManageOperations: boolean;
-  currentUserId: string;
-}) {
+export function AccountsPage() {
+  const currentUserId = usePortalAuth().user.id;
   const { fields: filterFields } = useAdvancedFilterFields("user");
   const loadPage = useCallback(
     (query: Parameters<typeof listUsersPage>[0]) => listUsersPage(query),
@@ -168,7 +164,6 @@ export function AccountsPage({
               Create user
             </PrimaryActionLink>
             <DataExportButton
-              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<User>(userSchema, filterFields)}
               disabled={loading || users.length === 0}
               filename="users"
@@ -255,7 +250,6 @@ export function AccountsPage({
               users.map((user) => (
                 <UserRow
                   user={user}
-                  currentUserId={currentUserId}
                   key={user.id}
                   onSelectionChange={(selected) =>
                     setSelectedIds((ids) =>

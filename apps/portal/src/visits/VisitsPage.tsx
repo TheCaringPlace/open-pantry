@@ -2,16 +2,13 @@ import { useCallback } from "preact/hooks";
 import { Copy, Plus } from "lucide-preact";
 import { ActionLink, Button } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
-import {
-  visitListItemSchema,
-  type Visit,
-  type VisitListItem,
-} from "@thecaringplace/open-pantry-contracts";
+import { visitListItemSchema, type VisitListItem } from "@thecaringplace/open-pantry-contracts";
 import { PaginationControls } from "../components/PaginationControls.js";
 import { Table, TableHead, TH } from "../components/Table.js";
 import { DataExportButton } from "../components/DataExportButton.js";
 import { TableSortControl } from "../components/TableSort.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
+import { formatVisitStatus } from "../shared/formatting.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
@@ -19,6 +16,7 @@ import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.j
 import { usePagedData } from "../components/usePagedData.js";
 import { listVisits } from "./api.js";
 import type { AdvancedFilterField } from "@thecaringplace/open-pantry-ui";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const visitSortFields: AdvancedFilterField[] = [
   { key: "occurredAt", label: "Visit date", valueType: "datetime" },
@@ -32,10 +30,7 @@ const clientVisitSortFields: AdvancedFilterField[] = [
 ];
 
 export default function VisitsPage({
-  canManageUsers: _canManageUsers = false,
-  canManageOperations = false,
   clientId,
-  canWriteContent = true,
   selectedVisitId = null,
   copyingVisit = false,
   savingVisit = false,
@@ -43,10 +38,7 @@ export default function VisitsPage({
   onCreateVisit,
   onCopyVisit,
 }: {
-  canManageUsers?: boolean;
-  canManageOperations?: boolean;
   clientId?: string;
-  canWriteContent?: boolean;
   selectedVisitId?: string | null;
   copyingVisit?: boolean;
   savingVisit?: boolean;
@@ -54,6 +46,9 @@ export default function VisitsPage({
   onCreateVisit?: () => void;
   onCopyVisit?: (visitId: string) => void;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
+  const canWriteContent = hasPermission("writeContent");
   const { fields: filterFields } = useAdvancedFilterFields("visit");
   const canSelectVisit = clientId && onSelectVisit && !copyingVisit;
   const copyDisabled = copyingVisit || savingVisit;
@@ -91,7 +86,6 @@ export default function VisitsPage({
           title="Visits"
           action={
             <DataExportButton
-              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<VisitListItem>(visitListItemSchema, filterFields)}
               disabled={loading || visits.length === 0}
               filename="visits"
@@ -115,7 +109,6 @@ export default function VisitsPage({
               </button>
             )}
             <DataExportButton
-              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<VisitListItem>(visitListItemSchema, filterFields)}
               disabled={loading || visits.length === 0}
               filename="visit-history"
@@ -297,7 +290,7 @@ export default function VisitsPage({
                           "—"
                         )}
                       </td>
-                      <td class="px-4 py-4 text-slate-700">{formatStatus(visit.status)}</td>
+                      <td class="px-4 py-4 text-slate-700">{formatVisitStatus(visit.status)}</td>
                       <td class="px-4 py-4 text-right">
                         <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
                           {canWriteContent ? "Manage" : "View"}
@@ -320,8 +313,4 @@ export default function VisitsPage({
       </section>
     </>
   );
-}
-
-function formatStatus(status: Visit["status"]): string {
-  return { in_progress: "In progress", completed: "Completed", cancelled: "Cancelled" }[status];
 }

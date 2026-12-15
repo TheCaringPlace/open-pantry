@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "dry-refactoring": {
+      "commit": "55b9f3e774fea9bc3b1325e5c18c23669b67ba9d",
+      "computedHash": "a1271fcaf6f275edf3b71f06371efe0ce346c44d1095114b311d66e6a9ed3d82",
+      "skillPath": "skills/dry-refactoring/SKILL.md",
+      "source": "kucherenko/jscpd",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

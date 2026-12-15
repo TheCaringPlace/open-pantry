@@ -2,13 +2,13 @@ import { useState } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
 import { formatName } from "@thecaringplace/open-pantry-contracts";
-import type { Visit } from "@thecaringplace/open-pantry-contracts";
 import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import { getPerson } from "../people/api.js";
 import { getVisit } from "./api.js";
+import { formatVisitStatus } from "../shared/formatting.js";
 
 export default function VisitReadOnlyPage({ visitId }: { visitId: string }) {
   const [activeTab, setActiveTab] = useState<"details" | "notes-files">("details");
@@ -82,7 +82,7 @@ export default function VisitReadOnlyPage({ visitId }: { visitId: string }) {
           </p>
           <p>
             <span class="font-medium">Status: </span>
-            {formatStatus(visit.status)}
+            {formatVisitStatus(visit.status)}
           </p>
           {visit.legacyId && (
             <p>
@@ -122,8 +122,4 @@ export default function VisitReadOnlyPage({ visitId }: { visitId: string }) {
       </div>
     </>
   );
-}
-
-function formatStatus(status: Visit["status"]) {
-  return { in_progress: "In progress", completed: "Completed", cancelled: "Cancelled" }[status];
 }

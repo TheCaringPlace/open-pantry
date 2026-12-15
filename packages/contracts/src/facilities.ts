@@ -27,6 +27,7 @@ const facilityHoursSchema = z.object({
   sunday: hoursSchema,
 });
 export const weekdays = [
+  "monday",
   "tuesday",
   "wednesday",
   "thursday",

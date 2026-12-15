@@ -74,7 +74,7 @@ importers:
         version: link:packages/persistence
       '@thecaringplace/open-pantry-portal-api':
         specifier: workspace:*
-        version: file:apps/portal-api(openapi-types@12.1.3)(vitest@5.1.2)
+        version: link:apps/portal-api
       '@thecaringplace/open-pantry-tracker-api':
         specifier: workspace:*
         version: link:apps/tracker-api
@@ -224,7 +224,7 @@ importers:
         version: link:../../packages/persistence
       '@thecaringplace/open-pantry-portal-api':
         specifier: workspace:*
-        version: file:apps/portal-api(openapi-types@12.1.3)(vitest@5.1.2)
+        version: link:../portal-api
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -1845,18 +1845,6 @@ packages:
     peerDependencies:
       preact: '>=10 || ^10.0.0-alpha.0 || ^10.0.0-beta.0'
 
-  '@thecaringplace/open-pantry-api-common@file:packages/api-common':
-    resolution: {directory: packages/api-common, type: directory}
-
-  '@thecaringplace/open-pantry-contracts@file:packages/contracts':
-    resolution: {directory: packages/contracts, type: directory}
-
-  '@thecaringplace/open-pantry-persistence@file:packages/persistence':
-    resolution: {directory: packages/persistence, type: directory}
-
-  '@thecaringplace/open-pantry-portal-api@file:apps/portal-api':
-    resolution: {directory: apps/portal-api, type: directory}
-
   '@turbo/darwin-64@2.11.13':
     resolution: {integrity: sha512-5IT29i4j55E5O66+la7L8Y46ut7dFaNZqrgUIYYNtcpMt9Ql7aYnSQb/6tZ+prE2AfX1RBCAtRJE41txS2rG3w==}
     cpu: [x64]
@@ -2623,10 +2611,6 @@ packages:
 
   nodemailer@10.6.3:
     resolution: {integrity: sha512-Dv3Q5hYfKOhVzrs6NeJDJm29wurE9pgoVLu7u/o7yvyRQxh1TFTVMPmBtgAZA7SS3SP2nC3RcwMf7vgxlyc21g==}
-    engines: {node: '>=20.0.0'}
-
-  nodemailer@10.6.6:
-    resolution: {integrity: sha512-ExGtgSByaI7csV6iLLlyFGMRo8c9xvVR+p8zvnguI4/ndjIHpAiSlA3mK7G6GGzl6IkCUvdt2ibUnf4SBDOHoA==}
     engines: {node: '>=20.0.0'}
 
   nth-check@2.1.1:
@@ -4116,138 +4100,6 @@ snapshots:
       '@testing-library/dom': 10.4.2
       preact: 11.3.0
 
-  '@thecaringplace/open-pantry-api-common@file:packages/api-common(openapi-types@12.1.3)':
-    dependencies:
-      '@fastify/rate-limit': 11.3.0
-      '@fastify/static': 11.0.0
-      '@fastify/swagger': 9.9.5
-      '@fastify/type-provider-zod': 1.0.4(@fastify/swagger@9.9.5)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
-      '@thecaringplace/open-pantry-contracts': file:packages/contracts
-      '@thecaringplace/open-pantry-persistence': file:packages/persistence
-      fastify: 5.12.8
-      kysely: 0.29.9
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - openapi-types
-      - pg-native
-      - supports-color
-
-  '@thecaringplace/open-pantry-contracts@file:packages/contracts':
-    dependencies:
-      fresh-currency-codes: 1.1.1
-      iso-639-1: 3.1.7
-      zod: 4.6.7
-
-  '@thecaringplace/open-pantry-persistence@file:packages/persistence':
-    dependencies:
-      '@thecaringplace/open-pantry-contracts': file:packages/contracts
-      kysely: 0.29.9
-      pg: 8.23.1
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - pg-native
-
-  '@thecaringplace/open-pantry-portal-api@file:apps/portal-api(openapi-types@12.1.3)(vitest@5.1.2)':
-    dependencies:
-      '@thecaringplace/open-pantry-api-common': file:packages/api-common(openapi-types@12.1.3)
-      '@thecaringplace/open-pantry-contracts': file:packages/contracts
-      '@thecaringplace/open-pantry-persistence': file:packages/persistence
-      better-auth: 1.7.29(pg@8.23.1)(vitest@5.1.2)
-      fastify: 5.12.8
-      kysely: 0.29.9
-      nodemailer: 10.6.6
-      pg: 8.23.1
-      pino: 10.4.0
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - '@lynx-js/react'
-      - '@opentelemetry/api'
-      - '@prisma/client'
-      - '@sveltejs/kit'
-      - '@tanstack/react-start'
-      - '@tanstack/solid-start'
-      - drizzle-kit
-      - drizzle-orm
-      - mongodb
-      - mysql2
-      - next
-      - openapi-types
-      - pg-native
-      - prisma
-      - react
-      - react-dom
-      - solid-js
-      - supports-color
-      - svelte
-      - vitest
-      - vue
-
-  '@thecaringplace/open-pantry-api-common@file:packages/api-common(openapi-types@12.1.3)':
-    dependencies:
-      '@fastify/rate-limit': 11.3.0
-      '@fastify/static': 11.0.0
-      '@fastify/swagger': 9.10.0
-      '@fastify/type-provider-zod': 1.0.4(@fastify/swagger@9.10.0)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
-      '@thecaringplace/open-pantry-contracts': file:packages/contracts
-      '@thecaringplace/open-pantry-persistence': file:packages/persistence
-      fastify: 5.12.8
-      kysely: 0.29.9
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - openapi-types
-      - pg-native
-      - supports-color
-
-  '@thecaringplace/open-pantry-contracts@file:packages/contracts':
-    dependencies:
-      fresh-currency-codes: 1.1.1
-      iso-639-1: 3.1.7
-      zod: 4.6.7
-
-  '@thecaringplace/open-pantry-persistence@file:packages/persistence':
-    dependencies:
-      '@thecaringplace/open-pantry-contracts': file:packages/contracts
-      kysely: 0.29.9
-      pg: 8.23.1
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - pg-native
-
-  '@thecaringplace/open-pantry-portal-api@file:apps/portal-api(openapi-types@12.1.3)(vitest@5.1.2)':
-    dependencies:
-      '@thecaringplace/open-pantry-api-common': file:packages/api-common(openapi-types@12.1.3)
-      '@thecaringplace/open-pantry-contracts': file:packages/contracts
-      '@thecaringplace/open-pantry-persistence': file:packages/persistence
-      better-auth: 1.7.29(pg@8.23.1)(vitest@5.1.2)
-      fastify: 5.12.8
-      kysely: 0.29.9
-      nodemailer: 10.6.6
-      pg: 8.23.1
-      pino: 10.4.0
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - '@lynx-js/react'
-      - '@opentelemetry/api'
-      - '@prisma/client'
-      - '@sveltejs/kit'
-      - '@tanstack/react-start'
-      - '@tanstack/solid-start'
-      - drizzle-kit
-      - drizzle-orm
-      - mongodb
-      - mysql2
-      - next
-      - openapi-types
-      - pg-native
-      - prisma
-      - react
-      - react-dom
-      - solid-js
-      - supports-color
-      - svelte
-      - vitest
-      - vue
-
   '@turbo/darwin-64@2.11.13':
     optional: true
 
@@ -4937,8 +4789,6 @@ snapshots:
   node-releases@2.0.65: {}
 
   nodemailer@10.6.3: {}
-
-  nodemailer@10.6.6: {}
 
   nth-check@2.1.1:
     dependencies:

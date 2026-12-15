@@ -17,16 +17,13 @@ import { PagedDataError } from "../components/PagedDataError.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { getTimeEntryTotal, listTimeEntries } from "../time-entries/api.js";
 import TimeEntryFormPage from "../time-entries/TimeEntryFormPage.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import { formatDate, formatLoggedTime } from "../shared/formatting.js";
 
-export function VolunteerTimeEntries({
-  canManageOperations = false,
-  canWriteContent,
-  personId,
-}: {
-  canManageOperations?: boolean;
-  canWriteContent: boolean;
-  personId: string;
-}) {
+export function VolunteerTimeEntries({ personId }: { personId: string }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
+  const canWriteContent = hasPermission("writeContent");
   const { fields: filterFields } = useAdvancedFilterFields("time_entry");
   const loadPage = useCallback(
     (query: Parameters<typeof listTimeEntries>[0]) => listTimeEntries({ ...query, personId }),
@@ -101,7 +98,6 @@ export function VolunteerTimeEntries({
           </Button>
         )}
         <DataExportButton
-          canManageOperations={canManageOperations}
           columns={getSchemaExportColumns<TimeEntryListItem>(timeEntryListItemSchema, filterFields)}
           disabled={loading || entries.length === 0}
           filename="volunteer-time-entries"
@@ -254,20 +250,6 @@ export function VolunteerTimeEntries({
       )}
     </section>
   );
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString();
-}
-
-function formatLoggedTime(hours: number): string {
-  const totalMinutes = Math.round(hours * 60);
-  const wholeHours = Math.floor(totalMinutes / 60);
-  const remainingMinutes = totalMinutes % 60;
-  if (wholeHours === 0) {
-    return `${remainingMinutes} min`;
-  }
-  return remainingMinutes === 0 ? `${wholeHours} hr` : `${wholeHours} hr ${remainingMinutes} min`;
 }
 
 function formatTotalHoursDisplay(loading: boolean, totalHours: number | null): string {

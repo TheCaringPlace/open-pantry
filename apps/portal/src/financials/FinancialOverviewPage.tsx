@@ -5,8 +5,9 @@ import type { FinancialType } from "@thecaringplace/open-pantry-contracts";
 import { PageHeading } from "../components/PageHeading.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { getFinancialOverview } from "../reports/api.js";
+import { createCurrencyFormatter } from "../shared/currency.js";
 
-const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const moneyFormat = createCurrencyFormatter("USD", "en-US");
 const financialTypes: FinancialType[] = ["income", "expense"];
 
 export default function FinancialOverviewPage() {

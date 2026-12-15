@@ -1,20 +1,21 @@
 import type { Person } from "@thecaringplace/open-pantry-contracts";
 import type { EntitySelection } from "./EntityPicker.js";
 import { VolunteerPicker } from "./VolunteerPicker.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 export function VolunteerPerformerField({
   label,
-  canManageOperations,
   selected,
   unassignedLabel,
   onSelect,
 }: {
   label: string;
-  canManageOperations: boolean;
   selected: EntitySelection | null;
   unassignedLabel: string;
   onSelect: (volunteer: Person) => void;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
   if (!canManageOperations) {
     return (
       <section aria-label="Volunteer performer" class="space-y-1.5">

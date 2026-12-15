@@ -2,6 +2,7 @@ import { AdminCard } from "./AdminCard.js";
 import { useMemo } from "preact/hooks";
 import type { User } from "@thecaringplace/open-pantry-contracts";
 import { useAuditActorNames } from "./useAuditActorNames.js";
+import { formatActor, formatTimestamp } from "../shared/formatting.js";
 
 export function AuditMetadata({
   audit,
@@ -45,12 +46,4 @@ export function AuditMetadata({
       </dl>
     </AdminCard>
   );
-}
-
-function formatTimestamp(value: string): string {
-  return new Date(value).toLocaleString();
-}
-
-function formatActor(value: string | null, names: Record<string, string>): string {
-  return value ? (names[value] ?? "Unknown user") : "System / legacy";
 }
