@@ -48,7 +48,7 @@ git clone https://github.com/TheCaringPlace/open-pantry.git
 cd open-pantry
 ```
 
-Compose pulls the Portal, Tracker, and auto-clockout worker images from GitHub Container Registry; the checkout supplies the Compose configuration and PostgreSQL initialization script. Keep it for future configuration and upgrade steps.
+Compose pulls the Portal, Time Tracker, initializer, and auto-clockout worker images from GitHub Container Registry; the checkout supplies the Compose configuration and PostgreSQL initialization script. Keep it for future configuration and upgrade steps.
 
 ### 4. Create and secure production configuration
 
@@ -85,7 +85,7 @@ docker compose up -d
 docker compose ps
 ```
 
-The Portal, Tracker, and auto-clockout worker images are pinned to immutable digests in `compose.yaml`; when updating to a new application release, update those digests from the published GHCR images. The Compose resource limits have conservative defaults and can be tuned with the `*_MEMORY_LIMIT` and `*_CPU_LIMIT` variables documented in [Environment variables](environment-variables.md).
+The Portal, Time Tracker, initializer, and auto-clockout worker images are pinned to immutable digests in `compose.yaml`; when updating to a new application release, update those digests from the published GHCR images. The Compose resource limits have conservative defaults and can be tuned with the `*_MEMORY_LIMIT` and `*_CPU_LIMIT` variables documented in [Environment variables](environment-variables.md).
 
 Compose first starts PostgreSQL, then runs the `init` service once. Initialization creates/updates the application schema, runs Better Auth migrations, initializes settings, and creates the bootstrap administrator if the authentication database has no users. The Portal, Time Tracker, and worker wait for successful completion. The initializer exits after completion; it is not a long-running service. Wait for the Portal and Time Tracker to become healthy, and inspect startup or runtime logs with:
 

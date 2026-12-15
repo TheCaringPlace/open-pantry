@@ -37,10 +37,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: portal-api
+          - image: portal
             dockerfile: apps/portal.Dockerfile
-          - image: tracker-api
+          - image: time-tracker
             dockerfile: apps/tracker.Dockerfile
+          - image: initializer
+            dockerfile: apps/initializer.Dockerfile
           - image: auto-clockout-worker
             dockerfile: apps/auto-clockout-worker.Dockerfile
     steps:

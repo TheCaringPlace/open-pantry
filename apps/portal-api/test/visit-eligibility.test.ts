@@ -13,7 +13,7 @@ import Fastify from "fastify";
 import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
-import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { registerVisitRoutes } from "@thecaringplace/open-pantry-portal-api/visits/routes.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";

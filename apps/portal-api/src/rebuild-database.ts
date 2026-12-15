@@ -1,6 +1,6 @@
 import { getMigrations } from "better-auth/db/migration";
 import { createPersistence } from "@thecaringplace/open-pantry-persistence";
-import { createPantryAuth } from "./auth/auth.js";
+import { createPantryAuth } from "@thecaringplace/open-pantry-auth";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 
 if (config.isProduction) {

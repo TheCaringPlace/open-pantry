@@ -1,4 +1,4 @@
-import type { PantryAuth } from "../auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 
 export interface CreateUserInput {
   email: string;

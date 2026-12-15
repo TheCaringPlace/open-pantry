@@ -17,7 +17,7 @@ import {
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import { z } from "zod";
-import type { PantryAuth } from "../auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { hasPermission } from "../auth/permissions.js";
 import {
   authenticatedPreHandler,

@@ -10,7 +10,7 @@ import {
 } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
-import type { PantryAuth } from "@thecaringplace/open-pantry-portal-api/auth/auth.js";
+import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { registerReportRoutes } from "@thecaringplace/open-pantry-portal-api/reports/routes.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
