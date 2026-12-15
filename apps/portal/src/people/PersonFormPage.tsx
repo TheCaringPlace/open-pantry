@@ -30,6 +30,7 @@ import {
   ConfiguredFieldRenderer,
   ErrorContent,
   Button,
+  PrimaryActionLink,
 } from "@thecaringplace/open-pantry-ui";
 import { PersonRoleControl } from "./PersonRoleControl.js";
 import {
@@ -523,8 +524,28 @@ export default function PersonFormPage({
         action={
           clientId &&
           loadedClient &&
-          (canManageOperations || canWriteContent || canManageFundraising) ? (
-            <PersonRoleControl onPersonUpdated={handlePersonUpdated} person={loadedClient} />
+          ((canManageUsers &&
+            canManageOperations &&
+            loadedClient.roles.includes("volunteer") &&
+            !loadedClient.userId) ||
+            canManageOperations ||
+            canWriteContent ||
+            canManageFundraising) ? (
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              {(canManageOperations || canWriteContent || canManageFundraising) && (
+                <PersonRoleControl onPersonUpdated={handlePersonUpdated} person={loadedClient} />
+              )}
+              {canManageUsers &&
+                canManageOperations &&
+                loadedClient.roles.includes("volunteer") &&
+                !loadedClient.userId && (
+                  <PrimaryActionLink
+                    href={`/portal/users/new?personId=${encodeURIComponent(loadedClient.id)}`}
+                  >
+                    Create user account
+                  </PrimaryActionLink>
+                )}
+            </div>
           ) : undefined
         }
         title={
