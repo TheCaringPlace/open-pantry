@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, it } from "vitest";
+import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
   serializerCompiler,
@@ -12,7 +12,7 @@ import {
 import Fastify from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
-import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
@@ -78,6 +78,7 @@ describe("operations API access", () => {
   let settings: SettingsStore;
   let settingsDirectory: string;
   let currentRole = "viewer";
+  let persistence: Persistence;
   let closePersistence: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
@@ -218,7 +219,7 @@ describe("operations API access", () => {
       emailVerified: true,
       status: "active",
     }));
-    const { persistence } = connected;
+    persistence = connected.persistence;
     closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-operations-access-test-"));
@@ -546,6 +547,28 @@ describe("operations API access", () => {
       204,
     );
   });
+
+  it.each(["23503", "23001"])(
+    "returns a conflict when facility deletion fails with %s",
+    async (code) => {
+      currentRole = "operator";
+      const deleteFacility = vi.spyOn(persistence.facilityRepository, "delete");
+      deleteFacility.mockRejectedValueOnce(
+        Object.assign(new Error("Facility is referenced"), { code }),
+      );
+
+      try {
+        const response = await app.inject({ method: "DELETE", url: "/facilities/facility-1" });
+        assert.equal(response.statusCode, 409, response.body);
+        assert.equal(
+          response.json<{ detail: string }>().detail,
+          "The facility is still referenced by existing records.",
+        );
+      } finally {
+        deleteFacility.mockRestore();
+      }
+    },
+  );
 
   it("allows manageOperations to create, update, delete, and generate setup codes", async () => {
     currentRole = "operator";

@@ -183,7 +183,11 @@ export function registerFacilityRoutes(
           ? reply.code(204).send(null)
           : sendProblem(reply, 404, "The facility was not found.");
       } catch (error) {
-        if (error instanceof Error && "code" in error && error.code === "23503") {
+        if (
+          error instanceof Error &&
+          "code" in error &&
+          (error.code === "23503" || error.code === "23001")
+        ) {
           return sendProblem(reply, 409, "The facility is still referenced by existing records.");
         }
         throw error;
