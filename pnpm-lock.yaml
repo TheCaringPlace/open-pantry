@@ -305,8 +305,8 @@ importers:
         specifier: 1.7.30
         version: 1.7.30(pg@8.23.1)(vitest@5.1.2)
       fastify:
-        specifier: 5.12.8
-        version: 5.12.8
+        specifier: 5.12.9
+        version: 5.12.9
       kysely:
         specifier: 'catalog:'
         version: 0.29.9
@@ -334,7 +334,7 @@ importers:
         version: 10.6.0
       '@fastify/type-provider-zod':
         specifier: 1.0.4
-        version: 1.0.4(@fastify/swagger@9.10.0)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
+        version: 1.0.4(@fastify/swagger@9.10.0)(fastify@5.12.9)(openapi-types@12.1.3)(zod@4.6.7)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -415,8 +415,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/persistence
       fastify:
-        specifier: 5.12.8
-        version: 5.12.8
+        specifier: 5.12.9
+        version: 5.12.9
       kysely:
         specifier: 'catalog:'
         version: 0.29.9
@@ -432,7 +432,7 @@ importers:
         version: 0.3.1(@electric-sql/pglite-age@0.1.1(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_hashids@0.1.1(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_ivm@0.1.1(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_textsearch@0.1.1(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_uuidv7@0.1.1(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgtap@0.1.1(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgvector@0.1.1(@electric-sql/pglite@0.6.3))(@electric-sql/pglite@0.6.3)
       '@fastify/type-provider-zod':
         specifier: 1.0.4
-        version: 1.0.4(@fastify/swagger@9.10.0)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
+        version: 1.0.4(@fastify/swagger@9.10.0)(fastify@5.12.9)(openapi-types@12.1.3)(zod@4.6.7)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -475,7 +475,7 @@ importers:
         version: 9.10.0
       '@fastify/type-provider-zod':
         specifier: 1.0.4
-        version: 1.0.4(@fastify/swagger@9.10.0)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
+        version: 1.0.4(@fastify/swagger@9.10.0)(fastify@5.12.9)(openapi-types@12.1.3)(zod@4.6.7)
       '@thecaringplace/open-pantry-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -483,8 +483,8 @@ importers:
         specifier: workspace:*
         version: link:../persistence
       fastify:
-        specifier: 5.12.8
-        version: 5.12.8
+        specifier: 5.12.9
+        version: 5.12.9
       kysely:
         specifier: 'catalog:'
         version: 0.29.9
@@ -2692,8 +2692,8 @@ packages:
   fastify-plugin@6.0.1:
     resolution: {integrity: sha512-4wW4RxSmvPXLrh5mgQEiu43qU3bw44N2ss4FTkTkQIbprUhE+/s43QX0j/ttcztdWK7PEkHqVthdc5GdEGDvjA==}
 
-  fastify@5.12.8:
-    resolution: {integrity: sha512-moP8exb2sCHLUbJkwp+I6C0padhy4D8lp0SdmzY7HhSdZuqm7O/u3o2aq7u8okaQ//33QDzj3G/u+FsSdB8Qzw==}
+  fastify@5.12.9:
+    resolution: {integrity: sha512-xyRcl5HTE58OhsiIVJv6spliW8tS8dRkBTrty6C39fFzFE2yx3hh1GFlEajmBTMzI9GPaPRw5M2p6iKy4c9PZg==}
 
   fastq@1.20.3:
     resolution: {integrity: sha512-XKv5nnLs6nLF71NgiKJLIZFLkPyIEuOselLG7ujZnGrRfQK8HpvY+WqKhAJUAdLomwVHErVS4LfxFlPq0/FTAw==}
@@ -4784,11 +4784,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@fastify/type-provider-zod@1.0.4(@fastify/swagger@9.10.0)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)':
+  '@fastify/type-provider-zod@1.0.4(@fastify/swagger@9.10.0)(fastify@5.12.9)(openapi-types@12.1.3)(zod@4.6.7)':
     dependencies:
       '@fastify/error': 4.3.0
       '@fastify/swagger': 9.10.0
-      fastify: 5.12.8
+      fastify: 5.12.9
       openapi-types: 12.1.3
       zod: 4.6.7
 
@@ -6175,7 +6175,7 @@ snapshots:
 
   fastify-plugin@6.0.1: {}
 
-  fastify@5.12.8:
+  fastify@5.12.9:
     dependencies:
       '@fastify/ajv-compiler': 4.0.9
       '@fastify/error': 4.3.0
