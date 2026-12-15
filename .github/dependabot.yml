@@ -13,19 +13,17 @@ updates:
       day: monday
 
   - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-
-  - package-ecosystem: docker
     directory: /apps
     schedule:
       interval: weekly
       day: monday
 
-  - package-ecosystem: docker
-    directory: /apps/api
+  - package-ecosystem: docker-compose
+    directory: /
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      # CI publishes these images, and Compose builds the local variants.
+      - dependency-name: thecaringplace/open-pantry-*
+      - dependency-name: caring-place-pantry-*

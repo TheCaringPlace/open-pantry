@@ -48,6 +48,8 @@ describe("portal against the real API and PGlite", () => {
       const headers = new NativeHeaders(input instanceof NativeRequest ? input.headers : undefined);
       new NativeHeaders(init?.headers).forEach((value, name) => headers.set(name, value));
       headers.set("origin", trustedOrigin);
+      // Requests still in flight when Fastify closes must release their sockets on completion.
+      headers.set("connection", "close");
       if (cookies.size) {
         headers.set(
           "cookie",
