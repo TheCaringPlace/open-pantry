@@ -50,7 +50,7 @@
     "knip": "^6.51.1",
     "openapi-typesafe": "1.0.0-rc.16",
     "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "semantic-release": "26.0.2",
     "tsx": "4.23.15",
