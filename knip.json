@@ -1,4 +1,9 @@
 {
+  "ignoreDependencies": [
+    "@semantic-release/commit-analyzer",
+    "@semantic-release/github",
+    "@semantic-release/release-notes-generator"
+  ],
   "ignoreIssues": {
     "scripts/load-test.js": ["unlisted"],
     "apps/time-tracker/src/generated/api.ts": ["exports", "types"]
