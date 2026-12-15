@@ -2,18 +2,25 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
-import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import {
+  ConfiguredCustomFields,
+  ConfiguredFieldRenderer,
+  ErrorContent,
+  Notice,
+  Button,
+} from "@thecaringplace/open-pantry-ui";
 import { useToast } from "../components/ToastProvider.js";
 import {
   defaultFacilityHours,
   facilityDetailsSchema,
   type Facility,
+  type Weekday,
+  weekdays,
 } from "@thecaringplace/open-pantry-contracts";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { PageHeading } from "../components/PageHeading.js";
-import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { listServiceDefinitions } from "../services/api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
@@ -25,31 +32,12 @@ import {
   updateFacility,
 } from "./api.js";
 
-const days = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
-type Day = (typeof days)[number];
+type Day = Weekday;
 type FacilityFormValues = Omit<
   Facility,
   "id" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt"
 >;
 type HoursForm = Record<Day, { open: string; close: string }>;
-
-const weekdayLabels: Record<Day, string> = {
-  monday: "Monday",
-  tuesday: "Tuesday",
-  wednesday: "Wednesday",
-  thursday: "Thursday",
-  friday: "Friday",
-  saturday: "Saturday",
-  sunday: "Sunday",
-};
 
 const emptyFacility: FacilityFormValues = {
   name: "",
@@ -370,13 +358,13 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                 <fieldset class="space-y-3 rounded-lg border border-slate-200 p-4">
                   <legend class="px-1 font-semibold">{fieldsByKey.get("hours")?.label}</legend>
                   <p class="text-sm text-slate-600">Leave both times blank when closed.</p>
-                  {days.map((day) => (
+                  {weekdays.map((day) => (
                     <div class="grid grid-cols-[5rem_1fr_1fr] items-center gap-3" key={day}>
-                      <span class="text-sm font-medium">{weekdayLabels[day]}</span>
+                      <span class="text-sm font-medium">{weekdayLabel(day)}</span>
                       <label>
-                        <span class="sr-only">{weekdayLabels[day]} opening time</span>
+                        <span class="sr-only">{weekdayLabel(day)} opening time</span>
                         <input
-                          aria-label={`${weekdayLabels[day]} opening time`}
+                          aria-label={`${weekdayLabel(day)} opening time`}
                           class="min-h-10 w-full rounded-lg border border-slate-300 px-2 text-sm"
                           onInput={(event) => updateHours(day, "open", event.currentTarget.value)}
                           type="time"
@@ -384,9 +372,9 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                         />
                       </label>
                       <label>
-                        <span class="sr-only">{weekdayLabels[day]} closing time</span>
+                        <span class="sr-only">{weekdayLabel(day)} closing time</span>
                         <input
-                          aria-label={`${weekdayLabels[day]} closing time`}
+                          aria-label={`${weekdayLabel(day)} closing time`}
                           class="min-h-10 w-full rounded-lg border border-slate-300 px-2 text-sm"
                           onInput={(event) => updateHours(day, "close", event.currentTarget.value)}
                           type="time"
@@ -460,6 +448,10 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
       )}
     </>
   );
+}
+
+function weekdayLabel(day: Day): string {
+  return day.charAt(0).toUpperCase() + day.slice(1);
 }
 
 function blankHours(): HoursForm {

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/preact";
+import { cleanup, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getTimeEntryTotal, listTimeEntries } = vi.hoisted(() => ({
@@ -12,6 +12,7 @@ vi.mock("../src/components/useAdvancedFilterFields.js", () => ({
 }));
 
 import { VolunteerTimeEntries } from "../src/volunteers/VolunteerTimeEntries.js";
+import { renderWithPortalAuth } from "./renderWithPortalAuth.js";
 
 afterEach(cleanup);
 
@@ -23,7 +24,7 @@ beforeEach(() => {
 
 describe("VolunteerTimeEntries", () => {
   it("shows the volunteer's total hours above the entries", async () => {
-    render(<VolunteerTimeEntries canWriteContent={false} personId="volunteer-1" />);
+    renderWithPortalAuth(<VolunteerTimeEntries personId="volunteer-1" />);
 
     expect(await screen.findByText("3 hr 30 min")).toBeTruthy();
     expect(getTimeEntryTotal).toHaveBeenCalledWith("volunteer-1");

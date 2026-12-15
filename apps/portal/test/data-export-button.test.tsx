@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { DataExportButton } from "../src/components/DataExportButton.js";
+import { renderWithPortalAuth } from "./renderWithPortalAuth.js";
 
 const dialogPrototype = HTMLDialogElement.prototype;
 const originalShowModal = Object.getOwnPropertyDescriptor(dialogPrototype, "showModal");
@@ -22,13 +23,13 @@ afterEach(() => {
 
 describe("DataExportButton field chooser", () => {
   it("hides export when the user does not have operational access", () => {
-    render(
+    renderWithPortalAuth(
       <DataExportButton<Record<string, string>>
-        canManageOperations={false}
         columns={[{ key: "name", label: "Name", value: (row) => row.name }]}
         filename="test"
         loadRows={async () => []}
       />,
+      [],
     );
 
     expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
@@ -48,9 +49,8 @@ describe("DataExportButton field chooser", () => {
         this.removeAttribute("open");
       },
     });
-    const { container } = render(
+    const { container } = renderWithPortalAuth(
       <DataExportButton<Record<string, string>>
-        canManageOperations
         columns={[
           { key: "zulu", label: "Zulu", value: (row) => row.zulu },
           { key: "alpha", label: "Alpha", value: (row) => row.alpha },
@@ -59,6 +59,7 @@ describe("DataExportButton field chooser", () => {
         filename="test"
         loadRows={async () => []}
       />,
+      ["manageOperations"],
     );
     fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
 

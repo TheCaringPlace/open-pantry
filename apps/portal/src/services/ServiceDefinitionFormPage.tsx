@@ -2,7 +2,13 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
-import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import {
+  ConfiguredCustomFields,
+  ConfiguredFieldRenderer,
+  ErrorContent,
+  Notice,
+  Button,
+} from "@thecaringplace/open-pantry-ui";
 import { useToast } from "../components/ToastProvider.js";
 import {
   serviceDefinitionFieldsSchema,
@@ -14,7 +20,6 @@ import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
 import { PageHeading } from "../components/PageHeading.js";
-import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import {
   createServiceDefinition,

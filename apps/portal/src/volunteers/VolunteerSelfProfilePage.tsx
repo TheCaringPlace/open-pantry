@@ -25,6 +25,7 @@ import {
   getPersonFormDraft,
   savePersonFormDraft,
 } from "../people/personFormDrafts.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const emptyVolunteer: PersonCreate = {
   roles: ["volunteer"],
@@ -84,26 +85,22 @@ function volunteerSelfUpdatePayload(values: PersonCreate): PersonSelfUpdate {
 }
 
 export default function VolunteerSelfProfilePage({
-  canManageOperations = false,
-  canManageFundraising = false,
-  canManageUsers = false,
-  canReadContent = false,
-  canWriteContent = false,
   personId,
   initialTab = "profile",
   self = false,
   onPersonUpdated,
 }: {
-  canManageOperations?: boolean;
-  canManageFundraising?: boolean;
-  canManageUsers?: boolean;
-  canReadContent?: boolean;
-  canWriteContent?: boolean;
   personId?: string;
   initialTab?: "profile" | "notes-files" | "time-entries" | "badges";
   self?: boolean;
   onPersonUpdated?: (person: Person) => void;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
+  const canManageFundraising = hasPermission("manageFundraising");
+  const canManageUsers = hasPermission("manageUsers");
+  const canReadContent = hasPermission("readContent") || hasPermission("writeContent");
+  const canWriteContent = hasPermission("writeContent");
   useRecentItem(self ? { type: "page", link: "/portal/my-volunteer" } : null);
   const [values, setValuesState] = useState<PersonCreate>(emptyVolunteer);
   const [busy, setBusy] = useState(false);
@@ -315,13 +312,7 @@ export default function VolunteerSelfProfilePage({
           !self &&
           onPersonUpdated &&
           (canManageOperations || canWriteContent || canManageFundraising) ? (
-            <PersonRoleControl
-              canManageFundraising={canManageFundraising}
-              canManageOperations={canManageOperations}
-              canWriteContent={canWriteContent}
-              onPersonUpdated={handlePersonUpdated}
-              person={volunteer}
-            />
+            <PersonRoleControl onPersonUpdated={handlePersonUpdated} person={volunteer} />
           ) : undefined
         }
         title={(() => {
@@ -525,11 +516,7 @@ export default function VolunteerSelfProfilePage({
           role="tabpanel"
         >
           {visibleActiveTab === "time-entries" && personId && (
-            <VolunteerTimeEntries
-              canManageOperations={canManageOperations}
-              canWriteContent={canWriteContent}
-              personId={personId}
-            />
+            <VolunteerTimeEntries personId={personId} />
           )}
         </div>
       )}

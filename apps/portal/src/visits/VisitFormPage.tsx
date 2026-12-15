@@ -33,6 +33,7 @@ import { useFormFields } from "../fields/useFormFields.js";
 import { createVisit, deleteVisit, getVisit, getVisitEligibility, updateVisit } from "./api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import VisitReadOnlyPage from "./VisitReadOnlyPage.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const emptyVisit: Visit = {
   id: "",
@@ -52,24 +53,16 @@ const emptyVisit: Visit = {
 
 type VisitClient = Person;
 
-export default function VisitFormPage(props: {
-  visitId?: string;
-  canManageOperations?: boolean;
-  readOnly?: boolean;
-}) {
-  if (props.readOnly && props.visitId) {
-    return <VisitReadOnlyPage visitId={props.visitId} />;
+export default function VisitFormPage({ visitId }: { visitId?: string }) {
+  const canWriteContent = usePortalAuth().hasPermission("writeContent");
+  if (!canWriteContent && visitId) {
+    return <VisitReadOnlyPage visitId={visitId} />;
   }
-  return <VisitEditorPage {...props} />;
+  return <VisitEditorPage {...(visitId ? { visitId } : {})} />;
 }
 
-function VisitEditorPage({
-  visitId,
-  canManageOperations = false,
-}: {
-  visitId?: string;
-  canManageOperations?: boolean;
-}) {
+function VisitEditorPage({ visitId }: { visitId?: string }) {
+  const canManageOperations = usePortalAuth().hasPermission("manageOperations");
   const showToast = useToast();
   useRecentItem(
     visitId
@@ -379,7 +372,6 @@ function VisitEditorPage({
                 />
                 {performerField?.isVisible && (
                   <VolunteerPerformerField
-                    canManageOperations={canManageOperations}
                     label={performerField.label}
                     onSelect={(volunteer) => {
                       setSelectedRunner(volunteerSelection(volunteer));

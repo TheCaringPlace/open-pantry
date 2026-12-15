@@ -1,8 +1,7 @@
 import type { HouseholdMemberDetailsInput } from "@thecaringplace/open-pantry-contracts";
 import { Plus, Trash2 } from "lucide-preact";
-import { Button } from "@thecaringplace/open-pantry-ui";
+import { Button, ConfiguredFieldRenderer } from "@thecaringplace/open-pantry-ui";
 import { Table, TableHead, TH } from "../components/Table.js";
-import { ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 
 export type EditableHouseholdMember = HouseholdMemberDetailsInput & {

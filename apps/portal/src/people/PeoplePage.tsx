@@ -18,12 +18,7 @@ import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listPeoplePage } from "./api.js";
-
-type PeoplePageProps = {
-  canManageOperations: boolean;
-  canManageFundraising: boolean;
-  canWriteContent: boolean;
-};
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const peopleSortFields: AdvancedFilterField[] = [
   { key: "lastName", label: "Person" },
@@ -40,34 +35,21 @@ function updateRoleQuery(role: PersonRole | "all") {
   window.history.replaceState(null, "", `${url.pathname}${url.search}`);
 }
 
-export default function PeoplePage({
-  canManageOperations,
-  canManageFundraising,
-  canWriteContent,
-}: PeoplePageProps) {
+export default function PeoplePage() {
   const initialRole = new URLSearchParams(window.location.search).get("role");
   const roleFilter: PersonRole | undefined =
     initialRole === "client" || initialRole === "volunteer" || initialRole === "donor"
       ? initialRole
       : undefined;
 
-  return (
-    <PeopleDirectory
-      canManageOperations={canManageOperations}
-      canManageFundraising={canManageFundraising}
-      canWriteContent={canWriteContent}
-      key={`${canManageOperations}-${canManageFundraising}-${canWriteContent}`}
-      initialRole={roleFilter}
-    />
-  );
+  return <PeopleDirectory initialRole={roleFilter} />;
 }
 
-function PeopleDirectory({
-  canManageOperations,
-  canManageFundraising,
-  canWriteContent,
-  initialRole,
-}: PeoplePageProps & { initialRole?: PersonRole | undefined }) {
+function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
+  const canManageFundraising = hasPermission("manageFundraising");
+  const canWriteContent = hasPermission("writeContent");
   const [roleFilter, setRoleFilter] = useState<PersonRole | "all">(initialRole ?? "all");
   const { fields: filterFields } = useAdvancedFilterFields("person");
   const loadPage = useCallback(
@@ -140,7 +122,6 @@ function PeopleDirectory({
               </PrimaryActionLink>
             )}
             <DataExportButton
-              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<Person>(personSchema, filterFields)}
               disabled={loading || items.length === 0}
               filename="people"

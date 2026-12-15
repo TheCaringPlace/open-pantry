@@ -15,7 +15,6 @@ import { DangerZone } from "../components/DangerZone.js";
 import { type EntitySelection } from "../components/EntityPicker.js";
 import { FacilityPickerField } from "../components/FacilityPickerField.js";
 import { PageHeading } from "../components/PageHeading.js";
-import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { createPerson, deletePerson, getPerson, updatePerson } from "./api.js";
@@ -26,7 +25,12 @@ import { ClientVisitHistory } from "../clients/ClientVisitHistory.js";
 import { ClientVisitsEditor } from "../clients/ClientVisitsEditor.js";
 import { ClientBadgePanel } from "../clients/ClientBadgePanel.js";
 import { HouseholdMembersEditor, IncomeExpenseEditor } from "../clients/PersonFieldEditors.js";
-import { ErrorContent, Button } from "@thecaringplace/open-pantry-ui";
+import {
+  ConfiguredCustomFields,
+  ConfiguredFieldRenderer,
+  ErrorContent,
+  Button,
+} from "@thecaringplace/open-pantry-ui";
 import { PersonRoleControl } from "./PersonRoleControl.js";
 import {
   clearPersonFormDraft,
@@ -36,6 +40,7 @@ import {
 import { EntityNotesAndFilesPanel } from "../components/EntityNotesAndFilesPanel.js";
 import { VolunteerBadgePanel } from "../volunteers/VolunteerBadgePanel.js";
 import { personTabPath, type PersonTab } from "./personPaths.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const personFieldGroups = [
   {
@@ -118,28 +123,24 @@ const emptyPerson: PersonCreate = {
 };
 
 export default function PersonFormPage({
-  canManageUsers = false,
-  canManageOperations = false,
-  canManageFundraising = false,
-  canReadContent = false,
-  canWriteContent = false,
   personId,
   initialRole,
   tab = "profile",
   visitId,
   onPersonUpdated,
 }: {
-  canManageUsers?: boolean;
-  canManageOperations?: boolean;
-  canManageFundraising?: boolean;
-  canReadContent?: boolean;
-  canWriteContent?: boolean;
   personId?: string;
   initialRole?: PersonRole;
   tab?: PersonTab;
   visitId?: string;
   onPersonUpdated?: (person: Person) => void;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageUsers = hasPermission("manageUsers");
+  const canManageOperations = hasPermission("manageOperations");
+  const canManageFundraising = hasPermission("manageFundraising");
+  const canReadContent = hasPermission("readContent") || hasPermission("writeContent");
+  const canWriteContent = hasPermission("writeContent");
   const clientId = personId;
   const showToast = useToast();
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("person");
@@ -523,13 +524,7 @@ export default function PersonFormPage({
           clientId &&
           loadedClient &&
           (canManageOperations || canWriteContent || canManageFundraising) ? (
-            <PersonRoleControl
-              canManageFundraising={canManageFundraising}
-              canManageOperations={canManageOperations}
-              canWriteContent={canWriteContent}
-              onPersonUpdated={handlePersonUpdated}
-              person={loadedClient}
-            />
+            <PersonRoleControl onPersonUpdated={handlePersonUpdated} person={loadedClient} />
           ) : undefined
         }
         title={
@@ -608,9 +603,6 @@ export default function PersonFormPage({
               >
                 {visibleActiveTab === "visits" && (
                   <ClientVisitsEditor
-                    canManageOperations={canManageOperations}
-                    canManageUsers={canManageUsers}
-                    canWriteContent={canWriteContent}
                     client={loadedClient}
                     onPersonUpdated={reloadClient}
                     personFields={fields}
@@ -689,11 +681,7 @@ export default function PersonFormPage({
           >
             {visibleActiveTab === "time-entries" && (
               <AdminCard class="max-w-7xl">
-                <VolunteerTimeEntries
-                  canManageOperations={canManageOperations}
-                  canWriteContent={canWriteContent}
-                  personId={clientId}
-                />
+                <VolunteerTimeEntries personId={clientId} />
               </AdminCard>
             )}
           </div>

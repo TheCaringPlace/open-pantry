@@ -11,6 +11,7 @@ import {
   revokePersonalAccessToken,
 } from "./api.js";
 import { AdminCard } from "../components/AdminCard.js";
+import { formatDate } from "../shared/formatting.js";
 
 export default function AccessTokensPage() {
   useRecentItem({ type: "page", link: "/portal/access-tokens" });
@@ -172,8 +173,8 @@ export default function AccessTokensPage() {
                   <div class="min-w-0 space-y-1">
                     <p class="font-semibold text-slate-900">{token.name}</p>
                     <p class="text-sm text-slate-600">
-                      Expires {formatDate(token.expiresAt)} · Last used{" "}
-                      {formatDate(token.lastUsedAt)}
+                      Expires {token.expiresAt ? formatDate(token.expiresAt) : "never"} · Last used{" "}
+                      {token.lastUsedAt ? formatDate(token.lastUsedAt) : "never"}
                     </p>
                   </div>
                   <Button
@@ -207,10 +208,6 @@ export default function AccessTokensPage() {
       </AdminCard>
     </div>
   );
-}
-
-function formatDate(value: string | null): string {
-  return value ? new Date(value).toLocaleDateString() : "never";
 }
 
 function parseExpiryDays(value: string): 30 | 90 | 365 {

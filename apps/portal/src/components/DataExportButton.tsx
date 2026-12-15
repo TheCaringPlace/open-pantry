@@ -3,20 +3,21 @@ import { useMutation } from "@tanstack/preact-query";
 import { Download } from "lucide-preact";
 import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
 import { createTableCsv, type ExportColumn } from "../shared/table-csv.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 export function DataExportButton<T extends object>({
-  canManageOperations,
   filename,
   columns,
   loadRows,
   disabled = false,
 }: {
-  canManageOperations: boolean;
   filename: string;
   columns: ExportColumn<T>[];
   loadRows: (onProgress?: (loadedCount: number) => void) => Promise<T[]>;
   disabled?: boolean;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);

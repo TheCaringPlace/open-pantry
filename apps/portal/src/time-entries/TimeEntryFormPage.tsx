@@ -24,16 +24,18 @@ import type { EntitySelection } from "../components/EntityPicker.js";
 import { FacilityPickerField } from "../components/FacilityPickerField.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { VolunteerPicker, volunteerSelection } from "../components/VolunteerPicker.js";
-import { ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
-import { ErrorContent, Button } from "@thecaringplace/open-pantry-ui";
 import {
+  ConfiguredFieldRenderer,
+  ErrorContent,
+  Button,
   toIsoDateTime as toIsoTimestamp,
   toLocalDateTimeInput as toLocalDateTime,
-} from "../shared/date-time.js";
+} from "@thecaringplace/open-pantry-ui";
 import { useRecentItem } from "../home/useRecentItem.js";
 import type { RecentItemReference } from "@thecaringplace/open-pantry-contracts";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 type TimeEntryFields = {
   personId: string;
@@ -44,7 +46,6 @@ type TimeEntryFields = {
 };
 
 export default function TimeEntryFormPage({
-  canManageUsers = false,
   fixedPersonId,
   hideAutoClockOut = false,
   myTimeEntriesOnly = false,
@@ -52,8 +53,6 @@ export default function TimeEntryFormPage({
   onSaved,
   timeEntryId,
 }: {
-  canManageUsers?: boolean;
-  currentUserId?: string;
   fixedPersonId?: string;
   hideAutoClockOut?: boolean;
   myTimeEntriesOnly?: boolean;
@@ -61,6 +60,7 @@ export default function TimeEntryFormPage({
   onSaved?: () => void;
   timeEntryId?: string;
 }) {
+  const canManageUsers = usePortalAuth().hasPermission("manageUsers");
   const showToast = useToast();
   let recentItem: RecentItemReference | null = null;
   if (!onClose && !onSaved && timeEntryId) {

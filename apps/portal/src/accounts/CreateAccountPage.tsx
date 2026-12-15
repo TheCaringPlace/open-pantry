@@ -9,6 +9,7 @@ import type { UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 import type { EntitySelection } from "../components/EntityPicker.js";
 import { VolunteerPicker, volunteerSelection } from "../components/VolunteerPicker.js";
 import { associateUserWithPerson } from "../people/api.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const emptyUser: UserCreateInput = {
   name: "",
@@ -19,7 +20,9 @@ const emptyUser: UserCreateInput = {
   customFields: {},
 };
 
-export function CreateAccountPage({ canManageOperations }: { canManageOperations: boolean }) {
+export function CreateAccountPage() {
+  const { hasPermission } = usePortalAuth();
+  const canManageOperations = hasPermission("manageOperations");
   const [user, setUser] = useState<UserCreateInput>(emptyUser);
   const [linkedVolunteer, setLinkedVolunteer] = useState<EntitySelection | null>(null);
   const [createdUserId, setCreatedUserId] = useState<string | null>(null);

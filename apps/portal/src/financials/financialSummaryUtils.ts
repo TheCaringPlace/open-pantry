@@ -3,6 +3,7 @@ import {
   type FinancialBudgets,
   type FinancialSummaryRow,
 } from "@thecaringplace/open-pantry-contracts";
+import { createCurrencyFormatter } from "../shared/currency.js";
 
 export const financialTypes = ["income", "expense"] as const;
 export type FinancialType = (typeof financialTypes)[number];
@@ -12,10 +13,7 @@ export const financialMonthNames = Array.from({ length: 12 }, (_, index) =>
   new Date(Date.UTC(2024, index, 1)).toLocaleString("en-US", { month: "long", timeZone: "UTC" }),
 );
 
-export const financialMoneyFormat = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
+export const financialMoneyFormat = createCurrencyFormatter("USD", "en-US");
 
 export function financialMonthLabel(month: string): string {
   if (month === "00") {

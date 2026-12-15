@@ -11,6 +11,7 @@ import {
 import { PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const adminAreas: {
   title: string;
@@ -63,7 +64,9 @@ const adminAreas: {
   },
 ];
 
-export default function AdminPage({ access }: { access: AccessPermission[] }) {
+export default function AdminPage() {
+  const { user } = usePortalAuth();
+  const { access } = user;
   const areas = adminAreas.filter((area) => {
     const permissions = Array.isArray(area.permission) ? area.permission : [area.permission];
     return permissions.some(
