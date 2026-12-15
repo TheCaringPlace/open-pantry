@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { personSchema } from "@thecaringplace/open-pantry-contracts";
 import { VolunteerPerformerField } from "../src/components/VolunteerPerformerField.js";
 import { listPeopleByRolePage } from "../src/people/api.js";
+import { renderWithPortalAuth } from "./renderWithPortalAuth.js";
 
 vi.mock("../src/people/api.js", () => ({
   getPerson: vi.fn(),
@@ -13,14 +14,14 @@ afterEach(cleanup);
 
 describe("VolunteerPerformerField", () => {
   it("shows the assigned volunteer to users without operation access", () => {
-    render(
+    renderWithPortalAuth(
       <VolunteerPerformerField
-        canManageOperations={false}
         label="Performed by"
         onSelect={() => {}}
         selected={{ id: "volunteer-1", label: "Sam Example" }}
         unassignedLabel="Not assigned"
       />,
+      [],
     );
 
     expect(screen.getByText("Sam Example")).toBeTruthy();
@@ -42,14 +43,14 @@ describe("VolunteerPerformerField", () => {
     const onSelect = vi.fn();
     vi.mocked(listPeopleByRolePage).mockResolvedValue({ items: [volunteer] });
 
-    render(
+    renderWithPortalAuth(
       <VolunteerPerformerField
-        canManageOperations={true}
         label="Performed by"
         onSelect={onSelect}
         selected={null}
         unassignedLabel="Not assigned"
       />,
+      ["manageOperations"],
     );
 
     const picker = await screen.findByRole("combobox", { name: "Performed by" });

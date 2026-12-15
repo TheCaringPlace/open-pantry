@@ -1,13 +1,14 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { PortalLayout } from "../src/components/PortalLayout.js";
+import { renderWithPortalAuth } from "./renderWithPortalAuth.js";
 
 afterEach(cleanup);
 
 describe("PortalLayout user menu", () => {
   it("closes when the pointer leaves the menu", () => {
-    const { container } = render(
-      <PortalLayout activePath="/portal" access={[]} displayName="Alex King">
+    const { container } = renderWithPortalAuth(
+      <PortalLayout activePath="/portal">
         <div>Portal content</div>
       </PortalLayout>,
     );
@@ -25,8 +26,8 @@ describe("PortalLayout user menu", () => {
   });
 
   it("closes when the user clicks outside the menu", () => {
-    const { container } = render(
-      <PortalLayout activePath="/portal" access={[]} displayName="Alex King">
+    const { container } = renderWithPortalAuth(
+      <PortalLayout activePath="/portal">
         <div>Portal content</div>
       </PortalLayout>,
     );
@@ -46,10 +47,11 @@ describe("PortalLayout user menu", () => {
 
 describe("PortalLayout main navigation", () => {
   it("uses one navigation landmark and toggles the mobile menu", () => {
-    render(
-      <PortalLayout activePath="/portal/reports" access={["viewReports"]} displayName="Alex King">
+    renderWithPortalAuth(
+      <PortalLayout activePath="/portal/reports">
         <div>Portal content</div>
       </PortalLayout>,
+      ["viewReports"],
     );
 
     expect(screen.getAllByRole("navigation", { name: "Main navigation" })).toHaveLength(1);
@@ -62,10 +64,11 @@ describe("PortalLayout main navigation", () => {
 
 describe("PortalLayout section navigation", () => {
   it("gives people pages the full-width content area without a section sidebar", () => {
-    const { container } = render(
-      <PortalLayout activePath="/portal/people" access={["readContent"]} displayName="Alex King">
+    const { container } = renderWithPortalAuth(
+      <PortalLayout activePath="/portal/people">
         <div>People content</div>
       </PortalLayout>,
+      ["readContent"],
     );
 
     expect(screen.queryByRole("navigation", { name: /section navigation/ })).toBeNull();
@@ -73,14 +76,11 @@ describe("PortalLayout section navigation", () => {
   });
 
   it("lists visits under Admin operations", () => {
-    render(
-      <PortalLayout
-        activePath="/portal/visits"
-        access={["manageOperations"]}
-        displayName="Alex King"
-      >
+    renderWithPortalAuth(
+      <PortalLayout activePath="/portal/visits">
         <div>Visits content</div>
       </PortalLayout>,
+      ["manageOperations"],
     );
 
     const operationsNavigation = screen.getByRole("navigation", {

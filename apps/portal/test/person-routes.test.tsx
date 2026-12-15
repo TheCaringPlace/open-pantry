@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, screen } from "@testing-library/preact";
 import { Router, Route } from "preact-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -17,22 +17,16 @@ vi.mock("../src/components/EntityNotesAndFilesPanel.js", () => ({
 }));
 
 import { PersonCreateRoute, PersonDetailsRoute } from "../src/people/PersonRoutes.js";
+import { renderWithPortalAuth } from "./renderWithPortalAuth.js";
 
-const allPermissions = {
-  canManageOperations: true,
-  canManageUsers: true,
-  canManageFundraising: true,
-  canReadContent: true,
-  canWriteContent: true,
-};
-
-const emptyPermissions = {
-  canManageOperations: false,
-  canManageUsers: false,
-  canManageFundraising: false,
-  canReadContent: false,
-  canWriteContent: false,
-};
+const allPermissions = [
+  "manageOperations",
+  "manageUsers",
+  "manageFundraising",
+  "readContent",
+  "writeContent",
+] as const;
+const emptyPermissions: never[] = [];
 
 function personWithRoles(roles: string[]) {
   return {
@@ -56,7 +50,7 @@ describe("PersonCreateRoute", () => {
   it("opens the shared form directly instead of showing role-specific cards", () => {
     window.history.replaceState({}, "", "/portal/people/new");
 
-    render(<PersonCreateRoute {...allPermissions} />);
+    renderWithPortalAuth(<PersonCreateRoute />, [...allPermissions]);
 
     expect(screen.getByTestId("person-form").textContent).toBe("all roles");
     expect(screen.queryByText("Choose a person role")).toBeNull();
@@ -65,7 +59,7 @@ describe("PersonCreateRoute", () => {
   it("uses a permitted role query as a preselection in the shared form", () => {
     window.history.replaceState({}, "", "/portal/people/new?role=donor");
 
-    render(<PersonCreateRoute {...allPermissions} />);
+    renderWithPortalAuth(<PersonCreateRoute />, [...allPermissions]);
 
     expect(screen.getByTestId("person-form").textContent).toBe("donor");
   });
@@ -73,7 +67,7 @@ describe("PersonCreateRoute", () => {
   it("rejects an invalid or unauthorized role query", () => {
     window.history.replaceState({}, "", "/portal/people/new?role=volunteer");
 
-    render(<PersonCreateRoute {...emptyPermissions} />);
+    renderWithPortalAuth(<PersonCreateRoute />, emptyPermissions);
 
     expect(screen.getByRole("alert").textContent).toContain("do not have permission");
     expect(screen.queryByTestId("person-form")).toBeNull();
@@ -84,7 +78,7 @@ describe("PersonDetailsRoute", () => {
   it("shows a loading state while the person is being fetched", () => {
     api.getPerson.mockReturnValue(new Promise(() => {}));
 
-    render(<PersonDetailsRoute {...allPermissions} personId="person-1" />);
+    renderWithPortalAuth(<PersonDetailsRoute personId="person-1" />, [...allPermissions]);
 
     expect(screen.getByText("Loading person…")).toBeTruthy();
   });
@@ -92,7 +86,7 @@ describe("PersonDetailsRoute", () => {
   it("shows the API error when a person cannot be loaded", async () => {
     api.getPerson.mockRejectedValue(new Error("Unable to reach the server."));
 
-    render(<PersonDetailsRoute {...allPermissions} personId="person-1" />);
+    renderWithPortalAuth(<PersonDetailsRoute personId="person-1" />, [...allPermissions]);
 
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",
@@ -103,7 +97,7 @@ describe("PersonDetailsRoute", () => {
   it("prevents access when the person no longer has a role the user can manage", async () => {
     api.getPerson.mockResolvedValue(personWithRoles(["client"]));
 
-    render(<PersonDetailsRoute {...emptyPermissions} personId="person-1" />);
+    renderWithPortalAuth(<PersonDetailsRoute personId="person-1" />, emptyPermissions);
 
     expect(
       await screen.findByText("This person no longer has a role you can manage."),
@@ -113,14 +107,9 @@ describe("PersonDetailsRoute", () => {
   it("shows a read-only person view to fundraising users", async () => {
     api.getPerson.mockResolvedValue(personWithRoles(["donor"]));
 
-    render(
-      <PersonDetailsRoute
-        {...emptyPermissions}
-        canManageFundraising
-        personId="person-1"
-        tab="notes-files"
-      />,
-    );
+    renderWithPortalAuth(<PersonDetailsRoute personId="person-1" tab="notes-files" />, [
+      "manageFundraising",
+    ]);
 
     expect(await screen.findByText("donor")).toBeTruthy();
     expect(screen.getByText("Person notes and files")).toBeTruthy();
@@ -129,18 +118,16 @@ describe("PersonDetailsRoute", () => {
   it("restores the read-only person tab on browser Back", async () => {
     api.getPerson.mockResolvedValue(personWithRoles(["donor"]));
     window.history.replaceState({}, "", "/portal/people/person-1");
-    const permissions = { ...emptyPermissions, canManageFundraising: true };
-
-    render(
+    renderWithPortalAuth(
       <Router>
-        <Route {...permissions} component={PersonDetailsRoute} path="/portal/people/:personId" />
+        <Route component={PersonDetailsRoute} path="/portal/people/:personId" />
         <Route
-          {...permissions}
           component={PersonDetailsRoute}
           path="/portal/people/:personId/notes-files"
           tab="notes-files"
         />
       </Router>,
+      ["manageFundraising"],
     );
 
     fireEvent.click(await screen.findByRole("tab", { name: "Notes & files" }));
@@ -154,7 +141,7 @@ describe("PersonDetailsRoute", () => {
   it("opens the shared editable form for staff with write access", async () => {
     api.getPerson.mockResolvedValue(personWithRoles(["client"]));
 
-    render(<PersonDetailsRoute {...allPermissions} personId="person-1" />);
+    renderWithPortalAuth(<PersonDetailsRoute personId="person-1" />, [...allPermissions]);
 
     expect((await screen.findByTestId("person-form")).textContent).toBe("person-1");
   });

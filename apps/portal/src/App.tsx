@@ -1,4 +1,5 @@
 import RouterComponent, { Route } from "preact-router";
+import type { VNode } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import {
   ErrorContent,
@@ -7,7 +8,6 @@ import {
   SignInForm,
   useIdentity,
 } from "@thecaringplace/open-pantry-ui";
-import type { AccessPermission } from "@thecaringplace/open-pantry-contracts";
 import { PortalLayout } from "./components/PortalLayout.js";
 import { PantryQueryProvider } from "@thecaringplace/open-pantry-query";
 import { lazyPage } from "./components/LazyPage.js";
@@ -15,6 +15,7 @@ import { ToastProvider } from "./components/ToastProvider.js";
 import { IdentityPage } from "./pages/IdentityPage.js";
 import { NotFoundPage } from "./pages/NotFoundPage.js";
 import type { PersonTab } from "./people/personPaths.js";
+import { PortalAuthProvider, usePortalAuth } from "./auth/PortalAuthContext.js";
 // oxlint-disable-next-line import/no-unassigned-import -- Vite bundles the shared Tailwind stylesheet.
 import "@thecaringplace/open-pantry-ui/style.css";
 
@@ -49,13 +50,7 @@ const PeoplePage = lazyPage(() => import("./people/PeoplePage.js"));
 const PersonCreateRoute = lazyPage(() =>
   import("./people/PersonRoutes.js").then(({ PersonCreateRoute: Page }) => ({ default: Page })),
 );
-const PersonDetailsRoute = lazyPage<
-  {
-    personId: string;
-    visitId?: string;
-    tab?: PersonTab;
-  } & PersonRoutePermissions
->(() =>
+const PersonDetailsRoute = lazyPage<{ personId: string; visitId?: string; tab?: PersonTab }>(() =>
   import("./people/PersonRoutes.js").then(({ PersonDetailsRoute: Page }) => ({ default: Page })),
 );
 const VisitsPage = lazyPage(() => import("./visits/VisitsPage.js"));
@@ -63,34 +58,23 @@ const VisitFormPage = lazyPage(() => import("./visits/VisitFormPage.js"));
 const VolunteerSelfProfilePage = lazyPage<{ self?: boolean }>(
   () => import("./volunteers/VolunteerSelfProfilePage.js"),
 );
-const ReportsPage = lazyPage<{ reportId?: string; access: AccessPermission[] }>(
-  () => import("./reports/ReportsPage.js"),
+const ReportsPage = lazyPage<{ reportId?: string }>(() => import("./reports/ReportsPage.js"));
+const AdminPage = lazyPage(() => import("./admin/AdminPage.js"));
+const PortalHomePage = lazyPage(() => import("./home/PortalHomePage.js"));
+const TimeEntriesPage = lazyPage<{ myTimeEntriesOnly?: boolean }>(
+  () => import("./time-entries/TimeEntriesPage.js"),
 );
-const AdminPage = lazyPage<{ access: AccessPermission[] }>(() => import("./admin/AdminPage.js"));
-const PortalHomePage = lazyPage<{ access: AccessPermission[] }>(
-  () => import("./home/PortalHomePage.js"),
-);
-const TimeEntriesPage = lazyPage<{
-  canManageUsers?: boolean;
-  canManageOperations?: boolean;
-  canWriteContent: boolean;
-  currentUserId: string;
-  myTimeEntriesOnly?: boolean;
-}>(() => import("./time-entries/TimeEntriesPage.js"));
 const TimeEntryFormPage = lazyPage(() => import("./time-entries/TimeEntryFormPage.js"));
-const LazyAccountsPage = lazyPage<{ canManageOperations: boolean; currentUserId: string }>(() =>
+const LazyAccountsPage = lazyPage(() =>
   import("./accounts/AccountsPage.js").then(({ AccountsPage: Page }) => ({ default: Page })),
 );
-const LazyCreateAccountPage = lazyPage<{ canManageOperations: boolean }>(() =>
+const LazyCreateAccountPage = lazyPage(() =>
   import("./accounts/CreateAccountPage.js").then(({ CreateAccountPage: Page }) => ({
     default: Page,
   })),
 );
 const LazyAccountDetailsPage = lazyPage<{
   accountId: string;
-  canManageOperations: boolean;
-  canManageUsers?: boolean;
-  currentUserId: string;
   onUpdated?: () => void;
 }>(() =>
   import("./accounts/AccountDetailsPage.js").then(({ AccountDetailsPage: Page }) => ({
@@ -99,71 +83,21 @@ const LazyAccountDetailsPage = lazyPage<{
 );
 const SetPasswordPage = lazyPage(() => import("./pages/SetPasswordPage.js"));
 
-type PersonRoutePermissions = {
-  canManageOperations: boolean;
-  canManageUsers: boolean;
-  canManageFundraising: boolean;
-  canReadContent: boolean;
-  canWriteContent: boolean;
-};
-
-function UserListRoute({
-  canManageOperations,
-  currentUserId,
-}: {
-  canManageOperations: boolean;
-  currentUserId: string;
-}) {
-  return (
-    <LazyAccountsPage canManageOperations={canManageOperations} currentUserId={currentUserId} />
-  );
+function UserListRoute() {
+  return <LazyAccountsPage />;
 }
 
-function UserCreateRoute({ canManageOperations }: { canManageOperations: boolean }) {
-  return <LazyCreateAccountPage canManageOperations={canManageOperations} />;
+function UserCreateRoute() {
+  return <LazyCreateAccountPage />;
 }
 
-function UserDetailsRoute({
-  userId,
-  canManageOperations,
-  canManageUsers,
-  currentUserId,
-}: {
-  userId: string;
-  canManageOperations: boolean;
-  canManageUsers: boolean;
-  currentUserId: string;
-}) {
-  return (
-    <LazyAccountDetailsPage
-      accountId={userId}
-      canManageOperations={canManageOperations}
-      canManageUsers={canManageUsers}
-      currentUserId={currentUserId}
-    />
-  );
+function UserDetailsRoute({ userId }: { userId: string }) {
+  return <LazyAccountDetailsPage accountId={userId} />;
 }
 
-function UserProfileRoute({
-  canManageOperations,
-  canManageUsers,
-  currentUserId,
-  onUpdated,
-}: {
-  canManageOperations: boolean;
-  canManageUsers: boolean;
-  currentUserId: string;
-  onUpdated: () => void;
-}) {
-  return (
-    <LazyAccountDetailsPage
-      accountId={currentUserId}
-      canManageOperations={canManageOperations}
-      canManageUsers={canManageUsers}
-      currentUserId={currentUserId}
-      onUpdated={onUpdated}
-    />
-  );
+function UserProfileRoute({ onUpdated }: { onUpdated: () => void }) {
+  const { user } = usePortalAuth();
+  return <LazyAccountDetailsPage accountId={user.id} onUpdated={onUpdated} />;
 }
 
 export default function App() {
@@ -199,7 +133,7 @@ function AuthenticatedPortalApp() {
     );
   }
 
-  if (!session.authenticated) {
+  if (!session.authenticated || error) {
     return (
       <IdentityPage>
         {error && (
@@ -221,351 +155,173 @@ function AuthenticatedPortalApp() {
   const canManageUsers = user.access.includes("manageUsers");
   const canManageSettings = user.access.includes("manageSettings");
   const canAccessAdmin = canManageOperations || canManageUsers || canManageSettings;
-  const displayName = user.name || user.email || user.id;
-
   if (isSelfServicePath(activePath)) {
     return (
+      <PortalAuthProvider user={user}>
+        <PantryQueryProvider cacheScope={user.id}>
+          <PortalLayout activePath={activePath}>
+            <RouterComponent
+              onChange={({ url }) => {
+                setActivePath(new URL(url, window.location.href).pathname);
+                resetScrollOnRouteChange();
+              }}
+            >
+              <Route component={UserProfileRoute} onUpdated={refresh} path="/portal/profile" />
+              <Route component={VolunteerSelfProfilePage} self path="/portal/my-volunteer" />
+              <Route component={TimeEntriesPage} myTimeEntriesOnly path="/portal/my-time-entries" />
+              <Route
+                component={TimeEntryFormPage}
+                myTimeEntriesOnly
+                path="/portal/my-time-entries/new"
+              />
+              <Route
+                component={TimeEntryFormPage}
+                myTimeEntriesOnly
+                path="/portal/my-time-entries/:timeEntryId"
+              />
+              <Route component={NotFoundPage} default />
+            </RouterComponent>
+          </PortalLayout>
+        </PantryQueryProvider>
+      </PortalAuthProvider>
+    );
+  }
+
+  return (
+    <PortalAuthProvider user={user}>
       <PantryQueryProvider cacheScope={user.id}>
-        <PortalLayout access={user.access} activePath={activePath} displayName={displayName}>
-          {error && (
-            <Notice tone="warning">
-              <ErrorContent error={error} />
-            </Notice>
-          )}
+        <PortalLayout activePath={activePath}>
           <RouterComponent
             onChange={({ url }) => {
               setActivePath(new URL(url, window.location.href).pathname);
               resetScrollOnRouteChange();
             }}
           >
-            <Route
-              component={UserProfileRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              currentUserId={user.id}
-              onUpdated={refresh}
-              path="/portal/profile"
-            />
-            <Route component={VolunteerSelfProfilePage} self path="/portal/my-volunteer" />
-            <Route
-              component={TimeEntriesPage}
-              canManageOperations={canManageOperations}
-              canWriteContent={false}
-              currentUserId={user.id}
-              myTimeEntriesOnly
-              path="/portal/my-time-entries"
-            />
-            <Route
-              component={TimeEntryFormPage}
-              myTimeEntriesOnly
-              path="/portal/my-time-entries/new"
-            />
-            <Route
-              component={TimeEntryFormPage}
-              myTimeEntriesOnly
-              path="/portal/my-time-entries/:timeEntryId"
-            />
+            <Route component={PortalHomePage} path="/portal" />
+            <Route component={PortalHomePage} path="/portal/" />
+            {canAccessAdmin && <Route component={AdminPage} path="/portal/admin" />}
+            {routesWhen(
+              user.access.includes("viewReports"),
+              <Route component={ReportsPage} path="/portal/reports" />,
+              <Route component={ReportsPage} path="/portal/reports/:reportId" />,
+            )}
+            {routesWhen(
+              user.access.includes("manageFinancials"),
+              <Route component={FinancialOverviewPage} path="/portal/financials" />,
+              <Route component={FinancialBudgetsPage} path="/portal/financials/budget" />,
+              <Route component={FinancialCategoriesPage} path="/portal/financials/settings" />,
+              <Route component={FinancialSummariesPage} path="/portal/financials/summaries" />,
+            )}
+            {routesWhen(
+              canManageSettings,
+              <Route component={BrandingPage} path="/portal/branding" />,
+              <Route component={ConfigurationTransferPage} path="/portal/configuration" />,
+              <Route component={IncomeBandsPage} path="/portal/income-bands" />,
+              <Route component={FieldCatalogPage} path="/portal/fields" />,
+            )}
+            {canManageSettings && user.access.includes("viewReports") && (
+              <Route component={ReportsSettingsPage} path="/portal/settings/reports" />
+            )}
+            {routesWhen(
+              canManageUsers,
+              <Route component={RoleAccessPage} path="/portal/role-access" />,
+              <Route component={UserListRoute} path="/portal/users" />,
+              <Route component={UserCreateRoute} path="/portal/users/new" />,
+              <Route component={UserDetailsRoute} path="/portal/users/:userId" />,
+              <Route component={TimeEntriesPage} path="/portal/time-entries" />,
+            )}
+            <Route component={AccessTokensPage} path="/portal/access-tokens" />
+            {routesWhen(
+              canManageFundraising,
+              <Route component={CampaignsPage} path="/portal/campaigns" />,
+              <Route component={CampaignFormPage} path="/portal/campaigns/new" />,
+              <Route component={CampaignFormPage} path="/portal/campaigns/:campaignId" />,
+              <Route component={DonationsPage} path="/portal/donations" />,
+              <Route component={DonationFormPage} path="/portal/donations/new" />,
+              <Route component={DonationFormPage} path="/portal/donations/:donationId" />,
+              <Route
+                component={PersonDetailsRoute}
+                tab="donations"
+                path="/portal/people/:personId/donations"
+              />,
+            )}
+            {routesWhen(
+              canManageOperations,
+              <Route component={FacilitiesPage} path="/portal/facilities" />,
+              <Route component={FacilityFormPage} path="/portal/facilities/new" />,
+              <Route component={FacilityFormPage} path="/portal/facilities/:facilityId" />,
+              <Route component={ServicesPage} path="/portal/services" />,
+              <Route component={ServiceDefinitionFormPage} path="/portal/services/new" />,
+              <Route
+                component={ServiceDefinitionFormPage}
+                path="/portal/services/:serviceDefinitionId"
+              />,
+              <Route component={ServiceCategoriesPage} path="/portal/service-categories" />,
+              <Route component={ServiceCategoryFormPage} path="/portal/service-categories/new" />,
+              <Route
+                component={ServiceCategoryFormPage}
+                path="/portal/service-categories/:categoryId"
+              />,
+              <Route
+                component={PersonDetailsRoute}
+                tab="badges"
+                path="/portal/people/:personId/badges"
+              />,
+            )}
+            {routesWhen(
+              canReadContent,
+              <Route component={PeoplePage} path="/portal/people" />,
+              <Route
+                component={PersonDetailsRoute}
+                tab="notes-files"
+                path="/portal/people/:personId/notes-files"
+              />,
+              <Route component={VisitsPage} path="/portal/visits" />,
+              <Route component={VisitFormPage} path="/portal/visits/:visitId" />,
+              <Route component={PersonDetailsRoute} path="/portal/people/:personId" />,
+            )}
+            {routesWhen(
+              canWriteContent,
+              <Route component={PersonCreateRoute} path="/portal/people/new" />,
+              <Route
+                component={PersonDetailsRoute}
+                tab="visits"
+                path="/portal/people/:personId/visits/:visitId"
+              />,
+              <Route component={VisitsPage} path="/portal/visits/new" />,
+              <Route component={TimeEntryFormPage} path="/portal/time-entries/new" />,
+              <Route component={TimeEntryFormPage} path="/portal/time-entries/:timeEntryId" />,
+            )}
+            {routesWhen(
+              canWriteContent || canManageOperations,
+              <Route
+                component={PersonDetailsRoute}
+                tab="visits"
+                path="/portal/people/:personId/visits"
+              />,
+              <Route
+                component={PersonDetailsRoute}
+                tab="visit-history"
+                path="/portal/people/:personId/visit-history"
+              />,
+            )}
+            {canManageUsers && canReadContent && (
+              <Route
+                component={PersonDetailsRoute}
+                tab="time-entries"
+                path="/portal/people/:personId/time-entries"
+              />
+            )}
             <Route component={NotFoundPage} default />
           </RouterComponent>
         </PortalLayout>
       </PantryQueryProvider>
-    );
-  }
-
-  return (
-    <PantryQueryProvider cacheScope={user.id}>
-      <PortalLayout access={user.access} activePath={activePath} displayName={displayName}>
-        {error && (
-          <Notice tone="warning">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
-        <RouterComponent
-          onChange={({ url }) => {
-            setActivePath(new URL(url, window.location.href).pathname);
-            resetScrollOnRouteChange();
-          }}
-        >
-          <Route component={PortalHomePage} access={user.access} path="/portal" />
-          <Route component={PortalHomePage} access={user.access} path="/portal/" />
-          {canAccessAdmin && (
-            <Route component={AdminPage} access={user.access} path="/portal/admin" />
-          )}
-          {user.access.includes("viewReports") && (
-            <Route component={ReportsPage} access={user.access} path="/portal/reports" />
-          )}
-          {user.access.includes("manageFinancials") && (
-            <Route component={FinancialOverviewPage} path="/portal/financials" />
-          )}
-          {user.access.includes("manageFinancials") && (
-            <Route component={FinancialBudgetsPage} path="/portal/financials/budget" />
-          )}
-          {user.access.includes("manageFinancials") && (
-            <Route component={FinancialCategoriesPage} path="/portal/financials/settings" />
-          )}
-          {user.access.includes("manageFinancials") && (
-            <Route component={FinancialSummariesPage} path="/portal/financials/summaries" />
-          )}
-          {user.access.includes("viewReports") && (
-            <Route component={ReportsPage} access={user.access} path="/portal/reports/:reportId" />
-          )}
-          {canManageSettings && <Route component={BrandingPage} path="/portal/branding" />}
-          {canManageSettings && (
-            <Route component={ConfigurationTransferPage} path="/portal/configuration" />
-          )}
-          {canManageSettings && <Route component={IncomeBandsPage} path="/portal/income-bands" />}
-          {canManageUsers && <Route component={RoleAccessPage} path="/portal/role-access" />}
-          {canManageSettings && <Route component={FieldCatalogPage} path="/portal/fields" />}
-          {canManageSettings && user.access.includes("viewReports") && (
-            <Route component={ReportsSettingsPage} path="/portal/settings/reports" />
-          )}
-          {canManageUsers && (
-            <Route
-              component={UserListRoute}
-              canManageOperations={canManageOperations}
-              currentUserId={user.id}
-              path="/portal/users"
-            />
-          )}
-          {canManageUsers && (
-            <Route
-              component={UserCreateRoute}
-              canManageOperations={canManageOperations}
-              path="/portal/users/new"
-            />
-          )}
-          <Route component={AccessTokensPage} path="/portal/access-tokens" />
-          {canManageUsers && (
-            <Route
-              component={UserDetailsRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              currentUserId={user.id}
-              path="/portal/users/:userId"
-            />
-          )}
-          {canManageFundraising && <Route component={CampaignsPage} path="/portal/campaigns" />}
-          {canManageFundraising && (
-            <Route component={CampaignFormPage} path="/portal/campaigns/new" />
-          )}
-          {canManageFundraising && (
-            <Route component={CampaignFormPage} path="/portal/campaigns/:campaignId" />
-          )}
-          {canManageFundraising && <Route component={DonationsPage} path="/portal/donations" />}
-          {canManageFundraising && (
-            <Route component={DonationFormPage} path="/portal/donations/new" />
-          )}
-          {canManageFundraising && (
-            <Route component={DonationFormPage} path="/portal/donations/:donationId" />
-          )}
-          {canManageOperations && (
-            <Route
-              component={FacilitiesPage}
-              canManageOperations={canManageOperations}
-              path="/portal/facilities"
-            />
-          )}
-          {canManageOperations && (
-            <Route component={FacilityFormPage} path="/portal/facilities/new" />
-          )}
-          {canManageOperations && (
-            <Route component={FacilityFormPage} path="/portal/facilities/:facilityId" />
-          )}
-          {canManageOperations && (
-            <Route
-              component={ServicesPage}
-              canManageOperations={canManageOperations}
-              path="/portal/services"
-            />
-          )}
-          {canManageOperations && (
-            <Route component={ServiceDefinitionFormPage} path="/portal/services/new" />
-          )}
-          {canManageOperations && (
-            <Route
-              component={ServiceDefinitionFormPage}
-              path="/portal/services/:serviceDefinitionId"
-            />
-          )}
-          {canManageOperations && (
-            <Route
-              component={ServiceCategoriesPage}
-              canManageOperations={canManageOperations}
-              path="/portal/service-categories"
-            />
-          )}
-          {canManageOperations && (
-            <Route component={ServiceCategoryFormPage} path="/portal/service-categories/new" />
-          )}
-          {canManageOperations && (
-            <Route
-              component={ServiceCategoryFormPage}
-              path="/portal/service-categories/:categoryId"
-            />
-          )}
-          {(canReadContent || canManageOperations || canManageFundraising) && (
-            <Route
-              component={PeoplePage}
-              canManageOperations={canManageOperations}
-              canManageFundraising={canManageFundraising}
-              canWriteContent={canWriteContent}
-              path="/portal/people"
-            />
-          )}
-          {(canWriteContent || canManageOperations || canManageFundraising) && (
-            <Route
-              component={PersonCreateRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              canManageFundraising={canManageFundraising}
-              canReadContent={canReadContent}
-              canWriteContent={canWriteContent}
-              path="/portal/people/new"
-            />
-          )}
-          {(canWriteContent || canManageOperations || canManageFundraising) && (
-            <Route
-              component={PersonDetailsRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              canManageFundraising={canManageFundraising}
-              canReadContent={canReadContent}
-              canWriteContent={canWriteContent}
-              tab="visits"
-              path="/portal/people/:personId/visits/:visitId"
-            />
-          )}
-          {(canWriteContent || canManageOperations || canManageFundraising) && (
-            <Route
-              component={PersonDetailsRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              canManageFundraising={canManageFundraising}
-              canReadContent={canReadContent}
-              canWriteContent={canWriteContent}
-              tab="visits"
-              path="/portal/people/:personId/visits"
-            />
-          )}
-          {(canWriteContent || canManageOperations || canManageFundraising) && (
-            <Route
-              component={PersonDetailsRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              canManageFundraising={canManageFundraising}
-              canReadContent={canReadContent}
-              canWriteContent={canWriteContent}
-              tab="visit-history"
-              path="/portal/people/:personId/visit-history"
-            />
-          )}
-          {canManageUsers && canReadContent && canWriteContent && (
-            <Route
-              component={PersonDetailsRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              canManageFundraising={canManageFundraising}
-              canReadContent={canReadContent}
-              canWriteContent={canWriteContent}
-              tab="time-entries"
-              path="/portal/people/:personId/time-entries"
-            />
-          )}
-          {canManageFundraising && (
-            <Route
-              component={PersonDetailsRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              canManageFundraising={canManageFundraising}
-              canReadContent={canReadContent}
-              canWriteContent={canWriteContent}
-              tab="donations"
-              path="/portal/people/:personId/donations"
-            />
-          )}
-          {(canReadContent || canWriteContent || canManageOperations || canManageFundraising) && (
-            <Route
-              component={PersonDetailsRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              canManageFundraising={canManageFundraising}
-              canReadContent={canReadContent}
-              canWriteContent={canWriteContent}
-              tab="notes-files"
-              path="/portal/people/:personId/notes-files"
-            />
-          )}
-          {canManageOperations && (
-            <Route
-              component={PersonDetailsRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              canManageFundraising={canManageFundraising}
-              canReadContent={canReadContent}
-              canWriteContent={canWriteContent}
-              tab="badges"
-              path="/portal/people/:personId/badges"
-            />
-          )}
-          {(canReadContent || canWriteContent || canManageOperations || canManageFundraising) && (
-            <Route
-              component={PersonDetailsRoute}
-              canManageOperations={canManageOperations}
-              canManageUsers={canManageUsers}
-              canReadContent={canReadContent || canManageFundraising}
-              canWriteContent={canWriteContent}
-              path="/portal/people/:personId"
-            />
-          )}
-          {canReadContent && (
-            <Route
-              component={VisitsPage}
-              canManageUsers={canManageUsers}
-              canManageOperations={canManageOperations}
-              canWriteContent={canWriteContent}
-              path="/portal/visits"
-            />
-          )}
-          {canWriteContent && <Route component={VisitsPage} path="/portal/visits/new" />}
-          {canReadContent && (
-            <Route
-              component={VisitFormPage}
-              canManageOperations={canManageOperations}
-              readOnly={!canWriteContent}
-              path="/portal/visits/:visitId"
-            />
-          )}
-          {canManageUsers && (
-            <Route
-              component={TimeEntriesPage}
-              canManageUsers={canManageUsers}
-              canManageOperations={canManageOperations}
-              canWriteContent={canWriteContent}
-              currentUserId={user.id}
-              path="/portal/time-entries"
-            />
-          )}
-          {canWriteContent && (
-            <Route
-              component={TimeEntryFormPage}
-              canManageUsers={canManageUsers}
-              currentUserId={user.id}
-              path="/portal/time-entries/new"
-            />
-          )}
-          {canWriteContent && (
-            <Route
-              component={TimeEntryFormPage}
-              canManageUsers={canManageUsers}
-              currentUserId={user.id}
-              path="/portal/time-entries/:timeEntryId"
-            />
-          )}
-          <Route component={NotFoundPage} default />
-        </RouterComponent>
-      </PortalLayout>
-    </PantryQueryProvider>
+    </PortalAuthProvider>
   );
+}
+
+function routesWhen(enabled: boolean, ...routes: VNode[]): VNode[] | null {
+  return enabled ? routes : null;
 }
 
 function resetScrollOnRouteChange() {

@@ -12,6 +12,10 @@ import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.j
 import { usePagedData } from "../components/usePagedData.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { listDonationsPage } from "./api.js";
+import { formatLocalDate } from "../shared/formatting.js";
+import { createCurrencyFormatter } from "../shared/currency.js";
+
+const currencyFormat = createCurrencyFormatter("USD");
 
 export default function DonationsPage({
   campaignId,
@@ -122,7 +126,7 @@ export default function DonationsPage({
             {donations.length > 0 &&
               donations.map((donation) => (
                 <tr class="hover:bg-slate-50" key={donation.id}>
-                  <td class="px-4 py-4 text-sm text-slate-700">{formatDate(donation.date)}</td>
+                  <td class="px-4 py-4 text-sm text-slate-700">{formatLocalDate(donation.date)}</td>
                   <td class="px-4 py-4">
                     <a
                       class="font-semibold text-brand-primary underline-offset-2 hover:underline"
@@ -138,7 +142,7 @@ export default function DonationsPage({
                     {typeLabels[donation.type] ?? donation.type}
                   </td>
                   <td class="px-4 py-4 text-sm text-slate-700">
-                    {formatCurrency(donation.amount)}
+                    {currencyFormat.format(donation.amount)}
                   </td>
                   <td class="px-4 py-4 text-right">
                     <ActionLink href={`/portal/donations/${encodeURIComponent(donation.id)}`}>
@@ -160,12 +164,4 @@ export default function DonationsPage({
       </section>
     </>
   );
-}
-
-function formatDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString();
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(value);
 }

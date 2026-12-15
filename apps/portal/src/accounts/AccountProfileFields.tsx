@@ -1,7 +1,12 @@
 import type { UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 import { useQuery } from "@tanstack/preact-query";
-import { ErrorContent, Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
-import { ConfiguredCustomFields, ConfiguredFieldRenderer } from "../fields/ConfiguredFields.js";
+import {
+  ConfiguredCustomFields,
+  ConfiguredFieldRenderer,
+  ErrorContent,
+  Notice,
+  RequiredIndicator,
+} from "@thecaringplace/open-pantry-ui";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getRoleAccess } from "../role-access/api.js";
 

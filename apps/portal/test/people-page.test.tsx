@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -13,6 +13,7 @@ vi.mock("../src/components/useAdvancedFilterFields.js", () => ({
 }));
 
 import PeoplePage from "../src/people/PeoplePage.js";
+import { renderWithPortalAuth } from "./renderWithPortalAuth.js";
 
 afterEach(() => {
   cleanup();
@@ -27,13 +28,7 @@ describe("PeoplePage loading errors", () => {
       )
       .mockResolvedValueOnce({ items: [], cursor: null });
 
-    render(
-      <PeoplePage
-        canManageOperations={false}
-        canManageFundraising={false}
-        canWriteContent={false}
-      />,
-    );
+    renderWithPortalAuth(<PeoplePage />);
 
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Couldn't connect to Open Pantry. Check your connection and try again.",
@@ -51,7 +46,7 @@ describe("PeoplePage loading errors", () => {
       .mockResolvedValueOnce({ items: [], cursor: null })
       .mockImplementation(() => new Promise(() => {}));
 
-    render(<PeoplePage canManageOperations canManageFundraising={false} canWriteContent={false} />);
+    renderWithPortalAuth(<PeoplePage />, ["manageOperations"]);
 
     const search = await screen.findByRole("searchbox", { name: "Search people" });
     const roleFilter = screen.getByRole("combobox", { name: "Filter by role" });

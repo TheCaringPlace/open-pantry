@@ -22,9 +22,10 @@ import {
 import { Plus } from "lucide-preact";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { groupFinancialDefinitions, type FinancialDefinition } from "./financialSummaryUtils.js";
+import { createCurrencyFormatter } from "../shared/currency.js";
 
 const currentYear = new Date().getFullYear();
-const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const moneyFormat = createCurrencyFormatter("USD", "en-US");
 export default function FinancialBudgetsPage() {
   useRecentItem({ type: "page", link: "/portal/financials/budget" });
   const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);

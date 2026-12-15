@@ -10,6 +10,7 @@ import { SearchField } from "../components/SearchField.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { listCampaignsPage } from "./api.js";
+import { formatLocalDate } from "../shared/formatting.js";
 
 export default function CampaignsPage() {
   useRecentItem({ type: "page", link: "/portal/campaigns" });
@@ -88,7 +89,8 @@ export default function CampaignsPage() {
                     )}
                   </td>
                   <td class="px-4 py-4 text-sm text-slate-700">
-                    {formatDate(campaign.startDate)} – {formatDate(campaign.endDate)}
+                    {campaign.startDate ? formatLocalDate(campaign.startDate) : "—"} –{" "}
+                    {campaign.endDate ? formatLocalDate(campaign.endDate) : "—"}
                   </td>
                   <td class="px-4 py-4 text-sm text-slate-700">
                     {campaign.target.toLocaleString()}
@@ -113,11 +115,4 @@ export default function CampaignsPage() {
       </section>
     </>
   );
-}
-
-function formatDate(value: string | null) {
-  if (value === null) {
-    return "—";
-  }
-  return new Date(`${value}T00:00:00`).toLocaleDateString();
 }

@@ -13,6 +13,7 @@ import {
 import type { EntitySelection } from "../components/EntityPicker.js";
 import { VolunteerPicker, volunteerSelection } from "../components/VolunteerPicker.js";
 import { associateUserWithPerson, getPerson } from "../people/api.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const emptyUser: UserCreateInput = {
   name: "",
@@ -23,7 +24,8 @@ const emptyUser: UserCreateInput = {
   customFields: {},
 };
 
-export function CreateAccountPage({ canManageOperations }: { canManageOperations: boolean }) {
+export function CreateAccountPage() {
+  const canManageOperations = usePortalAuth().hasPermission("manageOperations");
   const personId = new URLSearchParams(window.location.search).get("personId");
   const personQuery = useQuery({
     queryKey: ["people", personId],

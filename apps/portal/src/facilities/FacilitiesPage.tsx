@@ -18,13 +18,15 @@ import { usePagedData } from "../components/usePagedData.js";
 import { listFacilitiesPage } from "./api.js";
 import { facilitySchema, type Facility } from "@thecaringplace/open-pantry-contracts";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const facilitySortFields: AdvancedFilterField[] = [
   { key: "name", label: "Facility" },
   { key: "active", label: "Status" },
 ];
 
-export default function FacilitiesPage({ canManageOperations }: { canManageOperations: boolean }) {
+export default function FacilitiesPage() {
+  const canManageOperations = usePortalAuth().hasPermission("manageOperations");
   const { fields: filterFields } = useAdvancedFilterFields("facility");
   const loadPage = useCallback(
     (query: Parameters<typeof listFacilitiesPage>[0]) => listFacilitiesPage(query),
@@ -66,7 +68,6 @@ export default function FacilitiesPage({ canManageOperations }: { canManageOpera
               </PrimaryActionLink>
             )}
             <DataExportButton
-              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<Facility>(facilitySchema, filterFields)}
               disabled={loading || facilities.length === 0}
               filename="facilities"

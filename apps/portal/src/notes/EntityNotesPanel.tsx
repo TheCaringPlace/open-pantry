@@ -7,6 +7,7 @@ import type { Note, NoteEntityType } from "@thecaringplace/open-pantry-contracts
 import { AdminCard } from "../components/AdminCard.js";
 import { useAuditActorNames } from "../components/useAuditActorNames.js";
 import { createNote, deleteNote, listNotes, updateNote } from "./api.js";
+import { formatActor, formatDate } from "../shared/formatting.js";
 
 export function EntityNotesPanel({
   entityId,
@@ -162,7 +163,9 @@ export function EntityNotesPanel({
                   <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span>
                       by {formatActor(note.createdBy, actorNames)} on{" "}
-                      <time dateTime={note.createdAt}>{formatDate(note.createdAt)}</time>
+                      <time dateTime={note.createdAt}>
+                        {formatDate(note.createdAt, { dateStyle: "short" })}
+                      </time>
                     </span>
                     {note.updatedAt !== note.createdAt && (
                       <time class="text-slate-400" dateTime={note.updatedAt}>
@@ -209,11 +212,3 @@ export function EntityNotesPanel({
 }
 
 const EMPTY_NOTES: Note[] = [];
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "short" }).format(new Date(value));
-}
-
-function formatActor(createdBy: string | null, names: Record<string, string>) {
-  return createdBy ? (names[createdBy] ?? "Unknown user") : "System / legacy";
-}

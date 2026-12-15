@@ -24,6 +24,7 @@ import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listServiceCategories, listServiceDefinitionsPage } from "./api.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const serviceSortFields: AdvancedFilterField[] = [
   { key: "name", label: "Service type" },
@@ -31,7 +32,8 @@ const serviceSortFields: AdvancedFilterField[] = [
   { key: "active", label: "Status" },
 ];
 
-export default function ServicesPage({ canManageOperations }: { canManageOperations: boolean }) {
+export default function ServicesPage() {
+  const canManageOperations = usePortalAuth().hasPermission("manageOperations");
   const { fields: filterFields } = useAdvancedFilterFields("service");
   const categoriesQuery = useQuery({
     queryKey: ["service-categories"],
@@ -87,7 +89,6 @@ export default function ServicesPage({ canManageOperations }: { canManageOperati
               </>
             )}
             <DataExportButton
-              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<ServiceDefinition>(
                 serviceDefinitionSchema,
                 filterFields,

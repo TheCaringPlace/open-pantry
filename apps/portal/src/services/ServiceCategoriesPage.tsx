@@ -14,6 +14,7 @@ import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { listServiceCategoriesPage } from "./api.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const requirementLabels: Record<string, string> = {
   photoId: "Photo ID",
@@ -53,11 +54,8 @@ const categoryFilterFields: AdvancedFilterField[] = [
 
 const categorySortFields: AdvancedFilterField[] = [{ key: "name", label: "Category" }];
 
-export default function ServiceCategoriesPage({
-  canManageOperations,
-}: {
-  canManageOperations: boolean;
-}) {
+export default function ServiceCategoriesPage() {
+  const canManageOperations = usePortalAuth().hasPermission("manageOperations");
   const loadPage = useCallback(
     (query: Parameters<typeof listServiceCategoriesPage>[0]) => listServiceCategoriesPage(query),
     [],
@@ -98,7 +96,6 @@ export default function ServiceCategoriesPage({
               </PrimaryActionLink>
             )}
             <DataExportButton
-              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<ServiceCategory>(serviceCategorySchema)}
               disabled={loading || categories.length === 0}
               filename="service-categories"

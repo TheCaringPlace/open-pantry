@@ -18,20 +18,18 @@ import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { getMyTimeTotal, listMyTimeEntries, listTimeEntries } from "./api.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import { formatDate, formatLoggedTime } from "../shared/formatting.js";
 
 export default function TimeEntriesPage({
-  canManageUsers = false,
-  canManageOperations = false,
-  canWriteContent,
-  currentUserId: _currentUserId,
   myTimeEntriesOnly = false,
 }: {
-  canManageUsers?: boolean;
-  canManageOperations?: boolean;
-  canWriteContent: boolean;
-  currentUserId: string;
   myTimeEntriesOnly?: boolean;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canManageUsers = hasPermission("manageUsers");
+  const canManageOperations = hasPermission("manageOperations");
+  const canWriteContent = hasPermission("writeContent");
   const showMyTotal = myTimeEntriesOnly || !canManageUsers;
   const canManageEntries = canWriteContent || myTimeEntriesOnly;
   const { fields: filterFields } = useAdvancedFilterFields("time_entry");
@@ -87,7 +85,6 @@ export default function TimeEntriesPage({
               </PrimaryActionLink>
             )}
             <DataExportButton
-              canManageOperations={canManageOperations}
               columns={getSchemaExportColumns<TimeEntryListItem>(
                 timeEntryListItemSchema,
                 filterFields,
@@ -249,18 +246,4 @@ export default function TimeEntriesPage({
       </section>
     </>
   );
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString();
-}
-
-function formatLoggedTime(hours: number): string {
-  const totalMinutes = Math.round(hours * 60);
-  const wholeHours = Math.floor(totalMinutes / 60);
-  const remainingMinutes = totalMinutes % 60;
-  if (wholeHours === 0) {
-    return `${remainingMinutes} min`;
-  }
-  return remainingMinutes === 0 ? `${wholeHours} hr` : `${wholeHours} hr ${remainingMinutes} min`;
 }

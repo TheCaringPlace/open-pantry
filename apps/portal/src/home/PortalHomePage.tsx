@@ -2,11 +2,7 @@ import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { useMutation, useQuery } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
-import type {
-  AccessPermission,
-  PersonRole,
-  RecentItem,
-} from "@thecaringplace/open-pantry-contracts";
+import type { PersonRole, RecentItem } from "@thecaringplace/open-pantry-contracts";
 import { ErrorContent, ActionLink, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import {
   BarChart3,
@@ -30,22 +26,24 @@ import { PageHeading } from "../components/PageHeading.js";
 import { searchPeople } from "../people/api.js";
 import { getDailyActivity } from "../reports/api.js";
 import { getRecentItems } from "./recent-items-api.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import { toLocalDateInput } from "../shared/formatting.js";
 
-export default function PortalHomePage({ access }: { access: AccessPermission[] }) {
-  const canManageFundraising = access.includes("manageFundraising");
+export default function PortalHomePage() {
+  const { hasPermission } = usePortalAuth();
+  const canManageFundraising = hasPermission("manageFundraising");
   const canReadPeople =
-    access.includes("readContent") ||
-    access.includes("writeContent") ||
-    access.includes("manageOperations") ||
+    hasPermission("readContent") ||
+    hasPermission("writeContent") ||
+    hasPermission("manageOperations") ||
     canManageFundraising;
-  const canWritePeople = access.includes("writeContent") || canManageFundraising;
   const canSearchPeople = canReadPeople;
   const canAccessAdmin =
-    access.includes("manageOperations") ||
-    access.includes("manageUsers") ||
-    access.includes("manageSettings");
-  const canAccessReports = access.includes("viewReports");
-  const canAccessFinancials = access.includes("manageFinancials");
+    hasPermission("manageOperations") ||
+    hasPermission("manageUsers") ||
+    hasPermission("manageSettings");
+  const canAccessReports = hasPermission("viewReports");
+  const canAccessFinancials = hasPermission("manageFinancials");
   const [query, setQuery] = useState("");
   const [resultQuery, setResultQuery] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -57,7 +55,7 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
     const now = new Date();
     const from = new Date(now);
     from.setDate(from.getDate() - 29);
-    return { from: localDate(from), to: localDate(now) };
+    return { from: toLocalDateInput(from), to: toLocalDateInput(now) };
   });
   const activityQuery = useQuery({
     queryKey: ["daily-activity", activityRange],
@@ -295,7 +293,6 @@ export default function PortalHomePage({ access }: { access: AccessPermission[] 
               <div aria-live="polite" class="mt-5 space-y-3">
                 <h3 class="font-semibold text-slate-900">Results for “{resultQuery}”</h3>
                 <SearchResults
-                  canManagePeople={canWritePeople || access.includes("manageOperations")}
                   people={results.people.map((person) => ({
                     id: person.id,
                     name:
@@ -365,21 +362,20 @@ function ActivityMetric({
   );
 }
 
-function localDate(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
 function SearchResults({
-  canManagePeople,
   people,
   hasMore,
   query,
 }: {
-  canManagePeople: boolean;
   people: { id: string; name: string; roles: PersonRole[] }[];
   hasMore: boolean;
   query: string;
 }) {
+  const { hasPermission } = usePortalAuth();
+  const canManagePeople =
+    hasPermission("writeContent") ||
+    hasPermission("manageOperations") ||
+    hasPermission("manageFundraising");
   return (
     <section aria-label="Matching people" class="space-y-3">
       {people.length === 0 ? (

@@ -12,6 +12,11 @@ vi.mock("../src/people/api.js", () => ({
   getPerson: api.getPerson,
   associateUserWithPerson: api.associateUserWithPerson,
 }));
+vi.mock("../src/auth/PortalAuthContext.js", () => ({
+  usePortalAuth: () => ({
+    hasPermission: (permission: string) => permission === "manageOperations",
+  }),
+}));
 vi.mock("../src/accounts/AccountProfileFields.js", () => ({
   AccountProfileFields: ({ profile }: { profile: { name: string; email: string } }) => (
     <>
@@ -55,7 +60,7 @@ describe("CreateAccountPage from a volunteer", () => {
     api.createUser.mockResolvedValue({ id: "user-1" });
     api.associateUserWithPerson.mockResolvedValue(volunteer);
 
-    render(<CreateAccountPage canManageOperations />);
+    render(<CreateAccountPage />);
 
     expect(await screen.findByDisplayValue("Taylor Person")).toBeTruthy();
     expect(screen.getByDisplayValue("taylor@example.com")).toBeTruthy();

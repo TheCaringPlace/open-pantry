@@ -5,7 +5,7 @@ import { Kysely, sql } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
-import { advancedFilterCondition } from "@thecaringplace/open-pantry-api-common/http/pagination.js";
+import { advancedFilterCondition } from "@thecaringplace/open-pantry-persistence";
 
 describe("advanced filters", () => {
   let pglite: PGlite;

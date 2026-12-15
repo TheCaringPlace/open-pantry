@@ -17,6 +17,7 @@ import {
   setFinancialFiscalYearStartMonth,
 } from "../reports/api.js";
 import { useRecentItem } from "../home/useRecentItem.js";
+import { financialMonthNames } from "./financialSummaryUtils.js";
 
 export default function FinancialCategoriesPage() {
   useRecentItem({ type: "page", link: "/portal/financials/settings" });
@@ -92,7 +93,7 @@ export default function FinancialCategoriesPage() {
     ) {
       return;
     }
-    const monthName = formatMonth(fiscalYearStartMonth);
+    const monthName = financialMonthNames[fiscalYearStartMonth - 1] ?? String(fiscalYearStartMonth);
     if (
       !window.confirm(
         `Change the fiscal year to start in ${monthName}? Existing budgets and imported records will be retained. The current budget year may change.`,
@@ -178,7 +179,7 @@ export default function FinancialCategoriesPage() {
                 const month = index + 1;
                 return (
                   <option key={month} value={month}>
-                    {formatMonth(month)}
+                    {financialMonthNames[month - 1] ?? String(month)}
                   </option>
                 );
               })}
@@ -348,11 +349,4 @@ export default function FinancialCategoriesPage() {
       </form>
     </div>
   );
-}
-
-function formatMonth(month: number): string {
-  return new Date(Date.UTC(2024, month - 1, 1)).toLocaleString("en-US", {
-    month: "long",
-    timeZone: "UTC",
-  });
 }
