@@ -80,6 +80,9 @@ jobs:
     name: Create semantic release
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: validate
+    concurrency:
+      group: semantic-release-main
+      queue: max
     runs-on: ubuntu-latest
     permissions:
       contents: write
