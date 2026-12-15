@@ -26,7 +26,7 @@ import { ClientVisitHistory } from "../clients/ClientVisitHistory.js";
 import { ClientVisitsEditor } from "../clients/ClientVisitsEditor.js";
 import { ClientBadgePanel } from "../clients/ClientBadgePanel.js";
 import { HouseholdMembersEditor, IncomeExpenseEditor } from "../clients/PersonFieldEditors.js";
-import { ErrorContent, Button } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
 import { PersonRoleControl } from "./PersonRoleControl.js";
 import {
   clearPersonFormDraft,
@@ -520,16 +520,28 @@ export default function PersonFormPage({
       )}
       <PageHeading
         action={
-          clientId &&
-          loadedClient &&
-          (canManageOperations || canWriteContent || canManageFundraising) ? (
-            <PersonRoleControl
-              canManageFundraising={canManageFundraising}
-              canManageOperations={canManageOperations}
-              canWriteContent={canWriteContent}
-              onPersonUpdated={handlePersonUpdated}
-              person={loadedClient}
-            />
+          clientId && loadedClient ? (
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              {(canManageOperations || canWriteContent || canManageFundraising) && (
+                <PersonRoleControl
+                  canManageFundraising={canManageFundraising}
+                  canManageOperations={canManageOperations}
+                  canWriteContent={canWriteContent}
+                  onPersonUpdated={handlePersonUpdated}
+                  person={loadedClient}
+                />
+              )}
+              {canManageUsers &&
+                canManageOperations &&
+                loadedClient.roles.includes("volunteer") &&
+                !loadedClient.userId && (
+                  <PrimaryActionLink
+                    href={`/portal/users/new?personId=${encodeURIComponent(loadedClient.id)}`}
+                  >
+                    Create user account
+                  </PrimaryActionLink>
+                )}
+            </div>
           ) : undefined
         }
         title={

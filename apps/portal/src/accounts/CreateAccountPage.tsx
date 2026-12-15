@@ -1,14 +1,18 @@
 import { AdminCard } from "../components/AdminCard.js";
 import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
-import { useMutation, useQueryClient } from "@tanstack/preact-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
 import { createUser } from "./api.js";
 import { AccountProfileFields } from "./AccountProfileFields.js";
-import type { UserCreateInput } from "@thecaringplace/open-pantry-contracts";
+import {
+  formatName,
+  type Person,
+  type UserCreateInput,
+} from "@thecaringplace/open-pantry-contracts";
 import type { EntitySelection } from "../components/EntityPicker.js";
 import { VolunteerPicker, volunteerSelection } from "../components/VolunteerPicker.js";
-import { associateUserWithPerson } from "../people/api.js";
+import { associateUserWithPerson, getPerson } from "../people/api.js";
 
 const emptyUser: UserCreateInput = {
   name: "",
@@ -20,8 +24,57 @@ const emptyUser: UserCreateInput = {
 };
 
 export function CreateAccountPage({ canManageOperations }: { canManageOperations: boolean }) {
-  const [user, setUser] = useState<UserCreateInput>(emptyUser);
-  const [linkedVolunteer, setLinkedVolunteer] = useState<EntitySelection | null>(null);
+  const personId = new URLSearchParams(window.location.search).get("personId");
+  const personQuery = useQuery({
+    queryKey: ["people", personId],
+    queryFn: () => getPerson(personId ?? ""),
+    enabled: Boolean(personId),
+  });
+
+  if (personId && personQuery.isPending) {
+    return <output>Loading volunteer…</output>;
+  }
+  if (personId && (personQuery.isError || !personQuery.data)) {
+    return (
+      <Notice role="alert" tone="warning">
+        <ErrorContent error={personQuery.error ?? "Volunteer not found."} />
+      </Notice>
+    );
+  }
+
+  const linkedVolunteer = personQuery.data ?? null;
+  if (linkedVolunteer && (!linkedVolunteer.roles.includes("volunteer") || linkedVolunteer.userId)) {
+    return (
+      <Notice role="alert" tone="warning">
+        This person is not an unlinked volunteer.
+      </Notice>
+    );
+  }
+
+  return (
+    <CreateAccountForm
+      canManageOperations={canManageOperations}
+      key={personId ?? "new"}
+      sourceVolunteer={personId ? linkedVolunteer : null}
+    />
+  );
+}
+
+function CreateAccountForm({
+  canManageOperations,
+  sourceVolunteer,
+}: {
+  canManageOperations: boolean;
+  sourceVolunteer: Person | null;
+}) {
+  const [user, setUser] = useState<UserCreateInput>(() =>
+    sourceVolunteer
+      ? { ...emptyUser, name: formatName(sourceVolunteer), email: sourceVolunteer.email ?? "" }
+      : emptyUser,
+  );
+  const [linkedVolunteer, setLinkedVolunteer] = useState<EntitySelection | null>(() =>
+    sourceVolunteer ? volunteerSelection(sourceVolunteer) : null,
+  );
   const [createdUserId, setCreatedUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | Error | null>(null);
   const [created, setCreated] = useState(false);
