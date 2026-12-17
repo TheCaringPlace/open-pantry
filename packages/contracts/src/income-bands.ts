@@ -44,11 +44,29 @@ export const incomeBandSchema = z.object({
   annualIncomeLimits: z.array(annualIncomeLimitSchema).max(100),
 });
 
+const hudStateCodeSchema = z.string().regex(/^[A-Z]{2}$/);
+export const hudRegionIdSchema = z.string().regex(/^(?:[0-9]{10}|METRO[0-9]{5}[A-Z][0-9]{5})$/);
+const hudRegionSchema = z.object({
+  id: hudRegionIdSchema,
+  name: z.string().trim().min(1),
+  state: hudStateCodeSchema.nullable(),
+});
+
+export const hudSyncStatusSchema = z.object({ enabled: z.boolean() });
+export const hudRegionQuerySchema = z.object({
+  scope: z.union([z.literal("states"), z.literal("metro"), hudStateCodeSchema]),
+});
+export const hudRegionOptionsSchema = z.array(
+  z.object({ id: z.string(), name: z.string().trim().min(1) }),
+);
+export const hudPreviewRequestSchema = z.object({ region: hudRegionSchema });
+
 export const incomeBandSettingsSchema = z
   .object({
     currency: supportedCurrencyCodeSchema.default("USD"),
     maxHouseholdSize: z.number().int().positive().max(100).default(8),
     bands: z.array(incomeBandSchema).max(100),
+    hudRegion: hudRegionSchema.optional(),
   })
   .superRefine(({ maxHouseholdSize, bands }, context) => {
     const ids = new Set<string>();
@@ -76,17 +94,26 @@ export const incomeBandSettingsSchema = z
         for (let sizeIndex = 0; sizeIndex < expectedLimitCount; sizeIndex += 1) {
           const previousLimit = previous.annualIncomeLimits[sizeIndex];
           const limit = band.annualIncomeLimits[sizeIndex];
-          if (previousLimit === undefined || limit === undefined || limit <= previousLimit) {
+          if (previousLimit === undefined || limit === undefined || limit < previousLimit) {
             context.addIssue({
               code: "custom",
               path: ["bands", index, "annualIncomeLimits", sizeIndex],
-              message: "Each band's limits must increase in the configured order.",
+              message: "Each band's limits must be at least as high as the previous band's.",
             });
           }
         }
       }
     }
   });
+
+export const hudPreviewSchema = z.object({
+  year: z.number().int().positive(),
+  settings: incomeBandSettingsSchema,
+});
+
+export type HudRegionQuery = z.infer<typeof hudRegionQuerySchema>;
+export type HudPreviewRequest = z.infer<typeof hudPreviewRequestSchema>;
+export type HudIncomeBandPreview = z.infer<typeof hudPreviewSchema>;
 
 export const defaultIncomeBandSettings: IncomeBandSettings = {
   currency: "USD",

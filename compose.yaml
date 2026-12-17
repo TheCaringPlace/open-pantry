@@ -90,6 +90,7 @@ services:
       SETTINGS_DIRECTORY: /var/lib/pantry/settings
       ATTACHMENTS_DIRECTORY: /var/lib/pantry/attachments
       PORTAL_STATIC_DIRECTORY: /workspace/static/portal
+      HUD_API_TOKEN: ${HUD_API_TOKEN:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}

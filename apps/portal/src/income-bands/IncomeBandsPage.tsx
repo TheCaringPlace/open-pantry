@@ -16,7 +16,8 @@ import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { currencySymbol, type CurrencyCode } from "../shared/currency.js";
-import { getIncomeBandSettings, saveIncomeBandSettings } from "./api.js";
+import { getIncomeBandSettings, previewHudIncomeBands, saveIncomeBandSettings } from "./api.js";
+import { HudSyncCard } from "./HudSyncCard.js";
 
 export default function IncomeBandsPage() {
   useRecentItem({ type: "page", link: "/portal/income-bands" });
@@ -26,6 +27,7 @@ export default function IncomeBandsPage() {
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [hudYear, setHudYear] = useState<number | null>(null);
   const [error, setError] = useState<string | Error | null>(null);
   const showToast = useToast();
   const queryClient = useQueryClient();
@@ -33,6 +35,16 @@ export default function IncomeBandsPage() {
     queryKey: ["income-band-settings"],
     queryFn: getIncomeBandSettings,
   });
+  const loadHudMutation = useMutation({
+    mutationFn: previewHudIncomeBands,
+    onSuccess: ({ year, settings: draft }) => {
+      setSettings(draft);
+      setMaxHouseholdSizeDraft(String(draft.maxHouseholdSize));
+      setHudYear(year);
+      setError(null);
+    },
+  });
+  const formBusy = saving || loadHudMutation.isPending;
   const saveMutation = useMutation({
     mutationFn: saveIncomeBandSettings,
     onSuccess: async (saved) => {
@@ -105,13 +117,14 @@ export default function IncomeBandsPage() {
 
   async function handleSubmit(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
-    setSaving(true);
+    if (formBusy) {
+      return;
+    }
     setError(null);
     const maxHouseholdSize =
       maxHouseholdSizeDraft.trim() === "" ? 8 : Number(maxHouseholdSizeDraft);
     if (!Number.isInteger(maxHouseholdSize) || maxHouseholdSize < 1 || maxHouseholdSize > 100) {
       setError("Maximum household size must be between 1 and 100.");
-      setSaving(false);
       return;
     }
     const parsed = incomeBandSettingsSchema.safeParse(
@@ -119,13 +132,14 @@ export default function IncomeBandsPage() {
     );
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the income band settings.");
-      setSaving(false);
       return;
     }
+    setSaving(true);
     try {
       const saved = await saveMutation.mutateAsync(parsed.data);
       setSettings(saved);
       setMaxHouseholdSizeDraft(String(saved.maxHouseholdSize));
+      setHudYear(null);
       showToast("Income bands saved.");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save income bands.");
@@ -137,11 +151,30 @@ export default function IncomeBandsPage() {
   return (
     <div class="max-w-6xl space-y-4">
       <PageHeading title="Income bands" />
+      {!loading && settingsQuery.data && (
+        <HudSyncCard
+          savedRegion={settingsQuery.data.hudRegion}
+          saving={saving}
+          loading={loadHudMutation.isPending}
+          loadError={loadHudMutation.error}
+          onLoad={loadHudMutation.mutate}
+          onRegionChange={loadHudMutation.reset}
+        />
+      )}
+      {error && (
+        <Notice role="alert" tone="warning">
+          <ErrorContent error={error} />
+        </Notice>
+      )}
       {loading ? (
         <p class="text-slate-500">Loading…</p>
       ) : (
         <form class="space-y-3" onSubmit={(event) => void handleSubmit(event)}>
-          <AdminCard class="space-y-3 !p-3 sm:!p-4">
+          <AdminCard class="space-y-3 !p-3 sm:!p-4" inert={formBusy}>
+            <output class="block text-sm text-slate-600 empty:hidden">
+              {hudYear !== null &&
+                `Loaded FY ${hudYear} HUD limits for ${settings.hudRegion?.name}. Review the values, then select Save to update income bands and refresh household classifications.`}
+            </output>
             <div class="flex flex-wrap items-end gap-3">
               <label class="block w-48 space-y-1 text-sm font-medium">
                 <span>Currency</span>
@@ -193,7 +226,7 @@ export default function IncomeBandsPage() {
               </a>
             </div>
             {settings.maxHouseholdSize > 0 && (
-              <div class="overflow-x-auto">
+              <div class="relative overflow-x-auto">
                 <table class="w-full min-w-max border-collapse text-left text-sm">
                   <thead>
                     <tr class="bg-slate-100">
@@ -266,17 +299,15 @@ export default function IncomeBandsPage() {
                 </table>
               </div>
             )}
+            {settings.bands.length === 0 && (
+              <p class="text-sm text-slate-600">No income bands are configured.</p>
+            )}
             <Button variant="secondary" size="standard" onClick={addBand} type="button">
               <Plus aria-hidden="true" size={18} />
               Add category
             </Button>
           </AdminCard>
-          {error && (
-            <Notice role="alert" tone="warning">
-              <ErrorContent error={error} />
-            </Notice>
-          )}
-          <Button variant="primary" size="standard" disabled={saving} type="submit">
+          <Button variant="primary" size="standard" disabled={formBusy} type="submit">
             {saving ? "Saving…" : "Save"}
           </Button>
         </form>

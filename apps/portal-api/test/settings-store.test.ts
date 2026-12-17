@@ -287,7 +287,14 @@ void describe("SettingsStore", () => {
     });
   });
 
-  it("uses the 2026 contiguous-states guidelines by default", async () => {
+  it("uses no income bands when settings are missing or cleared", async () => {
+    assert.deepEqual(await settings.readIncomeBands(), defaultIncomeBandSettings);
+    assert.deepEqual((await settings.readConfiguration()).incomeBands, defaultIncomeBandSettings);
+    assert.deepEqual(
+      await settings.writeIncomeBands(defaultIncomeBandSettings),
+      defaultIncomeBandSettings,
+    );
+    settings.close();
     assert.deepEqual(await settings.readIncomeBands(), defaultIncomeBandSettings);
   });
 

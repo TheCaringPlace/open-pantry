@@ -2,12 +2,23 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, it } from "vitest";
+import { afterEach, beforeEach, describe, it, vi } from "vitest";
+import { config } from "@thecaringplace/open-pantry-api-common/config.js";
+import { defaultIncomeBandSettings, hudPreviewSchema } from "@thecaringplace/open-pantry-contracts";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { createPortalServer } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
 import { getOpenApiDocument } from "@thecaringplace/open-pantry-api-common/server/common.js";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
+
+function hudLimits(prefix: string, base: number) {
+  return Object.fromEntries(
+    Array.from({ length: 8 }, (_, index) => [
+      `${prefix}_p${index + 1}`,
+      String(base + index * 1000),
+    ]),
+  );
+}
 
 void describe("API server", () => {
   let directory: string;
@@ -20,6 +31,8 @@ void describe("API server", () => {
   let expiredBanCleared = false;
   let sessionAuthenticated = false;
   let sessionStatus: string | null = "active";
+  const refreshIncomeBands = vi.fn<Persistence["peopleRepository"]["refreshIncomeBands"]>();
+  const originalHudToken = config.hudApiToken;
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), "pantry-api-test-"));
@@ -32,9 +45,11 @@ void describe("API server", () => {
     expiredBanCleared = false;
     sessionAuthenticated = false;
     sessionStatus = "active";
+    refreshIncomeBands.mockReset();
 
     // Database-backed handlers are not reached by these HTTP validation and documentation tests.
     const persistenceFacade = {
+      peopleRepository: { refreshIncomeBands },
       personalAccessTokenRepository: {
         findAccountByTokenHash: async () => {
           const expiredBan =
@@ -104,6 +119,8 @@ void describe("API server", () => {
   });
 
   afterEach(async () => {
+    config.hudApiToken = originalHudToken;
+    vi.unstubAllGlobals();
     await app.close();
     await rm(directory, { recursive: true, force: true });
   });
@@ -355,6 +372,93 @@ void describe("API server", () => {
     assert.equal(personalAccessTokens.statusCode, 401);
     assert.equal(reports.statusCode, 401);
     assert.equal(dailyActivity.statusCode, 401);
+  });
+
+  it("restricts HUD sync to administrators and leaves saved bands available without a token", async () => {
+    config.hudApiToken = undefined;
+    const url = "/api/income-bands/hud";
+    assert.equal((await app.inject(url)).statusCode, 401);
+    validPersonalAccessToken = true;
+    const headers = { authorization: "Bearer pat_valid" };
+    const denied = await app.inject({ url, headers });
+    assert.equal(denied.statusCode, 403);
+
+    sessionAuthenticated = true;
+    assert.deepEqual((await app.inject(url)).json(), { enabled: false });
+    assert.equal((await app.inject(`${url}/regions?scope=metro`)).statusCode, 503);
+    assert.deepEqual((await app.inject("/api/income-bands")).json(), defaultIncomeBandSettings);
+  });
+
+  it("previews HUD data without writing it, then saves the region and refreshes bands on apply", async () => {
+    config.hudApiToken = "test-hud-token";
+    sessionAuthenticated = true;
+    const region = { id: "3906199999", name: "Hamilton County", state: "OH" };
+    const hud = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({
+          data: [{ fips_code: region.id, county_name: region.name, town_name: "" }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          data: {
+            year: "2026",
+            extremely_low: hudLimits("il30", 20_000),
+            very_low: hudLimits("il50", 20_000),
+            low: hudLimits("il80", 50_000),
+          },
+        }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 403 }));
+    vi.stubGlobal("fetch", hud);
+    const url = "/api/income-bands/hud";
+    assert.deepEqual((await app.inject(url)).json(), { enabled: true });
+    const regions = await app.inject(`${url}/regions?scope=OH`);
+    assert.equal(regions.statusCode, 200);
+    assert.deepEqual(regions.json(), [{ id: region.id, name: region.name }]);
+    const regionsUrl = hud.mock.calls[0]?.[0];
+    assert.ok(regionsUrl instanceof URL);
+    assert.equal(regionsUrl.href, "https://www.huduser.gov/hudapi/public/fmr/listCounties/OH");
+    assert.equal((await app.inject(`${url}/regions?scope=Ohio`)).statusCode, 400);
+    const previewRequest = { method: "POST", url: `${url}/preview`, payload: { region } } as const;
+    const invalidRegion = await app.inject({
+      ...previewRequest,
+      payload: { region: { ...region, id: ` ${region.id}` } },
+    });
+    assert.equal(invalidRegion.statusCode, 400);
+    assert.equal(hud.mock.calls.length, 1);
+    const preview = await app.inject(previewRequest);
+    assert.equal(preview.statusCode, 200);
+    const { year, settings: imported } = hudPreviewSchema.parse(preview.json());
+    assert.equal(year, 2026);
+    assert.deepEqual(
+      imported.bands.map(({ annualIncomeLimits }) => annualIncomeLimits[3]),
+      [23_000, 23_000, 53_000],
+    );
+    const previewUrl = hud.mock.calls[1]?.[0];
+    assert.ok(previewUrl instanceof URL);
+    assert.equal(previewUrl.href, `https://www.huduser.gov/hudapi/public/il/data/${region.id}`);
+    assert.equal(hud.mock.calls[1]?.[1]?.redirect, "error");
+    assert.equal(
+      new Headers(hud.mock.calls[1]?.[1]?.headers).get("authorization"),
+      "Bearer test-hud-token",
+    );
+    assert.deepEqual(await settings.readIncomeBands(), defaultIncomeBandSettings);
+    assert.equal(refreshIncomeBands.mock.calls.length, 0);
+
+    const applied = await app.inject({
+      method: "PUT",
+      url: "/api/income-bands",
+      payload: imported,
+    });
+    assert.equal(applied.statusCode, 200);
+    settings.close();
+    assert.deepEqual(await settings.readIncomeBands(), imported);
+    assert.deepEqual(refreshIncomeBands.mock.calls[0]?.[1], imported);
+    assert.equal((await app.inject(previewRequest)).statusCode, 502);
+    config.hudApiToken = undefined;
+    assert.deepEqual((await app.inject("/api/income-bands")).json(), imported);
   });
 
   it("documents the current API routes and preserves field-required metadata", async () => {

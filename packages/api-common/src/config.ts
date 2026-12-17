@@ -42,6 +42,7 @@ const environmentSchema = z
     PORTAL_STATIC_DIRECTORY: optionalTrimmedString,
     TRACKER_STATIC_DIRECTORY: optionalTrimmedString,
     CLIENT_KIOSK_STATIC_DIRECTORY: optionalTrimmedString,
+    HUD_API_TOKEN: optionalTrimmedString,
 
     SMTP_HOST: optionalTrimmedString,
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
@@ -137,6 +138,7 @@ export function parseConfig(input: NodeJS.ProcessEnv) {
     betterAuthSecret: environment.BETTER_AUTH_SECRET,
     timeTrackerTokenSecret: environment.TIME_TRACKER_TOKEN_SECRET,
     badgeEncryptionKey: environment.BADGE_ENCRYPTION_KEY,
+    hudApiToken: environment.HUD_API_TOKEN,
     bootstrapAdminEmail: environment.BOOTSTRAP_ADMIN_EMAIL,
     bootstrapAdminPassword: environment.BOOTSTRAP_ADMIN_PASSWORD,
     publicAppUrl: isProduction
