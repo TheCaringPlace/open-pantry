@@ -33,6 +33,10 @@ The initializer needs database, Better Auth, bootstrap-admin, and settings confi
 | `BOOTSTRAP_ADMIN_EMAIL`     | No API default; required by Compose                                                                                      | Email for the first administrator, created only for an empty authentication database. The sample value is `admin@pantry.example.org`; change it before deployment. Used by the initializer.                                                                                     |
 | `BOOTSTRAP_ADMIN_PASSWORD`  | No API default; required by Compose                                                                                      | Password for the initial administrator. `pnpm secrets:init` generates it. Used by the initializer.                                                                                                                                                                              |
 
+## HUD income bands
+
+Set `HUD_API_TOKEN` in the Portal server environment (or in `.env` for Compose) to enable HUD sync on the Income Bands page. Create a [HUD USER token](https://www.huduser.gov/portal/dataset/fmr-api.html) with access to the Income Limits and Fair Market Rents APIs. The Portal uses the Fair Market Rents API to list regions. The token is optional; without it, administrators can still manage income bands manually and previously saved bands stay in effect.
+
 ## SMTP email
 
 SMTP is optional. Leave all SMTP values empty to disable outbound email. To enable it, configure the SMTP host and sender. Supplying any host, sender, or authentication value requires both `SMTP_HOST` and `SMTP_FROM_EMAIL`; username/password must be paired. Compose passes these values to the Portal only.

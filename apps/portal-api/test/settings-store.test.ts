@@ -287,23 +287,15 @@ void describe("SettingsStore", () => {
     });
   });
 
-  it("uses the 2026 Cincinnati HUD income bands by default", async () => {
-    const defaults = incomeBandSettingsSchema.parse(await settings.readIncomeBands());
-    assert.equal(defaults.currency, "USD");
-    assert.equal(defaults.maxHouseholdSize, 8);
+  it("uses no income bands when settings are missing or cleared", async () => {
+    assert.deepEqual(await settings.readIncomeBands(), defaultIncomeBandSettings);
+    assert.deepEqual((await settings.readConfiguration()).incomeBands, defaultIncomeBandSettings);
     assert.deepEqual(
-      defaults.bands.map(({ label, annualIncomeLimits }) => [label, annualIncomeLimits[3]]),
-      [
-        ["Extremely Low Income", 33_000],
-        ["Very Low Income", 54_950],
-        ["Low Income", 87_900],
-      ],
+      await settings.writeIncomeBands(defaultIncomeBandSettings),
+      defaultIncomeBandSettings,
     );
-    assert.deepEqual((await settings.readConfiguration()).incomeBands, defaults);
-
-    assert.deepEqual(await settings.writeIncomeBands(defaultIncomeBandSettings), defaults);
     settings.close();
-    assert.deepEqual(await settings.readIncomeBands(), defaults);
+    assert.deepEqual(await settings.readIncomeBands(), defaultIncomeBandSettings);
   });
 
   it("keeps the built-in admin role out of editable role settings", async () => {

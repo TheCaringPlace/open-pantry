@@ -36,34 +36,6 @@ import defaultReports from "../reports/default-reports.json" with { type: "json"
 
 const settingsLogger = pino({ level: config.logLevel, name: "settings-store" });
 
-// FY 2026 HUD Section 8 income limits for the Cincinnati, OH-KY-IN HUD Metro FMR Area.
-// https://www.huduser.gov/datasets/il/il2026/summary?hmfa=METRO17140M17140&reporttype=hmfa&year=2026
-const cincinnatiHudIncomeBands: IncomeBandSettings = {
-  currency: "USD",
-  maxHouseholdSize: 8,
-  bands: [
-    {
-      id: "extremely-low-income",
-      label: "Extremely Low Income",
-      annualIncomeLimits: [23_100, 26_400, 29_700, 33_000, 38_680, 44_360, 50_040, 55_720],
-    },
-    {
-      id: "very-low-income",
-      label: "Very Low Income",
-      annualIncomeLimits: [38_500, 44_000, 49_500, 54_950, 59_350, 63_750, 68_150, 72_550],
-    },
-    {
-      id: "low-income",
-      label: "Low Income",
-      annualIncomeLimits: [61_550, 70_350, 79_150, 87_900, 94_950, 102_000, 109_000, 116_050],
-    },
-  ],
-};
-
-function resolveIncomeBands(settings: IncomeBandSettings): IncomeBandSettings {
-  return settings.bands.length === 0 ? structuredClone(cincinnatiHudIncomeBands) : settings;
-}
-
 export class SettingsStore {
   private readonly cache = new Map<string, unknown>();
   private readonly cacheVersions = new Map<string, number>();
@@ -88,17 +60,11 @@ export class SettingsStore {
   }
 
   async readIncomeBands(): Promise<IncomeBandSettings> {
-    const saved = await this.read(
-      "income-bands.json",
-      defaultIncomeBandSettings,
-      incomeBandSettingsSchema,
-    );
-    return resolveIncomeBands(saved);
+    return this.read("income-bands.json", defaultIncomeBandSettings, incomeBandSettingsSchema);
   }
 
   async writeIncomeBands(value: IncomeBandSettings): Promise<IncomeBandSettings> {
-    const saved = await this.write("income-bands.json", value, incomeBandSettingsSchema);
-    return resolveIncomeBands(saved);
+    return this.write("income-bands.json", value, incomeBandSettingsSchema);
   }
 
   async readRoleAccess(): Promise<RoleAccessSettings> {
