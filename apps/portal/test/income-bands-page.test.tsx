@@ -105,11 +105,13 @@ describe("IncomeBandsPage", () => {
     expect(await screen.findByText("Settings unavailable")).toBeTruthy();
   });
 
-  it("preselects the saved HUD region and replaces bands only after applying the preview", async () => {
-    const region = { id: "3906199999", name: "Hamilton County", state: "OH" };
-    const saved = { ...defaultIncomeBandSettings, hudRegion: region };
+  it("loads HUD limits into the editable form and persists them only when saved", async () => {
+    const savedRegion = { id: "3906199999", name: "Hamilton County", state: "OH" };
+    const region = { id: "3902599999", name: "Clermont County", state: "OH" };
+    const saved = { ...defaultIncomeBandSettings, hudRegion: savedRegion };
     const imported = {
       ...saved,
+      hudRegion: region,
       bands: [
         {
           id: "low-income",
@@ -118,29 +120,38 @@ describe("IncomeBandsPage", () => {
         },
       ],
     };
-    vi.mocked(getIncomeBandSettings).mockResolvedValueOnce(saved).mockResolvedValue(imported);
+    const edited = {
+      ...imported,
+      bands: imported.bands.map((band) => ({
+        ...band,
+        annualIncomeLimits: [51_000, ...band.annualIncomeLimits.slice(1)],
+      })),
+    };
+    vi.mocked(getIncomeBandSettings).mockResolvedValueOnce(saved).mockResolvedValue(edited);
     vi.mocked(getHudSyncStatus).mockResolvedValue({ enabled: true });
     vi.mocked(getHudRegions).mockImplementation(async (scope) =>
-      scope === "states" ? [{ id: "OH", name: "Ohio" }] : [{ id: region.id, name: region.name }],
+      scope === "states" ? [{ id: "OH", name: "Ohio" }] : [savedRegion, region],
     );
     vi.mocked(previewHudIncomeBands).mockResolvedValue({ year: 2026, settings: imported });
-    vi.mocked(saveIncomeBandSettings).mockResolvedValue(imported);
+    vi.mocked(saveIncomeBandSettings).mockResolvedValue(edited);
     render(<IncomeBandsPage />, { wrapper: ToastProvider });
 
     await screen.findByRole("option", { name: region.name });
-    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "HUD region" }).value).toBe(
-      region.id,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Preview HUD limits" }));
-    expect(await screen.findByRole("heading", { name: "FY 2026 · Hamilton County" })).toBeTruthy();
+    const regionSelect = screen.getByRole<HTMLSelectElement>("combobox", { name: "HUD region" });
+    expect(regionSelect.value).toBe(savedRegion.id);
+    fireEvent.change(regionSelect, { target: { value: region.id } });
+    fireEvent.click(screen.getByRole("button", { name: "Load HUD limits" }));
+    expect(await screen.findByText(/Loaded FY 2026 HUD limits for Clermont County/)).toBeTruthy();
     expect(vi.mocked(previewHudIncomeBands).mock.calls[0]?.[0]).toEqual(region);
+    const limit = screen.getByRole<HTMLInputElement>("spinbutton", {
+      name: /Low Income, household size 1/,
+    });
+    expect(limit.value).toBe("50000");
+    fireEvent.input(limit, { target: { value: "51000" } });
     expect(saveIncomeBandSettings).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Apply HUD limits" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(vi.mocked(saveIncomeBandSettings).mock.calls[0]?.[0]).toEqual(imported),
+      expect(vi.mocked(saveIncomeBandSettings).mock.calls[0]?.[0]).toEqual(edited),
     );
-    expect(
-      await screen.findByRole("spinbutton", { name: /Low Income, household size 1/ }),
-    ).toBeTruthy();
   });
 });

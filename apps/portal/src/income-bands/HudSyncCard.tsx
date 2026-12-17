@@ -1,28 +1,25 @@
 import { useState } from "preact/hooks";
-import { useMutation, useQuery } from "@tanstack/preact-query";
-import type {
-  HudIncomeBandPreview,
-  IncomeBandSettings,
-} from "@thecaringplace/open-pantry-contracts";
+import { useQuery } from "@tanstack/preact-query";
+import type { HudPreviewRequest, IncomeBandSettings } from "@thecaringplace/open-pantry-contracts";
 import { Button, ErrorContent, Notice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
-import { getHudRegions, getHudSyncStatus, previewHudIncomeBands } from "./api.js";
+import { getHudRegions, getHudSyncStatus } from "./api.js";
 
 const controlClass = "h-9 w-full rounded-lg border border-slate-300 px-2";
-const usd = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
 export function HudSyncCard({
   savedRegion,
   saving,
-  onApply,
+  loading,
+  loadError,
+  onLoad,
+  onRegionChange,
 }: {
   savedRegion: IncomeBandSettings["hudRegion"];
   saving: boolean;
-  onApply: (settings: IncomeBandSettings) => Promise<boolean>;
+  loading: boolean;
+  loadError: Error | null;
+  onLoad: (region: HudPreviewRequest["region"]) => void;
+  onRegionChange: () => void;
 }) {
   const [scope, setScope] = useState(savedRegion?.state ?? "metro");
   const [regionId, setRegionId] = useState(savedRegion?.id ?? "");
@@ -39,7 +36,6 @@ export function HudSyncCard({
     queryFn: () => getHudRegions(scope),
     enabled,
   });
-  const preview = useMutation({ mutationFn: previewHudIncomeBands });
   const options = regions.data ?? [];
   const selected = options.find(({ id }) => id === regionId);
   const results = options
@@ -47,7 +43,7 @@ export function HudSyncCard({
       ({ id, name }) => id === regionId || name.toLowerCase().includes(search.trim().toLowerCase()),
     )
     .toSorted((left, right) => left.name.localeCompare(right.name));
-  const lookupError = status.error ?? states.error ?? regions.error ?? preview.error;
+  const lookupError = status.error ?? states.error ?? regions.error ?? loadError;
 
   return (
     <AdminCard class="space-y-3 !p-3 sm:!p-4">
@@ -63,7 +59,11 @@ export function HudSyncCard({
       )}
       {enabled && (
         <>
-          <fieldset class="flex flex-wrap items-end gap-3" disabled={saving || preview.isPending}>
+          <p class="text-sm text-slate-600">
+            Loading HUD limits replaces the values in the form below. Changes are saved only when
+            you select Save.
+          </p>
+          <fieldset class="flex flex-wrap items-end gap-3" disabled={saving || loading}>
             <label class="block w-52 space-y-1 text-sm font-medium">
               <span>Area type or state</span>
               <select
@@ -73,7 +73,7 @@ export function HudSyncCard({
                   setScope(event.currentTarget.value);
                   setRegionId("");
                   setSearch("");
-                  preview.reset();
+                  onRegionChange();
                 }}
               >
                 <option value="metro">HUD metro areas</option>
@@ -103,7 +103,7 @@ export function HudSyncCard({
                 disabled={regions.isPending}
                 onChange={(event) => {
                   setRegionId(event.currentTarget.value);
-                  preview.reset();
+                  onRegionChange();
                 }}
               >
                 <option value="">
@@ -120,29 +120,18 @@ export function HudSyncCard({
               type="button"
               variant="secondary"
               size="standard"
-              disabled={!selected || saving || preview.isPending}
+              disabled={!selected || saving || loading}
               onClick={() => {
                 if (selected) {
-                  preview.mutate({ ...selected, state: scope === "metro" ? null : scope });
+                  onLoad({ ...selected, state: scope === "metro" ? null : scope });
                 }
               }}
             >
-              {preview.isPending ? "Loading preview…" : "Preview HUD limits"}
+              {loading ? "Loading HUD limits…" : "Load HUD limits"}
             </Button>
           </fieldset>
           {regions.isSuccess && results.length === 0 && (
             <output class="block text-sm text-slate-600">No matching regions.</output>
-          )}
-          {preview.data && (
-            <HudPreview
-              preview={preview.data}
-              saving={saving}
-              onApply={async () => {
-                if (await onApply(preview.data.settings)) {
-                  preview.reset();
-                }
-              }}
-            />
           )}
         </>
       )}
@@ -157,70 +146,5 @@ export function HudSyncCard({
         </p>
       )}
     </AdminCard>
-  );
-}
-
-function HudPreview({
-  preview,
-  saving,
-  onApply,
-}: {
-  preview: HudIncomeBandPreview;
-  saving: boolean;
-  onApply: () => Promise<void>;
-}) {
-  const { settings, year } = preview;
-  return (
-    <div class="space-y-3 border-t border-slate-200 pt-3" aria-live="polite">
-      <div>
-        <h3 class="font-semibold">
-          FY {year} · {settings.hudRegion?.name}
-        </h3>
-        <p class="text-sm text-slate-600">
-          Applying these limits replaces the current income bands and refreshes household
-          classifications.
-        </p>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-max border-collapse text-sm">
-          <caption class="sr-only">HUD annual income limits by household size</caption>
-          <thead class="bg-slate-100">
-            <tr>
-              <th class="p-2 text-left" scope="col">
-                Income limit category
-              </th>
-              {Array.from({ length: settings.maxHouseholdSize }, (_, index) => (
-                <th class="p-2 text-right" scope="col" key={index}>
-                  {index + 1}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {settings.bands.map((band) => (
-              <tr class="border-b border-slate-200" key={band.id}>
-                <th class="p-2 text-left font-medium" scope="row">
-                  {band.label}
-                </th>
-                {band.annualIncomeLimits.map((limit, index) => (
-                  <td class="p-2 text-right tabular-nums" key={index}>
-                    {usd.format(limit)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Button
-        type="button"
-        variant="primary"
-        size="standard"
-        disabled={saving}
-        onClick={() => void onApply()}
-      >
-        {saving ? "Applying…" : "Apply HUD limits"}
-      </Button>
-    </div>
   );
 }
