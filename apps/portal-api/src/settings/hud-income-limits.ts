@@ -27,8 +27,8 @@ const hudCategories = [
 
 export class HudRequestError extends Error {}
 
-async function requestHud(token: string, path: string): Promise<unknown> {
-  const response = await fetch(new URL(path, hudApiRoot), {
+async function requestHud(token: string, url: URL): Promise<unknown> {
+  const response = await fetch(url, {
     headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
@@ -49,7 +49,7 @@ async function requestHud(token: string, path: string): Promise<unknown> {
 
 export async function listHudRegions(token: string, scope: HudRegionQuery["scope"]) {
   if (scope === "states") {
-    const data = await requestHud(token, "fmr/listStates");
+    const data = await requestHud(token, new URL("fmr/listStates", hudApiRoot));
     const states = z.array(
       z.object({ state_code: z.string().regex(/^[A-Z]{2}$/), state_name: z.string() }),
     );
@@ -61,7 +61,7 @@ export async function listHudRegions(token: string, scope: HudRegionQuery["scope
     );
   }
   if (scope === "metro") {
-    const data = await requestHud(token, "fmr/listMetroAreas");
+    const data = await requestHud(token, new URL("fmr/listMetroAreas", hudApiRoot));
     const areas = z.array(z.object({ cbsa_code: hudRegionIdSchema, area_name: z.string() }));
     return hudRegionOptionsSchema.parse(
       areas.parse(data).map(({ cbsa_code, area_name }) => ({
@@ -70,7 +70,9 @@ export async function listHudRegions(token: string, scope: HudRegionQuery["scope
       })),
     );
   }
-  const data = await requestHud(token, `fmr/listCounties/${encodeURIComponent(scope)}`);
+  const url = new URL("fmr/listCounties/", hudApiRoot);
+  url.pathname += scope;
+  const data = await requestHud(token, url);
   const counties = z.array(
     z.object({
       fips_code: hudRegionIdSchema,
@@ -87,7 +89,9 @@ export async function listHudRegions(token: string, scope: HudRegionQuery["scope
 }
 
 export async function fetchHudIncomeBands(token: string, region: HudPreviewRequest["region"]) {
-  const data = await requestHud(token, `il/data/${hudRegionIdSchema.parse(region.id)}`);
+  const url = new URL("il/data/", hudApiRoot);
+  url.pathname += hudRegionIdSchema.parse(region.id);
+  const data = await requestHud(token, url);
   const categorySchema = z.record(z.string(), z.unknown());
   const limits = z
     .object({

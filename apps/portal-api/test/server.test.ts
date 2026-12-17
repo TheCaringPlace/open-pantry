@@ -417,7 +417,17 @@ void describe("API server", () => {
     const regions = await app.inject(`${url}/regions?scope=OH`);
     assert.equal(regions.statusCode, 200);
     assert.deepEqual(regions.json(), [{ id: region.id, name: region.name }]);
+    const regionsUrl = hud.mock.calls[0]?.[0];
+    assert.ok(regionsUrl instanceof URL);
+    assert.equal(regionsUrl.href, "https://www.huduser.gov/hudapi/public/fmr/listCounties/OH");
+    assert.equal((await app.inject(`${url}/regions?scope=Ohio`)).statusCode, 400);
     const previewRequest = { method: "POST", url: `${url}/preview`, payload: { region } } as const;
+    const invalidRegion = await app.inject({
+      ...previewRequest,
+      payload: { region: { ...region, id: ` ${region.id}` } },
+    });
+    assert.equal(invalidRegion.statusCode, 400);
+    assert.equal(hud.mock.calls.length, 1);
     const preview = await app.inject(previewRequest);
     assert.equal(preview.statusCode, 200);
     const { year, settings: imported } = hudPreviewSchema.parse(preview.json());
@@ -429,6 +439,7 @@ void describe("API server", () => {
     const previewUrl = hud.mock.calls[1]?.[0];
     assert.ok(previewUrl instanceof URL);
     assert.equal(previewUrl.href, `https://www.huduser.gov/hudapi/public/il/data/${region.id}`);
+    assert.equal(hud.mock.calls[1]?.[1]?.redirect, "error");
     assert.equal(
       new Headers(hud.mock.calls[1]?.[1]?.headers).get("authorization"),
       "Bearer test-hud-token",
