@@ -38,7 +38,7 @@ export function OrderVisitEligibility({
     <span class="group relative inline-flex shrink-0">
       <button
         aria-describedby={tooltipId}
-        aria-label={`Visit eligibility: ${eligibleCount} of ${services.length} active services eligible`}
+        aria-label={`Visit eligibility: ${eligibleCount}/${services.length} eligible`}
         class="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 outline-offset-2 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary"
         type="button"
       >

@@ -52,7 +52,7 @@ describe("visit service eligibility", () => {
     );
 
     const indicator = await screen.findByRole("button", {
-      name: "Visit eligibility: 1 of 2 active services eligible",
+      name: "Visit eligibility: 1/2 eligible",
     });
     expect(indicator.textContent).toContain("1/2 eligible");
     expect(api.getVisitEligibility).toHaveBeenCalledWith({

@@ -1,18 +1,10 @@
 import { getQueryError } from "@thecaringplace/open-pantry-query";
-import type {
-  ServiceDefinition,
-  VisitEligibilityResponse,
-} from "@thecaringplace/open-pantry-contracts";
+import type { VisitEligibilityResponse } from "@thecaringplace/open-pantry-contracts";
 import { useQuery } from "@tanstack/preact-query";
 import { listServiceDefinitions } from "../services/api.js";
 import { getVisitEligibility } from "./api.js";
 
 export type IneligibleCategory = VisitEligibilityResponse["ineligibleCategories"][number];
-
-export type VisitServiceEligibilityItem = {
-  service: ServiceDefinition;
-  ineligibleCategory: IneligibleCategory | undefined;
-};
 
 export function useVisitServiceEligibility(clientId: string, occurredAt: string) {
   const servicesQuery = useQuery({
