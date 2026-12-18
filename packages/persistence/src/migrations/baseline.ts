@@ -1,5 +1,6 @@
-/** Initial PostgreSQL schema for a new local Pantry database. */
-export const applicationSchemaSql = `
+import { sql, type Kysely } from "kysely";
+
+export const baselineSql = `
 create table if not exists "user" (
   id text primary key,
   status text,
@@ -32,6 +33,19 @@ create table if not exists facilities (
   "updatedBy" text,
   "updatedAt" timestamptz not null default now()
 );
+
+create table if not exists products (
+  id uuid primary key,
+  "categoryId" uuid not null,
+  name text not null,
+  status text not null check (status in ('available', 'low_stock', 'on_hand', 'unavailable')),
+  quantity integer check (quantity between 0 and 100000),
+  revision uuid not null,
+  check ((status = 'on_hand') = (quantity is not null))
+);
+
+create index if not exists products_category_idx on products ("categoryId");
+create unique index if not exists products_name_idx on products (lower(name));
 
 create table if not exists "serviceCategories" (
   id text primary key,
@@ -268,6 +282,7 @@ create table if not exists visits (
   "legacyId" text not null,
   "clientId" text not null references people (id) on delete restrict,
   administrations jsonb not null,
+  "order" jsonb,
   "createdBy" text,
   "createdAt" timestamptz not null default now(),
   "updatedBy" text,
@@ -275,6 +290,11 @@ create table if not exists visits (
   "customFields" jsonb not null default '{}'::jsonb,
   "clientSnapshot" jsonb
 );
+
+alter table visits add column if not exists "orderDraft" jsonb;
+
+create index if not exists visits_order_draft_actor_idx on visits (("orderDraft"->>'actorId'), "createdAt" desc, id)
+  where "orderDraft" is not null and status = 'in_progress';
 
 create index if not exists visits_clientId_idx on visits ("clientId");
 create index if not exists visits_occurredAt_id_idx on visits ("occurredAt" desc, id);
@@ -364,3 +384,7 @@ create table if not exists "financialSummaries" (
 );
 
 `;
+
+export async function up(db: Kysely<unknown>): Promise<void> {
+  await sql.raw(baselineSql).execute(db);
+}

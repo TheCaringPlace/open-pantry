@@ -230,7 +230,9 @@ export const personSelfUpdateSchema = personProfileSchema
   })
   .partial();
 
-export const peopleSearchQuerySchema = z.object({ search: z.string().trim().min(1).max(200) });
+export const peopleSearchQuerySchema = paginationQuerySchema
+  .pick({ cursor: true, pageSize: true })
+  .extend({ search: z.string().trim().min(1).max(200), type: personRoleSchema.optional() });
 export const peopleSearchResponseSchema = z.object({
   people: z.array(
     z.object({
@@ -242,6 +244,7 @@ export const peopleSearchResponseSchema = z.object({
     }),
   ),
   hasMore: z.boolean(),
+  cursor: z.string().optional(),
 });
 
 export const personAssociationSchema = z.object({ personId: text().nullable() });

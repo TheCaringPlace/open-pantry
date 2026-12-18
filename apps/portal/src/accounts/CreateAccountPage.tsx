@@ -2,7 +2,7 @@ import { AdminCard } from "../components/AdminCard.js";
 import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { Notice, Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { createUser } from "./api.js";
 import { AccountProfileFields } from "./AccountProfileFields.js";
 import {
@@ -37,11 +37,7 @@ export function CreateAccountPage() {
     return <output>Loading volunteer…</output>;
   }
   if (personId && (personQuery.isError || !personQuery.data)) {
-    return (
-      <Notice role="alert" tone="warning">
-        <ErrorContent error={personQuery.error ?? "Volunteer not found."} />
-      </Notice>
-    );
+    return <ErrorNotice error={personQuery.error ?? "Volunteer not found."} />;
   }
 
   const linkedVolunteer = personQuery.data ?? null;
@@ -164,11 +160,7 @@ function CreateAccountForm({
               </p>
             </div>
           )}
-          {error && (
-            <Notice tone="warning" role="alert">
-              <ErrorContent error={error} />
-            </Notice>
-          )}
+          {error && <ErrorNotice error={error} />}
           <Button variant="primary" disabled={createMutation.isPending} type="submit">
             {createMutation.isPending ? "Saving…" : submitLabel}
           </Button>

@@ -11,7 +11,7 @@ import {
   type IncomeBand,
   type IncomeBandSettings,
 } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { Button, RequiredIndicator, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
@@ -161,11 +161,7 @@ export default function IncomeBandsPage() {
           onRegionChange={loadHudMutation.reset}
         />
       )}
-      {error && (
-        <Notice role="alert" tone="warning">
-          <ErrorContent error={error} />
-        </Notice>
-      )}
+      {error && <ErrorNotice error={error} />}
       {loading ? (
         <p class="text-slate-500">Loading…</p>
       ) : (

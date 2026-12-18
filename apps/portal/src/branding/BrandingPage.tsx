@@ -3,11 +3,10 @@ import { useEffect, useState } from "preact/hooks";
 import { useMutation } from "@tanstack/preact-query";
 import { brandingSchema, type Branding } from "@thecaringplace/open-pantry-contracts";
 import {
-  ErrorContent,
-  Notice,
   useBranding,
   Button,
   RequiredIndicator,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import { PageHeading } from "../components/PageHeading.js";
 import { useToast } from "../components/ToastProvider.js";
@@ -139,11 +138,7 @@ export default function BrandingPage() {
             </span>
           </div>
 
-          {error && (
-            <Notice tone="warning" role="alert">
-              <ErrorContent error={error} />
-            </Notice>
-          )}
+          {error && <ErrorNotice error={error} />}
           <Button variant="primary" disabled={saving || saveMutation.isPending} type="submit">
             {saving || saveMutation.isPending ? "Saving…" : "Save branding"}
           </Button>

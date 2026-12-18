@@ -6,7 +6,7 @@ import {
   type FinancialCategories,
   type FinancialBudgets,
 } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { Plus } from "lucide-preact";
 import { PageHeading } from "../components/PageHeading.js";
 import { useToast } from "../components/ToastProvider.js";
@@ -125,15 +125,13 @@ export default function FinancialCategoriesPage() {
   }
   if (settingsQuery.isError && budgets === null) {
     return (
-      <Notice tone="warning" role="alert">
-        <ErrorContent
-          error={
-            settingsQuery.error instanceof Error
-              ? settingsQuery.error
-              : "Unable to load financial settings."
-          }
-        />
-      </Notice>
+      <ErrorNotice
+        error={
+          settingsQuery.error instanceof Error
+            ? settingsQuery.error
+            : "Unable to load financial settings."
+        }
+      />
     );
   }
 
@@ -145,11 +143,7 @@ export default function FinancialCategoriesPage() {
         Deactivate definitions instead of removing them so they remain valid for historical years.
         Only active categories and names are available in the current budget.
       </p>
-      {error && (
-        <Notice tone="warning" role="alert">
-          <ErrorContent error={error} />
-        </Notice>
-      )}
+      {error && <ErrorNotice error={error} />}
 
       <AdminCard class="space-y-4">
         <div>

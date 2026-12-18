@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { Button, Notice, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 import { getFinancialBudgets, getFinancialCategories } from "../reports/api.js";
@@ -45,11 +45,7 @@ export default function FinancialSummariesPage() {
   return (
     <div class="max-w-6xl space-y-6">
       <PageHeading title="Income and expenses" />
-      {error && (
-        <Notice tone="warning" role="alert">
-          <ErrorContent error={error} />
-        </Notice>
-      )}
+      {error && <ErrorNotice error={error} />}
       {notice && <Notice>{notice}</Notice>}
 
       <div

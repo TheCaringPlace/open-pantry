@@ -12,7 +12,7 @@ export async function initializeApplication(): Promise<void> {
   const persistence = createPersistence(config.databaseUrl);
   const auth = createPantryAuth(persistence.betterAuthPool);
   try {
-    await persistence.ensureSchema();
+    await persistence.migrate();
     const migrations = await getMigrations(auth.options);
     await migrations.runMigrations();
     await mkdir(config.settingsDirectory, { recursive: true, mode: 0o700 });

@@ -9,7 +9,7 @@ import {
   type Donation,
   type Person,
 } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
@@ -182,11 +182,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
         >
           ← All donations
         </a>
-        {error && (
-          <Notice role="alert" tone="warning">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
+        {error && <ErrorNotice error={error} />}
         {loading ? (
           <p class="text-slate-500">Loading donation…</p>
         ) : (

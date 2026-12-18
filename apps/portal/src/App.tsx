@@ -55,6 +55,11 @@ const PersonDetailsRoute = lazyPage<{ personId: string; visitId?: string; tab?: 
 );
 const VisitsPage = lazyPage(() => import("./visits/VisitsPage.js"));
 const VisitFormPage = lazyPage(() => import("./visits/VisitFormPage.js"));
+const OrdersPage = lazyPage(() => import("./orders/OrdersPage.js"));
+const MyOrdersPage = lazyPage(() => import("./orders/MyOrdersPage.js"));
+const ProductCategoriesPage = lazyPage(() => import("./orders/ProductCategoriesPage.js"));
+const OrderFormsPage = lazyPage(() => import("./orders/OrderFormsPage.js"));
+const ProductsPage = lazyPage(() => import("./orders/ProductsPage.js"));
 const VolunteerSelfProfilePage = lazyPage<{ self?: boolean }>(
   () => import("./volunteers/VolunteerSelfProfilePage.js"),
 );
@@ -250,6 +255,11 @@ function AuthenticatedPortalApp() {
               <Route component={FacilitiesPage} path="/portal/facilities" />,
               <Route component={FacilityFormPage} path="/portal/facilities/new" />,
               <Route component={FacilityFormPage} path="/portal/facilities/:facilityId" />,
+              <Route
+                component={FacilityFormPage}
+                section="services"
+                path="/portal/facilities/:facilityId/services"
+              />,
               <Route component={ServicesPage} path="/portal/services" />,
               <Route component={ServiceDefinitionFormPage} path="/portal/services/new" />,
               <Route
@@ -267,6 +277,18 @@ function AuthenticatedPortalApp() {
                 tab="badges"
                 path="/portal/people/:personId/badges"
               />,
+            )}
+            {routesWhen(
+              canWriteContent,
+              <Route component={OrdersPage} path="/portal/orders" />,
+              <Route component={OrdersPage} path="/portal/orders/new" />,
+              <Route component={MyOrdersPage} path="/portal/orders/history" />,
+            )}
+            {routesWhen(
+              canManageOperations,
+              <Route component={ProductCategoriesPage} path="/portal/product-categories" />,
+              <Route component={OrderFormsPage} path="/portal/order-forms" />,
+              <Route component={ProductsPage} path="/portal/products" />,
             )}
             {routesWhen(
               canReadContent,

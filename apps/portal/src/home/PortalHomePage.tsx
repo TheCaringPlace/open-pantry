@@ -1,9 +1,8 @@
-import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
-import { useMutation, useQuery } from "@tanstack/preact-query";
+import { useQuery } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
-import type { PersonRole, RecentItem } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, ActionLink, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import type { RecentItem } from "@thecaringplace/open-pantry-contracts";
+import { ActionLink, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import {
   BarChart3,
   Building2,
@@ -13,7 +12,6 @@ import {
   HandCoins,
   Landmark,
   Megaphone,
-  Search,
   Settings,
   ShieldCheck,
   Tags,
@@ -23,7 +21,7 @@ import {
 } from "lucide-preact";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
-import { searchPeople } from "../people/api.js";
+import { PeopleSearch } from "../people/PeopleSearch.js";
 import { getDailyActivity } from "../reports/api.js";
 import { getRecentItems } from "./recent-items-api.js";
 import { usePortalAuth } from "../auth/PortalAuthContext.js";
@@ -37,16 +35,14 @@ export default function PortalHomePage() {
     hasPermission("writeContent") ||
     hasPermission("manageOperations") ||
     canManageFundraising;
-  const canSearchPeople = canReadPeople;
+  const canManagePeople =
+    hasPermission("writeContent") || hasPermission("manageOperations") || canManageFundraising;
   const canAccessAdmin =
     hasPermission("manageOperations") ||
     hasPermission("manageUsers") ||
     hasPermission("manageSettings");
   const canAccessReports = hasPermission("viewReports");
   const canAccessFinancials = hasPermission("manageFinancials");
-  const [query, setQuery] = useState("");
-  const [resultQuery, setResultQuery] = useState<string | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
   const recentItemsQuery = useQuery({
     queryKey: ["recent-items"],
     queryFn: getRecentItems,
@@ -62,7 +58,6 @@ export default function PortalHomePage() {
     queryFn: () => getDailyActivity(activityRange),
     enabled: canAccessReports,
   });
-  const peopleSearchMutation = useMutation({ mutationFn: searchPeople });
   const recentItems = recentItemsQuery.data?.items ?? [];
   const recentItemsLoading = recentItemsQuery.isPending;
   const recentItemsError = getQueryError(
@@ -77,31 +72,6 @@ export default function PortalHomePage() {
     activityQuery.isError,
     "Unable to load service activity.",
   );
-  const results = peopleSearchMutation.data ?? null;
-  const searching = peopleSearchMutation.isPending;
-  const searchError =
-    validationError ??
-    getQueryError(
-      peopleSearchMutation.error,
-      peopleSearchMutation.isError,
-      "Unable to search people.",
-    );
-
-  async function searchDirectory(event: TargetedEvent<HTMLFormElement, SubmitEvent>) {
-    event.preventDefault();
-    const search = query.trim();
-    if (!search) {
-      peopleSearchMutation.reset();
-      setValidationError("Enter a person's name to search.");
-      setResultQuery(null);
-      return;
-    }
-
-    setValidationError(null);
-    peopleSearchMutation.reset();
-    setResultQuery(search);
-    peopleSearchMutation.mutate(search);
-  }
 
   return (
     <>
@@ -119,11 +89,7 @@ export default function PortalHomePage() {
               Loading service activity…
             </output>
           )}
-          {activityError && (
-            <Notice role="alert" tone="warning">
-              <ErrorContent error={activityError} />
-            </Notice>
-          )}
+          {activityError && <ErrorNotice error={activityError} />}
           {activity && !activityLoading && (
             <div class="grid gap-4 md:grid-cols-3">
               <ActivityMetric label="Unique clients served" value={activity.totals.clientsServed} />
@@ -212,11 +178,7 @@ export default function PortalHomePage() {
         </div>
       </section>
 
-      {recentItemsError && (
-        <Notice role="alert" tone="warning">
-          <ErrorContent error={recentItemsError} />
-        </Notice>
-      )}
+      {recentItemsError && <ErrorNotice error={recentItemsError} />}
       {!recentItemsLoading && recentItems.length > 0 && (
         <section aria-labelledby="recent-items-heading" class="space-y-4">
           <div>
@@ -251,63 +213,19 @@ export default function PortalHomePage() {
         </section>
       )}
 
-      {canSearchPeople && (
-        <section aria-labelledby="people-search-heading" class="space-y-4">
-          <div>
-            <h2 class="text-xl font-semibold text-slate-900" id="people-search-heading">
-              Find people
-            </h2>
-            <p class="mt-1 text-sm text-slate-600">Search people by name, email, or phone.</p>
-          </div>
-          <AdminCard>
-            <form class="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={searchDirectory}>
-              <label class="block flex-1 space-y-1 text-sm font-medium text-slate-700">
-                <span>Person</span>
-                <input
-                  autoComplete="off"
-                  class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-                  onInput={(event) => setQuery(event.currentTarget.value)}
-                  placeholder="Enter a name"
-                  type="search"
-                  value={query}
-                />
-              </label>
-              <Button variant="primary" disabled={searching} type="submit">
-                <Search aria-hidden="true" class="mr-2" size={16} />
-                {searching ? "Searching…" : "Search"}
-              </Button>
-            </form>
-            {searchError && (
-              <div class="mt-4">
-                <Notice role="alert" tone="warning">
-                  <ErrorContent error={searchError} />
-                </Notice>
-              </div>
-            )}
-            {searching && (
-              <output aria-live="polite" class="mt-4 block text-sm text-slate-600">
-                Searching people…
-              </output>
-            )}
-            {resultQuery !== null && results && !searching && !searchError && (
-              <div aria-live="polite" class="mt-5 space-y-3">
-                <h3 class="font-semibold text-slate-900">Results for “{resultQuery}”</h3>
-                <SearchResults
-                  people={results.people.map((person) => ({
-                    id: person.id,
-                    name:
-                      [person.firstName, person.middleName, person.lastName]
-                        .filter(Boolean)
-                        .join(" ") || "Unnamed person",
-                    roles: person.roles,
-                  }))}
-                  hasMore={results.hasMore}
-                  query={resultQuery}
-                />
-              </div>
-            )}
-          </AdminCard>
-        </section>
+      {canReadPeople && (
+        <PeopleSearch
+          title="Find people"
+          description="Search people by name, email, or phone."
+          placeholder="Enter a name"
+          renderResultAction={({ id }) =>
+            canManagePeople && (
+              <ActionLink href={`/portal/people/${encodeURIComponent(id)}`}>
+                Manage person
+              </ActionLink>
+            )
+          }
+        />
       )}
     </>
   );
@@ -359,63 +277,5 @@ function ActivityMetric({
       <h3 class="text-sm font-medium text-slate-600">{label}</h3>
       <p class="text-4xl font-semibold tracking-tight text-slate-900">{formattedValue}</p>
     </AdminCard>
-  );
-}
-
-function SearchResults({
-  people,
-  hasMore,
-  query,
-}: {
-  people: { id: string; name: string; roles: PersonRole[] }[];
-  hasMore: boolean;
-  query: string;
-}) {
-  const { hasPermission } = usePortalAuth();
-  const canManagePeople =
-    hasPermission("writeContent") ||
-    hasPermission("manageOperations") ||
-    hasPermission("manageFundraising");
-  return (
-    <section aria-label="Matching people" class="space-y-3">
-      {people.length === 0 ? (
-        <p class="text-sm text-slate-600">No matching people found.</p>
-      ) : (
-        <ul class="divide-y divide-slate-200 rounded-lg border border-slate-200">
-          {people.map((person) => (
-            <li
-              class="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 first:rounded-t-lg last:rounded-b-lg"
-              key={person.id}
-            >
-              <div class="flex min-w-0 items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700"
-                >
-                  {person.roles.includes("client") && <UserRound size={18} />}
-                  {person.roles.includes("volunteer") && <UserStar size={18} />}
-                  {person.roles.includes("donor") && <HandCoins size={18} />}
-                  {person.roles.length === 0 && <UserRound size={18} />}
-                </span>
-                <div class="min-w-0">
-                  <p class="truncate font-semibold text-slate-900">{person.name}</p>
-                  <p class="text-xs text-slate-600">
-                    {person.roles.length ? person.roles.join(" · ") : "Person"}
-                  </p>
-                </div>
-              </div>
-              <div class="flex gap-4">
-                {canManagePeople && (
-                  <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>
-                    Manage person
-                  </ActionLink>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {hasMore && <p class="text-sm text-slate-600">Showing the first 20 matches for “{query}”.</p>}
-    </section>
   );
 }

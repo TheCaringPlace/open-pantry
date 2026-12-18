@@ -13,7 +13,6 @@ import Fastify from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
-import { applicationSchemaSql } from "@thecaringplace/open-pantry-persistence";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { registerAttachmentRoutes } from "@thecaringplace/open-pantry-portal-api/attachments/routes.js";
@@ -33,7 +32,15 @@ describe("attachments API", () => {
   beforeAll(async () => {
     database = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(database) });
-    await database.exec(applicationSchemaSql);
+    const connected = await connectTestPersistence(database, async () => ({
+      role: actorRole,
+      colorMode: "system",
+      emailVerified: true,
+      status: "active",
+    }));
+    const { persistence } = connected;
+    closePersistence = connected.close;
+    await persistence.migrate();
     await db
       .insertInto("people")
       .values({ id: "person-1", roles: ["client"] })
@@ -47,7 +54,6 @@ describe("attachments API", () => {
         status: "completed",
         legacyId: "",
         clientId: "person-1",
-        administrations: [],
       })
       .execute();
 
@@ -60,14 +66,6 @@ describe("attachments API", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const connected = await connectTestPersistence(database, async () => ({
-      role: actorRole,
-      colorMode: "system",
-      emailVerified: true,
-      status: "active",
-    }));
-    const { persistence } = connected;
-    closePersistence = connected.close;
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-attachments-settings-test-"));
     storageDirectory = await mkdtemp(join(tmpdir(), "pantry-attachments-storage-test-"));
     const settings = new SettingsStore(settingsDirectory);

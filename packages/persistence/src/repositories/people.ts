@@ -6,6 +6,7 @@ import {
   type IncomeBandSettings,
   type PaginationCursor,
   type Person,
+  type PersonRole,
   type VolunteerRegistrationRequest,
 } from "@thecaringplace/open-pantry-contracts";
 import { randomUUID } from "node:crypto";
@@ -32,6 +33,7 @@ const peopleDirectorySearchFields = [
   "phone",
 ] as const;
 const peoplePickerSearchFields = ["firstName", "middleName", "lastName", "email", "phone"] as const;
+const searchName = sql<string>`concat_ws(' ', "firstName", nullif("middleName", ''), "lastName")`;
 const personFilterFields = new Set(
   Object.keys(personSchema.shape).filter((key) => key !== "householdMembers"),
 );
@@ -336,23 +338,43 @@ export class PeopleRepository {
       .orderBy("id")
       .execute();
   }
-  listSearch(terms: string[], visibleRoles: Person["roles"][number][] | null, limit: number) {
+  listSearch({
+    terms,
+    visibleRoles,
+    type,
+    cursor,
+    limit,
+  }: {
+    terms: string[];
+    visibleRoles: PersonRole[] | null;
+    type: PersonRole | undefined;
+    cursor: PaginationCursor | null;
+    limit: number;
+  }) {
     let query = this.db
       .selectFrom("people")
       .select(["id", "firstName", "middleName", "lastName", "roles"])
-      .orderBy("lastName")
-      .orderBy("firstName")
-      .orderBy("id")
+      .select(searchName.as("sortValue"))
       .limit(limit + 1);
+    const searchFields = type === "client" ? peopleDirectorySearchFields : peoplePickerSearchFields;
     for (const term of terms) {
-      query = query.where(personSearchCondition(peoplePickerSearchFields, term));
+      query = query.where(personSearchCondition(searchFields, term));
     }
     if (visibleRoles !== null) {
       query = visibleRoles.length
         ? query.where(personRoleCondition(visibleRoles))
         : query.where(sql<boolean>`false`);
     }
-    return query.execute();
+    if (type !== undefined) {
+      query = query.where(personRoleCondition([type]));
+    }
+    if (cursor) {
+      query = query.where(personCursorCondition(searchName, cursor, "asc"));
+    }
+    const sorted = type
+      ? query.orderBy(searchName)
+      : query.orderBy("lastName").orderBy("firstName");
+    return sorted.orderBy("id").execute();
   }
   update(
     id: string,

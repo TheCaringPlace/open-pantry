@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
-import { ErrorContent, Button, Notice, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { Button, Notice, RequiredIndicator, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import type { PersonalAccessToken } from "@thecaringplace/open-pantry-contracts";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
@@ -97,11 +97,7 @@ export default function AccessTokensPage() {
           share it.
         </p>
 
-        {(error ?? loadError) && (
-          <Notice tone="warning" role="alert">
-            <ErrorContent error={error ?? loadError} />
-          </Notice>
-        )}
+        {(error ?? loadError) && <ErrorNotice error={error ?? loadError} />}
         {notice && <Notice>{notice}</Notice>}
 
         {newToken && (

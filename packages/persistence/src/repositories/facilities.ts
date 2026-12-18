@@ -94,7 +94,7 @@ export class FacilityRepository {
   create(row: Insertable<PersistenceDatabase["facilities"]>) {
     const stored = {
       ...row,
-      ...(row.services === undefined ? {} : { services: jsonb(row.services) }),
+      services: jsonb(row.services),
     };
     return this.db.insertInto("facilities").values(stored).execute();
   }

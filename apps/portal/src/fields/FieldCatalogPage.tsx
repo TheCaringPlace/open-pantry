@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
 import {
@@ -14,7 +14,7 @@ import {
   type FieldType,
   type FormsResponse,
 } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Notice, Button, RequiredIndicator } from "@thecaringplace/open-pantry-ui";
+import { Notice, Button, RequiredIndicator, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-preact";
 import { PageHeading } from "../components/PageHeading.js";
 import { useRecentItem } from "../home/useRecentItem.js";
@@ -168,9 +168,7 @@ export default function FieldCatalogPage() {
       </label>
 
       {(error ?? configurationQueryError) && (
-        <Notice tone="warning" role="alert">
-          <ErrorContent error={error ?? configurationQueryError} />
-        </Notice>
+        <ErrorNotice error={error ?? configurationQueryError} />
       )}
       {success && <Notice>{success}</Notice>}
 
@@ -253,32 +251,63 @@ export default function FieldCatalogPage() {
   );
 }
 
-function FieldEditor({
+export function FieldEditor({
   field,
   isCustom,
   optionsManagedExternally,
   onChange,
+  customFieldActions,
 }: {
   field: ResolvedField;
   isCustom: boolean;
   optionsManagedExternally: boolean;
   onChange: (field: ResolvedField) => void;
+  customFieldActions?: {
+    onChangeType: (type: CustomFieldDefinition["fieldType"]) => void;
+    onRemove: () => void;
+    focusLabel: boolean;
+  };
 }) {
+  const labelInput = useRef<HTMLInputElement>(null);
+  const focusLabel = customFieldActions?.focusLabel;
+  const fieldLabel = field.label.trim() || "New custom field";
+
+  useEffect(() => {
+    if (focusLabel) {
+      labelInput.current?.focus();
+    }
+  }, [focusLabel]);
+
   return (
-    <article class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+    <article
+      aria-label={fieldLabel}
+      class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+    >
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p class="text-xs font-medium uppercase tracking-wide text-slate-500">
             {isCustom ? "Custom field" : `Built-in · ${field.fieldType.replaceAll("_", " ")}`}
           </p>
-          <p class="mt-1 font-mono text-xs text-slate-500">{field.key}</p>
+          {!customFieldActions && <p class="mt-1 font-mono text-xs text-slate-500">{field.key}</p>}
         </div>
         {field.isProtected && (
           <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
             Protected · cannot be changed
           </span>
         )}
-        {!field.isProtected && isCustom && (
+        {customFieldActions && (
+          <Button
+            type="button"
+            variant="danger-text"
+            size="icon"
+            aria-label={`Remove field ${fieldLabel}`}
+            title={`Remove field ${fieldLabel}`}
+            onClick={customFieldActions.onRemove}
+          >
+            <Trash2 aria-hidden="true" size={18} />
+          </Button>
+        )}
+        {!field.isProtected && isCustom && !customFieldActions && (
           <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
             Custom
           </span>
@@ -312,18 +341,31 @@ function FieldEditor({
         </div>
       ) : (
         <>
-          <label class="block max-w-xl space-y-1 text-sm font-medium">
-            <span>
-              Label
-              <RequiredIndicator />
-            </span>
-            <input
-              class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
-              onInput={(event) => onChange({ ...field, label: event.currentTarget.value })}
-              required
-              value={field.label}
-            />
-          </label>
+          <div
+            class={
+              customFieldActions ? "grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]" : "max-w-xl"
+            }
+          >
+            <label class="block space-y-1 text-sm font-medium">
+              <span>
+                Label
+                <RequiredIndicator />
+              </span>
+              <input
+                ref={labelInput}
+                class="min-h-11 w-full rounded-lg border border-slate-300 px-3"
+                onInput={(event) => onChange({ ...field, label: event.currentTarget.value })}
+                required
+                value={field.label}
+              />
+            </label>
+            {customFieldActions && (
+              <CustomFieldTypePicker
+                value={field.fieldType}
+                onChange={customFieldActions.onChangeType}
+              />
+            )}
+          </div>
           {field.fieldType === "income_expense" && (
             <>
               <OptionEditor
@@ -461,6 +503,36 @@ function OptionEditor({
   );
 }
 
+function CustomFieldTypePicker({
+  value,
+  onChange,
+}: {
+  value: FieldType;
+  onChange: (type: CustomFieldDefinition["fieldType"]) => void;
+}) {
+  return (
+    <label class="space-y-1 text-sm font-medium">
+      <span>Field type</span>
+      <select
+        class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+        value={value}
+        onChange={(event) => {
+          const parsed = customFieldTypeSchema.safeParse(event.currentTarget.value);
+          if (parsed.success) {
+            onChange(parsed.data);
+          }
+        }}
+      >
+        {customFieldTypeSchema.options.map((type) => (
+          <option key={type} value={type}>
+            {type.replaceAll("_", " ")}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function AddCustomFieldForm({
   existingKeys,
   onAdd,
@@ -557,28 +629,15 @@ function AddCustomFieldForm({
             value={label}
           />
         </label>
-        <label class="space-y-1 text-sm font-medium">
-          <span>Field type</span>
-          <select
-            class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-            onChange={(event) => {
-              const parsed = customFieldTypeSchema.safeParse(event.currentTarget.value);
-              if (parsed.success) {
-                setFieldType(parsed.data);
-                if (parsed.data !== "select") {
-                  setOptions([]);
-                }
-              }
-            }}
-            value={fieldType}
-          >
-            {customFieldTypeSchema.options.map((type) => (
-              <option key={type} value={type}>
-                {type.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CustomFieldTypePicker
+          value={fieldType}
+          onChange={(type) => {
+            setFieldType(type);
+            if (type !== "select") {
+              setOptions([]);
+            }
+          }}
+        />
       </div>
       {fieldType === "select" && (
         <OptionEditor legend="Options" options={options} onChange={setOptions} />

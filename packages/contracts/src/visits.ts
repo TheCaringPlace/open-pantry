@@ -4,8 +4,14 @@ import { persistedObjectFields, text, type ExactOptionalProperties } from "./com
 import { clientVisitSnapshotSchema } from "./client-visit-data.js";
 import { customFieldsSchema } from "./fields.js";
 import { incomeBandResponseSchema, supportedCurrencyCodeSchema } from "./income-bands.js";
+import { visitOrderSchema } from "./orders.js";
 
 export const visitStatusSchema = z.enum(["in_progress", "completed", "cancelled"]);
+
+export const visitCreateQuerySchema = z.object({
+  id: z.uuid().optional(),
+  snapshotOnly: z.enum(["true"]).optional(),
+});
 
 export const visitListQuerySchema = paginationQuerySchema.extend({
   sortBy: z.enum(["occurredAt", "createdAt", "status", "clientName", "performedByName"]).optional(),
@@ -112,11 +118,14 @@ export const visitFieldsSchema = z.object({
   }),
 });
 
-export const visitSchema = visitFieldsSchema.extend({
+export const visitRecordSchema = visitFieldsSchema.extend({
   ...persistedObjectFields,
   customFields: customFieldsSchema,
 });
-export const visitInputSchema = visitSchema.omit({
+export const visitSchema = visitRecordSchema.extend({
+  order: visitOrderSchema.nullable().optional(),
+});
+export const visitInputSchema = visitRecordSchema.omit({
   id: true,
   createdBy: true,
   createdAt: true,

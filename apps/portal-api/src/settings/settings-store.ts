@@ -30,6 +30,11 @@ import {
   type FinancialBudgets,
   attachmentConfigurationSchema,
   type AttachmentConfiguration,
+  defaultProductCategoriesConfiguration,
+  productCategoriesVersionSchema,
+  type ProductCategoriesVersion,
+  orderFormsVersionSchema,
+  type OrderFormsVersion,
 } from "@thecaringplace/open-pantry-contracts";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import defaultReports from "../reports/default-reports.json" with { type: "json" };
@@ -57,6 +62,26 @@ export class SettingsStore {
 
   async writeBranding(value: Branding): Promise<Branding> {
     return this.write("branding.json", value, brandingSchema);
+  }
+
+  async readProductCategories(): Promise<ProductCategoriesVersion> {
+    return this.read(
+      "product-categories.json",
+      { revision: null, configuration: defaultProductCategoriesConfiguration },
+      productCategoriesVersionSchema,
+    );
+  }
+
+  async writeProductCategories(value: ProductCategoriesVersion): Promise<ProductCategoriesVersion> {
+    return this.write("product-categories.json", value, productCategoriesVersionSchema);
+  }
+
+  async readOrderForms(): Promise<OrderFormsVersion> {
+    return this.read("order-forms.json", { revision: null, forms: [] }, orderFormsVersionSchema);
+  }
+
+  async writeOrderForms(value: OrderFormsVersion): Promise<OrderFormsVersion> {
+    return this.write("order-forms.json", value, orderFormsVersionSchema);
   }
 
   async readIncomeBands(): Promise<IncomeBandSettings> {

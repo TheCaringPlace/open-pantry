@@ -1,7 +1,6 @@
 import {
   personListQuerySchema,
   type PaginationQuery,
-  type PeopleSearchResponse,
   type Person,
   type PersonCreate,
   type PersonAssociationInput,
@@ -58,10 +57,20 @@ export const listPeopleByRolePage = (
 export const getPerson = (id: string): Promise<Person> =>
   pantryApiClient.GET("/api/people/{id}", { params: { path: { id } } }).then(unwrapApiResponse);
 
-export const searchPeople = (search: string): Promise<PeopleSearchResponse> =>
-  pantryApiClient
-    .GET("/api/people/search", { params: { query: { search } } })
+export async function searchPeople(search: string, type?: PersonRole, cursor?: string) {
+  const results = await pantryApiClient
+    .GET("/api/people/search", {
+      params: { query: { search, ...(type ? { type } : {}), ...(cursor ? { cursor } : {}) } },
+    })
     .then(unwrapApiResponse);
+  return {
+    ...results,
+    people: results.people.map(({ firstName, middleName, lastName, ...person }) => ({
+      ...person,
+      name: [firstName, middleName, lastName].filter(Boolean).join(" ") || "Unnamed person",
+    })),
+  };
+}
 
 export const createPerson = (input: PersonCreate): Promise<Person> =>
   pantryApiClient.POST("/api/people", { body: input }).then(unwrapApiResponse);

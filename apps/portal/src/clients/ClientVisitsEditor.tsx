@@ -20,6 +20,7 @@ import {
   Notice,
   toIsoDateTime,
   toLocalDateTimeInput,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { type EntitySelection } from "../components/EntityPicker.js";
@@ -30,6 +31,7 @@ import { volunteerSelection } from "../components/VolunteerPicker.js";
 import type { FormField } from "../fields/api.js";
 import { useFormFields } from "../fields/useFormFields.js";
 import { useToast } from "../components/ToastProvider.js";
+import { orderAdministrationIndex, VisitOrderDetails } from "../visits/VisitOrderDetails.js";
 import { getFacility } from "../facilities/api.js";
 import { getPerson } from "../people/api.js";
 import { personTabPath } from "../people/personPaths.js";
@@ -76,11 +78,13 @@ export function ClientVisitsEditor({
   visitId,
   personFields,
   onPersonUpdated,
+  orderDraft,
 }: {
   client: Person;
   visitId: string | undefined;
   personFields: FormField[];
   onPersonUpdated: () => Promise<void>;
+  orderDraft?: { id: string; source: Visit | null; onSaved: (visit: Visit) => void };
 }) {
   const { hasPermission } = usePortalAuth();
   const canWriteContent = hasPermission("writeContent");
@@ -96,7 +100,9 @@ export function ClientVisitsEditor({
     loading: administrationFieldsLoading,
     error: administrationFieldsError,
   } = useFormFields("service_administration");
-  const [visit, setVisit] = useState<Visit | null>(null);
+  const [visit, setVisit] = useState<Visit | null>(() =>
+    orderDraft ? orderVisitDraft(client, orderDraft.source) : null,
+  );
   const selectedVisitId = visitId === "new" ? null : (visitId ?? null);
   const [visitTab, setVisitTab] = useState<"details" | "notes-files">("details");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -180,6 +186,9 @@ export function ClientVisitsEditor({
   }
 
   useEffect(() => {
+    if (orderDraft) {
+      return;
+    }
     setVisitTab("details");
     setError(null);
     if (visitId !== "new") {
@@ -192,7 +201,7 @@ export function ClientVisitsEditor({
       }
       return current?.id === visitId ? current : null;
     });
-  }, [client, visitId]);
+  }, [client, visitId, orderDraft]);
 
   useEffect(() => {
     if (isCopyDraft && !copyingVisit && copyHeading.current) {
@@ -448,7 +457,7 @@ export function ClientVisitsEditor({
       const input = {
         occurredAt: date.toISOString(),
         performedByVolunteerId: visit.performedByVolunteerId,
-        status: visit.status,
+        status: orderDraft ? ("in_progress" as const) : visit.status,
         legacyId: visit.legacyId,
         clientId: client.id,
         administrations: visit.administrations.map((administration) => ({
@@ -458,6 +467,13 @@ export function ClientVisitsEditor({
         clientSnapshot: { ...snapshot, incomeBand: snapshot.incomeBand ?? null },
         customFields: visit.customFields,
       };
+      if (orderDraft) {
+        const saved = await createVisit(input, { id: orderDraft.id });
+        void queryClient.invalidateQueries({ queryKey: ["visits"] });
+        await onPersonUpdated();
+        orderDraft.onSaved(saved);
+        return;
+      }
       const saved = await saveVisitMutation.mutateAsync({
         ...(visit.id ? { id: visit.id } : {}),
         input,
@@ -584,20 +600,28 @@ export function ClientVisitsEditor({
     }
   }
 
+  const completedOrder = visit?.id ? selectedVisitQuery.data?.order : undefined;
+  const orderIndex =
+    visit && completedOrder
+      ? orderAdministrationIndex({ order: completedOrder, administrations: visit.administrations })
+      : -1;
+
   return (
-    <div class="grid gap-4 lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,2fr)]">
-      <aside class="min-w-0">
-        <VisitsPage
-          key={refreshKey}
-          clientId={client.id}
-          copyingVisit={copyingVisit}
-          onCreateVisit={startNewVisit}
-          onCopyVisit={(id) => void copyVisit(id)}
-          onSelectVisit={navigateToVisit}
-          savingVisit={saving}
-          selectedVisitId={selectedVisitId}
-        />
-      </aside>
+    <div class={orderDraft ? "" : "grid gap-4 lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,2fr)]"}>
+      {!orderDraft && (
+        <aside class="min-w-0">
+          <VisitsPage
+            key={refreshKey}
+            clientId={client.id}
+            copyingVisit={copyingVisit}
+            onCreateVisit={startNewVisit}
+            onCopyVisit={(id) => void copyVisit(id)}
+            onSelectVisit={navigateToVisit}
+            savingVisit={saving}
+            selectedVisitId={selectedVisitId}
+          />
+        </aside>
+      )}
       <section aria-label="Visit editor" class="min-w-0 space-y-4">
         <output aria-live="polite" class={copyingVisit ? "block text-slate-600" : "sr-only"}>
           {copyingVisit && "Preparing visit copy…"}
@@ -617,11 +641,7 @@ export function ClientVisitsEditor({
             </p>
           </div>
         )}
-        {!visit && !loadingVisit && !copyingVisit && error && (
-          <Notice role="alert" tone="warning">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
+        {!visit && !loadingVisit && !copyingVisit && error && <ErrorNotice error={error} />}
         {!visit && !loadingVisit && !copyingVisit && !error && (
           <div class="rounded-lg border border-slate-200 p-4 text-sm text-slate-600">
             Select a visit date or add a visit.
@@ -669,11 +689,7 @@ export function ClientVisitsEditor({
               <AdminCard class="min-w-0" padding="compact">
                 <form class="space-y-4" onSubmit={(event) => void saveVisit(event)}>
                   {(error || visitFieldsError || administrationFieldsError) && (
-                    <Notice role="alert" tone="warning">
-                      <ErrorContent
-                        error={error ?? visitFieldsError ?? administrationFieldsError}
-                      />
-                    </Notice>
+                    <ErrorNotice error={error ?? visitFieldsError ?? administrationFieldsError} />
                   )}
                   <section aria-label="Visit details" class="grid gap-3 md:grid-cols-3">
                     <ConfiguredFieldRenderer
@@ -685,16 +701,18 @@ export function ClientVisitsEditor({
                         })
                       }
                     />
-                    <ConfiguredFieldRenderer
-                      field={statusField}
-                      value={visit.status}
-                      onChange={(value) => {
-                        const status = visitStatusSchema.safeParse(value);
-                        if (status.success) {
-                          updateVisitValue({ status: status.data });
-                        }
-                      }}
-                    />
+                    {!orderDraft && (
+                      <ConfiguredFieldRenderer
+                        field={statusField}
+                        value={visit.status}
+                        onChange={(value) => {
+                          const status = visitStatusSchema.safeParse(value);
+                          if (status.success) {
+                            updateVisitValue({ status: status.data });
+                          }
+                        }}
+                      />
+                    )}
                     {performerField?.isVisible && (
                       <VolunteerPerformerField
                         label={performerField.label}
@@ -813,7 +831,7 @@ export function ClientVisitsEditor({
                         </Notice>
                       ))}
                       <div class="space-y-2">
-                        {visit.administrations.map((administration) => (
+                        {visit.administrations.map((administration, index) => (
                           <div
                             class="grid gap-2 rounded-md border border-slate-200 p-2 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-start"
                             key={administration.serviceId}
@@ -889,8 +907,16 @@ export function ClientVisitsEditor({
                                 }
                               />
                             </div>
+                            {completedOrder && index === orderIndex && (
+                              <div class="min-w-0 sm:col-span-3">
+                                <VisitOrderDetails order={completedOrder} />
+                              </div>
+                            )}
                           </div>
                         ))}
+                        {completedOrder && orderIndex === -1 && (
+                          <VisitOrderDetails order={completedOrder} />
+                        )}
                       </div>
                       <div class="flex flex-wrap items-end gap-2">
                         <div class="min-w-48 flex-1">
@@ -931,11 +957,7 @@ export function ClientVisitsEditor({
                       />
                     </section>
                   </div>
-                  {error && (
-                    <Notice role="alert" tone="warning">
-                      <ErrorContent error={error} />
-                    </Notice>
-                  )}
+                  {error && <ErrorNotice error={error} />}
                   <Button disabled={saving || !canWriteContent} type="submit" variant="primary">
                     {(() => {
                       if (saving) {
@@ -944,7 +966,7 @@ export function ClientVisitsEditor({
                       if (visit.id) {
                         return "Save visit";
                       }
-                      return "Create visit";
+                      return orderDraft ? "Create visit and continue" : "Create visit";
                     })()}
                   </Button>
                 </form>
@@ -991,6 +1013,15 @@ function snapshotFromPerson(person: Person): ClientVisitSnapshot {
         relation: member.relation,
         active: true,
       })),
+  };
+}
+
+export function orderVisitDraft(client: Person, source: Visit | null): Visit {
+  return {
+    ...newVisitFor(client),
+    status: "in_progress",
+    clientSnapshot: source?.clientSnapshot ?? snapshotFromPerson(client),
+    customFields: { ...source?.customFields },
   };
 }
 

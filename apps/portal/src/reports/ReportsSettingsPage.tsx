@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { useMutation, useQueryClient } from "@tanstack/preact-query";
-import { ErrorContent, Notice } from "@thecaringplace/open-pantry-ui";
+import { Notice, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { JsonTransferActions } from "../components/JsonTransferActions.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { getReportsConfiguration, importReportsConfiguration } from "./api.js";
@@ -92,11 +92,7 @@ export default function ReportsSettingsPage() {
           formatting. Imported queries run read-only and use the selected date range and facility as
           parameters. Only import files from a trusted source.
         </p>
-        {error && (
-          <Notice tone="warning" role="alert">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
+        {error && <ErrorNotice error={error} />}
         {notice && <Notice>{notice}</Notice>}
         <JsonTransferActions
           exportDescription="Download all report definitions as a JSON file for review or editing."

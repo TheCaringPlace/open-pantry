@@ -8,7 +8,7 @@ import {
 } from "./common.js";
 import { facilitySchema } from "./facilities.js";
 import { volunteerBadgeTokenSchema } from "./people.js";
-import { visitSchema } from "./visits.js";
+import { visitRecordSchema } from "./visits.js";
 import { customFieldsSchema, formFieldSchema } from "./fields.js";
 
 const timestampSchema = z.iso.datetime({ offset: true });
@@ -195,7 +195,7 @@ export const clientKioskLookupResponseSchema = z.object({
   sessionToken: text(),
   clientId: text(),
   displayName: text(),
-  currentVisit: visitSchema.nullable(),
+  currentVisit: visitRecordSchema.nullable(),
 });
 export const clientKioskStartVisitRequestSchema = z.object({
   sessionToken: text(),
@@ -213,7 +213,7 @@ export const clientKioskStartVisitRequestSchema = z.object({
   ),
 });
 export const clientKioskStartVisitResponseSchema = z.object({
-  visit: visitSchema,
+  visit: visitRecordSchema,
   sessionToken: text(),
 });
 export const clientKioskCompleteVisitRequestSchema = z.object({ sessionToken: text() });

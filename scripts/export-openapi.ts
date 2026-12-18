@@ -22,7 +22,7 @@ async function exportOpenApi(): Promise<void> {
     const persistenceFacade = {
       // OpenAPI generation registers routes but never reaches database-backed handlers.
       checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
+      migrate: async () => undefined,
       close: async () => undefined,
     };
     // The OpenAPI generator only registers routes; request handlers are never called.

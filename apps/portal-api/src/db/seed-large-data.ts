@@ -276,7 +276,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
 
   const facilities: SeedRow<"facilities">[] = facilityIds.map((facilityId, index) => ({
     ...persistedFields(facilityId, actorId),
-    name: facilityNames[index],
+    name: requireSeedItem(facilityNames, index, "facility name"),
     ...createAddress(),
     active: true,
     email: faker.internet.email().toLowerCase(),
@@ -297,9 +297,9 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
   }));
   const services: SeedRow<"serviceDefinitions">[] = serviceIds.map((serviceId, index) => ({
     ...persistedFields(serviceId, actorId),
-    name: serviceNames[index],
+    name: requireSeedItem(serviceNames, index, "service name"),
     description: faker.commerce.productDescription(),
-    categoryId: categoryIds[index % categoryIds.length],
+    categoryId: requireSeedItem(categoryIds, index % categoryIds.length, "category ID"),
     active: true,
     customFields: jsonb({}),
   }));
@@ -499,7 +499,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
 
   const visitsPerBatch = counts.batchSize;
   const visitStarted = performance.now();
-  await insertGeneratedBatches(persistence, "visits", counts.visits, visitsPerBatch, (index) => {
+  function makeVisit(index: number) {
     const clientId = faker.helpers.arrayElement(clientIds);
     const clientSnapshot = clientSnapshots.get(clientId);
     if (!clientSnapshot) {
@@ -517,18 +517,36 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
       quantity: faker.number.int({ min: 1, max: 5 }),
       customFields: {},
     }));
-    return {
+    const visit = {
       ...persistedFields(id("visit"), actorId),
       occurredAt: occurredAt.toISOString(),
       performedByVolunteerId: faker.helpers.arrayElement(personIds),
       status: faker.helpers.arrayElement(enumValues.visitStatuses),
       legacyId: `SYN-${runTag}-${index}`,
       clientId,
-      administrations: jsonb(administrations),
       clientSnapshot: jsonb(clientSnapshot),
       customFields: jsonb({}),
     };
-  });
+    return { visit, administrations };
+  }
+  for (let start = 0; start < counts.visits; start += visitsPerBatch) {
+    const batch = Array.from(
+      { length: Math.min(visitsPerBatch, counts.visits - start) },
+      (_, index) => makeVisit(start + index),
+    );
+    await persistence.insertBatches(
+      "visits",
+      batch.map(({ visit }) => visit),
+      visitsPerBatch,
+    );
+    await persistence.insertBatches(
+      "visitAdministrations",
+      batch.flatMap(({ visit, administrations }) =>
+        administrations.map((item, position) => ({ ...item, visitId: visit.id, position })),
+      ),
+      visitsPerBatch,
+    );
+  }
   console.log(`Created ${counts.visits} visits (${elapsed(visitStarted)}).`);
 
   const timeEntryStarted = performance.now();

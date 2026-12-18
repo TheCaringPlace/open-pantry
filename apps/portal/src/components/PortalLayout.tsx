@@ -24,6 +24,7 @@ import {
   Megaphone,
   Paintbrush,
   Settings,
+  ShoppingBasket,
   ShieldCheck,
   Tag,
   UserRound,
@@ -79,6 +80,7 @@ export function PortalLayout({
     access.includes("manageUsers") ||
     access.includes("manageSettings");
   const inPeople = isPeoplePath(activePath);
+  const inOrders = activePath === "/portal/orders" || activePath.startsWith("/portal/orders/");
   const inReports = isReportPath(activePath);
   const inFinancials = isFinancialPath(activePath);
   const inFundraising = isFundraisingPath(activePath);
@@ -133,6 +135,24 @@ export function PortalLayout({
     navigation = [];
   } else if (inReports) {
     navigation = getReportsNavigation(reports);
+  } else if (inOrders) {
+    navigation = [
+      {
+        label: "Orders",
+        items: [
+          {
+            href: "/portal/orders/new",
+            label: "New order",
+            icon: <ShoppingBasket aria-hidden="true" size={16} />,
+          },
+          {
+            href: "/portal/orders/history",
+            label: "My orders",
+            icon: <Clock3 aria-hidden="true" size={16} />,
+          },
+        ],
+      },
+    ];
   } else if (inFinancials) {
     navigation = getFinancialNavigation();
   } else if (inFundraising) {
@@ -164,6 +184,15 @@ export function PortalLayout({
       icon: <BarChart3 aria-hidden="true" size={20} strokeWidth={1.8} />,
     });
   }
+  const canTakeOrders = access.includes("writeContent");
+  if (canTakeOrders) {
+    mainNavigationItems.push({
+      active: inOrders,
+      href: "/portal/orders/new",
+      label: "Orders",
+      icon: <ShoppingBasket aria-hidden="true" size={20} strokeWidth={1.8} />,
+    });
+  }
   if (canAccessFinancials) {
     mainNavigationItems.push({
       active: inFinancials,
@@ -183,7 +212,13 @@ export function PortalLayout({
   if (canAccessAdmin) {
     mainNavigationItems.push({
       active:
-        !inPeople && !inReports && !inFinancials && !inFundraising && !isHome && !isPersonalPath,
+        !inPeople &&
+        !inOrders &&
+        !inReports &&
+        !inFinancials &&
+        !inFundraising &&
+        !isHome &&
+        !isPersonalPath,
       href: "/portal/admin",
       label: "Admin",
       icon: <ShieldCheck aria-hidden="true" size={20} strokeWidth={1.8} />,
@@ -281,6 +316,9 @@ export function PortalLayout({
                 }
                 if (inReports) {
                   return "Reports";
+                }
+                if (inOrders) {
+                  return "Orders";
                 }
                 if (inFinancials) {
                   return "Financials";
@@ -434,6 +472,21 @@ function getAdminNavigation(access: AccessPermission[]): NavigationGroup[] {
           href: "/portal/facilities",
           label: "Facilities",
           icon: <Building2 aria-hidden="true" size={16} />,
+        },
+        {
+          href: "/portal/order-forms",
+          label: "Order forms",
+          icon: <ClipboardList aria-hidden="true" size={16} />,
+        },
+        {
+          href: "/portal/product-categories",
+          label: "Product categories",
+          icon: <Tag aria-hidden="true" size={16} />,
+        },
+        {
+          href: "/portal/products",
+          label: "Products",
+          icon: <ShoppingBasket aria-hidden="true" size={16} />,
         },
         {
           href: "/portal/service-categories",

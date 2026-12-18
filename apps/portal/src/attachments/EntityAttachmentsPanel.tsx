@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import type { Attachment, AttachmentEntityType } from "@thecaringplace/open-pantry-contracts";
 import { attachmentSchema } from "@thecaringplace/open-pantry-contracts";
 import { fetchApiResponse } from "@thecaringplace/open-pantry-api-client";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { z } from "zod";
 
@@ -162,11 +162,7 @@ export function EntityAttachmentsPanel({
           </h2>
           <p class="mt-1 text-sm text-slate-600">Add supporting documents or images.</p>
         </div>
-        {error && (
-          <Notice role="alert" tone="warning">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
+        {error && <ErrorNotice error={error} />}
         <div
           aria-label="Attachment upload drop area"
           class={`rounded-xl border-2 border-dashed p-5 text-center transition-colors ${dragging ? "border-brand-primary bg-sky-50" : "border-slate-300 bg-slate-50"}`}

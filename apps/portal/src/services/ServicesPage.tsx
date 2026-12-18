@@ -2,11 +2,10 @@ import { useCallback } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
 import { Plus, Tags } from "lucide-preact";
 import {
-  ErrorContent,
   ActionLink,
-  Notice,
   PrimaryActionLink,
   type AdvancedFilterField,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import {
@@ -103,15 +102,13 @@ export default function ServicesPage() {
       <section aria-label="Service types list" class="space-y-5">
         {error && <PagedDataError error={error} onRetry={reload} />}
         {categoriesQuery.isError && (
-          <Notice role="alert" tone="warning">
-            <ErrorContent
-              error={
-                categoriesQuery.error instanceof Error
-                  ? categoriesQuery.error
-                  : "Unable to load service categories."
-              }
-            />
-          </Notice>
+          <ErrorNotice
+            error={
+              categoriesQuery.error instanceof Error
+                ? categoriesQuery.error
+                : "Unable to load service categories."
+            }
+          />
         )}
         <AdvancedFilters
           searchControl={

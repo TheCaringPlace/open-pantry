@@ -1,6 +1,6 @@
 import { route } from "preact-router";
 import { useQuery } from "@tanstack/preact-query";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { Button, Notice, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import PersonFormPage from "./PersonFormPage.js";
@@ -83,11 +83,9 @@ export function PersonDetailsRoute({
           ← All People
         </a>
         <PageHeading title="Manage person" />
-        <Notice role="alert" tone="warning">
-          <ErrorContent
-            error={personQuery.error instanceof Error ? personQuery.error : "Person not found."}
-          />
-        </Notice>
+        <ErrorNotice
+          error={personQuery.error instanceof Error ? personQuery.error : "Person not found."}
+        />
       </>
     );
   }

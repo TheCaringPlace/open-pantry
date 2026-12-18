@@ -2,7 +2,7 @@ import { h } from "preact";
 import type { HTMLInputTypeAttribute, LooseInputHTMLAttributes, TargetedEvent } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import {
   formatName,
   type PersonCreate,
@@ -385,11 +385,7 @@ export default function VolunteerSelfProfilePage({
         role={canViewNotesFiles ? "tabpanel" : undefined}
       >
         <AdminCard class="max-w-4xl space-y-5">
-          {error && (
-            <Notice role="alert" tone="warning">
-              <ErrorContent error={error} />
-            </Notice>
-          )}
+          {error && <ErrorNotice error={error} />}
           {loading ? (
             <output>Loading volunteer…</output>
           ) : (

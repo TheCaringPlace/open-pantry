@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type { VolunteerBadgeStatusResponse } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import {
   getVolunteerBadge,
   getVolunteerBadgeForPrint,
@@ -91,11 +91,7 @@ export function VolunteerBadgePanel({
       <p class="text-sm text-slate-600">
         Create a printable badge volunteers can use to check in and out.
       </p>
-      {(error ?? loadError) && (
-        <Notice role="alert" tone="warning">
-          <ErrorContent error={error ?? loadError} />
-        </Notice>
-      )}
+      {(error ?? loadError) && <ErrorNotice error={error ?? loadError} />}
       {status?.active && (
         <p class="text-sm text-slate-600">
           Badge active

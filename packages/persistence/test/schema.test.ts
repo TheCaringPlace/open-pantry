@@ -1,7 +1,12 @@
+import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { types } from "pg";
 import { describe, expect, it } from "vitest";
-import { applicationSchemaSql, createPersistence } from "../src/index.js";
+import { createPersistence } from "../src/index.js";
+import { baselineSql } from "../src/migrations/baseline.js";
+import { visitAdministrationsSql } from "../src/migrations/visit-administrations.js";
+import { connectTestDatabase } from "./support/database.js";
+import { generateSchemaTypes } from "./support/schema-types.js";
 
 describe("PostgreSQL persistence schema", () => {
   it("maps PostgreSQL DATE and numeric values to API contract types", async () => {
@@ -17,9 +22,10 @@ describe("PostgreSQL persistence schema", () => {
 
   it("removes hash-only test badges during upgrade and preserves encrypted badges on rerun", async () => {
     const database = new PGlite();
+    const { persistence, close } = await connectTestDatabase(database);
 
     try {
-      await database.exec(applicationSchemaSql);
+      await database.exec(baselineSql);
       await database.exec(`
         alter table "volunteerBadges" drop column "tokenCiphertext";
         alter table "clientBadges" drop column "tokenCiphertext";
@@ -30,14 +36,14 @@ describe("PostgreSQL persistence schema", () => {
           values ('old-client', 'person-1', 'old-client-hash');
       `);
 
-      await database.exec(applicationSchemaSql);
+      await persistence.migrate();
       await database.exec(`
         insert into "volunteerBadges" (id, "personId", "tokenHash", "tokenCiphertext")
           values ('new-volunteer', 'person-1', 'new-volunteer-hash', 'volunteer-ciphertext');
         insert into "clientBadges" (id, "personId", "tokenHash", "tokenCiphertext")
           values ('new-client', 'person-1', 'new-client-hash', 'client-ciphertext');
       `);
-      await database.exec(applicationSchemaSql);
+      await persistence.migrate();
 
       const { rows } = await database.query(`
         select id, "tokenCiphertext" from "clientBadges"
@@ -50,16 +56,138 @@ describe("PostgreSQL persistence schema", () => {
         { id: "new-volunteer", tokenCiphertext: "volunteer-ciphertext" },
       ]);
     } finally {
-      await database.close();
+      await close();
+    }
+  });
+
+  it.each([false, true])(
+    "preserves visit administrations (previously backfilled: %s)",
+    async (alreadyBackfilled) => {
+      const database = new PGlite();
+      const { persistence, close } = await connectTestDatabase(database);
+      try {
+        await database.exec(baselineSql);
+        await database.exec(`
+        create index visits_order_actor_idx on visits (("order"->>'createdBy'));
+        insert into people (id, roles) values ('client', array['client']);
+        insert into visits (id, "occurredAt", status, "legacyId", "clientId", administrations, "order", "orderDraft")
+        values
+          ('with-services', now(), 'completed', '', 'client', '[
+            {"serviceId":"food","serviceName":"Food box","quantity":2.5,"comments":"First","customFields":{"gift":null}},
+            {"serviceId":"food","serviceName":"Food box","quantity":1}
+          ]', '{"createdBy":"staff"}', null),
+          ('empty', now(), 'in_progress', '', 'client', '[]', null, '{"actorId":"staff"}');
+      `);
+
+        if (alreadyBackfilled) {
+          await database.exec(`begin; ${visitAdministrationsSql} commit;`);
+        }
+        await persistence.migrate();
+        const history = await database.query(`select * from kysely_migration order by name`);
+        expect(history.rows).toMatchObject([
+          { name: "001_baseline" },
+          { name: "002_visit_administrations" },
+          { name: "003_facility_products" },
+        ]);
+        await persistence.migrate();
+        expect((await database.query(`select * from kysely_migration order by name`)).rows).toEqual(
+          history.rows,
+        );
+
+        expect(
+          (
+            await database.query(`
+        select position, "visitId", "serviceId", "serviceName", quantity, comments, "customFields", "order"
+        from "visitAdministrations" order by "visitId", position
+      `)
+          ).rows,
+        ).toEqual([
+          {
+            position: 0,
+            visitId: "with-services",
+            serviceId: "food",
+            serviceName: "Food box",
+            quantity: 2.5,
+            comments: "First",
+            customFields: { gift: null },
+            order: null,
+          },
+          {
+            position: 1,
+            visitId: "with-services",
+            serviceId: "food",
+            serviceName: "Food box",
+            quantity: 1,
+            comments: null,
+            customFields: {},
+            order: null,
+          },
+        ]);
+        expect(
+          (await database.query(`select "orderDraft" from visits where id = 'empty'`)).rows,
+        ).toEqual([{ orderDraft: { actorId: "staff" } }]);
+        expect(
+          (
+            await database.query(`
+        select column_name from information_schema.columns
+        where table_name = 'visits' and column_name in ('administrations', 'order')
+      `)
+          ).rows,
+        ).toEqual([]);
+        await database.exec(`delete from visits where id = 'with-services'`);
+        expect((await database.query(`select 1 from "visitAdministrations"`)).rows).toEqual([]);
+      } finally {
+        await close();
+      }
+    },
+  );
+
+  it("rolls back a failed backfill and allows init to retry it", async () => {
+    const database = new PGlite();
+    const { persistence, close } = await connectTestDatabase(database);
+    try {
+      await database.exec(baselineSql);
+      await database.exec(`
+        insert into people (id, roles) values ('client', array['client']);
+        insert into visits (id, "occurredAt", status, "legacyId", "clientId", administrations)
+        values ('invalid', now(), 'completed', '', 'client', '[{}]');
+      `);
+      await expect(persistence.migrate()).rejects.toThrow("002_visit_administrations");
+      expect((await database.query(`select name from kysely_migration`)).rows).toEqual([]);
+      expect((await database.query(`select administrations from visits`)).rows).toEqual([
+        { administrations: [{}] },
+      ]);
+
+      await database.exec(`update visits set administrations = '[]' where id = 'invalid'`);
+      await persistence.migrate();
+      expect(
+        (await database.query(`select name from kysely_migration order by name`)).rows,
+      ).toEqual([
+        { name: "001_baseline" },
+        { name: "002_visit_administrations" },
+        { name: "003_facility_products" },
+      ]);
+    } finally {
+      await close();
     }
   });
 
   it("creates the application schema idempotently on a fresh database", async () => {
     const database = new PGlite();
+    const { persistence, close } = await connectTestDatabase(database);
 
     try {
-      await database.exec(applicationSchemaSql);
-      await database.exec(applicationSchemaSql);
+      await persistence.migrate();
+      await persistence.migrate();
+
+      const generated = await readFile(
+        new URL("../src/generated-schema.ts", import.meta.url),
+        "utf8",
+      );
+      expect(
+        await generateSchemaTypes(database),
+        "Run pnpm db:types:generate after changing migrations",
+      ).toBe(generated);
 
       const tables = await database.query<{ table_name: string }>(
         `select table_name
@@ -75,13 +203,17 @@ describe("PostgreSQL persistence schema", () => {
         "facilities",
         "financialSummaries",
         "householdMembers",
+        "kysely_migration",
+        "kysely_migration_lock",
         "notes",
         "people",
         "personalAccessTokens",
+        "products",
         "serviceCategories",
         "serviceDefinitions",
         "timeEntries",
         "user",
+        "visitAdministrations",
         "visits",
         "volunteerBadges",
       ]);
@@ -186,9 +318,9 @@ describe("PostgreSQL persistence schema", () => {
         insert into "timeEntries" (id, "personId", "clockedInAt", "facilityId", "loggedTime")
           values ('time-entry-1', 'volunteer-1', now(), 'facility-1', 1.5);
         insert into visits (
-          id, "occurredAt", "performedByVolunteerId", status, "legacyId", "clientId", administrations
+          id, "occurredAt", "performedByVolunteerId", status, "legacyId", "clientId"
         ) values (
-          'visit-1', now(), 'volunteer-1', 'complete', 'legacy-1', 'client-1', '[]'::jsonb
+          'visit-1', now(), 'volunteer-1', 'complete', 'legacy-1', 'client-1'
         );
         insert into notes (id, note, "personId") values ('person-note-1', 'Person note', 'client-1');
         insert into notes (id, note, "visitId") values ('visit-note-1', 'Visit note', 'visit-1');
@@ -269,7 +401,7 @@ describe("PostgreSQL persistence schema", () => {
       );
       expect(donationNotes.rows[0]?.count).toBe(0);
     } finally {
-      await database.close();
+      await close();
     }
   });
 });

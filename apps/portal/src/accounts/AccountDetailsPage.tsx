@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import {
-  ErrorContent,
   Notice,
   PasswordChangeForm,
   Button,
   toLocalDateTimeInput,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import type { User, UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 import { AccountProfileFields } from "./AccountProfileFields.js";
@@ -233,14 +233,11 @@ export function AccountDetailsPage({
         </a>
       )}
       {(error || queryError) && (
-        <Notice tone="warning" role="alert">
-          <ErrorContent
-            error={
-              error ??
-              (queryError instanceof Error ? queryError : "Unable to load account details.")
-            }
-          />
-        </Notice>
+        <ErrorNotice
+          error={
+            error ?? (queryError instanceof Error ? queryError : "Unable to load account details.")
+          }
+        />
       )}
       {notice && <Notice>{notice}</Notice>}
       {loading && <p class="text-slate-500">Loading user…</p>}

@@ -5,9 +5,8 @@ import { route } from "preact-router";
 import {
   ConfiguredCustomFields,
   ConfiguredFieldRenderer,
-  ErrorContent,
-  Notice,
   Button,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import { useToast } from "../components/ToastProvider.js";
 import {
@@ -156,11 +155,7 @@ export default function ServiceDefinitionFormPage({
         <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/services">
           ← All service types
         </a>
-        {(error || fieldsError) && (
-          <Notice role="alert" tone="warning">
-            <ErrorContent error={error ?? fieldsError} />
-          </Notice>
-        )}
+        {(error || fieldsError) && <ErrorNotice error={error ?? fieldsError} />}
         {loading || fieldsLoading ? (
           <p class="text-slate-500">Loading service type…</p>
         ) : (

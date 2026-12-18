@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation } from "@tanstack/preact-query";
 import { Download } from "lucide-preact";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
-import { createTableCsv, type ExportColumn } from "../shared/table-csv.js";
+import { Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
+import { downloadTableCsv, type ExportColumn } from "../shared/table-csv.js";
 import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 export function DataExportButton<T extends object>({
@@ -67,14 +67,7 @@ export function DataExportButton<T extends object>({
     try {
       const rows = await exportMutation.mutateAsync(setLoadedCount);
       const chosenColumns = sortedColumns.filter(({ key }) => selected.includes(key));
-      const csv = createTableCsv(rows, chosenColumns);
-      const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${filename}.csv`;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      downloadTableCsv(filename, rows, chosenColumns);
       setOpen(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to export this table.");
@@ -198,9 +191,7 @@ export function DataExportButton<T extends object>({
             )}
             {error && (
               <div class="mt-4">
-                <Notice role="alert" tone="warning">
-                  <ErrorContent error={error} />
-                </Notice>
+                <ErrorNotice error={error} />
               </div>
             )}
             <div class="mt-5 flex justify-end gap-3">

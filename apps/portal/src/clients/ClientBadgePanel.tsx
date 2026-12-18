@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type { ClientBadgeStatusResponse } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Button, Notice, useBranding } from "@thecaringplace/open-pantry-ui";
+import { Button, useBranding, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import {
   getClientBadge,
   getClientBadgeForPrint,
@@ -85,11 +85,7 @@ export function ClientBadgePanel({
       <p class="text-sm text-slate-600">
         Create a printable barcode clients can use to start and complete visits at the client kiosk.
       </p>
-      {(error ?? loadError) && (
-        <Notice role="alert" tone="warning">
-          <ErrorContent error={error ?? loadError} />
-        </Notice>
-      )}
+      {(error ?? loadError) && <ErrorNotice error={error ?? loadError} />}
       {status?.active && (
         <p class="text-sm text-slate-600">
           Badge active

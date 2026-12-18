@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { defaultFacilityHours } from "@thecaringplace/open-pantry-contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applicationSchemaSql, createPersistence } from "../src/index.js";
+import { createPersistence } from "../src/index.js";
 
 describe("volunteer registration persistence", () => {
   const database = new PGlite();
@@ -19,7 +19,11 @@ describe("volunteer registration persistence", () => {
   };
 
   beforeAll(async () => {
-    await database.exec(applicationSchemaSql);
+    await server.start();
+    persistence = createPersistence(
+      `postgres://postgres:postgres@${server.getServerConn()}/postgres`,
+    );
+    await persistence.migrate();
     await database.query(
       "insert into facilities (id, name, services, hours) values ($1, $2, $3, $4)",
       [
@@ -34,10 +38,6 @@ describe("volunteer registration persistence", () => {
         ('person-1', 'Jamie', 'Rivera', '1989-07-12', array['client', 'donor'], 'active'),
         ('person-2', 'Jordan', 'Cole', '1993-10-28', array['client'], 'active');
     `);
-    await server.start();
-    persistence = createPersistence(
-      `postgres://postgres:postgres@${server.getServerConn()}/postgres`,
-    );
   });
 
   afterAll(async () => {

@@ -10,7 +10,6 @@ import {
 } from "@fastify/type-provider-zod";
 import { personSchema, visitSchema } from "@thecaringplace/open-pantry-contracts";
 import {
-  applicationSchemaSql,
   type Persistence,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
@@ -55,7 +54,10 @@ describe("visit list API", () => {
   before(async () => {
     database = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(database) });
-    await database.exec(applicationSchemaSql);
+    const connected = await connectTestPersistence(database);
+    persistence = connected.persistence;
+    closePersistence = connected.close;
+    await persistence.migrate();
 
     const now = new Date().toISOString();
     const { householdMembers: _householdMembers, ...client } = personSchema.parse({
@@ -81,14 +83,13 @@ describe("visit list API", () => {
     await db.insertInto("people").values(client).execute();
 
     const visits = Array.from({ length: 101 }, (_, index) =>
-      visitSchema.parse({
+      visitSchema.omit({ administrations: true }).parse({
         id: `visit-${String(index).padStart(3, "0")}`,
         occurredAt: new Date(Date.parse("2026-12-01T19:17:06.582Z") - index * 1_000).toISOString(),
         performedByVolunteerId: null,
         status: "completed",
         legacyId: "",
         clientId: client.id,
-        administrations: [],
         createdBy: null,
         createdAt: new Date(Date.parse("2026-12-01T19:17:06.582Z") + index * 1_000).toISOString(),
         updatedBy: null,
@@ -108,9 +109,6 @@ describe("visit list API", () => {
     // This route test only needs an authenticated admin session.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const connected = await connectTestPersistence(database);
-    persistence = connected.persistence;
-    closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-visits-list-test-"));
     const settings = new SettingsStore(settingsDirectory);
@@ -245,14 +243,13 @@ describe("visit list API", () => {
       ["sort-visit-cancelled", "cancelled", null],
       ["sort-visit-completed", "completed", runner.id],
     ].map(([id, status, runnerId]) =>
-      visitSchema.parse({
+      visitSchema.omit({ administrations: true }).parse({
         id,
         occurredAt: now,
         performedByVolunteerId: runnerId,
         status,
         legacyId: "IndexSort",
         clientId: "client-1",
-        administrations: [],
         createdAt: now,
         updatedAt: now,
       }),
@@ -307,14 +304,13 @@ describe("visit list API", () => {
       ["sort-visit-alpha-client", "sort-client-alpha", "sort-runner-zulu"],
       ["sort-visit-zulu-client", "sort-client-zulu", "sort-runner-alpha"],
     ].map(([id, clientId, performedByVolunteerId]) =>
-      visitSchema.parse({
+      visitSchema.omit({ administrations: true }).parse({
         id,
         clientId,
         performedByVolunteerId,
         occurredAt: now,
         status: "completed",
         legacyId: "",
-        administrations: [],
         createdAt: now,
         updatedAt: now,
       }),
@@ -359,14 +355,13 @@ describe("visit list API", () => {
 
   it("uses PostgreSQL indexes for every supported visit sort", async () => {
     await database.exec(`
-      insert into visits (id, "occurredAt", status, "legacyId", "clientId", administrations)
+      insert into visits (id, "occurredAt", status, "legacyId", "clientId")
       select
         'index-plan-' || visit_number::text,
         '2026-01-01T00:00:00Z'::timestamptz + visit_number * interval '1 second',
         case when visit_number % 2 = 0 then 'completed' else 'cancelled' end,
         '',
-        'client-1',
-        '[]'::jsonb
+        'client-1'
       from generate_series(1, 10000) as visit_number;
       analyze visits;
       analyze people;

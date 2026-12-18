@@ -7,6 +7,7 @@ import {
   visitIncomeBandPreviewRequestSchema,
   visitIncomeBandPreviewResponseSchema,
   visitInputSchema,
+  visitCreateQuerySchema,
   visitListQuerySchema,
   visitListResponseSchema,
   visitSchema,
@@ -269,13 +270,14 @@ export function registerVisitRoutes(
       schema: {
         tags: ["visits"],
         summary: "Create a visit",
+        querystring: visitCreateQuerySchema,
         body: visitInputSchema,
         response: { 201: visitSchema, 400: problemDetailsSchema },
       },
       preHandler: authorize,
     },
     async (request, reply) => {
-      const visitId = randomUUID();
+      const visitId = request.query.id ?? randomUUID();
       const incomeBands = await settings.readIncomeBands();
       const saved = await persistence.visitRepository.save(
         visitId,
@@ -283,6 +285,7 @@ export function registerVisitRoutes(
         requirePantryAuthContext(request).user.id,
         "create",
         incomeBands,
+        request.query.snapshotOnly === "true",
       );
       if (!saved) {
         return sendProblem(reply, 400, "Choose a valid client and services.");
@@ -370,32 +373,22 @@ export async function loadVisits(
   ];
   const services = await persistence.serviceDefinitionRepository.listNames(serviceIds);
   const serviceNameById = new Map(services.map((service) => [service.id, service.name]));
-  const loaded = rows.map((row) => ({
-    id: row.id,
-    occurredAt: new Date(row.occurredAt).toISOString(),
-    clientId: row.clientId,
-    clientName: row.clientName,
-    status: row.status,
-    legacyId: row.legacyId,
-    performedByVolunteerId: row.performedByVolunteerId,
-    performedByName: formatName({
-      firstName: row.performedByFirstName,
-      middleName: null,
-      lastName: row.performedByLastName,
-      id: row.performedByVolunteerId ?? "",
+  const loaded = rows.map(
+    ({ performedByFirstName, performedByLastName, administrations, order, ...visit }) => ({
+      ...visit,
+      performedByName: formatName({
+        firstName: performedByFirstName,
+        middleName: null,
+        lastName: performedByLastName,
+        id: visit.performedByVolunteerId ?? "",
+      }),
+      administrations: administrations.map((administration) => ({
+        ...administration,
+        serviceName: serviceNameById.get(administration.serviceId) ?? administration.serviceId,
+      })),
+      ...(order ? { order } : {}),
     }),
-    administrations: row.administrations.map((administration) => ({
-      ...administration,
-      serviceName: serviceNameById.get(administration.serviceId) ?? administration.serviceId,
-      customFields: administration.customFields,
-    })),
-    clientSnapshot: row.clientSnapshot ?? null,
-    customFields: row.customFields,
-    createdBy: row.createdBy,
-    createdAt: new Date(row.createdAt).toISOString(),
-    updatedBy: row.updatedBy,
-    updatedAt: new Date(row.updatedAt).toISOString(),
-  }));
+  );
   const byId = new Map(loaded.map((visit) => [visit.id, visit]));
   return visitIds.flatMap((id) => {
     const visit = byId.get(id);

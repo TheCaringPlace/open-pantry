@@ -2,11 +2,11 @@ import type { TargetedEvent } from "preact";
 import { useState } from "preact/hooks";
 import { useMutation } from "@tanstack/preact-query";
 import {
-  ErrorContent,
   Button,
   Notice,
   postAuth,
   RequiredIndicator,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 
 export default function SetPasswordPage() {
@@ -72,11 +72,7 @@ export default function SetPasswordPage() {
           </p>
         </div>
 
-        {error && (
-          <Notice tone="warning" role="alert">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
+        {error && <ErrorNotice error={error} />}
         {complete && (
           <div class="space-y-4">
             <Notice>Your password is set. You can now sign in.</Notice>

@@ -9,6 +9,7 @@ import { registerCampaignRoutes } from "./campaigns/routes.js";
 import { registerDonationRoutes } from "./donations/routes.js";
 import { registerServiceDefinitionRoutes } from "./services/routes.js";
 import { registerVisitRoutes } from "./visits/routes.js";
+import { registerOrderRoutes } from "./orders/routes.js";
 import { registerReportRoutes } from "./reports/routes.js";
 import { registerTimeEntryAdminRoutes } from "./time-tracking/admin-routes.js";
 import { registerUserRoutes } from "./users/routes.js";
@@ -92,6 +93,10 @@ export function createPortalServer(
   );
   app.register(
     async (visitRoutes) => registerVisitRoutes(visitRoutes, auth, persistence, settings),
+    { prefix: "/api" },
+  );
+  app.register(
+    async (orderRoutes) => registerOrderRoutes(orderRoutes, auth, persistence, settings),
     { prefix: "/api" },
   );
   app.register(async (noteRoutes) => registerNoteRoutes(noteRoutes, auth, persistence, settings), {

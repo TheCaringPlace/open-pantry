@@ -12,7 +12,7 @@ describe("Time Tracker API composition", () => {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const persistence = {
     checkConnection: async () => undefined,
-    ensureSchema: async () => undefined,
+    migrate: async () => undefined,
     close: async () => undefined,
   } as unknown as Persistence;
   const app = buildTrackerServerForTests(persistence);
