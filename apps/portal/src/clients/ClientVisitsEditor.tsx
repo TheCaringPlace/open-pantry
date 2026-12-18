@@ -84,7 +84,12 @@ export function ClientVisitsEditor({
   visitId: string | undefined;
   personFields: FormField[];
   onPersonUpdated: () => Promise<void>;
-  orderDraft?: { id: string; source: Visit | null; onSaved: (visit: Visit) => void };
+  orderDraft?: {
+    id: string;
+    source: Visit | null;
+    onSaved: (visit: Visit) => void;
+    onBack: () => void;
+  };
 }) {
   const { hasPermission } = usePortalAuth();
   const canWriteContent = hasPermission("writeContent");
@@ -958,17 +963,28 @@ export function ClientVisitsEditor({
                     </section>
                   </div>
                   {error && <ErrorNotice error={error} />}
-                  <Button disabled={saving || !canWriteContent} type="submit" variant="primary">
-                    {(() => {
-                      if (saving) {
-                        return "Saving…";
-                      }
-                      if (visit.id) {
-                        return "Save visit";
-                      }
-                      return orderDraft ? "Create visit and continue" : "Create visit";
-                    })()}
-                  </Button>
+                  <div
+                    class={
+                      orderDraft ? "flex flex-wrap items-center justify-between gap-3" : undefined
+                    }
+                  >
+                    {orderDraft && (
+                      <Button type="button" variant="secondary" onClick={orderDraft.onBack}>
+                        Back to find client
+                      </Button>
+                    )}
+                    <Button disabled={saving || !canWriteContent} type="submit" variant="primary">
+                      {(() => {
+                        if (saving) {
+                          return "Saving…";
+                        }
+                        if (visit.id) {
+                          return "Save visit";
+                        }
+                        return orderDraft ? "Create visit and continue" : "Create visit";
+                      })()}
+                    </Button>
+                  </div>
                 </form>
               </AdminCard>
             </div>

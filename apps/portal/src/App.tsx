@@ -283,6 +283,7 @@ function AuthenticatedPortalApp() {
               <Route component={OrdersPage} path="/portal/orders" />,
               <Route component={OrdersPage} path="/portal/orders/new" />,
               <Route component={MyOrdersPage} path="/portal/orders/history" />,
+              <Route component={OrdersPage} path="/portal/orders/:visitId" />,
             )}
             {routesWhen(
               canManageOperations,

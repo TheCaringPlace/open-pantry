@@ -45,10 +45,10 @@ export default function MyOrdersPage() {
               </thead>
               <tbody class="divide-y divide-slate-200">
                 {orders.items.map(
-                  ({ id, clientId, clientName, facilityName, occurredAt, status }) => {
+                  ({ id, clientName, facilityName, occurredAt, status }) => {
                     const inProgress = status === "in_progress";
                     const href = inProgress
-                      ? `/portal/orders/new?${new URLSearchParams({ clientId, visitId: id, stage: "gather" })}`
+                      ? `/portal/orders/${encodeURIComponent(id)}?stage=gather`
                       : `/portal/visits/${encodeURIComponent(id)}`;
                     return (
                       <tr key={id}>
