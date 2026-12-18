@@ -29,6 +29,7 @@ describe("Time Tracker API composition", () => {
         "/api/time-tracking/setup",
         "/api/time-tracking/person-lookup",
         "/api/time-tracking/badge-lookup",
+        "/api/time-tracking/volunteers",
         "/api/time-tracking/clock-in",
         "/api/time-tracking/clock-out",
       ],

@@ -150,6 +150,54 @@ describe("TimeTrackingApp", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it.each([null, timeEntry])(
+    "registers from sign-in with current entry %j",
+    async (currentEntry) => {
+      localStorage.setItem("pantry-time-tracker", JSON.stringify(tracker));
+      const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        expect(requestPath(input)).toBe("/api/time-tracking/volunteers");
+        expect(await requestBody(input, init)).toEqual({
+          firstName: "Avery",
+          lastName: "Nguyen",
+          birthday: "1996-02-29",
+          facilityId: "facility-1",
+          trackerToken: "tracker-token",
+        });
+        return jsonResponse({
+          facilityId: "facility-1",
+          sessionToken: "person-session-1",
+          displayName: "Avery Nguyen",
+          personId: "volunteer-1",
+          currentEntry,
+        });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      render(<TimeTrackingApp />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Register to volunteer" }));
+      fireEvent.input(screen.getByLabelText("First name"), { target: { value: "Unused" } });
+      fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+      expect(screen.getByRole("heading", { name: "Find your account" })).toBeTruthy();
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Register to volunteer" }));
+      expect(screen.getByLabelText<HTMLInputElement>("First name").value).toBe("");
+      fireEvent.input(screen.getByLabelText("First name"), { target: { value: " Avery " } });
+      fireEvent.input(screen.getByLabelText("Last name"), { target: { value: "Nguyen" } });
+      fireEvent.input(screen.getByLabelText("Date of birth"), { target: { value: "1996-02-29" } });
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+      expect(await screen.findByRole("heading", { name: "Avery Nguyen" })).toBeTruthy();
+      if (currentEntry) {
+        expect(screen.getByText("You’re clocked in.")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Start volunteering" })).toBeNull();
+      } else {
+        expect(screen.getByRole("button", { name: "Start volunteering" })).toBeTruthy();
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("looks up a volunteer from a badge scan without focus or scanner prefix configuration", async () => {
     localStorage.setItem("pantry-time-tracker", JSON.stringify(tracker));
     const badgeToken = "1".repeat(24);

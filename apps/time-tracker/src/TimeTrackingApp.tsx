@@ -12,6 +12,7 @@ import {
   type TimeTrackerSetupResponse,
   timeTrackerSetupResponseSchema,
   type PersonLookupResponse,
+  type VolunteerRegistrationRequest,
 } from "@thecaringplace/open-pantry-contracts";
 import {
   clockIn,
@@ -19,14 +20,17 @@ import {
   initializeTimeTracker,
   lookupVolunteer,
   lookupVolunteerByBadge,
+  registerVolunteer,
 } from "./api.js";
 import { ShiftCard } from "./components/ShiftCard.js";
 import { TrackerSetupForm } from "./components/TrackerSetupForm.js";
 import { UserLookupForm } from "./components/UserLookupForm.js";
+import { VolunteerRegistrationForm } from "./components/VolunteerRegistrationForm.js";
 import { formatLocalDateTime } from "./local-time.js";
 
 const trackerStorageKey = "pantry-time-tracker";
 const clockInConfirmationDurationMs = 5_000;
+const clockInConfirmation = "You’re clocked in.";
 const volunteerIdleTimeoutMs = 60_000;
 
 function formatIdleCountdown(secondsRemaining: number): string {
@@ -50,6 +54,7 @@ function readTrackerConfig(): TimeTrackerSetupResponse | null {
 
 export function TimeTrackingApp() {
   const [volunteer, setVolunteer] = useState<PersonLookupResponse | null>(null);
+  const [registering, setRegistering] = useState(false);
   const [tracker, setTracker] = useState(readTrackerConfig());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | Error | null>(null);
@@ -58,12 +63,16 @@ export function TimeTrackingApp() {
   const [scannerDebugInput, setScannerDebugInput] = useState("");
   const queryClient = useQueryClient();
   const lookupVolunteerMutation = useMutation({ mutationFn: lookupVolunteer, gcTime: 0 });
+  const registrationMutation = useMutation({ mutationFn: registerVolunteer, gcTime: 0 });
   const lookupBadgeMutation = useMutation({ mutationFn: lookupVolunteerByBadge, gcTime: 0 });
   const lookupBadge = lookupBadgeMutation.mutateAsync;
   const setupMutation = useMutation({ mutationFn: initializeTimeTracker, gcTime: 0 });
   const clockInMutation = useMutation({ mutationFn: clockIn, gcTime: 0 });
   const clockOutMutation = useMutation({ mutationFn: clockOut, gcTime: 0 });
   const badgeLookupRef = useRef<(badgeToken: string) => void>(() => undefined);
+  const accountHeadingRef = useRef<HTMLHeadingElement>(null);
+  const previousRegistrationModeRef = useRef(registering);
+  const registrationPending = registering && busy;
   const scannerDebugEnabled =
     new URLSearchParams(window.location.search).get("scannerDebug") === "1";
 
@@ -90,9 +99,37 @@ export function TimeTrackingApp() {
     }
   }
 
+  async function handleRegister(
+    details: Pick<VolunteerRegistrationRequest, "firstName" | "lastName" | "birthday">,
+  ) {
+    if (!tracker || busy) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const session = await registrationMutation.mutateAsync({
+        ...details,
+        facilityId: tracker.facility.id,
+        trackerToken: tracker.token,
+      });
+      setVolunteer(session);
+      setRegistering(false);
+      if (session.currentEntry) {
+        setNotice(clockInConfirmation);
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason : "Unable to complete volunteer registration.");
+    } finally {
+      registrationMutation.reset();
+      setBusy(false);
+    }
+  }
+
   const handleBadgeLookup = useCallback(
     async (badgeToken: string) => {
-      if (!tracker || busy) {
+      if (!tracker || busy || registering) {
         return;
       }
       setBusy(true);
@@ -112,7 +149,7 @@ export function TimeTrackingApp() {
         setBusy(false);
       }
     },
-    [lookupBadge, tracker, busy],
+    [lookupBadge, tracker, busy, registering],
   );
 
   useEffect(() => {
@@ -120,7 +157,14 @@ export function TimeTrackingApp() {
   }, [handleBadgeLookup]);
 
   useEffect(() => {
-    if (notice !== "Your volunteer time has started.") {
+    if (previousRegistrationModeRef.current !== registering) {
+      accountHeadingRef.current?.focus();
+      previousRegistrationModeRef.current = registering;
+    }
+  }, [registering]);
+
+  useEffect(() => {
+    if (notice !== clockInConfirmation) {
       return undefined;
     }
     const timeoutId = window.setTimeout(() => {
@@ -131,7 +175,7 @@ export function TimeTrackingApp() {
   }, [notice]);
 
   useEffect(() => {
-    if (!volunteer) {
+    if ((!volunteer && !registering) || registrationPending) {
       setIdleSecondsRemaining(null);
       return undefined;
     }
@@ -139,7 +183,13 @@ export function TimeTrackingApp() {
     const expireLookup = () => {
       setIdleSecondsRemaining(null);
       setVolunteer(null);
-      setNotice("For privacy, your lookup expired. Scan your badge to continue.");
+      setRegistering(false);
+      setError(null);
+      setNotice(
+        registering
+          ? "For privacy, we cleared the registration form after a minute of inactivity."
+          : "For privacy, your lookup expired. Scan your badge to continue.",
+      );
     };
     let deadline = Date.now() + volunteerIdleTimeoutMs;
     setIdleSecondsRemaining(Math.ceil(volunteerIdleTimeoutMs / 1000));
@@ -165,7 +215,7 @@ export function TimeTrackingApp() {
         document.removeEventListener(eventName, resetTimeout, true);
       }
     };
-  }, [volunteer]);
+  }, [volunteer, registering, registrationPending]);
 
   useEffect(() => {
     if (!tracker && !scannerDebugEnabled) {
@@ -216,7 +266,7 @@ export function TimeTrackingApp() {
       setVolunteer((current) =>
         current ? { ...current, currentEntry: timeEntry, sessionToken } : current,
       );
-      setNotice("Your volunteer time has started.");
+      setNotice(clockInConfirmation);
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to start your volunteer time.");
     } finally {
@@ -251,6 +301,12 @@ export function TimeTrackingApp() {
     lookupBadgeMutation.reset();
   }
 
+  function showRegistration(show: boolean) {
+    setError(null);
+    setNotice(null);
+    setRegistering(show);
+  }
+
   function handleReconfigureTracker() {
     if (
       volunteer?.currentEntry &&
@@ -261,6 +317,7 @@ export function TimeTrackingApp() {
     localStorage.removeItem(trackerStorageKey);
     queryClient.clear();
     setTracker(null);
+    setRegistering(false);
     setVolunteer(null);
     setError(null);
     setNotice(null);
@@ -273,8 +330,8 @@ export function TimeTrackingApp() {
           <BrandLockup />
           {tracker && (
             <div class="ml-auto flex items-center gap-2">
-              {volunteer &&
-                notice !== "Your volunteer time has started." &&
+              {(volunteer || registering) &&
+                notice !== clockInConfirmation &&
                 idleSecondsRemaining !== null && (
                   <div
                     aria-label={`Returning to badge scan in ${formatIdleCountdown(idleSecondsRemaining)}`}
@@ -302,6 +359,7 @@ export function TimeTrackingApp() {
                   </p>
                   <Button
                     class="mt-4"
+                    disabled={registrationPending}
                     onClick={handleReconfigureTracker}
                     size="full"
                     type="button"
@@ -360,14 +418,46 @@ export function TimeTrackingApp() {
         )}
         {tracker && !volunteer && (
           <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <h2 class="mb-5 text-xl font-semibold text-slate-900">Find your account</h2>
-            <p class="mb-5 text-sm text-slate-600">
-              Scan your volunteer badge, or enter your details below.
-            </p>
-            <UserLookupForm
-              busy={busy}
-              onLookup={(name, birthday) => void handleLookup(name, birthday)}
-            />
+            <h2
+              class="mb-3 text-xl font-semibold text-slate-900"
+              ref={accountHeadingRef}
+              tabIndex={-1}
+            >
+              {registering ? "Register to volunteer" : "Find your account"}
+            </h2>
+            {registering ? (
+              <>
+                <p class="mb-5 text-sm text-slate-600">
+                  If we find your existing record, we’ll clock you in. If you’re new, you’ll start
+                  your shift on the next screen.
+                </p>
+                <VolunteerRegistrationForm
+                  busy={busy}
+                  onRegister={(details) => void handleRegister(details)}
+                  onCancel={() => showRegistration(false)}
+                />
+              </>
+            ) : (
+              <>
+                <p class="mb-5 text-sm text-slate-600">
+                  Scan your volunteer badge, or enter your details below.
+                </p>
+                <UserLookupForm
+                  busy={busy}
+                  onLookup={(name, birthday) => void handleLookup(name, birthday)}
+                />
+                <Button
+                  class="mt-4"
+                  size="full"
+                  type="button"
+                  variant="text"
+                  disabled={busy}
+                  onClick={() => showRegistration(true)}
+                >
+                  Register to volunteer
+                </Button>
+              </>
+            )}
           </section>
         )}
 
