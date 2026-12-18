@@ -41,7 +41,7 @@ describe("volunteer registration persistence", () => {
   });
 
   afterAll(async () => {
-    await persistence?.close();
+    await persistence.close();
     await server.stop();
     await database.close();
   });
