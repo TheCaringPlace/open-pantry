@@ -14,6 +14,11 @@
       "outputs": ["coverage/**"]
     },
     "//#lint:root": {
+      "dependsOn": [
+        "@thecaringplace/open-pantry-auth#build",
+        "@thecaringplace/open-pantry-query#build",
+        "@thecaringplace/open-pantry-ui#build"
+      ],
       "outputs": []
     },
     "//#typecheck:root": {
