@@ -14,6 +14,7 @@ import {
   volunteerBadgeLookupRequestSchema,
   volunteerRegistrationRequestSchema,
   type Person,
+  type PersonLookupResponse,
   type TimeTrackerFacility,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
@@ -165,6 +166,7 @@ export function registerTimeTrackerRoutes(
         tags: ["people"],
         body: volunteerRegistrationRequestSchema,
         response: {
+          200: personLookupResponseSchema,
           201: personLookupResponseSchema,
           401: problemDetailsSchema,
           409: problemDetailsSchema,
@@ -173,25 +175,39 @@ export function registerTimeTrackerRoutes(
     },
     async (request, reply) => {
       const { facilityId, trackerToken, firstName, lastName, birthday } = request.body;
-      const facility = await getActiveTrackerFacility(persistence, trackerToken, facilityId);
-      if (!facility) {
+      const token = verifyTimeTrackerToken(trackerToken, "tracker");
+      if (token?.facilityId !== facilityId) {
         return sendInvalidTrackerCredentials(reply);
       }
 
-      const volunteer = await persistence.peopleRepository.registerVolunteer({
+      const now = new Date();
+      const result = await persistence.timeEntryRepository.registerVolunteer({
+        id: randomUUID(),
+        facilityId,
         firstName,
         lastName,
         birthday,
+        now,
+        getAutoClockOutAt: (site) => nextFacilityClosingTime(now, site),
       });
-      if (!volunteer) {
+      if (result.status === "invalid-facility") {
+        return sendInvalidTrackerCredentials(reply);
+      }
+      if (result.status === "conflict") {
         return sendProblem(
           reply.header("cache-control", "no-store"),
           409,
-          "These details can’t be used to create an account. If you already have an account, return to sign in. Otherwise, ask a staff member for help.",
+          "We couldn’t complete registration with these details. If you already volunteer, return to sign in. Otherwise, ask a staff member for help.",
         );
       }
 
-      return sendPersonSessionReply(persistence, reply.code(201), facility, volunteer);
+      return sendPersonSessionReply(
+        persistence,
+        reply.code(result.status === "created" ? 201 : 200),
+        { id: facilityId },
+        result.person,
+        result.currentEntry,
+      );
     },
   );
 
@@ -331,8 +347,12 @@ async function sendPersonSessionReply(
   reply: FastifyReply,
   facility: Pick<TimeTrackerFacility, "id">,
   volunteer: Pick<Person, "id" | "firstName" | "lastName">,
+  registrationEntry?: PersonLookupResponse["currentEntry"],
 ) {
-  const currentEntry = await persistence.timeEntryRepository.getOpenEntry(volunteer.id);
+  const currentEntry =
+    registrationEntry === undefined
+      ? await persistence.timeEntryRepository.getOpenEntry(volunteer.id)
+      : registrationEntry;
   const sessionToken = signTimeTrackerToken(
     currentEntry
       ? {

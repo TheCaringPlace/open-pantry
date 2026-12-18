@@ -851,6 +851,51 @@ export interface paths {
             };
             responses: {
                 /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            facilityId: string;
+                            sessionToken: string;
+                            displayName: string;
+                            personId: string;
+                            currentEntry: {
+                                /** Volunteer */
+                                personId: string;
+                                /**
+                                 * Clocked in
+                                 * Format: date-time
+                                 */
+                                clockedInAt: string;
+                                /**
+                                 * Clocked out
+                                 * @default null
+                                 */
+                                clockedOutAt: string | null;
+                                /**
+                                 * Auto clock out
+                                 * @default null
+                                 */
+                                autoClockOutAt: string | null;
+                                /** Facility */
+                                facilityId: string;
+                                id: string;
+                                /** @default null */
+                                createdBy: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** @default null */
+                                updatedBy: string | null;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                loggedTime: number;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
                 201: {
                     headers: {
                         [name: string]: unknown;

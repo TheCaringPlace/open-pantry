@@ -1,4 +1,8 @@
-import { roundTimeEntryDuration, type AdvancedFilter } from "@thecaringplace/open-pantry-contracts";
+import {
+  roundTimeEntryDuration,
+  type AdvancedFilter,
+  type VolunteerRegistrationRequest,
+} from "@thecaringplace/open-pantry-contracts";
 import type { PersistenceDatabase } from "../index.js";
 import {
   advancedFilterCondition,
@@ -14,8 +18,16 @@ import {
   type Updateable,
 } from "kysely";
 import type { Pool } from "pg";
+import { registerVolunteerPerson } from "./people.js";
 
 type Database = Kysely<PersistenceDatabase>;
+type Facility = Selectable<PersistenceDatabase["facilities"]>;
+type ClockInOptions = {
+  id: string;
+  facilityId: string;
+  now: Date;
+  getAutoClockOutAt: (facility: Pick<Facility, "hours" | "timezone">) => string | null;
+};
 type Cursor = { id: string; clockedOutAt: string | null };
 const filterFields = new Set([
   "id",
@@ -43,6 +55,46 @@ async function lockActiveVolunteer(
     .forUpdate()
     .executeTakeFirst();
   return volunteer?.status === "active" ? volunteer : null;
+}
+
+function openEntryQuery(db: Database, personId: string) {
+  return db
+    .selectFrom("timeEntries")
+    .where("personId", "=", personId)
+    .where("clockedOutAt", "is", null)
+    .orderBy("clockedInAt", "desc");
+}
+
+function activeFacilityQuery(db: Database, facilityId: string) {
+  return db
+    .selectFrom("facilities")
+    .selectAll()
+    .where("id", "=", facilityId)
+    .where("active", "=", true);
+}
+
+async function insertClockIn(
+  transaction: Transaction<PersistenceDatabase>,
+  input: ClockInOptions,
+  personId: string,
+  facility: Facility,
+) {
+  const nowIso = input.now.toISOString();
+  const row = {
+    id: input.id,
+    personId,
+    clockedInAt: nowIso,
+    clockedOutAt: null,
+    autoClockOutAt: input.getAutoClockOutAt(facility),
+    facilityId: facility.id,
+    loggedTime: 0,
+    createdBy: personId,
+    createdAt: nowIso,
+    updatedBy: personId,
+    updatedAt: nowIso,
+  };
+  await transaction.insertInto("timeEntries").values(row).execute();
+  return row;
 }
 
 export class TimeEntryRepository {
@@ -184,60 +236,54 @@ export class TimeEntryRepository {
   }
 
   getOpenEntry(personId: string) {
-    return this.db
-      .selectFrom("timeEntries")
-      .selectAll()
-      .where("personId", "=", personId)
-      .where("clockedOutAt", "is", null)
-      .orderBy("clockedInAt", "desc")
-      .executeTakeFirst();
+    return openEntryQuery(this.db, personId).selectAll().executeTakeFirst();
   }
 
-  async clockIn(input: {
-    id: string;
-    personId: string;
-    facilityId: string;
-    now: Date;
-    getAutoClockOutAt: (
-      facility: Pick<Selectable<PersistenceDatabase["facilities"]>, "hours" | "timezone">,
-    ) => string | null;
-  }) {
+  registerVolunteer(
+    input: ClockInOptions &
+      Pick<VolunteerRegistrationRequest, "firstName" | "lastName" | "birthday">,
+  ) {
+    return this.db.transaction().execute(async (transaction) => {
+      const facility = await activeFacilityQuery(transaction, input.facilityId)
+        .forShare()
+        .executeTakeFirst();
+      if (!facility) {
+        return { status: "invalid-facility" as const };
+      }
+      const registration = await registerVolunteerPerson(
+        transaction,
+        input,
+        input.now.toISOString(),
+      );
+      if (!registration) {
+        return { status: "conflict" as const };
+      }
+      const { person, reused } = registration;
+      if (!reused) {
+        return { status: "created" as const, person, currentEntry: null };
+      }
+      const openEntry = await openEntryQuery(transaction, person.id).selectAll().executeTakeFirst();
+      const currentEntry =
+        openEntry ?? (await insertClockIn(transaction, input, person.id, facility));
+      return { status: "reused" as const, person, currentEntry };
+    });
+  }
+
+  async clockIn(input: ClockInOptions & { personId: string }) {
     return this.db.transaction().execute(async (transaction) => {
       const volunteer = await lockActiveVolunteer(transaction, input.personId);
-      const facility = await transaction
-        .selectFrom("facilities")
-        .selectAll()
-        .where("id", "=", input.facilityId)
-        .where("active", "=", true)
-        .executeTakeFirst();
+      const facility = await activeFacilityQuery(transaction, input.facilityId).executeTakeFirst();
       if (!volunteer || !facility) {
         return { status: "invalid" as const };
       }
-      const openEntry = await transaction
-        .selectFrom("timeEntries")
+      const openEntry = await openEntryQuery(transaction, volunteer.id)
         .select("id")
-        .where("personId", "=", volunteer.id)
-        .where("clockedOutAt", "is", null)
         .executeTakeFirst();
       if (openEntry) {
         return { status: "already-clocked-in" as const };
       }
 
-      const nowIso = input.now.toISOString();
-      const row = {
-        id: input.id,
-        personId: volunteer.id,
-        clockedInAt: nowIso,
-        clockedOutAt: null,
-        autoClockOutAt: input.getAutoClockOutAt(facility),
-        facilityId: facility.id,
-        loggedTime: 0,
-        createdBy: volunteer.id,
-        createdAt: nowIso,
-        updatedBy: volunteer.id,
-        updatedAt: nowIso,
-      };
-      await transaction.insertInto("timeEntries").values(row).execute();
+      const row = await insertClockIn(transaction, input, volunteer.id, facility);
       return { status: "created" as const, row, facility, volunteer };
     });
   }

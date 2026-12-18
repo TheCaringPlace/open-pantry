@@ -18,7 +18,7 @@ import {
   createPersistence,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
-import { Kysely, sql } from "kysely";
+import { Kysely, sql, type Insertable } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { registerTimeTrackerRoutes } from "@thecaringplace/open-pantry-tracker-api/time-tracking/routes.js";
@@ -57,8 +57,8 @@ void describe("time tracker kiosk API", () => {
       .addColumn("lastName", "text")
       .addColumn("birthday", "date")
       .addColumn("roles", sql`text[]`, (column) => column.notNull())
-      .addColumn("birthdayMonth", "integer", (column) => column.notNull())
-      .addColumn("birthdayDay", "integer", (column) => column.notNull())
+      .addColumn("birthdayMonth", "integer")
+      .addColumn("birthdayDay", "integer")
       .addColumn("status", "text", (column) => column.notNull())
       .addColumn("createdBy", "text")
       .addColumn("createdAt", "timestamptz")
@@ -218,6 +218,121 @@ void describe("time tracker kiosk API", () => {
     assert.equal(lookup.json().personId, personId);
     assert.equal(lookup.json().currentEntry.id, clockIn.json().timeEntry.id);
   });
+
+  it("adds the volunteer role to a matching person and clocks them in once", async () => {
+    const existing = {
+      id: "client-donor-1",
+      firstName: "Jamie",
+      lastName: "Rivera",
+      birthday: "1989-07-12",
+      email: "jamie@example.org",
+      roles: ["client", "donor"],
+      status: "active",
+      createdBy: "admin-1",
+    } satisfies Insertable<PersistenceDatabase["people"]>;
+    await db.insertInto("people").values(existing).execute();
+    const trackerToken = signTimeTrackerToken({ purpose: "tracker", facilityId: "facility-1" }, 60);
+    const register = () =>
+      app.inject({
+        method: "POST",
+        url: "/time-tracking/volunteers",
+        payload: {
+          facilityId: "facility-1",
+          trackerToken,
+          firstName: " jamie ",
+          lastName: "RIVERA",
+          birthday: existing.birthday,
+        },
+      });
+
+    const registered = await register();
+    assert.equal(registered.statusCode, 200, registered.body);
+    const { personId, currentEntry } = registered.json();
+    assert.equal(personId, existing.id);
+    assert.equal(currentEntry.personId, existing.id);
+    assert.equal(currentEntry.facilityId, "facility-1");
+    assert.equal(currentEntry.clockedOutAt, null);
+
+    const retried = await register();
+    assert.equal(retried.statusCode, 200, retried.body);
+    assert.equal(retried.json().currentEntry.id, currentEntry.id);
+    const people = await db
+      .selectFrom("people")
+      .selectAll()
+      .where("lastName", "=", existing.lastName)
+      .execute();
+    assert.equal(people.length, 1);
+    const [person] = people;
+    assert.ok(person);
+    assert.deepEqual(person.roles, ["client", "donor", "volunteer"]);
+    assert.equal(person.email, existing.email);
+    assert.equal(person.createdBy, existing.createdBy);
+    assert.equal(person.updatedBy, existing.id);
+    assert.equal(person.birthdayMonth, 7);
+    assert.equal(person.birthdayDay, 12);
+    const entries = await db
+      .selectFrom("timeEntries")
+      .select("id")
+      .where("personId", "=", existing.id)
+      .execute();
+    assert.deepEqual(entries, [{ id: currentEntry.id }]);
+  });
+
+  it.each([
+    { firstName: "Ambiguous", status: "active", birthdays: ["1980-06-11", "1980-06-11"] },
+    { firstName: "Unverified", status: "active", birthdays: [null] },
+    { firstName: "Inactive", status: "inactive", birthdays: ["1980-06-11"] },
+  ])(
+    "asks staff to handle $firstName records without changing them",
+    async ({ firstName, status, birthdays }) => {
+      const people = birthdays.map((birthday, index) => ({
+        id: `${firstName}-${index}`,
+        firstName,
+        lastName: "Scott",
+        roles: ["client"],
+        status,
+        birthday,
+      }));
+      await db.insertInto("people").values(people).execute();
+      const trackerToken = signTimeTrackerToken(
+        { purpose: "tracker", facilityId: "facility-1" },
+        60,
+      );
+      const response = await app.inject({
+        method: "POST",
+        url: "/time-tracking/volunteers",
+        payload: {
+          facilityId: "facility-1",
+          trackerToken,
+          firstName,
+          lastName: "Scott",
+          birthday: "1980-06-11",
+        },
+      });
+      assert.equal(response.statusCode, 409, response.body);
+      assert.equal(response.json().sessionToken, undefined);
+      const stored = await db
+        .selectFrom("people")
+        .select(["id", "roles"])
+        .where("firstName", "=", firstName)
+        .orderBy("id")
+        .execute();
+      assert.deepEqual(
+        stored,
+        people.map(({ id, roles }) => ({ id, roles })),
+      );
+      const entries = await db
+        .selectFrom("timeEntries")
+        .select("id")
+        .where(
+          "personId",
+          "in",
+          people.map(({ id }) => id),
+        )
+        .execute();
+      assert.deepEqual(entries, []);
+    },
+  );
 
   it("sets up a tracker, verifies a volunteer, and records a shift", async () => {
     const setupCode = signTimeTrackerToken(

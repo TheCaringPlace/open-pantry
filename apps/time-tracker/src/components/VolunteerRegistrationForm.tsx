@@ -57,7 +57,7 @@ export function VolunteerRegistrationForm({
         ))}
         <div class="space-y-2">
           <Button size="full" type="submit" disabled={busy}>
-            {busy ? "Creating account…" : "Create account"}
+            {busy ? "Checking details…" : "Continue"}
           </Button>
           <Button size="full" type="button" variant="text" onClick={onCancel} disabled={busy}>
             Back to sign in

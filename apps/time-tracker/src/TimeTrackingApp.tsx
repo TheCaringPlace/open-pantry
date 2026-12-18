@@ -30,6 +30,7 @@ import { formatLocalDateTime } from "./local-time.js";
 
 const trackerStorageKey = "pantry-time-tracker";
 const clockInConfirmationDurationMs = 5_000;
+const clockInConfirmation = "You’re clocked in.";
 const volunteerIdleTimeoutMs = 60_000;
 
 function formatIdleCountdown(secondsRemaining: number): string {
@@ -70,7 +71,7 @@ export function TimeTrackingApp() {
   const clockOutMutation = useMutation({ mutationFn: clockOut, gcTime: 0 });
   const badgeLookupRef = useRef<(badgeToken: string) => void>(() => undefined);
   const accountHeadingRef = useRef<HTMLHeadingElement>(null);
-  const previousRegistrationMode = useRef(registering);
+  const previousRegistrationModeRef = useRef(registering);
   const registrationPending = registering && busy;
   const scannerDebugEnabled =
     new URLSearchParams(window.location.search).get("scannerDebug") === "1";
@@ -108,15 +109,18 @@ export function TimeTrackingApp() {
     setError(null);
     setNotice(null);
     try {
-      const created = await registrationMutation.mutateAsync({
+      const session = await registrationMutation.mutateAsync({
         ...details,
         facilityId: tracker.facility.id,
         trackerToken: tracker.token,
       });
-      setVolunteer(created);
+      setVolunteer(session);
       setRegistering(false);
+      if (session.currentEntry) {
+        setNotice(clockInConfirmation);
+      }
     } catch (reason) {
-      setError(reason instanceof Error ? reason : "Unable to create your volunteer account.");
+      setError(reason instanceof Error ? reason : "Unable to complete volunteer registration.");
     } finally {
       registrationMutation.reset();
       setBusy(false);
@@ -153,14 +157,14 @@ export function TimeTrackingApp() {
   }, [handleBadgeLookup]);
 
   useEffect(() => {
-    if (previousRegistrationMode.current !== registering) {
+    if (previousRegistrationModeRef.current !== registering) {
       accountHeadingRef.current?.focus();
-      previousRegistrationMode.current = registering;
+      previousRegistrationModeRef.current = registering;
     }
   }, [registering]);
 
   useEffect(() => {
-    if (notice !== "Your volunteer time has started.") {
+    if (notice !== clockInConfirmation) {
       return undefined;
     }
     const timeoutId = window.setTimeout(() => {
@@ -262,7 +266,7 @@ export function TimeTrackingApp() {
       setVolunteer((current) =>
         current ? { ...current, currentEntry: timeEntry, sessionToken } : current,
       );
-      setNotice("Your volunteer time has started.");
+      setNotice(clockInConfirmation);
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to start your volunteer time.");
     } finally {
@@ -327,7 +331,7 @@ export function TimeTrackingApp() {
           {tracker && (
             <div class="ml-auto flex items-center gap-2">
               {(volunteer || registering) &&
-                notice !== "Your volunteer time has started." &&
+                notice !== clockInConfirmation &&
                 idleSecondsRemaining !== null && (
                   <div
                     aria-label={`Returning to badge scan in ${formatIdleCountdown(idleSecondsRemaining)}`}
@@ -419,13 +423,13 @@ export function TimeTrackingApp() {
               ref={accountHeadingRef}
               tabIndex={-1}
             >
-              {registering ? "Create a volunteer account" : "Find your account"}
+              {registering ? "Register to volunteer" : "Find your account"}
             </h2>
             {registering ? (
               <>
                 <p class="mb-5 text-sm text-slate-600">
-                  Enter your details to create your account. You can start your shift on the next
-                  screen.
+                  If we find your existing record, we’ll clock you in. If you’re new, you’ll start
+                  your shift on the next screen.
                 </p>
                 <VolunteerRegistrationForm
                   busy={busy}
@@ -450,7 +454,7 @@ export function TimeTrackingApp() {
                   disabled={busy}
                   onClick={() => showRegistration(true)}
                 >
-                  Create a volunteer account
+                  Register to volunteer
                 </Button>
               </>
             )}
