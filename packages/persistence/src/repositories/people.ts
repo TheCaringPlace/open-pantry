@@ -6,6 +6,7 @@ import {
   type IncomeBandSettings,
   type PaginationCursor,
   type Person,
+  type VolunteerRegistrationRequest,
 } from "@thecaringplace/open-pantry-contracts";
 import { randomUUID } from "node:crypto";
 import {
@@ -46,6 +47,19 @@ function personSearchCondition(fields: readonly string[], term: string) {
 
 function personRoleCondition(roles: readonly Person["roles"][number][]) {
   return sql<boolean>`people.roles && ARRAY[${sql.join(roles.map((role) => sql`${role}`))}]::text[]`;
+}
+
+function volunteerBirthdayMatches(db: Database, month: number, day: number) {
+  return db
+    .selectFrom("people")
+    .select(["id", "firstName", "lastName"])
+    .where("birthdayMonth", "=", month)
+    .where("birthdayDay", "=", day)
+    .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`);
+}
+
+function matchesLastName(person: Pick<Person, "lastName">, lastName: string) {
+  return person.lastName?.toLocaleLowerCase() === lastName.toLocaleLowerCase();
 }
 
 function personCursorCondition(
@@ -170,15 +184,52 @@ export class PeopleRepository {
     }
     return query.executeTakeFirst();
   }
-  findVolunteersByBirthday(month: number, day: number) {
-    return this.db
-      .selectFrom("people")
-      .selectAll()
-      .where("birthdayMonth", "=", month)
-      .where("birthdayDay", "=", day)
+  async findActiveVolunteersForLookup(lastName: string, birthday: string) {
+    const month = Number(birthday.slice(0, 2));
+    const day = Number(birthday.slice(3, 5));
+    const candidates = await volunteerBirthdayMatches(this.db, month, day)
       .where("status", "=", "active")
-      .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
       .execute();
+    return candidates.filter((person) => matchesLastName(person, lastName));
+  }
+  registerVolunteer({
+    firstName,
+    lastName,
+    birthday,
+  }: Pick<VolunteerRegistrationRequest, "firstName" | "lastName" | "birthday">) {
+    const month = Number(birthday.slice(5, 7));
+    const day = Number(birthday.slice(8, 10));
+    return this.db.transaction().execute(async (transaction) => {
+      // Serialize kiosk registrations with the same birthday across all facilities.
+      await sql`select pg_advisory_xact_lock(hashtext('tracker-volunteer-registration'), ${month * 100 + day}::int)`.execute(
+        transaction,
+      );
+      const candidates = await volunteerBirthdayMatches(transaction, month, day).execute();
+      if (candidates.some((person) => matchesLastName(person, lastName))) {
+        return undefined;
+      }
+
+      const id = randomUUID();
+      const now = new Date().toISOString();
+      return transaction
+        .insertInto("people")
+        .values({
+          id,
+          firstName,
+          lastName,
+          birthday,
+          birthdayMonth: month,
+          birthdayDay: day,
+          roles: ["volunteer"],
+          status: "active",
+          createdBy: id,
+          createdAt: now,
+          updatedBy: id,
+          updatedAt: now,
+        })
+        .returning(["id", "firstName", "lastName"])
+        .executeTakeFirstOrThrow();
+    });
   }
   getVolunteerBadgeEligible(personId: string) {
     return this.db

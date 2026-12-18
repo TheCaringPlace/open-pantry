@@ -12,6 +12,8 @@ import {
   personLookupRequestSchema,
   personLookupResponseSchema,
   volunteerBadgeLookupRequestSchema,
+  volunteerRegistrationRequestSchema,
+  type Person,
   type TimeTrackerFacility,
 } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
@@ -106,12 +108,9 @@ export function registerTimeTrackerRoutes(
         return sendInvalidTrackerCredentials(reply);
       }
 
-      const month = Number(request.body.birthday.slice(0, 2));
-      const day = Number(request.body.birthday.slice(3, 5));
-      const candidates = await persistence.peopleRepository.findVolunteersByBirthday(month, day);
-      const volunteers = candidates.filter(
-        (volunteer) =>
-          volunteer.lastName?.toLocaleLowerCase() === request.body.lastName.toLocaleLowerCase(),
+      const volunteers = await persistence.peopleRepository.findActiveVolunteersForLookup(
+        request.body.lastName,
+        request.body.birthday,
       );
       const [volunteer] = volunteers;
       if (volunteers.length !== 1 || !volunteer) {
@@ -156,6 +155,43 @@ export function registerTimeTrackerRoutes(
       }
 
       return sendPersonSessionReply(persistence, reply, facility, volunteer);
+    },
+  );
+
+  app.post(
+    "/time-tracking/volunteers",
+    {
+      schema: {
+        tags: ["people"],
+        body: volunteerRegistrationRequestSchema,
+        response: {
+          201: personLookupResponseSchema,
+          401: problemDetailsSchema,
+          409: problemDetailsSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { facilityId, trackerToken, firstName, lastName, birthday } = request.body;
+      const facility = await getActiveTrackerFacility(persistence, trackerToken, facilityId);
+      if (!facility) {
+        return sendInvalidTrackerCredentials(reply);
+      }
+
+      const volunteer = await persistence.peopleRepository.registerVolunteer({
+        firstName,
+        lastName,
+        birthday,
+      });
+      if (!volunteer) {
+        return sendProblem(
+          reply.header("cache-control", "no-store"),
+          409,
+          "These details can’t be used to create an account. If you already have an account, return to sign in. Otherwise, ask a staff member for help.",
+        );
+      }
+
+      return sendPersonSessionReply(persistence, reply.code(201), facility, volunteer);
     },
   );
 
@@ -290,16 +326,11 @@ function sendInvalidTrackerCredentials(reply: FastifyReply) {
   );
 }
 
-type VolunteerIdentity = Pick<
-  Awaited<ReturnType<Persistence["peopleRepository"]["findVolunteersByBirthday"]>>[number],
-  "id" | "firstName" | "lastName"
->;
-
 async function sendPersonSessionReply(
   persistence: Persistence,
   reply: FastifyReply,
   facility: Pick<TimeTrackerFacility, "id">,
-  volunteer: VolunteerIdentity,
+  volunteer: Pick<Person, "id" | "firstName" | "lastName">,
 ) {
   const currentEntry = await persistence.timeEntryRepository.getOpenEntry(volunteer.id);
   const sessionToken = signTimeTrackerToken(

@@ -55,10 +55,15 @@ void describe("time tracker kiosk API", () => {
       .addColumn("firstName", "text")
       .addColumn("middleName", "text")
       .addColumn("lastName", "text")
+      .addColumn("birthday", "date")
       .addColumn("roles", sql`text[]`, (column) => column.notNull())
       .addColumn("birthdayMonth", "integer", (column) => column.notNull())
       .addColumn("birthdayDay", "integer", (column) => column.notNull())
       .addColumn("status", "text", (column) => column.notNull())
+      .addColumn("createdBy", "text")
+      .addColumn("createdAt", "timestamptz")
+      .addColumn("updatedBy", "text")
+      .addColumn("updatedAt", "timestamptz")
       .execute();
     await db.schema
       .createTable("timeEntries")
@@ -162,6 +167,56 @@ void describe("time tracker kiosk API", () => {
     await persistence.close();
     await socketServer.stop();
     await db.destroy();
+  });
+
+  it("registers a volunteer once and makes them available to sign in and clock in", async () => {
+    const trackerToken = signTimeTrackerToken({ purpose: "tracker", facilityId: "facility-1" }, 60);
+    const payload = {
+      facilityId: "facility-1",
+      trackerToken,
+      firstName: " Avery ",
+      lastName: " Nguyen ",
+      birthday: "1996-02-29",
+    };
+    const register = (details: typeof payload) =>
+      app.inject({ method: "POST", url: "/time-tracking/volunteers", payload: details });
+
+    assert.equal((await register({ ...payload, trackerToken: "invalid" })).statusCode, 401);
+    assert.equal((await register({ ...payload, facilityId: "other" })).statusCode, 401);
+    assert.equal((await register({ ...payload, birthday: "1997-02-29" })).statusCode, 400);
+
+    const response = await register(payload);
+    assert.equal(response.statusCode, 201, response.body);
+    assert.equal(response.headers["cache-control"], "no-store");
+    const { personId, sessionToken, displayName, currentEntry } = response.json();
+    assert.equal(displayName, "Avery Nguyen");
+    assert.equal(currentEntry, null);
+    const person = await persistence.peopleRepository.getById(personId);
+    assert.ok(person);
+    assert.deepEqual(person.roles, ["volunteer"]);
+    assert.equal(person.status, "active");
+    assert.equal(person.createdBy, personId);
+    assert.equal(person.birthdayMonth, 2);
+    assert.equal(person.birthdayDay, 29);
+
+    const duplicate = await register({ ...payload, lastName: "NGUYEN", birthday: "2000-02-29" });
+    assert.equal(duplicate.statusCode, 409);
+    assert.equal(duplicate.json().sessionToken, undefined);
+
+    const clockIn = await app.inject({
+      method: "POST",
+      url: "/time-tracking/clock-in",
+      payload: { sessionToken },
+    });
+    assert.equal(clockIn.statusCode, 200);
+    const lookup = await app.inject({
+      method: "POST",
+      url: "/time-tracking/person-lookup",
+      payload: { facilityId: "facility-1", trackerToken, lastName: "nguyen", birthday: "02-29" },
+    });
+    assert.equal(lookup.statusCode, 200);
+    assert.equal(lookup.json().personId, personId);
+    assert.equal(lookup.json().currentEntry.id, clockIn.json().timeEntry.id);
   });
 
   it("sets up a tracker, verifies a volunteer, and records a shift", async () => {
