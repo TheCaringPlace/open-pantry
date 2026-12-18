@@ -30,7 +30,6 @@ export const updateProductSchema = z.strictObject({
   revision: z.uuid(),
   product: productInputSchema,
 });
-export const maxProductImportRows = 1_000;
 export function productNameKey(value: string) {
   return value.trim().toLowerCase();
 }
@@ -41,7 +40,6 @@ export const productImportSchema = z.strictObject({
       z.strictObject({ id: z.uuid(), revision: z.uuid().nullable(), product: productInputSchema }),
     )
     .min(1)
-    .max(maxProductImportRows)
     .refine((rows) => new Set(rows.map(({ id }) => id.toLowerCase())).size === rows.length, {
       message: "Import row IDs must be unique.",
     })
@@ -185,10 +183,8 @@ const orderFormSchema = z.object({
       message: "Include each category only once per form.",
     }),
 });
-export const maxOrderForms = 100;
 const orderFormsSchema = z
   .array(orderFormSchema)
-  .max(maxOrderForms)
   .refine(
     (forms) =>
       new Set(forms.map(({ id }) => id)).size === forms.length &&

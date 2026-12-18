@@ -241,13 +241,6 @@ export const peopleSearchResponseSchema = z.object({
       middleName: z.string().nullable(),
       lastName: z.string().nullable(),
       roles: personRolesSchema,
-      client: z
-        .object({
-          legacyId: z.string().nullable(),
-          facilityId: text().nullable(),
-          familySize: z.number().int().positive(),
-        })
-        .optional(),
     }),
   ),
   hasMore: z.boolean(),

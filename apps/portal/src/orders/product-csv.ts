@@ -1,5 +1,4 @@
 import {
-  maxProductImportRows,
   productNameKey,
   productInputSchema,
   stockStatusSchema,
@@ -44,8 +43,8 @@ export function readProductCsv(source: string, categories: ProductCategory[]) {
     errors.push(`The header must contain these columns: ${productCsvColumns.join(", ")}.`);
     return { rows, errors };
   }
-  if (!records.length || records.length > maxProductImportRows) {
-    errors.push(`Include between 1 and ${maxProductImportRows.toLocaleString()} product records.`);
+  if (!records.length) {
+    errors.push("Include at least one product record.");
     return { rows, errors };
   }
 

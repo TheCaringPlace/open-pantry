@@ -33166,39 +33166,6 @@
                                 "donor"
                               ]
                             }
-                          },
-                          "client": {
-                            "type": "object",
-                            "properties": {
-                              "legacyId": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ]
-                              },
-                              "facilityId": {
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "minLength": 1
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              },
-                              "familySize": {
-                                "type": "integer",
-                                "exclusiveMinimum": 0,
-                                "maximum": 9007199254740991
-                              }
-                            },
-                            "required": [
-                              "legacyId",
-                              "facilityId",
-                              "familySize"
-                            ],
-                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -76792,7 +76759,6 @@
                       "additionalProperties": false
                     },
                     "forms": {
-                      "maxItems": 100,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -77304,7 +77270,6 @@
                       ]
                     },
                     "forms": {
-                      "maxItems": 100,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -77763,7 +77728,6 @@
                     ]
                   },
                   "forms": {
-                    "maxItems": 100,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -77904,7 +77868,6 @@
                       ]
                     },
                     "forms": {
-                      "maxItems": 100,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -79392,7 +79355,7 @@
         }
       }
     },
-    "/api/products/facilities/{facilityId}": {
+    "/api/facilities/{facilityId}/products": {
       "get": {
         "summary": "List products",
         "tags": [
@@ -80452,7 +80415,7 @@
         }
       }
     },
-    "/api/products/facilities/{facilityId}/{productId}": {
+    "/api/facilities/{facilityId}/products/{productId}": {
       "put": {
         "summary": "Update a product",
         "tags": [
@@ -81516,7 +81479,7 @@
         }
       }
     },
-    "/api/products/facilities/{facilityId}/import": {
+    "/api/facilities/{facilityId}/products/import": {
       "post": {
         "summary": "Import products",
         "tags": [
@@ -81531,7 +81494,6 @@
                 "properties": {
                   "rows": {
                     "minItems": 1,
-                    "maxItems": 1000,
                     "type": "array",
                     "items": {
                       "type": "object",

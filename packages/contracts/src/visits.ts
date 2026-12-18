@@ -118,13 +118,14 @@ export const visitFieldsSchema = z.object({
   }),
 });
 
-export const visitSchema = visitFieldsSchema.extend({
+export const visitRecordSchema = visitFieldsSchema.extend({
   ...persistedObjectFields,
   customFields: customFieldsSchema,
+});
+export const visitSchema = visitRecordSchema.extend({
   order: visitOrderSchema.nullable().optional(),
 });
-export const visitInputSchema = visitSchema.omit({
-  order: true,
+export const visitInputSchema = visitRecordSchema.omit({
   id: true,
   createdBy: true,
   createdAt: true,

@@ -8,47 +8,41 @@ import type {
   ProductInput,
 } from "@thecaringplace/open-pantry-contracts";
 
-function alphabeticalCategories<T extends { name: string }>(categories: T[]) {
-  return categories.toSorted((a, b) => a.name.localeCompare(b.name));
-}
+const alphabeticalCategories = <T extends { name: string }>(categories: T[]) =>
+  categories.toSorted((a, b) => a.name.localeCompare(b.name));
 
-function sortCategoryConfiguration<T extends ProductCategoriesVersion>(settings: T) {
-  return {
-    ...settings,
-    configuration: {
-      ...settings.configuration,
-      categories: alphabeticalCategories(settings.configuration.categories),
-    },
-  };
-}
+const sortCategoryConfiguration = <T extends ProductCategoriesVersion>(settings: T) => ({
+  ...settings,
+  configuration: {
+    ...settings.configuration,
+    categories: alphabeticalCategories(settings.configuration.categories),
+  },
+});
 
-function sortOrderFormChoices<T extends { categories: { name: string }[] }>(settings: T) {
-  return { ...settings, categories: alphabeticalCategories(settings.categories) };
-}
+const sortOrderFormChoices = <T extends { categories: { name: string }[] }>(settings: T) => ({
+  ...settings,
+  categories: alphabeticalCategories(settings.categories),
+});
 
-export function getOrderLocations() {
-  return pantryApiClient.GET("/api/orders/locations").then(unwrapApiResponse);
-}
+export const getOrderLocations = () =>
+  pantryApiClient.GET("/api/orders/locations").then(unwrapApiResponse);
 
-export function getOrderSetup(facilityId: string) {
-  return pantryApiClient
+export const getOrderSetup = (facilityId: string) =>
+  pantryApiClient
     .GET("/api/orders/locations/{facilityId}", { params: { path: { facilityId } } })
     .then(unwrapApiResponse);
-}
 
-export function getProductCategories() {
-  return pantryApiClient
+export const getProductCategories = () =>
+  pantryApiClient
     .GET("/api/product-categories")
     .then(unwrapApiResponse)
     .then(sortCategoryConfiguration);
-}
 
-export function getOrderForms() {
-  return pantryApiClient.GET("/api/order-forms").then(unwrapApiResponse).then(sortOrderFormChoices);
-}
+export const getOrderForms = () =>
+  pantryApiClient.GET("/api/order-forms").then(unwrapApiResponse).then(sortOrderFormChoices);
 
-export function saveOrderForms(body: OrderFormsVersion) {
-  return pantryApiClient
+export const saveOrderForms = (body: OrderFormsVersion) =>
+  pantryApiClient
     .PUT("/api/order-forms", {
       body: {
         revision: body.revision,
@@ -60,10 +54,9 @@ export function saveOrderForms(body: OrderFormsVersion) {
     })
     .then(unwrapApiResponse)
     .then(sortOrderFormChoices);
-}
 
-export function saveProductCategories(body: ProductCategoriesVersion) {
-  return pantryApiClient
+export const saveProductCategories = (body: ProductCategoriesVersion) =>
+  pantryApiClient
     .PUT("/api/product-categories", {
       body: {
         ...body,
@@ -81,53 +74,47 @@ export function saveProductCategories(body: ProductCategoriesVersion) {
     })
     .then(unwrapApiResponse)
     .then(sortCategoryConfiguration);
-}
 
-export function getProducts(facilityId: string) {
-  return pantryApiClient
-    .GET("/api/products/facilities/{facilityId}", { params: { path: { facilityId } } })
+export const getProducts = (facilityId: string) =>
+  pantryApiClient
+    .GET("/api/facilities/{facilityId}/products", { params: { path: { facilityId } } })
     .then(unwrapApiResponse);
-}
 
-export function createProduct(facilityId: string, body: ProductInput) {
-  return pantryApiClient
-    .POST("/api/products/facilities/{facilityId}", { params: { path: { facilityId } }, body })
+export const createProduct = (facilityId: string, body: ProductInput) =>
+  pantryApiClient
+    .POST("/api/facilities/{facilityId}/products", { params: { path: { facilityId } }, body })
     .then(unwrapApiResponse);
-}
 
-export function importProducts(facilityId: string, body: ProductImport) {
-  return pantryApiClient
-    .POST("/api/products/facilities/{facilityId}/import", {
+export const importProducts = (facilityId: string, body: ProductImport) =>
+  pantryApiClient
+    .POST("/api/facilities/{facilityId}/products/import", {
       params: { path: { facilityId } },
       body,
     })
     .then(unwrapApiResponse);
-}
 
-export function updateProduct(
+export const updateProduct = (
   facilityId: string,
   productId: string,
   revision: string,
   product: ProductInput,
-) {
-  return pantryApiClient
-    .PUT("/api/products/facilities/{facilityId}/{productId}", {
+) =>
+  pantryApiClient
+    .PUT("/api/facilities/{facilityId}/products/{productId}", {
       params: { path: { facilityId, productId } },
       body: { revision, product },
     })
     .then(unwrapApiResponse);
-}
 
-export function removeProduct(facilityId: string, productId: string, revision: string) {
-  return pantryApiClient
-    .DELETE("/api/products/facilities/{facilityId}/{productId}", {
+export const removeProduct = (facilityId: string, productId: string, revision: string) =>
+  pantryApiClient
+    .DELETE("/api/facilities/{facilityId}/products/{productId}", {
       params: { path: { facilityId, productId }, query: { revision } },
     })
     .then(unwrapApiResponse);
-}
 
-export function listMyOrders({ cursor, pageSize }: PaginationQuery) {
-  return pantryApiClient
+export const listMyOrders = ({ cursor, pageSize }: PaginationQuery) =>
+  pantryApiClient
     .GET("/api/orders/history", {
       params: {
         query: {
@@ -137,38 +124,31 @@ export function listMyOrders({ cursor, pageSize }: PaginationQuery) {
       },
     })
     .then(unwrapApiResponse);
-}
 
-function orderBody({ writeIns, categoryNotes, completeVisit, ...order }: CompleteOrder) {
-  return {
-    ...order,
-    ...(completeVisit === undefined ? {} : { completeVisit }),
-    ...(writeIns === undefined ? {} : { writeIns }),
-    ...(categoryNotes === undefined ? {} : { categoryNotes }),
-  };
-}
+const orderBody = ({ writeIns, categoryNotes, completeVisit, ...order }: CompleteOrder) => ({
+  ...order,
+  ...(completeVisit === undefined ? {} : { completeVisit }),
+  ...(writeIns === undefined ? {} : { writeIns }),
+  ...(categoryNotes === undefined ? {} : { categoryNotes }),
+});
 
-export function getOrderDraft(visitId: string) {
-  return pantryApiClient
+export const getOrderDraft = (visitId: string) =>
+  pantryApiClient
     .GET("/api/orders/drafts/{visitId}", { params: { path: { visitId } } })
     .then(unwrapApiResponse);
-}
 
-export function getOpenOrderVisit(clientId: string) {
-  return pantryApiClient
+export const getOpenOrderVisit = (clientId: string) =>
+  pantryApiClient
     .GET("/api/orders/clients/{clientId}/open-visit", { params: { path: { clientId } } })
     .then(unwrapApiResponse);
-}
 
-export function saveOrderDraft(order: CompleteOrder) {
-  return pantryApiClient
+export const saveOrderDraft = (order: CompleteOrder) =>
+  pantryApiClient
     .PUT("/api/orders/drafts/{visitId}", {
       params: { path: { visitId: order.id } },
       body: orderBody(order),
     })
     .then(unwrapApiResponse);
-}
 
-export function completeOrder(order: CompleteOrder) {
-  return pantryApiClient.POST("/api/orders", { body: orderBody(order) }).then(unwrapApiResponse);
-}
+export const completeOrder = (order: CompleteOrder) =>
+  pantryApiClient.POST("/api/orders", { body: orderBody(order) }).then(unwrapApiResponse);

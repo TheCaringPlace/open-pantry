@@ -6,7 +6,6 @@ import {
   type TimeTrackerFacilityOption,
   type TimeTrackerSetupResponse,
   timeTrackerSetupResponseSchema,
-  type Visit,
 } from "@thecaringplace/open-pantry-contracts";
 import {
   BrandLockup,
@@ -528,7 +527,7 @@ function VisitSummary({
   busy,
   onComplete,
 }: {
-  visit: Visit;
+  visit: NonNullable<ClientKioskLookupResponse["currentVisit"]>;
   busy: boolean;
   onComplete: () => void;
 }) {

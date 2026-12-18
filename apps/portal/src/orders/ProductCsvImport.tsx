@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation } from "@tanstack/preact-query";
 import { Upload } from "lucide-preact";
 import {
-  maxProductImportRows,
   productNameKey,
   type ProductCategory,
   type ProductImport,
@@ -64,9 +63,9 @@ export function ProductCsvImport({
         Import products
       </h2>
       <p class="text-sm text-slate-600">
-        Import up to {maxProductImportRows.toLocaleString()} products. Matching names update
-        existing products at this facility. Use existing category names and the statuses Available,
-        Low stock, On hand, or Unavailable. Enter a quantity for On hand only.
+        Matching names update existing products at this facility. Use existing category names and
+        the statuses Available, Low stock, On hand, or Unavailable. Enter a quantity for On hand
+        only.
       </p>
       <a class="text-sm underline" href={template} download="products-template.csv">
         Download CSV template

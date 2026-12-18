@@ -274,8 +274,8 @@ for (const colorMode of ["light", "dark"] as const) {
         },
       }),
     );
-    await page.route("**/api/products/facilities/south", (route) => route.fulfill({ json: [] }));
-    await page.route("**/api/products/facilities/north", (route) => {
+    await page.route("**/api/facilities/south/products", (route) => route.fulfill({ json: [] }));
+    await page.route("**/api/facilities/north/products", (route) => {
       if (route.request().method() === "POST") {
         const product = {
           ...route.request().postDataJSON(),
@@ -287,14 +287,14 @@ for (const colorMode of ["light", "dark"] as const) {
       }
       return route.fulfill({ json: products });
     });
-    await page.route("**/api/products/facilities/north/*", (route) => {
+    await page.route("**/api/facilities/north/products/*", (route) => {
       const { product } = route.request().postDataJSON();
       const index = products.findIndex(({ id }) => route.request().url().endsWith(`/${id}`));
       const saved = { ...products[index], ...product };
       products[index] = saved;
       return route.fulfill({ json: saved });
     });
-    await page.route("**/api/products/facilities/north/import", (route) => {
+    await page.route("**/api/facilities/north/products/import", (route) => {
       const { rows } = route.request().postDataJSON();
       let updated = 0;
       for (const { id, product } of rows) {
@@ -314,7 +314,6 @@ for (const colorMode of ["light", "dark"] as const) {
       lastName: "Smith",
       roles: ["client"],
     };
-    const clientDetails = { legacyId: "P-123", facilityId: location.id, familySize: 2 };
     const visitDate = "2026-03-01T10:00:00Z";
     const previousVisit = {
       id: "previous-visit",
@@ -414,12 +413,12 @@ for (const colorMode of ["light", "dark"] as const) {
       expect(searchParams.get("type")).toBe("client");
       if (searchParams.get("cursor") === "next") {
         return route.fulfill({
-          json: { people: [{ ...client, client: clientDetails }], hasMore: false },
+          json: { people: [client], hasMore: false },
         });
       }
       return route.fulfill({
         json: {
-          people: [{ ...client, id: "another-client", lastName: "Brown", client: clientDetails }],
+          people: [{ ...client, id: "another-client", lastName: "Brown" }],
           cursor: "next",
           hasMore: true,
         },
@@ -961,7 +960,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await expect(page.getByText("1 to add, 1 to update.")).toBeVisible();
     await expect(page.getByRole("rowheader", { name: "Beans, canned" })).toHaveCount(0);
     await expectNoAxeViolations(page);
-    const importing = page.waitForRequest("**/api/products/facilities/north/import");
+    const importing = page.waitForRequest("**/api/facilities/north/products/import");
     await page.getByRole("button", { name: "Confirm import" }).click();
     expect((await importing).postDataJSON().rows).toMatchObject([
       {

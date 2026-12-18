@@ -258,10 +258,7 @@ export class VisitRepository {
     return this.db
       .selectFrom("visits")
       .selectAll()
-      .select([
-        visitAdministrations("visits.id").as("administrations"),
-        completedVisitOrder("visits.id").as("order"),
-      ])
+      .select(visitAdministrations("visits.id").as("administrations"))
       .where("clientId", "=", clientId)
       .where("status", "=", "in_progress")
       .orderBy("occurredAt", "desc")

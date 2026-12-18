@@ -11024,11 +11024,6 @@ export interface paths {
                                 lastName: string | null;
                                 /** @default [] */
                                 roles: ("client" | "volunteer" | "donor")[];
-                                client?: {
-                                    legacyId: string | null;
-                                    facilityId: string | null;
-                                    familySize: number;
-                                };
                             }[];
                             hasMore: boolean;
                             cursor?: string;
@@ -22137,7 +22132,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/products/facilities/{facilityId}": {
+    "/api/facilities/{facilityId}/products": {
         parameters: {
             query?: never;
             header?: never;
@@ -22555,7 +22550,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/products/facilities/{facilityId}/{productId}": {
+    "/api/facilities/{facilityId}/products/{productId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -22981,7 +22976,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/products/facilities/{facilityId}/import": {
+    "/api/facilities/{facilityId}/products/import": {
         parameters: {
             query?: never;
             header?: never;

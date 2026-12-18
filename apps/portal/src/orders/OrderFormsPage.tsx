@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from "lucide-preact";
 import {
-  maxOrderForms,
   orderFormsVersionSchema,
   resolveCustomField,
   type CustomFieldDefinition,
@@ -120,7 +119,7 @@ export default function OrderFormsPage() {
           <div class="flex flex-wrap justify-end gap-3">
             <Button
               type="button"
-              disabled={save.isPending || settings.data.forms.length >= maxOrderForms}
+              disabled={save.isPending}
               onClick={() =>
                 openEditor({
                   id: crypto.randomUUID(),

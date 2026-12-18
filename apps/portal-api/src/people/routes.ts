@@ -467,7 +467,6 @@ export function registerPeopleRoutes(
         terms: search.split(/\s+/),
         visibleRoles: roles,
         type,
-        includeOrderClientDetails: type === "client" && canWriteContent(request.pantryAuthContext),
         cursor,
         limit: pageSize,
       });
@@ -478,28 +477,10 @@ export function registerPeopleRoutes(
       return {
         people: rows
           .slice(0, pageSize)
-          .map(
-            ({
-              sortValue: _sortValue,
-              roles: personRoles,
-              familySize,
-              facilityId,
-              legacyId,
-              ...person
-            }) => ({
-              ...person,
-              roles: fundraisingOnly ? ["donor" as const] : personRoles,
-              ...(familySize !== undefined && familySize !== null
-                ? {
-                    client: {
-                      familySize,
-                      facilityId: facilityId ?? null,
-                      legacyId: legacyId ?? null,
-                    },
-                  }
-                : {}),
-            }),
-          ),
+          .map(({ sortValue: _sortValue, roles: personRoles, ...person }) => ({
+            ...person,
+            roles: fundraisingOnly ? ["donor" as const] : personRoles,
+          })),
         hasMore: rows.length > pageSize,
         ...(next ? { cursor: next } : {}),
       };

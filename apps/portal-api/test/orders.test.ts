@@ -189,6 +189,7 @@ it("requires write content to take orders and operations management to edit the 
     headers: admin,
   });
   assert.equal(page.statusCode, 200, page.body);
+  assert.doesNotMatch(page.body, /"(?:client|legacyId|facilityId|familySize)":/);
   const { people, cursor } = peopleSearchResponseSchema.parse(page.json());
   assert.deepEqual(people, [
     {
@@ -197,7 +198,6 @@ it("requires write content to take orders and operations management to edit the 
       middleName: "",
       lastName: "Example",
       roles: ["client"],
-      client: { legacyId: "P-123", facilityId: "north", familySize: 2 },
     },
   ]);
   assert.ok(cursor);
@@ -233,7 +233,6 @@ it("requires write content to take orders and operations management to edit the 
     readOnlyPeople.map(({ id }) => id),
     ["client", "client-2"],
   );
-  assert.ok(readOnlyPeople.every(({ client }) => client === undefined));
   assert.equal(
     (await app.inject({ url: "/orders/history", headers: { "x-test-user": "user" } })).statusCode,
     403,
@@ -250,7 +249,7 @@ it("requires write content to take orders and operations management to edit the 
     403,
   );
   assert.equal(
-    (await app.inject({ url: "/products/facilities/north", headers: volunteer })).statusCode,
+    (await app.inject({ url: "/facilities/north/products", headers: volunteer })).statusCode,
     403,
   );
 });
@@ -314,7 +313,7 @@ it("validates facility stock, category limits and location services before recor
   const postProduct = (product: ProductInput, facilityId = "north") =>
     app.inject({
       method: "POST",
-      url: `/products/facilities/${facilityId}`,
+      url: `/facilities/${facilityId}/products`,
       headers: admin,
       payload: product,
     });
@@ -345,7 +344,7 @@ it("validates facility stock, category limits and location services before recor
     categoryId,
   });
   const list = (facilityId = "north") =>
-    app.inject({ url: `/products/facilities/${facilityId}`, headers: admin });
+    app.inject({ url: `/facilities/${facilityId}/products`, headers: admin });
   const checkout: CompleteOrder = {
     ...orderDetails,
     products: [
@@ -462,7 +461,7 @@ it("validates facility stock, category limits and location services before recor
   const edit = (version: string, product: ProductInput = apples, facilityId = "north") =>
     app.inject({
       method: "PUT",
-      url: `/products/facilities/${facilityId}/${countedId}`,
+      url: `/facilities/${facilityId}/products/${countedId}`,
       headers: admin,
       payload: { revision: version, product },
     });
@@ -481,7 +480,7 @@ it("validates facility stock, category limits and location services before recor
   const removal = (version: string) =>
     app.inject({
       method: "DELETE",
-      url: `/products/facilities/north/${removedProduct.id}?revision=${version}`,
+      url: `/facilities/north/products/${removedProduct.id}?revision=${version}`,
       headers: admin,
     });
   assert.equal((await removal(randomUUID())).statusCode, 409);
@@ -645,7 +644,7 @@ it("validates facility stock, category limits and location services before recor
   const importRows = (entries = rows, headers = admin, facilityId = "north") =>
     app.inject({
       method: "POST",
-      url: `/products/facilities/${facilityId}/import`,
+      url: `/facilities/${facilityId}/products/import`,
       headers,
       payload: { rows: entries },
     });

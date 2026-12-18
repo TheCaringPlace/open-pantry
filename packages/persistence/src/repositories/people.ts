@@ -221,14 +221,12 @@ export class PeopleRepository {
     terms,
     visibleRoles,
     type,
-    includeOrderClientDetails,
     cursor,
     limit,
   }: {
     terms: string[];
     visibleRoles: PersonRole[] | null;
     type: PersonRole | undefined;
-    includeOrderClientDetails: boolean;
     cursor: PaginationCursor | null;
     limit: number;
   }) {
@@ -236,16 +234,6 @@ export class PeopleRepository {
       .selectFrom("people")
       .select(["id", "firstName", "middleName", "lastName", "roles"])
       .select(searchName.as("sortValue"))
-      .$if(includeOrderClientDetails, (clientQuery) =>
-        clientQuery.select(["facilityId", "legacyId"]).select((expression) =>
-          expression
-            .selectFrom("householdMembers")
-            .select(sql<number>`count(*)::int + 1`.as("size"))
-            .whereRef("householdMembers.personId", "=", "people.id")
-            .where("householdMembers.active", "=", true)
-            .as("familySize"),
-        ),
-      )
       .limit(limit + 1);
     const searchFields = type === "client" ? peopleDirectorySearchFields : peoplePickerSearchFields;
     for (const term of terms) {

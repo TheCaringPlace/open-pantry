@@ -16,14 +16,12 @@ export function PeopleSearch({
   description,
   placeholder,
   type,
-  resultDetails,
   renderResultAction,
 }: {
   title: string;
   description: string;
   placeholder: string;
   type?: PersonRole;
-  resultDetails?: (person: SearchPerson) => ComponentChildren;
   renderResultAction: (person: SearchPerson) => ComponentChildren;
 }) {
   const headingId = useId();
@@ -127,9 +125,7 @@ export function PeopleSearch({
                       </span>
                       <div class="min-w-0">
                         <p class="truncate font-semibold text-slate-900">{person.name}</p>
-                        <p class="text-xs text-slate-600">
-                          {resultDetails?.(person) ?? (person.roles.join(" · ") || "Person")}
-                        </p>
+                        <p class="text-xs text-slate-600">{person.roles.join(" · ") || "Person"}</p>
                       </div>
                     </div>
                     {renderResultAction(person)}

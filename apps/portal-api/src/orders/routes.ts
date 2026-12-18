@@ -1,3 +1,4 @@
+import type { FastifyReply } from "fastify";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
@@ -207,7 +208,7 @@ export function registerOrderRoutes(
   );
 
   app.get(
-    "/products/facilities/:facilityId",
+    "/facilities/:facilityId/products",
     {
       preHandler: manage,
       schema: {
@@ -224,7 +225,7 @@ export function registerOrderRoutes(
   );
 
   app.post(
-    "/products/facilities/:facilityId",
+    "/facilities/:facilityId/products",
     {
       preHandler: manage,
       schema: {
@@ -253,7 +254,7 @@ export function registerOrderRoutes(
   );
 
   app.put(
-    "/products/facilities/:facilityId/:productId",
+    "/facilities/:facilityId/products/:productId",
     {
       preHandler: manage,
       schema: {
@@ -280,7 +281,7 @@ export function registerOrderRoutes(
   );
 
   app.post(
-    "/products/facilities/:facilityId/import",
+    "/facilities/:facilityId/products/import",
     {
       preHandler: manage,
       schema: {
@@ -314,7 +315,7 @@ export function registerOrderRoutes(
   );
 
   app.delete(
-    "/products/facilities/:facilityId/:productId",
+    "/facilities/:facilityId/products/:productId",
     {
       preHandler: manage,
       schema: {
@@ -480,4 +481,3 @@ function productProblem(reply: FastifyReply, kind: string) {
     "This product or its stock changed. Reload before making changes.",
   );
 }
-import type { FastifyReply } from "fastify";

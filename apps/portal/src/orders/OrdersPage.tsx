@@ -197,21 +197,16 @@ export default function OrdersPage({
             description="Search by name, email, phone, or client ID to start an order."
             placeholder="Enter a name or client ID"
             type="client"
-            resultDetails={({ client: match }) =>
-              match?.legacyId ? `Client ID: ${match.legacyId}` : "Client"
-            }
-            renderResultAction={({ id, name, client: match }) =>
-              match && (
-                <Button
-                  aria-label={`Start order for ${name}`}
-                  onClick={() => navigateOrder({ clientId: id })}
-                  type="button"
-                  variant="secondary"
-                >
-                  Start order
-                </Button>
-              )
-            }
+            renderResultAction={({ id, name }) => (
+              <Button
+                aria-label={`Start order for ${name}`}
+                onClick={() => navigateOrder({ clientId: id })}
+                type="button"
+                variant="secondary"
+              >
+                Start order
+              </Button>
+            )}
           />
           <section aria-labelledby="new-order-client" class="space-y-4">
             <div>

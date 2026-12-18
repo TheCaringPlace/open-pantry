@@ -1809,40 +1809,6 @@ export interface paths {
                                 customFields: {
                                     [key: string]: string | number | boolean | string[] | null;
                                 };
-                                order?: {
-                                    facilityId: string;
-                                    notes: string;
-                                    serviceId?: string;
-                                    createdBy?: string;
-                                    familySize: string;
-                                    facilityName: string;
-                                    form?: {
-                                        /** Format: uuid */
-                                        id: string;
-                                        name: string;
-                                    };
-                                    customFieldSummary?: {
-                                        key: string;
-                                        label: string;
-                                        value: string;
-                                    }[];
-                                    products: {
-                                        /** Format: uuid */
-                                        productId: string;
-                                        quantity: number;
-                                        name: string;
-                                        category: string;
-                                    }[];
-                                    writeIns?: {
-                                        category: string;
-                                        name: string;
-                                        quantity: number;
-                                    }[];
-                                    categoryNotes?: {
-                                        category: string;
-                                        note: string;
-                                    }[];
-                                } | null;
                             } | null;
                         };
                     };
@@ -2132,40 +2098,6 @@ export interface paths {
                                 customFields: {
                                     [key: string]: string | number | boolean | string[] | null;
                                 };
-                                order?: {
-                                    facilityId: string;
-                                    notes: string;
-                                    serviceId?: string;
-                                    createdBy?: string;
-                                    familySize: string;
-                                    facilityName: string;
-                                    form?: {
-                                        /** Format: uuid */
-                                        id: string;
-                                        name: string;
-                                    };
-                                    customFieldSummary?: {
-                                        key: string;
-                                        label: string;
-                                        value: string;
-                                    }[];
-                                    products: {
-                                        /** Format: uuid */
-                                        productId: string;
-                                        quantity: number;
-                                        name: string;
-                                        category: string;
-                                    }[];
-                                    writeIns?: {
-                                        category: string;
-                                        name: string;
-                                        quantity: number;
-                                    }[];
-                                    categoryNotes?: {
-                                        category: string;
-                                        note: string;
-                                    }[];
-                                } | null;
                             };
                             sessionToken: string;
                         };
