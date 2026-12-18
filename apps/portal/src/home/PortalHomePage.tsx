@@ -13,6 +13,7 @@ import {
   Landmark,
   Megaphone,
   Settings,
+  ShoppingBasket,
   ShieldCheck,
   Tags,
   UserRound,
@@ -43,6 +44,7 @@ export default function PortalHomePage() {
     hasPermission("manageSettings");
   const canAccessReports = hasPermission("viewReports");
   const canAccessFinancials = hasPermission("manageFinancials");
+  const canStartOrders = hasPermission("writeContent");
   const recentItemsQuery = useQuery({
     queryKey: ["recent-items"],
     queryFn: getRecentItems,
@@ -104,79 +106,93 @@ export default function PortalHomePage() {
         </section>
       )}
 
-      <section aria-labelledby="portal-welcome" class="space-y-5">
-        <div>
-          <h2 class="text-xl font-semibold text-slate-900" id="portal-welcome">
-            Where would you like to start?
-          </h2>
-        </div>
+      {(canReadPeople ||
+        canStartOrders ||
+        canAccessAdmin ||
+        canAccessReports ||
+        canAccessFinancials) && (
+        <section aria-labelledby="portal-welcome" class="space-y-5">
+          <div>
+            <h2 class="text-xl font-semibold text-slate-900" id="portal-welcome">
+              Where would you like to start?
+            </h2>
+          </div>
 
-        <div class="grid gap-4 sm:grid-cols-3">
-          {canReadPeople && (
-            <AdminCard class="flex flex-col">
-              <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                <UserRound aria-hidden="true" size={20} />
-                People
-              </h3>
-              <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
-                Find and manage people, their household members, and visits.
-              </p>
-              <div class="mt-5 self-start">
-                <ActionLink href="/portal/people">Open People</ActionLink>
-              </div>
-            </AdminCard>
-          )}
-          {canAccessAdmin && (
-            <AdminCard class="flex flex-col">
-              <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                <ShieldCheck aria-hidden="true" size={20} />
-                Admin
-              </h3>
-              <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
-                Manage users, operations, and system settings.
-              </p>
-              <div class="mt-5 self-start">
-                <ActionLink href="/portal/admin">Open Admin</ActionLink>
-              </div>
-            </AdminCard>
-          )}
-          {canAccessReports && (
-            <AdminCard class="flex flex-col">
-              <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                <BarChart3 aria-hidden="true" size={20} />
-                Reports
-              </h3>
-              <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
-                Review service activity, visits, household-member patterns, and volunteer
-                operations.
-              </p>
-              <div class="mt-5 self-start">
-                <ActionLink href="/portal/reports">Open Reports</ActionLink>
-              </div>
-            </AdminCard>
-          )}
-          {canAccessFinancials && (
-            <AdminCard class="flex flex-col">
-              <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                <Landmark aria-hidden="true" size={20} />
-                Financials
-              </h3>
-              <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
-                Manage annual budgets and imported income and expense summaries.
-              </p>
-              <div class="mt-5 self-start">
-                <ActionLink href="/portal/financials">Open Financials</ActionLink>
-              </div>
-            </AdminCard>
-          )}
-          {!canReadPeople && !canAccessAdmin && !canAccessReports && !canAccessFinancials && (
-            <p class="text-sm text-slate-600">
-              Your account does not currently have access to People, Reports, Financials, or Admin
-              sections.
-            </p>
-          )}
-        </div>
-      </section>
+          <div class="grid gap-4 sm:grid-cols-3">
+            {canReadPeople && (
+              <AdminCard class="flex flex-col">
+                <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                  <UserRound aria-hidden="true" size={20} />
+                  People
+                </h3>
+                <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
+                  Find and manage people, their household members, and visits.
+                </p>
+                <div class="mt-5 self-start">
+                  <ActionLink href="/portal/people">Open People</ActionLink>
+                </div>
+              </AdminCard>
+            )}
+            {canStartOrders && (
+              <AdminCard class="flex flex-col">
+                <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                  <ShoppingBasket aria-hidden="true" size={20} />
+                  Start an order
+                </h3>
+                <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
+                  Create an order for a client’s visit.
+                </p>
+                <div class="mt-5 self-start">
+                  <ActionLink href="/portal/orders/new">Start order</ActionLink>
+                </div>
+              </AdminCard>
+            )}
+            {canAccessAdmin && (
+              <AdminCard class="flex flex-col">
+                <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                  <ShieldCheck aria-hidden="true" size={20} />
+                  Admin
+                </h3>
+                <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
+                  Manage users, operations, and system settings.
+                </p>
+                <div class="mt-5 self-start">
+                  <ActionLink href="/portal/admin">Open Admin</ActionLink>
+                </div>
+              </AdminCard>
+            )}
+            {canAccessReports && (
+              <AdminCard class="flex flex-col">
+                <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                  <BarChart3 aria-hidden="true" size={20} />
+                  Reports
+                </h3>
+                <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
+                  Review service activity, visits, household-member patterns, and volunteer
+                  operations.
+                </p>
+                <div class="mt-5 self-start">
+                  <ActionLink href="/portal/reports">Open Reports</ActionLink>
+                </div>
+              </AdminCard>
+            )}
+            {canAccessFinancials && (
+              <AdminCard class="flex flex-col">
+                <h3 class="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                  <Landmark aria-hidden="true" size={20} />
+                  Financials
+                </h3>
+                <p class="mt-2 flex-1 text-sm leading-6 text-slate-600">
+                  Manage annual budgets and imported income and expense summaries.
+                </p>
+                <div class="mt-5 self-start">
+                  <ActionLink href="/portal/financials">Open Financials</ActionLink>
+                </div>
+              </AdminCard>
+            )}
+          </div>
+        </section>
+      )}
 
       {recentItemsError && <ErrorNotice error={recentItemsError} />}
       {!recentItemsLoading && recentItems.length > 0 && (
