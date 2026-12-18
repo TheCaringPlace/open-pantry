@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdvancedFilters } from "../src/advanced-filters.js";
 import { BirthdayField } from "../src/birthday-field.js";
 import { toIsoDateTime, toLocalDateTimeInput } from "../src/date-time.js";
+import { ActionMenu, MenuItemLink } from "../src/menu.js";
 
 afterEach(cleanup);
 
@@ -162,5 +163,55 @@ describe("AdvancedFilters", () => {
       true,
     );
     expect(onApply).not.toHaveBeenCalled();
+  });
+});
+
+describe("ActionMenu", () => {
+  it("closes when a pointer interaction happens outside the menu", () => {
+    render(
+      <>
+        <ActionMenu>
+          <MenuItemLink href="/portal/people">People</MenuItemLink>
+        </ActionMenu>
+        <button type="button">Outside</button>
+      </>,
+    );
+
+    const trigger = screen.getByText("Actions");
+    const menu = trigger.closest("details");
+    if (!menu) {
+      throw new Error("Expected the menu disclosure to be rendered.");
+    }
+    fireEvent.click(trigger);
+    expect(menu.open).toBe(true);
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
+    expect(menu.open).toBe(false);
+  });
+
+  it("stays open while focus moves inside and closes when focus leaves", () => {
+    render(
+      <>
+        <ActionMenu>
+          <MenuItemLink href="/portal/people">People</MenuItemLink>
+        </ActionMenu>
+        <button type="button">Outside</button>
+      </>,
+    );
+
+    const trigger = screen.getByText("Actions");
+    const menu = trigger.closest("details");
+    if (!menu) {
+      throw new Error("Expected the menu disclosure to be rendered.");
+    }
+    const menuItem = screen.getByRole("link", { name: "People" });
+    const outside = screen.getByRole("button", { name: "Outside" });
+
+    fireEvent.click(trigger);
+    fireEvent.focusOut(trigger, { relatedTarget: menuItem });
+    expect(menu.open).toBe(true);
+
+    fireEvent.focusOut(menuItem, { relatedTarget: outside });
+    expect(menu.open).toBe(false);
   });
 });

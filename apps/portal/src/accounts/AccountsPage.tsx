@@ -2,10 +2,9 @@ import { useCallback, useState } from "preact/hooks";
 import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
 import {
-  ActionLink,
+  MenuItemLink,
   Notice,
   PrimaryActionLink,
-  Button,
   ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import { userSchema, type User } from "@thecaringplace/open-pantry-contracts";
@@ -21,14 +20,23 @@ import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.j
 import { usePagedData } from "../components/usePagedData.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import {
+  SelectableTableRow,
+  TableSelectionBar,
+  TableSelectionCell,
+  TableSelectionHeaderCell,
+  TableSelectionMenu,
+  useTableSelection,
+} from "../components/table-selection.js";
 
 interface UserRowProps {
   user: User;
   selected: boolean;
+  selectable: boolean;
   onSelectionChange: (selected: boolean) => void;
 }
 
-function UserRow({ user, selected, onSelectionChange }: UserRowProps) {
+function UserRow({ user, selected, selectable, onSelectionChange }: UserRowProps) {
   const currentUserId = usePortalAuth().user.id;
   const isCurrentUser = user.id === currentUserId;
   const userPath = isCurrentUser
@@ -37,16 +45,17 @@ function UserRow({ user, selected, onSelectionChange }: UserRowProps) {
   const name = userName(user);
 
   return (
-    <tr class="hover:bg-slate-50">
-      <td class="px-4 py-4">
-        <input
-          aria-label={`Select ${name}`}
-          checked={selected}
-          disabled={isCurrentUser}
-          onChange={(event) => onSelectionChange(event.currentTarget.checked)}
-          type="checkbox"
-        />
-      </td>
+    <SelectableTableRow
+      selected={selected}
+      selectable={selectable}
+      onSelectionChange={onSelectionChange}
+    >
+      <TableSelectionCell
+        checked={selected}
+        disabled={!selectable}
+        label={`Select ${name}`}
+        onChange={onSelectionChange}
+      />
       <td class="px-4 py-4">
         <a
           class="font-semibold text-brand-primary underline-offset-2 hover:underline"
@@ -88,10 +97,7 @@ function UserRow({ user, selected, onSelectionChange }: UserRowProps) {
           })()}
         </span>
       </td>
-      <td class="px-4 py-4 text-right">
-        <ActionLink href={userPath}>Manage</ActionLink>
-      </td>
-    </tr>
+    </SelectableTableRow>
   );
 }
 
@@ -118,7 +124,7 @@ export function AccountsPage() {
     reload,
     loadAll,
   } = usePagedData<User>(["accounts"], loadPage);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selection = useTableSelection<User>();
   const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -127,9 +133,11 @@ export function AccountsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["accounts"] }),
   });
 
-  const selectableUsers = users.filter((user) => user.id !== currentUserId);
-  const allSelected =
-    selectableUsers.length > 0 && selectableUsers.every((user) => selectedIds.includes(user.id));
+  const selectedIds = selection.selectedItems.map(({ id }) => id);
+  const selectedUser =
+    selection.selectedItems.length === 1 ? selection.selectedItems[0] : undefined;
+  const isSelectable = (user: User) => user.id !== currentUserId;
+  const selectableUsers = users.filter(isSelectable);
 
   async function handleBulkDelete() {
     if (selectedIds.length === 0 || deleteMutation.isPending) {
@@ -146,8 +154,8 @@ export function AccountsPage() {
     setNotice(null);
     try {
       const deleted = await deleteMutation.mutateAsync(selectedIds);
-      setSelectedIds([]);
-      setNotice(`${deleted.length} user(s) deleted.`);
+      selection.clearSelection();
+      setNotice(`${deleted.length} ${deleted.length === 1 ? "user" : "users"} deleted.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete selected users.");
     }
@@ -176,19 +184,6 @@ export function AccountsPage() {
         {pageError && <PagedDataError error={pageError} onRetry={reload} />}
         {error && <ErrorNotice error={error} />}
         {notice && <Notice>{notice}</Notice>}
-        {selectedIds.length > 0 && (
-          <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3">
-            <p class="text-sm font-medium text-red-950">{selectedIds.length} user(s) selected</p>
-            <Button
-              variant="danger"
-              disabled={deleteMutation.isPending}
-              onClick={() => void handleBulkDelete()}
-              type="button"
-            >
-              {deleteMutation.isPending ? "Deleting…" : "Delete selected"}
-            </Button>
-          </div>
-        )}
         <AdvancedFilters
           searchControl={
             <SearchField
@@ -203,41 +198,63 @@ export function AccountsPage() {
           onApply={setFilters}
           disabled={loading}
         />
+        {selection.selectedItems.length > 0 && (
+          <TableSelectionBar
+            count={selection.selectedItems.length}
+            singularLabel="user"
+            pluralLabel="users"
+            onClear={() => {
+              selection.clearSelection();
+              setError(null);
+              setNotice(null);
+            }}
+          >
+            <TableSelectionMenu
+              selectedCount={selection.selectedItems.length}
+              singleItemActions={
+                selectedUser ? (
+                  <MenuItemLink
+                    href={
+                      selectedUser.id === currentUserId
+                        ? "/portal/profile"
+                        : `/portal/users/${encodeURIComponent(selectedUser.id)}`
+                    }
+                  >
+                    Manage
+                  </MenuItemLink>
+                ) : undefined
+              }
+              canDelete
+              isDeleting={deleteMutation.isPending}
+              onDelete={() => void handleBulkDelete()}
+            />
+          </TableSelectionBar>
+        )}
         <Table loading={loading}>
           <TableHead>
             <tr>
-              <th class="w-12 px-4 py-3">
-                <input
-                  aria-label="Select all users except your own"
-                  checked={allSelected}
-                  onChange={(event) => {
-                    const checked = event.currentTarget.checked;
-                    setSelectedIds((ids) =>
-                      checked
-                        ? [...new Set([...ids, ...selectableUsers.map((user) => user.id)])]
-                        : ids.filter((id) => !selectableUsers.some((user) => user.id === id)),
-                    );
-                  }}
-                  type="checkbox"
-                />
-              </th>
+              <TableSelectionHeaderCell
+                checked={selection.isPageSelected(users, isSelectable)}
+                disabled={loading || selectableUsers.length === 0}
+                label="Select all users except your own"
+                onChange={(checked) => selection.updatePageSelection(users, checked, isSelectable)}
+              />
               <TH>User</TH>
               <TH>Role</TH>
               <TH>Status</TH>
-              <TH class="text-right">Actions</TH>
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
             {loading && (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={5}>
+                <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   Loading users…
                 </td>
               </tr>
             )}
             {!loading && !pageError && users.length === 0 && (
               <tr>
-                <td class="px-4 py-8 text-slate-500" colSpan={5}>
+                <td class="px-4 py-8 text-slate-500" colSpan={4}>
                   No users have been created.
                 </td>
               </tr>
@@ -247,12 +264,9 @@ export function AccountsPage() {
                 <UserRow
                   user={user}
                   key={user.id}
-                  onSelectionChange={(selected) =>
-                    setSelectedIds((ids) =>
-                      selected ? [...ids, user.id] : ids.filter((id) => id !== user.id),
-                    )
-                  }
-                  selected={selectedIds.includes(user.id)}
+                  onSelectionChange={(selected) => selection.updateSelection(user, selected)}
+                  selectable={isSelectable(user)}
+                  selected={selection.selectedIds.has(user.id)}
                 />
               ))}
           </tbody>

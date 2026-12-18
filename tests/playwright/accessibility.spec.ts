@@ -48,7 +48,7 @@ const portalPages = [
   "/portal/clients/new",
   "/portal/clients/a11y-client",
   "/portal/visits",
-  "/portal/visits/new",
+  "/portal/people/seed-42-30d2130b-client-10000/visits/new",
   "/portal/visits/a11y-visit",
   "/portal/time-entries",
   "/portal/time-entries/new",
@@ -500,6 +500,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     const homeResults = page.getByRole("list", { name: "Matching people" });
     await expect(homeResults).toContainText("Avery Smith");
+    await homeResults.getByText("Actions").click();
     await expect(homeResults.getByRole("link", { name: "Manage person" })).toHaveAttribute(
       "href",
       `/portal/people/${client.id}`,
