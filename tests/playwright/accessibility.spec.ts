@@ -361,7 +361,7 @@ for (const colorMode of ["light", "dark"] as const) {
         json: {
           ...client,
           ...previousVisit.clientSnapshot,
-          legacyId: clientDetails.legacyId,
+          legacyId: "P-123",
         },
       }),
     );
