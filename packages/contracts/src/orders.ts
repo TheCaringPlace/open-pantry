@@ -222,7 +222,7 @@ const categoryNoteText = z.string().trim().min(1).max(2000);
 export const completeOrderSchema = z
   .object({
     ...visitOrderInformation,
-    id: z.uuid(),
+    id: text(),
     clientId: text(),
     formId: z.uuid(),
     completeVisit: z.boolean().optional(),
@@ -284,7 +284,7 @@ export const orderCompletionReceiptSchema = orderReceiptSchema.extend({
 export const orderDraftResponseSchema = z.object({ draft: completeOrderSchema.nullable() });
 export const openOrderVisitSchema = z
   .object({
-    id: z.uuid(),
+    id: text(),
     occurredAt: z.iso.datetime({ offset: true }),
     hasDraft: z.boolean(),
   })

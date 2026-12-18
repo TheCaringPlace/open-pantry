@@ -27,6 +27,9 @@ const sortOrderFormChoices = <T extends { categories: { name: string }[] }>(sett
 export const getOrderLocations = () =>
   pantryApiClient.GET("/api/orders/locations").then(unwrapApiResponse);
 
+export const getOrderLocationsWithForms = () =>
+  pantryApiClient.GET("/api/orders/locations/available").then(unwrapApiResponse);
+
 export const getOrderSetup = (facilityId: string) =>
   pantryApiClient
     .GET("/api/orders/locations/{facilityId}", { params: { path: { facilityId } } })

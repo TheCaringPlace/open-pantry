@@ -387,6 +387,9 @@ for (const colorMode of ["light", "dark"] as const) {
     await page.route("**/api/orders/locations", (route) =>
       route.fulfill({ json: [location, southLocation] }),
     );
+    await page.route("**/api/orders/locations/available", (route) =>
+      route.fulfill({ json: [location] }),
+    );
     await page.route("**/api/orders/locations/north", (route) =>
       route.fulfill({
         json: {
@@ -526,7 +529,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Create client and continue" }).click();
     await expect(page.getByRole("heading", { name: "Confirm visit for Jordan" })).toBeVisible();
     await expect(page.getByText(/There’s no previous visit/)).toBeVisible();
-    await page.getByRole("link", { name: "Back to find client" }).click();
+    await page.getByRole("button", { name: "Back to find client" }).click();
     await page.getByRole("searchbox", { name: "Client" }).fill("Avery");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.getByRole("button", { name: "Show more" }).click();
@@ -549,7 +552,7 @@ for (const colorMode of ["light", "dark"] as const) {
       }
     });
     await page.getByRole("button", { name: "Add order to this visit" }).click();
-    await expect(page).toHaveURL(new RegExp(`clientId=client&visitId=${visitToReuse.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/portal/orders/${visitToReuse.id}$`));
     await expect(page.getByText("Household size on file: 2")).toBeVisible();
     expect(visitsCreated).toBe(0);
     const formChoice = page.getByRole("combobox", { name: "Order form" });
@@ -624,7 +627,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await addBeans.click();
     await expect(beansQuantity).toHaveValue("2");
     await page.getByRole("button", { name: "Back to confirm visit" }).click();
-    await expect(page).toHaveURL(new RegExp(`visitId=${visitToReuse.id}.*stage=confirm`));
+    await expect(page).toHaveURL(new RegExp(`/portal/orders/${visitToReuse.id}\\?.*stage=confirm`));
     await expect(progress.locator('[aria-current="step"]')).toContainText("Confirm visit");
     await expect(
       page.getByRole("heading", { name: "Confirm visit for Avery Smith" }),

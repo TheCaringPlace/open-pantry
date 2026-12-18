@@ -61,6 +61,26 @@ export function registerOrderRoutes(
   const tags = ["orders"];
 
   app.get(
+    "/orders/locations/available",
+    {
+      preHandler: readSetup,
+      schema: {
+        tags,
+        summary: "List active order locations with an assigned form",
+        response: { 200: orderFacilitiesSchema },
+      },
+    },
+    async () => {
+      const [facilities, { forms }] = await Promise.all([
+        persistence.facilityRepository.listActive(),
+        readForms(),
+      ]);
+      const assignedFacilityIds = new Set(forms.flatMap(({ facilityIds }) => facilityIds));
+      return facilities.filter(({ id }) => assignedFacilityIds.has(id));
+    },
+  );
+
+  app.get(
     "/orders/locations",
     {
       preHandler: readSetup,
@@ -374,7 +394,7 @@ export function registerOrderRoutes(
     },
   );
 
-  const draftParams = z.object({ visitId: z.uuid() });
+  const draftParams = z.object({ visitId: text() });
   app.get(
     "/orders/clients/:clientId/open-visit",
     {

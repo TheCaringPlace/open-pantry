@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { route } from "preact-router";
 import { ChevronDown, X } from "lucide-preact";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
@@ -28,11 +28,12 @@ import { PeopleSearch } from "../people/PeopleSearch.js";
 import PersonFormPage from "../people/PersonFormPage.js";
 import { getPerson } from "../people/api.js";
 import { getVisit, listVisits } from "../visits/api.js";
+import { OrderVisitEligibility } from "./OrderVisitEligibility.js";
 import {
   completeOrder,
   getOpenOrderVisit,
   getOrderDraft,
-  getOrderLocations,
+  getOrderLocationsWithForms,
   getOrderSetup,
   saveOrderDraft,
 } from "./api.js";
@@ -48,16 +49,22 @@ import {
 type WriteInDraft = { id: string; categoryId: string; name: string; quantity: number };
 const orderSteps = ["Find client", "Confirm visit", "Take order", "Gather order", "Complete order"];
 type SavedVisitStage = "confirm" | "gather" | "complete";
-const newOrderPath = "/portal/orders/new";
+const ordersPath = "/portal/orders";
+const newOrderPath = `${ordersPath}/new`;
 
 function navigateOrder(values: Record<string, string | undefined>, replace = false) {
+  const visitId = values.visitId;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
+    if (key === "visitId" || (visitId && key === "clientId")) {
+      continue;
+    }
     if (value || (value === "" && (key === "formId" || key === "familySizeOptionId"))) {
       params.set(key, value);
     }
   }
-  route(params.size ? `${newOrderPath}?${params}` : newOrderPath, replace);
+  const path = visitId ? `${ordersPath}/${encodeURIComponent(visitId)}` : newOrderPath;
+  route(params.size ? `${path}?${params}` : path, replace);
 }
 
 export default function OrdersPage({
@@ -82,6 +89,13 @@ export default function OrdersPage({
   stage?: string;
 }) {
   const queryClient = useQueryClient();
+  const newVisitOccurredAt = useMemo(() => new Date().toISOString(), []);
+  const visit = useQuery({
+    queryKey: ["visits", visitId],
+    queryFn: () => getVisit(visitId),
+    enabled: Boolean(visitId),
+  });
+  const orderClientId = clientId || visit.data?.clientId || "";
   const openVisit = useQuery({
     queryKey: ["open-order-visit", clientId],
     queryFn: () => getOpenOrderVisit(clientId),
@@ -89,14 +103,9 @@ export default function OrdersPage({
     staleTime: 0,
   });
   const client = useQuery({
-    queryKey: ["people", "clients", clientId],
-    queryFn: () => getPerson(clientId),
-    enabled: Boolean(clientId),
-  });
-  const visit = useQuery({
-    queryKey: ["visits", visitId],
-    queryFn: () => getVisit(visitId),
-    enabled: Boolean(clientId && visitId),
+    queryKey: ["people", "clients", orderClientId],
+    queryFn: () => getPerson(orderClientId),
+    enabled: Boolean(orderClientId),
   });
   const draft = useQuery({
     queryKey: ["order-drafts", visitId],
@@ -122,13 +131,11 @@ export default function OrdersPage({
   });
   const error =
     client.error ?? (visitId ? (visit.error ?? draft.error) : (openVisit.error ?? previous.error));
-  const loading =
-    clientId &&
-    (client.isPending ||
-      visit.isLoading ||
-      draft.isLoading ||
-      openVisit.isFetching ||
-      previous.isLoading);
+  const loading = Boolean(
+    (visitId && visit.isLoading) ||
+    (orderClientId && (client.isPending || draft.isLoading)) ||
+    (clientId && (openVisit.isFetching || previous.isLoading)),
+  );
   const selectedClient = client.data;
   const savedVisit = visit.data;
   const savedDraft = draft.data?.draft ?? undefined;
@@ -136,8 +143,8 @@ export default function OrdersPage({
   const fulfillmentStage =
     savedDraft && (stage === "gather" || stage === "complete") ? stage : undefined;
   const step =
-    Number(Boolean(clientId)) +
-    Number(Boolean(clientId && visitId && !confirmingSavedVisit)) +
+    Number(Boolean(orderClientId)) +
+    Number(Boolean(orderClientId && visitId && !confirmingSavedVisit)) +
     Number(Boolean(savedVisit?.order || fulfillmentStage)) +
     Number(Boolean(savedVisit?.order || fulfillmentStage === "complete"));
   const source = previous.data;
@@ -156,12 +163,16 @@ export default function OrdersPage({
   const wrongClient =
     selectedClient &&
     (!selectedClient.roles.includes("client") ||
-      (savedVisit && savedVisit.clientId !== clientId) ||
-      (source && source.clientId !== clientId));
+      (savedVisit && clientId && savedVisit.clientId !== clientId) ||
+      (source && clientId && source.clientId !== clientId));
+  const pageTitle =
+    selectedClient && (visitId || draftId)
+      ? `Order for ${formatName(selectedClient)}`
+      : "New order";
 
   return (
     <div class="space-y-5">
-      <PageHeading title="New order" />
+      <PageHeading title={pageTitle} />
       <ol
         aria-label="Order progress"
         class="grid grid-cols-2 gap-3 border-b border-slate-200 pb-4 sm:grid-cols-5"
@@ -182,7 +193,7 @@ export default function OrdersPage({
           </li>
         ))}
       </ol>
-      {!clientId && newClient === "true" && (
+      {!orderClientId && !visitId && newClient === "true" && (
         <PersonFormPage
           createClientForOrder={{
             cancelHref: newOrderPath,
@@ -190,7 +201,7 @@ export default function OrdersPage({
           }}
         />
       )}
-      <div key="find-client" hidden={Boolean(clientId || newClient === "true")}>
+      <div key="find-client" hidden={Boolean(orderClientId || visitId || newClient === "true")}>
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <PeopleSearch
             title="Find a client"
@@ -225,7 +236,11 @@ export default function OrdersPage({
       </div>
       {loading && <output>Loading client and visit…</output>}
       {error && <ErrorNotice error={error} />}
-      {(wrongClient || error) && <ActionLink href={newOrderPath}>Find another client</ActionLink>}
+      {(wrongClient || error) && (
+        <div class="flex justify-start">
+          <ActionLink href={newOrderPath}>Find another client</ActionLink>
+        </div>
+      )}
       {!wrongClient &&
         !error &&
         !loading &&
@@ -234,10 +249,15 @@ export default function OrdersPage({
         (candidate || source !== undefined) && (
           <section class="space-y-4" aria-labelledby="confirm-order-visit">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <h2 class="text-xl font-semibold" id="confirm-order-visit">
-                Confirm visit for {formatName(selectedClient)}
-              </h2>
-              <ActionLink href={newOrderPath}>Back to find client</ActionLink>
+              <div class="flex flex-wrap items-center gap-3">
+                <h2 class="text-xl font-semibold" id="confirm-order-visit">
+                  Confirm visit for {formatName(selectedClient)}
+                </h2>
+                <OrderVisitEligibility
+                  clientId={orderClientId}
+                  occurredAt={candidate?.occurredAt ?? newVisitOccurredAt}
+                />
+              </div>
             </div>
             {candidate && (
               <AdminCard class="space-y-4">
@@ -246,26 +266,29 @@ export default function OrdersPage({
                   Visit started {new Date(candidate.occurredAt).toLocaleString()}. Do you want to
                   use it for this order?
                 </p>
-                <div class="flex flex-wrap gap-3">
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      navigateOrder({
-                        clientId,
-                        visitId: candidate.id,
-                        stage: candidate.hasDraft ? "gather" : "",
-                      })
-                    }
-                  >
-                    {candidate.hasDraft ? "Resume in-progress order" : "Add order to this visit"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => navigateOrder({ clientId, draftId: crypto.randomUUID() })}
-                  >
-                    Start a new visit
-                  </Button>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <ActionLink href={newOrderPath}>Back to find client</ActionLink>
+                  <div class="flex flex-wrap gap-3">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => navigateOrder({ clientId, draftId: crypto.randomUUID() })}
+                    >
+                      Start a new visit
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        navigateOrder({
+                          clientId,
+                          visitId: candidate.id,
+                          stage: candidate.hasDraft ? "gather" : "",
+                        })
+                      }
+                    >
+                      {candidate.hasDraft ? "Resume in-progress order" : "Add order to this visit"}
+                    </Button>
+                  </div>
                 </div>
               </AdminCard>
             )}
@@ -281,9 +304,10 @@ export default function OrdersPage({
                     navigateOrder({ clientId, draftId, previousVisitId: source.id });
                   }
                 }}
+                onBackToFindClient={() => navigateOrder({})}
                 onSaved={(saved) => {
                   queryClient.setQueryData(["visits", saved.id], saved);
-                  navigateOrder({ clientId, visitId: saved.id }, true);
+                  navigateOrder({ visitId: saved.id }, true);
                 }}
               />
             )}
@@ -291,7 +315,7 @@ export default function OrdersPage({
         )}
       {!wrongClient && !error && !draft.isLoading && selectedClient && savedVisit && (
         <OrderItems
-          key={`${clientId}:${visitId}`}
+          key={`${orderClientId}:${visitId}`}
           client={selectedClient}
           visit={savedVisit}
           location={facilityId || savedDraft?.facilityId || ""}
@@ -372,12 +396,15 @@ function OrderItems({
   const [validationError, setValidationError] = useState<string>();
   const [onlyOrderedProducts, setOnlyOrderedProducts] = useState(true);
   const [completeVisit, setCompleteVisit] = useState(true);
-  const locations = useQuery({ queryKey: ["order-locations"], queryFn: getOrderLocations });
+  const locations = useQuery({
+    queryKey: ["order-locations-with-forms"],
+    queryFn: getOrderLocationsWithForms,
+  });
   const homeLocationId = visit.clientSnapshot ? visit.clientSnapshot.facilityId : client.facilityId;
+  const selectedLocation = locations.data?.find(({ id }) => id === location);
   const defaultLocation = locations.data?.find(({ id }) => id === homeLocationId);
   const facilityId =
-    location ||
-    defaultLocation?.id ||
+    (location ? (selectedLocation?.id ?? "") : defaultLocation?.id) ||
     (locations.data?.length === 1 ? (locations.data[0]?.id ?? "") : "");
   const setup = useQuery({
     queryKey: ["order-setup", facilityId],
@@ -522,12 +549,12 @@ function OrderItems({
   return (
     <>
       {completed && (
-        <AdminCard class="max-w-3xl space-y-4">
+        <AdminCard class="w-full space-y-4">
           <Notice>
             <strong>Order completed for {clientName}.</strong>
             {visitStillOpen && <span> The visit is still in progress.</span>}
           </Notice>
-          <div class="flex flex-wrap gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <ActionLink href={newOrderPath}>Start another order</ActionLink>
             <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
               View visit
@@ -537,19 +564,24 @@ function OrderItems({
       )}
       {!completed && stage === "confirm" && (
         <AdminCard class="space-y-4">
-          <h2 ref={stepHeading} tabIndex={-1} class="text-xl font-semibold">
-            Confirm visit for {clientName}
-          </h2>
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 ref={stepHeading} tabIndex={-1} class="text-xl font-semibold">
+              Confirm visit for {clientName}
+            </h2>
+            <OrderVisitEligibility clientId={visit.clientId} occurredAt={visit.occurredAt} />
+          </div>
           <p>Visit started {new Date(visit.occurredAt).toLocaleString()}.</p>
           <p>This visit is already linked to the order.</p>
-          <div class="flex flex-wrap gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <ActionLink href={newOrderPath}>Back to find client</ActionLink>
-            <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
-              View visit
-            </ActionLink>
-            <Button type="button" onClick={() => onStage(undefined)}>
-              Continue to take order
-            </Button>
+            <div class="flex flex-wrap items-center gap-3">
+              <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
+                View visit
+              </ActionLink>
+              <Button type="button" onClick={() => onStage(undefined)}>
+                Continue to take order
+              </Button>
+            </div>
           </div>
         </AdminCard>
       )}
@@ -637,7 +669,7 @@ function OrderItems({
           {checkout.error && <ErrorNotice error={checkout.error} />}
           {setup.error && <ErrorNotice error={setup.error} />}
           {validationError && <ErrorNotice error={validationError} />}
-          <div class="flex flex-wrap gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <Button
               type="button"
               variant="secondary"
@@ -651,6 +683,7 @@ function OrderItems({
             </Button>
             <Button
               type="button"
+              class="ml-auto"
               disabled={checkout.isPending || !setup.data}
               onClick={() => onStage("complete")}
             >
@@ -722,17 +755,9 @@ function OrderItems({
                 >
                   Order for {clientName}
                 </h2>
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                  <p>
-                    Visit started {new Date(visit.occurredAt).toLocaleString()}
-                    {client.legacyId && (
-                      <span class="ml-2 text-sm text-slate-600">Client ID: {client.legacyId}</span>
-                    )}
-                  </p>
-                  <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
-                    View visit
-                  </ActionLink>
-                </div>
+                <p class="border-b border-slate-200 pb-3">
+                  Visit started {new Date(visit.occurredAt).toLocaleString()}
+                </p>
                 <div class="grid gap-4 sm:grid-cols-2">
                   <div>
                     {locations.isPending && <output>Loading locations…</output>}
@@ -745,7 +770,7 @@ function OrderItems({
                           onChange={changeLocation}
                         />
                       ) : (
-                        <Notice>No active locations are configured.</Notice>
+                        <Notice>No locations with order forms are configured.</Notice>
                       ))}
                   </div>
                   {forms.length > 1 && (
@@ -1082,17 +1107,9 @@ function OrderItems({
               {validationError && <ErrorNotice error={validationError} />}
               {saveDraft.error && <ErrorNotice error={saveDraft.error} />}
               {checkout.error && <ErrorNotice error={checkout.error} />}
-              {completing && hasForm && (
-                <label class="flex w-fit items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={completeVisit}
-                    onChange={(event) => setCompleteVisit(event.currentTarget.checked)}
-                  />
-                  Complete visit
-                </label>
-              )}
-              <div class="flex flex-wrap items-center justify-between gap-3">
+              <div
+                class={`flex flex-wrap justify-between gap-3 ${completing ? "items-end" : "items-center"}`}
+              >
                 <Button
                   type="button"
                   variant="secondary"
@@ -1104,7 +1121,13 @@ function OrderItems({
                 >
                   {completing ? "Back to gather order" : "Back to confirm visit"}
                 </Button>
-                <div class="flex flex-wrap items-center gap-3">
+                <div
+                  class={
+                    completing
+                      ? "flex flex-col items-end gap-3"
+                      : "flex flex-wrap items-center gap-3"
+                  }
+                >
                   {!completing && hasForm && (
                     <p class="text-sm tabular-nums text-slate-600">
                       Resources selected: {resources.length}
@@ -1123,6 +1146,16 @@ function OrderItems({
                     >
                       Reload stock
                     </Button>
+                  )}
+                  {completing && hasForm && (
+                    <label class="flex w-fit items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={completeVisit}
+                        onChange={(event) => setCompleteVisit(event.currentTarget.checked)}
+                      />
+                      Complete visit
+                    </label>
                   )}
                   {hasForm && (
                     <Button
