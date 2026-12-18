@@ -141,6 +141,11 @@ export const personLookupRequestSchema = z.object({
   birthday: birthdaySchema,
   trackerToken: text(),
 });
+export const volunteerRegistrationRequestSchema = personLookupRequestSchema.extend({
+  firstName: text().max(100),
+  lastName: text().max(100),
+  birthday: z.iso.date(),
+});
 export const personLookupResponseSchema = z.object({
   facilityId: text(),
   sessionToken: text(),
@@ -222,6 +227,7 @@ export type TimeTrackerFacilityOption = z.infer<typeof nameIdSchema>;
 export type TimeTrackerSetupRequest = z.infer<typeof timeTrackerSetupRequestSchema>;
 export type TimeTrackerSetupResponse = z.infer<typeof timeTrackerSetupResponseSchema>;
 export type PersonLookupRequest = z.infer<typeof personLookupRequestSchema>;
+export type VolunteerRegistrationRequest = z.infer<typeof volunteerRegistrationRequestSchema>;
 export type PersonLookupResponse = z.infer<typeof personLookupResponseSchema>;
 export type VolunteerBadgeLookupRequest = z.infer<typeof volunteerBadgeLookupRequestSchema>;
 export type TimeEntry = z.infer<typeof timeEntrySchema>;

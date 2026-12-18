@@ -6,6 +6,7 @@ import {
   type IncomeBandSettings,
   type PaginationCursor,
   type Person,
+  type VolunteerRegistrationRequest,
 } from "@thecaringplace/open-pantry-contracts";
 import { randomUUID } from "node:crypto";
 import {
@@ -46,6 +47,128 @@ function personSearchCondition(fields: readonly string[], term: string) {
 
 function personRoleCondition(roles: readonly Person["roles"][number][]) {
   return sql<boolean>`people.roles && ARRAY[${sql.join(roles.map((role) => sql`${role}`))}]::text[]`;
+}
+
+function volunteerBirthdayMatches(db: Database, month: number, day: number) {
+  return db
+    .selectFrom("people")
+    .select(["id", "firstName", "lastName"])
+    .where("birthdayMonth", "=", month)
+    .where("birthdayDay", "=", day)
+    .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`);
+}
+
+function matchesLastName(person: Pick<Person, "lastName">, lastName: string) {
+  return person.lastName?.trim().toLocaleLowerCase() === lastName.toLocaleLowerCase();
+}
+
+export async function registerVolunteerPerson(
+  transaction: PersonTransaction,
+  {
+    firstName,
+    lastName,
+    birthday,
+  }: Pick<VolunteerRegistrationRequest, "firstName" | "lastName" | "birthday">,
+  now: string,
+) {
+  const month = Number(birthday.slice(5, 7));
+  const day = Number(birthday.slice(8, 10));
+  // Serialize kiosk registrations that could collide in manual sign-in across facilities.
+  await sql`select pg_advisory_xact_lock(hashtext('tracker-volunteer-registration'), ${month * 100 + day}::int)`.execute(
+    transaction,
+  );
+  const candidates = await transaction
+    .selectFrom("people")
+    .select(["id", "firstName", "lastName", "roles", "status", "birthdayMonth", "birthdayDay"])
+    .select(sql<boolean | null>`birthday = ${birthday}::date`.as("matchesBirthDate"))
+    .where((eb) =>
+      eb.or([
+        eb("birthday", "=", birthday),
+        eb.and([
+          eb("birthdayMonth", "=", month),
+          eb("birthdayDay", "=", day),
+          personRoleCondition(["volunteer"]),
+        ]),
+        eb.and([
+          eb("birthday", "is", null),
+          sql<boolean>`lower(btrim("firstName")) = lower(${firstName}) and lower(btrim("lastName")) = lower(${lastName})`,
+        ]),
+      ]),
+    )
+    .orderBy("id")
+    .forUpdate()
+    .execute();
+  const sameName = candidates.filter(
+    (person) =>
+      matchesLastName(person, lastName) &&
+      person.firstName?.trim().toLocaleLowerCase() === firstName.toLocaleLowerCase(),
+  );
+  const [match, otherMatch] = sameName.filter((person) => person.matchesBirthDate);
+  const unverifiedMatch = sameName.some(
+    (person) =>
+      person.matchesBirthDate === null &&
+      (person.birthdayMonth === null || person.birthdayMonth === month) &&
+      (person.birthdayDay === null || person.birthdayDay === day),
+  );
+  if (otherMatch || unverifiedMatch || (match && match.status !== "active")) {
+    return undefined;
+  }
+
+  // Don't introduce a collision in last-name/month-day sign-in.
+  const alreadyUsesSignIn =
+    match?.roles.includes("volunteer") &&
+    match.birthdayMonth === month &&
+    match.birthdayDay === day;
+  if (
+    !alreadyUsesSignIn &&
+    candidates.some(
+      (person) =>
+        person.roles.includes("volunteer") &&
+        person.birthdayMonth === month &&
+        person.birthdayDay === day &&
+        matchesLastName(person, lastName),
+    )
+  ) {
+    return undefined;
+  }
+
+  if (match) {
+    if (!alreadyUsesSignIn) {
+      await transaction
+        .updateTable("people")
+        .set({
+          roles: match.roles.includes("volunteer") ? match.roles : [...match.roles, "volunteer"],
+          birthdayMonth: month,
+          birthdayDay: day,
+          updatedBy: match.id,
+          updatedAt: now,
+        })
+        .where("id", "=", match.id)
+        .execute();
+    }
+    return { person: match, reused: true };
+  }
+
+  const id = randomUUID();
+  const person = await transaction
+    .insertInto("people")
+    .values({
+      id,
+      firstName,
+      lastName,
+      birthday,
+      birthdayMonth: month,
+      birthdayDay: day,
+      roles: ["volunteer"],
+      status: "active",
+      createdBy: id,
+      createdAt: now,
+      updatedBy: id,
+      updatedAt: now,
+    })
+    .returning(["id", "firstName", "lastName"])
+    .executeTakeFirstOrThrow();
+  return { person, reused: false };
 }
 
 function personCursorCondition(
@@ -170,15 +293,13 @@ export class PeopleRepository {
     }
     return query.executeTakeFirst();
   }
-  findVolunteersByBirthday(month: number, day: number) {
-    return this.db
-      .selectFrom("people")
-      .selectAll()
-      .where("birthdayMonth", "=", month)
-      .where("birthdayDay", "=", day)
+  async findActiveVolunteersForLookup(lastName: string, birthday: string) {
+    const month = Number(birthday.slice(0, 2));
+    const day = Number(birthday.slice(3, 5));
+    const candidates = await volunteerBirthdayMatches(this.db, month, day)
       .where("status", "=", "active")
-      .where(sql<boolean>`roles @> ARRAY['volunteer']::text[]`)
       .execute();
+    return candidates.filter((person) => matchesLastName(person, lastName));
   }
   getVolunteerBadgeEligible(personId: string) {
     return this.db
