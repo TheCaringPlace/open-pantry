@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { useQuery } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
 import type { RecentItem } from "@thecaringplace/open-pantry-contracts";
-import { ActionLink, ErrorNotice } from "@thecaringplace/open-pantry-ui";
+import { ActionLink, ActionMenu, ErrorNotice, MenuItemLink } from "@thecaringplace/open-pantry-ui";
 import {
   BarChart3,
   Building2,
@@ -22,6 +22,7 @@ import {
 import { AdminCard } from "../components/AdminCard.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { PeopleSearch } from "../people/PeopleSearch.js";
+import { PersonQuickActions } from "../people/PersonQuickActions.js";
 import { getDailyActivity } from "../reports/api.js";
 import { getRecentItems } from "./recent-items-api.js";
 import { usePortalAuth } from "../auth/PortalAuthContext.js";
@@ -37,6 +38,8 @@ export default function PortalHomePage() {
     canManageFundraising;
   const canManagePeople =
     hasPermission("writeContent") || hasPermission("manageOperations") || canManageFundraising;
+  const canWriteContent = hasPermission("writeContent");
+  const canLogTime = canWriteContent && hasPermission("manageUsers");
   const canAccessAdmin =
     hasPermission("manageOperations") ||
     hasPermission("manageUsers") ||
@@ -218,13 +221,36 @@ export default function PortalHomePage() {
           title="Find people"
           description="Search people by name, email, or phone."
           placeholder="Enter a name"
-          renderResultAction={({ id }) =>
-            canManagePeople && (
-              <ActionLink href={`/portal/people/${encodeURIComponent(id)}`}>
-                Manage person
-              </ActionLink>
-            )
-          }
+          renderResultAction={({ id, roles }) => {
+            const hasQuickActions =
+              (roles.includes("client") && canWriteContent) ||
+              (roles.includes("volunteer") && canLogTime) ||
+              (roles.includes("donor") && canManageFundraising);
+            if (!canManagePeople && !hasQuickActions) {
+              return null;
+            }
+            return (
+              <ActionMenu>
+                {canManagePeople && (
+                  <MenuItemLink href={`/portal/people/${encodeURIComponent(id)}`}>
+                    Manage person
+                  </MenuItemLink>
+                )}
+                {canManagePeople && hasQuickActions && (
+                  <div class="my-1 border-t border-slate-200" />
+                )}
+                <PersonQuickActions
+                  personId={id}
+                  roles={roles}
+                  canStartOrder={canWriteContent}
+                  canCreateVisit={canWriteContent}
+                  canLogTime={canLogTime}
+                  canLogDonation={canManageFundraising}
+                  presentation="menu"
+                />
+              </ActionMenu>
+            );
+          }}
         />
       )}
     </>

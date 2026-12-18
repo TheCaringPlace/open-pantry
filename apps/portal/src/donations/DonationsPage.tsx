@@ -1,6 +1,12 @@
 import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
-import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import { useQueryClient } from "@tanstack/preact-query";
+import {
+  ErrorNotice,
+  MenuItemLink,
+  Notice,
+  PrimaryActionLink,
+} from "@thecaringplace/open-pantry-ui";
 import type { DonationListItem } from "@thecaringplace/open-pantry-contracts";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -11,9 +17,19 @@ import { Table, TableHead, TH } from "../components/Table.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
 import { useRecentItem } from "../home/useRecentItem.js";
-import { listDonationsPage } from "./api.js";
+import { deleteDonation, listDonationsPage } from "./api.js";
 import { formatLocalDate } from "../shared/formatting.js";
 import { createCurrencyFormatter } from "../shared/currency.js";
+import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import {
+  SelectableTableRow,
+  TableSelectionBar,
+  TableSelectionCell,
+  TableSelectionHeaderCell,
+  TableSelectionMenu,
+  useTableSelectionDelete,
+  useTableSelection,
+} from "../components/table-selection.js";
 
 const currencyFormat = createCurrencyFormatter("USD");
 
@@ -21,6 +37,33 @@ export default function DonationsPage({
   campaignId,
   personId,
 }: { campaignId?: string; personId?: string } = {}) {
+  const { hasPermission } = usePortalAuth();
+  const canDeleteDonations = hasPermission("manageFundraising");
+  const queryClient = useQueryClient();
+  const {
+    selectedItems: selectedDonations,
+    selectedIds,
+    updateSelection,
+    updatePageSelection,
+    removeSelected,
+    clearSelection,
+    isPageSelected,
+  } = useTableSelection<DonationListItem>();
+  const selectionDelete = useTableSelectionDelete({
+    selectedItems: selectedDonations,
+    removeSelected,
+    deleteSelectedItems: (items) =>
+      Promise.allSettled(
+        items.map(async ({ id }) => {
+          await deleteDonation(id);
+          return id;
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["donations"] }),
+    canDelete: canDeleteDonations,
+    singularLabel: "donation",
+    pluralLabel: "donations",
+  });
   useRecentItem(campaignId || personId ? null : { type: "page", link: "/portal/donations" });
   const { fields: filterFields } = useAdvancedFilterFields("donation");
   const typeLabels = Object.fromEntries(
@@ -48,6 +91,12 @@ export default function DonationsPage({
     error,
     reload,
   } = usePagedData<DonationListItem>(["donations", campaignId, personId], loadPage);
+  const selectedDonation = selectedDonations.length === 1 ? selectedDonations[0] : undefined;
+
+  function updateDonationSelection(donation: DonationListItem, selected: boolean) {
+    updateSelection(donation, selected);
+    selectionDelete.clearMessages();
+  }
 
   return (
     <>
@@ -75,6 +124,8 @@ export default function DonationsPage({
         class="space-y-5"
       >
         {error && <PagedDataError error={error} onRetry={reload} />}
+        {selectionDelete.error && <ErrorNotice error={selectionDelete.error} />}
+        {selectionDelete.notice && <Notice>{selectionDelete.notice}</Notice>}
         <AdvancedFilters
           searchControl={
             <SearchField
@@ -89,15 +140,48 @@ export default function DonationsPage({
           onApply={setFilters}
           disabled={loading}
         />
+        <TableSelectionBar
+          count={selectedDonations.length}
+          singularLabel="donation"
+          pluralLabel="donations"
+          onClear={() => {
+            clearSelection();
+            selectionDelete.clearMessages();
+          }}
+        >
+          {selectedDonations.length > 0 && (
+            <TableSelectionMenu
+              selectedCount={selectedDonations.length}
+              singleItemActions={
+                selectedDonation && (
+                  <MenuItemLink
+                    href={`/portal/donations/${encodeURIComponent(selectedDonation.id)}`}
+                  >
+                    Manage
+                  </MenuItemLink>
+                )
+              }
+              canDelete={canDeleteDonations}
+              isDeleting={selectionDelete.isPending}
+              onDelete={() => void selectionDelete.deleteSelected()}
+              disabledDeleteMessage="Fundraising access is required to delete donations."
+            />
+          )}
+        </TableSelectionBar>
         <Table loading={loading}>
           <TableHead>
             <tr>
+              <TableSelectionHeaderCell
+                label="Select all donations on this page"
+                checked={isPageSelected(donations)}
+                disabled={loading || donations.length === 0}
+                onChange={(selected) => updatePageSelection(donations, selected)}
+              />
               <TH>Date</TH>
               <TH>Person</TH>
               {!campaignId && <TH>Campaign</TH>}
               <TH>Type</TH>
               <TH>Amount</TH>
-              <TH class="text-right">Manage</TH>
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
@@ -125,7 +209,16 @@ export default function DonationsPage({
             )}
             {donations.length > 0 &&
               donations.map((donation) => (
-                <tr class="hover:bg-slate-50" key={donation.id}>
+                <SelectableTableRow
+                  selected={selectedIds.has(donation.id)}
+                  onSelectionChange={(selected) => updateDonationSelection(donation, selected)}
+                  key={donation.id}
+                >
+                  <TableSelectionCell
+                    label={`Select donation from ${donation.personName || "unnamed person"} on ${formatLocalDate(donation.date)}`}
+                    checked={selectedIds.has(donation.id)}
+                    onChange={(selected) => updateDonationSelection(donation, selected)}
+                  />
                   <td class="px-4 py-4 text-sm text-slate-700">{formatLocalDate(donation.date)}</td>
                   <td class="px-4 py-4">
                     <a
@@ -144,12 +237,7 @@ export default function DonationsPage({
                   <td class="px-4 py-4 text-sm text-slate-700">
                     {currencyFormat.format(donation.amount)}
                   </td>
-                  <td class="px-4 py-4 text-right">
-                    <ActionLink href={`/portal/donations/${encodeURIComponent(donation.id)}`}>
-                      Manage
-                    </ActionLink>
-                  </td>
-                </tr>
+                </SelectableTableRow>
               ))}
           </tbody>
         </Table>

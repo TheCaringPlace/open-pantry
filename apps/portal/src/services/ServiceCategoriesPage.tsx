@@ -1,6 +1,12 @@
 import { useCallback } from "preact/hooks";
+import { useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
-import { ActionLink, PrimaryActionLink } from "@thecaringplace/open-pantry-ui";
+import {
+  ErrorNotice,
+  MenuItemLink,
+  Notice,
+  PrimaryActionLink,
+} from "@thecaringplace/open-pantry-ui";
 import type { AdvancedFilterField } from "@thecaringplace/open-pantry-ui";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
 import { serviceCategorySchema, type ServiceCategory } from "@thecaringplace/open-pantry-contracts";
@@ -13,8 +19,17 @@ import { PageHeading } from "../components/PageHeading.js";
 import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
 import { usePagedData } from "../components/usePagedData.js";
-import { listServiceCategoriesPage } from "./api.js";
+import { deleteServiceCategory, listServiceCategoriesPage } from "./api.js";
 import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import {
+  SelectableTableRow,
+  TableSelectionBar,
+  TableSelectionCell,
+  TableSelectionHeaderCell,
+  TableSelectionMenu,
+  useTableSelection,
+  useTableSelectionDelete,
+} from "../components/table-selection.js";
 
 const requirementLabels: Record<string, string> = {
   photoId: "Photo ID",
@@ -56,6 +71,8 @@ const categorySortFields: AdvancedFilterField[] = [{ key: "name", label: "Catego
 
 export default function ServiceCategoriesPage() {
   const canManageOperations = usePortalAuth().hasPermission("manageOperations");
+  const queryClient = useQueryClient();
+  const selection = useTableSelection<ServiceCategory>();
   const loadPage = useCallback(
     (query: Parameters<typeof listServiceCategoriesPage>[0]) => listServiceCategoriesPage(query),
     [],
@@ -82,6 +99,24 @@ export default function ServiceCategoriesPage() {
     sortDirection: "asc",
     sortType: "text",
   });
+  const selectionDelete = useTableSelectionDelete({
+    selectedItems: selection.selectedItems,
+    removeSelected: selection.removeSelected,
+    deleteSelectedItems: (items) =>
+      Promise.allSettled(
+        items.map(async ({ id }) => {
+          await deleteServiceCategory(id);
+          return id;
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["service-categories"] }),
+    canDelete: canManageOperations,
+    singularLabel: "service category",
+    pluralLabel: "service categories",
+    getSingleTarget: ({ name }) => `service category ${name}`,
+  });
+  const selectedCategory =
+    selection.selectedItems.length === 1 ? selection.selectedItems[0] : undefined;
 
   return (
     <>
@@ -106,6 +141,8 @@ export default function ServiceCategoriesPage() {
       />
       <section aria-label="Service categories list" class="space-y-5">
         {error && <PagedDataError error={error} onRetry={reload} />}
+        {selectionDelete.error && <ErrorNotice error={selectionDelete.error} />}
+        {selectionDelete.notice && <Notice>{selectionDelete.notice}</Notice>}
         <AdvancedFilters
           searchControl={
             <SearchField
@@ -131,12 +168,42 @@ export default function ServiceCategoriesPage() {
           onApply={setFilters}
           disabled={loading}
         />
+        <TableSelectionBar
+          count={selection.selectedItems.length}
+          singularLabel="service category"
+          pluralLabel="service categories"
+          onClear={() => {
+            selection.clearSelection();
+            selectionDelete.clearMessages();
+          }}
+        >
+          <TableSelectionMenu
+            selectedCount={selection.selectedItems.length}
+            singleItemActions={
+              selectedCategory && canManageOperations ? (
+                <MenuItemLink
+                  href={`/portal/service-categories/${encodeURIComponent(selectedCategory.id)}`}
+                >
+                  Manage
+                </MenuItemLink>
+              ) : undefined
+            }
+            canDelete={canManageOperations}
+            isDeleting={selectionDelete.isPending}
+            onDelete={() => void selectionDelete.deleteSelected()}
+            disabledDeleteMessage="Operations access is required to delete service categories."
+          />
+        </TableSelectionBar>
         <Table loading={loading}>
           <TableHead>
             <tr>
+              <TableSelectionHeaderCell
+                checked={selection.isPageSelected(categories)}
+                disabled={loading || categories.length === 0}
+                onChange={(selected) => selection.updatePageSelection(categories, selected)}
+              />
               <TH>Category</TH>
               <TH>Frequency limit</TH>
-              <TH class="text-right">Manage</TH>
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
@@ -156,7 +223,16 @@ export default function ServiceCategoriesPage() {
             )}
             {categories.length > 0 &&
               categories.map((category) => (
-                <tr class="hover:bg-slate-50" key={category.id}>
+                <SelectableTableRow
+                  key={category.id}
+                  selected={selection.selectedIds.has(category.id)}
+                  onSelectionChange={(selected) => selection.updateSelection(category, selected)}
+                >
+                  <TableSelectionCell
+                    checked={selection.selectedIds.has(category.id)}
+                    label={`Select ${category.name}`}
+                    onChange={(selected) => selection.updateSelection(category, selected)}
+                  />
                   <td class="px-4 py-4 font-semibold">
                     {canManageOperations ? (
                       <a
@@ -174,16 +250,7 @@ export default function ServiceCategoriesPage() {
                     {category.periodUnit}
                     {category.per === 1 ? "" : "s"}
                   </td>
-                  <td class="px-4 py-4 text-right">
-                    {canManageOperations && (
-                      <ActionLink
-                        href={`/portal/service-categories/${encodeURIComponent(category.id)}`}
-                      >
-                        Manage
-                      </ActionLink>
-                    )}
-                  </td>
-                </tr>
+                </SelectableTableRow>
               ))}
           </tbody>
         </Table>

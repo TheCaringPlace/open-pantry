@@ -54,7 +54,9 @@ const PersonDetailsRoute = lazyPage<{ personId: string; visitId?: string; tab?: 
   import("./people/PersonRoutes.js").then(({ PersonDetailsRoute: Page }) => ({ default: Page })),
 );
 const VisitsPage = lazyPage(() => import("./visits/VisitsPage.js"));
-const VisitFormPage = lazyPage(() => import("./visits/VisitFormPage.js"));
+const VisitFormPage = lazyPage<{ visitId?: string; personId?: string }>(
+  () => import("./visits/VisitFormPage.js"),
+);
 const OrdersPage = lazyPage(() => import("./orders/OrdersPage.js"));
 const MyOrdersPage = lazyPage(() => import("./orders/MyOrdersPage.js"));
 const ProductCategoriesPage = lazyPage(() => import("./orders/ProductCategoriesPage.js"));
@@ -305,12 +307,12 @@ function AuthenticatedPortalApp() {
             {routesWhen(
               canWriteContent,
               <Route component={PersonCreateRoute} path="/portal/people/new" />,
+              <Route component={VisitFormPage} path="/portal/people/:personId/visits/new" />,
               <Route
                 component={PersonDetailsRoute}
                 tab="visits"
                 path="/portal/people/:personId/visits/:visitId"
               />,
-              <Route component={VisitsPage} path="/portal/visits/new" />,
               <Route component={TimeEntryFormPage} path="/portal/time-entries/new" />,
               <Route component={TimeEntryFormPage} path="/portal/time-entries/:timeEntryId" />,
             )}
