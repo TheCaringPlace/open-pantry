@@ -115,6 +115,9 @@ describe("portal against the real API and PGlite", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     await screen.findByRole("heading", { name: "Welcome to Open Pantry" });
+    expect(screen.getByRole("link", { name: "Start order" }).getAttribute("href")).toBe(
+      "/portal/orders/new",
+    );
     await screen.findByText("Unique clients served");
 
     expect(requests).toContain("POST /api/auth/sign-in/email");
