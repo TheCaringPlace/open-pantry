@@ -6,7 +6,7 @@ import {
   type AccessPermission,
   type RoleAccessSettings,
 } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { Info, Plus, Trash2 } from "lucide-preact";
 import { getRoleAccess, updateRoleAccess } from "./api.js";
 import { AdminCard } from "../components/AdminCard.js";
@@ -24,13 +24,13 @@ const permissions: { id: AccessPermission; label: string; description: string }[
     id: "writeContent",
     label: "Write content",
     description:
-      "Create and edit people, household-member, and visit records, including your own time entries. User access remains limited to names and IDs; other users' time entries require user management access. Facility and service changes require operations management.",
+      "Take pantry orders and create and edit people, household-member, and visit records, including your own time entries. User access remains limited to names and IDs; other users' time entries require user management access. Facility and service changes require operations management.",
   },
   {
     id: "manageOperations",
     label: "Operations management",
     description:
-      "Create and edit facilities, service types, and service categories; generate facility time-tracker setup codes.",
+      "Create and edit facilities, service types, service categories, and order forms; generate facility time-tracker setup codes.",
   },
   {
     id: "manageFundraising",
@@ -164,11 +164,7 @@ export function RoleAccessPage() {
         read/write access to the user's own profile are always included. Admin is built in and
         always has every permission; it is not configured here.
       </p>
-      {error && (
-        <Notice tone="warning" role="alert">
-          <ErrorContent error={error} />
-        </Notice>
-      )}
+      {error && <ErrorNotice error={error} />}
       {loading ? (
         <p class="text-slate-500">Loading role access…</p>
       ) : (

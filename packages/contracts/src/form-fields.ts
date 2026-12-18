@@ -13,10 +13,22 @@ import {
   fieldTypeSchema,
   formFieldSchema,
   formsResponseSchema,
+  type CustomFieldDefinition,
   type FieldEntity,
   type FormsConfiguration,
   type FormsResponse,
 } from "./fields.js";
+
+export function resolveCustomField(field: CustomFieldDefinition) {
+  return {
+    ...field,
+    isRequired: false,
+    isNullable: false,
+    isProtected: false,
+    isVisible: true,
+    isCustom: true,
+  };
+}
 
 export const entitySchemas = {
   person: personProfileSchema,
@@ -172,14 +184,7 @@ export function resolveForms(configuration: FormsConfiguration): FormsResponse {
             isVisible: override?.isVisible ?? true,
           };
         });
-        const customFields = (config?.customFields ?? []).map((field) => ({
-          ...field,
-          isRequired: false,
-          isNullable: false,
-          isProtected: false,
-          isVisible: true,
-          isCustom: true,
-        }));
+        const customFields = (config?.customFields ?? []).map(resolveCustomField);
         return [entityType, { fields: [...builtins, ...customFields] }];
       }),
     ),

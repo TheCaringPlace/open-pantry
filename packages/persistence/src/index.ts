@@ -1,20 +1,30 @@
-import {
-  facilitySchema,
-  donationSchema,
-  campaignSchema,
-  householdMemberSchema,
-  personSchema,
-  visitSchema,
-  serviceCategorySchema,
-  serviceDefinitionSchema,
-  timeEntrySchema,
-  userSchema,
+import type {
+  Campaign,
+  CompleteOrder,
+  Donation,
+  Facility,
+  FinancialSummaryRow,
+  HouseholdMember,
+  ManagedProduct,
+  Person,
+  ServiceCategory,
+  ServiceDefinition,
+  TimeEntry,
+  User,
+  Visit,
+  VisitAdministration,
+  VisitOrder,
 } from "@thecaringplace/open-pantry-contracts";
-import { Kysely, PostgresDialect, type ColumnType } from "kysely";
+import {
+  Kysely,
+  PostgresDialect,
+  type ColumnType,
+  type InsertObject,
+  type SelectType,
+} from "kysely";
 import { Pool, types } from "pg";
-import type { z } from "zod";
-import { applicationSchemaSql } from "./application-schema.js";
-import type { InsertObject } from "kysely";
+import type { MigratedDatabase } from "./generated-schema.js";
+import { migrateDatabase } from "./migrations/run.js";
 import { AttachmentRepository } from "./repositories/attachments.js";
 import { CampaignRepository } from "./repositories/campaigns.js";
 import { ClientBadgeRepository } from "./repositories/client-badges.js";
@@ -22,6 +32,7 @@ import { DonationRepository } from "./repositories/donations.js";
 import { FacilityRepository } from "./repositories/facilities.js";
 import { FinancialSummaryRepository } from "./repositories/financial-summaries.js";
 import { NoteRepository } from "./repositories/notes.js";
+import { OrderRepository } from "./repositories/orders.js";
 import { PeopleRepository } from "./repositories/people.js";
 import { PersonalAccessTokenRepository } from "./repositories/personal-access-tokens.js";
 import { ServiceCategoryRepository } from "./repositories/service-categories.js";
@@ -32,76 +43,87 @@ import { VisitRepository } from "./repositories/visits.js";
 import { VolunteerBadgeRepository } from "./repositories/volunteer-badges.js";
 import { executeReportQueries } from "./report-queries.js";
 
-export { applicationSchemaSql } from "./application-schema.js";
 export { advancedFilterCondition, searchPattern } from "./query-helpers.js";
 export { jsonb } from "./sql.js";
 
-type DatabaseRow<T extends object> = {
-  [K in keyof T]: ColumnType<T[K], T[K] | undefined, T[K]>;
+// Use generated rows directly unless a contract gives a column a more precise type.
+type DomainRows = {
+  campaigns: Campaign;
+  donations: Donation;
+  facilities: Facility;
+  financialSummaries: Omit<FinancialSummaryRow, "month"> & { month: number };
+  householdMembers: HouseholdMember;
+  people: Omit<Person, "householdMembers">;
+  products: Omit<ManagedProduct, "quantity"> & {
+    facilityId: Facility["id"];
+    quantity: Extract<ManagedProduct, { status: "on_hand" }>["quantity"] | null;
+  };
+  serviceCategories: ServiceCategory;
+  serviceDefinitions: ServiceDefinition;
+  timeEntries: TimeEntry;
+  user: Omit<User, keyof AuthUserFields>;
+  visitAdministrations: Omit<VisitAdministration, "comments"> & {
+    visitId: string;
+    position: number;
+    comments: string | null;
+    order: VisitOrder | null;
+  };
+  visits: Omit<Visit, "administrations" | "order"> & {
+    orderDraft: { actorId: string; input: CompleteOrder } | null;
+  };
 };
 
-export type PersistenceDatabase = {
-  campaigns: DatabaseRow<z.output<typeof campaignSchema>>;
-  donations: DatabaseRow<z.output<typeof donationSchema>>;
-  facilities: DatabaseRow<z.output<typeof facilitySchema>>;
-  financialSummaries: {
-    year: number;
-    month: number;
-    type: "income" | "expense";
-    category: string;
-    name: string;
-    value: number;
+type AuthUserFields = Pick<
+  User,
+  | "name"
+  | "email"
+  | "emailVerified"
+  | "role"
+  | "createdAt"
+  | "updatedAt"
+  | "banned"
+  | "banReason"
+  | "banExpires"
+>;
+
+// A refinement must cover the same columns and keep their values assignable to the SQL types.
+// Generated columns carry the optional-insert marker for SQL defaults and nullable columns.
+type RefineRow<Physical, Domain> = keyof Domain extends keyof Physical
+  ? keyof Physical extends keyof Domain
+    ? {
+        [Column in keyof Physical]: Column extends keyof Domain
+          ? Physical[Column] extends ColumnType<unknown, unknown, unknown>
+            ? ColumnType<Domain[Column], Domain[Column] | undefined, Domain[Column]>
+            : Domain[Column]
+          : never;
+      }
+    : never
+  : never;
+
+type RefinedDatabase<
+  Rows extends {
+    [Table in keyof DomainRows]: Table extends keyof MigratedDatabase
+      ? Record<Exclude<keyof Rows[Table], keyof MigratedDatabase[Table]>, never> & {
+          [Column in keyof MigratedDatabase[Table]]: SelectType<MigratedDatabase[Table][Column]>;
+        }
+      : never;
+  },
+> = {
+  [Table in keyof MigratedDatabase]: Table extends keyof Rows
+    ? RefineRow<MigratedDatabase[Table], Rows[Table]>
+    : MigratedDatabase[Table];
+};
+
+type ApplicationDatabase = RefinedDatabase<DomainRows>;
+export type PersistenceDatabase = Omit<ApplicationDatabase, "user"> & {
+  // Better Auth adds these identity columns after the application migrations finish.
+  user: ApplicationDatabase["user"] & {
+    [Column in keyof AuthUserFields]: ColumnType<
+      AuthUserFields[Column],
+      AuthUserFields[Column] | undefined,
+      AuthUserFields[Column]
+    >;
   };
-  householdMembers: DatabaseRow<z.output<typeof householdMemberSchema>>;
-  notes: {
-    id: string;
-    note: string;
-    personId: string | null;
-    visitId: string | null;
-    campaignId: string | null;
-    donationId: string | null;
-    createdBy: ColumnType<string | null, string | null | undefined, string | null>;
-    createdAt: ColumnType<string, string | undefined, string>;
-    updatedBy: ColumnType<string | null, string | null | undefined, string | null>;
-    updatedAt: ColumnType<string, string | undefined, string>;
-  };
-  attachments: {
-    id: string;
-    originalName: string;
-    storageName: string;
-    contentType: string;
-    sizeBytes: number;
-    description: string;
-    tags: string[];
-    personId: string | null;
-    visitId: string | null;
-    createdBy: ColumnType<string | null, string | null | undefined, string | null>;
-    createdAt: ColumnType<string, string | undefined, string>;
-    updatedBy: ColumnType<string | null, string | null | undefined, string | null>;
-    updatedAt: ColumnType<string, string | undefined, string>;
-  };
-  people: DatabaseRow<Omit<z.output<typeof personSchema>, "householdMembers">>;
-  serviceCategories: DatabaseRow<z.output<typeof serviceCategorySchema>>;
-  serviceDefinitions: DatabaseRow<z.output<typeof serviceDefinitionSchema>>;
-  timeEntries: DatabaseRow<z.output<typeof timeEntrySchema>>;
-  user: DatabaseRow<z.output<typeof userSchema>>;
-  volunteerBadges: {
-    id: string;
-    personId: string;
-    tokenHash: string;
-    tokenCiphertext: string;
-    createdAt: ColumnType<string, string | undefined, string>;
-    revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
-  };
-  clientBadges: {
-    id: string;
-    personId: string;
-    tokenHash: string;
-    tokenCiphertext: string;
-    createdAt: ColumnType<string, string | undefined, string>;
-    revokedAt: ColumnType<string | null, string | null | undefined, string | null>;
-  };
-  visits: DatabaseRow<z.output<typeof visitSchema>>;
 };
 
 export interface Persistence {
@@ -113,6 +135,7 @@ export interface Persistence {
   readonly facilityRepository: FacilityRepository;
   readonly financialSummaryRepository: FinancialSummaryRepository;
   readonly noteRepository: NoteRepository;
+  readonly orderRepository: OrderRepository;
   readonly peopleRepository: PeopleRepository;
   readonly personalAccessTokenRepository: PersonalAccessTokenRepository;
   readonly serviceCategoryRepository: ServiceCategoryRepository;
@@ -131,7 +154,7 @@ export interface Persistence {
     batchSize: number,
   ): Promise<void>;
   checkConnection(): Promise<void>;
-  ensureSchema(): Promise<void>;
+  migrate(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -158,6 +181,7 @@ export function createPersistence(databaseUrl: string): Persistence {
     facilityRepository: new FacilityRepository(db),
     financialSummaryRepository: new FinancialSummaryRepository(pool),
     noteRepository: new NoteRepository(db),
+    orderRepository: new OrderRepository(db),
     peopleRepository: new PeopleRepository(db),
     personalAccessTokenRepository: new PersonalAccessTokenRepository(pool),
     serviceCategoryRepository: new ServiceCategoryRepository(db),
@@ -176,9 +200,7 @@ export function createPersistence(databaseUrl: string): Persistence {
       }
     },
     checkConnection: () => pool.query("select 1").then(() => undefined),
-    async ensureSchema() {
-      await pool.query(applicationSchemaSql);
-    },
+    migrate: () => migrateDatabase(db),
     async close() {
       await db.destroy();
     },

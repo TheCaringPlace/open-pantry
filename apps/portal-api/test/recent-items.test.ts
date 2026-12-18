@@ -8,10 +8,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
-import {
-  applicationSchemaSql,
-  type PersistenceDatabase,
-} from "@thecaringplace/open-pantry-persistence";
+import { type PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerUserRoutes } from "@thecaringplace/open-pantry-portal-api/users/routes.js";
@@ -32,7 +29,10 @@ describe("recent items API", () => {
   beforeAll(async () => {
     database = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(database) });
-    await database.exec(applicationSchemaSql);
+    const connected = await connectTestPersistence(database);
+    const { persistence } = connected;
+    closePersistence = connected.close;
+    await persistence.migrate();
     await database.query('INSERT INTO "user" (id, "recentItems") VALUES ($1, $2)', [
       "user-1",
       "[]",
@@ -48,8 +48,8 @@ describe("recent items API", () => {
       );
     }
     await database.query(
-      'INSERT INTO visits (id, "occurredAt", status, "legacyId", "clientId", administrations) VALUES ($1, $2, $3, $4, $5, $6)',
-      ["visit-1", "2025-08-03T00:00:00.000Z", "completed", "legacy-visit-1", "person-1", "[]"],
+      'INSERT INTO visits (id, "occurredAt", status, "legacyId", "clientId") VALUES ($1, $2, $3, $4, $5)',
+      ["visit-1", "2025-08-03T00:00:00.000Z", "completed", "legacy-visit-1", "person-1"],
     );
     await database.query(
       'INSERT INTO campaigns (id, name, "startDate", "endDate", target) VALUES ($1, $2, $3, $4, $5)',
@@ -74,9 +74,6 @@ describe("recent items API", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const connected = await connectTestPersistence(database);
-    const { persistence } = connected;
-    closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-recent-items-test-"));
     const settings = new SettingsStore(settingsDirectory);

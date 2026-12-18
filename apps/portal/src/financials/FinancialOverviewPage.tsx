@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
-import { ActionLink, ErrorContent, Notice } from "@thecaringplace/open-pantry-ui";
+import { ActionLink, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import type { FinancialType } from "@thecaringplace/open-pantry-contracts";
 import { PageHeading } from "../components/PageHeading.js";
 import { AdminCard } from "../components/AdminCard.js";
@@ -27,11 +27,7 @@ export default function FinancialOverviewPage() {
     return <p class="text-sm text-slate-500">Loading Financials overview…</p>;
   }
   if (error || !overview) {
-    return (
-      <Notice tone="warning" role="alert">
-        <ErrorContent error={error ?? "Financials overview is unavailable."} />
-      </Notice>
-    );
+    return <ErrorNotice error={error ?? "Financials overview is unavailable."} />;
   }
 
   return (

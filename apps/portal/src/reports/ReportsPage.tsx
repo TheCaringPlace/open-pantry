@@ -8,11 +8,11 @@ import type {
   ReportSection,
 } from "@thecaringplace/open-pantry-contracts";
 import {
-  ErrorContent,
   Notice,
   PrimaryActionLink,
   Button,
   RequiredIndicator,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import { Download, FileDown } from "lucide-preact";
 import { AdminCard } from "../components/AdminCard.js";
@@ -98,11 +98,7 @@ export default function ReportsPage({ reportId }: { reportId?: string }) {
         <div class="flex flex-wrap items-start justify-between gap-4">
           <PageHeading title="Reports" />
         </div>
-        {error && (
-          <Notice tone="warning" role="alert">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
+        {error && <ErrorNotice error={error} />}
         {catalog && catalog.reports.length > 0 && (
           <div class="grid gap-4 md:grid-cols-2">
             {catalog.reports.map((report) => (
@@ -223,11 +219,7 @@ export default function ReportsPage({ reportId }: { reportId?: string }) {
         </form>
       </AdminCard>
 
-      {error && (
-        <Notice tone="warning" role="alert">
-          <ErrorContent error={error} />
-        </Notice>
-      )}
+      {error && <ErrorNotice error={error} />}
       {loading && <p class="text-sm text-slate-500">Preparing report…</p>}
       {result && (
         <>

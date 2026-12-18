@@ -62,8 +62,13 @@ export async function getVisit(id: string): Promise<Visit> {
     .then(unwrapApiResponse);
 }
 
-export async function createVisit(input: VisitInput): Promise<Visit> {
-  return pantryApiClient.POST("/api/visits", { body: input }).then(unwrapApiResponse);
+export async function createVisit(
+  input: VisitInput,
+  query?: { id: string; snapshotOnly?: "true" },
+): Promise<Visit> {
+  return pantryApiClient
+    .POST("/api/visits", { body: input, ...(query ? { params: { query } } : {}) })
+    .then(unwrapApiResponse);
 }
 
 export async function updateVisit(id: string, input: VisitInput): Promise<Visit> {

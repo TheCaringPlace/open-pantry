@@ -10,6 +10,7 @@ import {
   ConfiguredFieldRenderer,
   Notice,
   VisitEntryFields,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import {
   formatName,
@@ -23,6 +24,7 @@ import { getCurrentPerson, getPerson, listPeopleByRolePage } from "../people/api
 import { listServiceDefinitions } from "../services/api.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { AdminCard } from "../components/AdminCard.js";
+import { orderAdministrationIndex, VisitOrderDetails } from "./VisitOrderDetails.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { EntityPicker, type EntitySelection } from "../components/EntityPicker.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -348,9 +350,7 @@ function VisitEditorPage({ visitId }: { visitId?: string }) {
             ← All visits
           </a>
           {(error || fieldsError || administrationFieldsError) && (
-            <Notice role="alert" tone="warning">
-              <ErrorContent error={error ?? fieldsError ?? administrationFieldsError} />
-            </Notice>
+            <ErrorNotice error={error ?? fieldsError ?? administrationFieldsError} />
           )}
           {loading || fieldsLoading || administrationFieldsLoading ? (
             <p class="text-slate-500">Loading visit…</p>
@@ -403,6 +403,17 @@ function VisitEditorPage({ visitId }: { visitId?: string }) {
               </section>
 
               <VisitEntryFields
+                administrationDetails={
+                  loadedVisit?.order
+                    ? {
+                        index: orderAdministrationIndex({
+                          order: loadedVisit.order,
+                          administrations: visit.administrations,
+                        }),
+                        content: <VisitOrderDetails order={loadedVisit.order} />,
+                      }
+                    : undefined
+                }
                 administrationFields={administrationFields}
                 onChange={(patch) => setVisit((current) => ({ ...current, ...patch }))}
                 services={services}

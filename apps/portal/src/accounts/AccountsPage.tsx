@@ -2,11 +2,11 @@ import { useCallback, useState } from "preact/hooks";
 import { useMutation, useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
 import {
-  ErrorContent,
   ActionLink,
   Notice,
   PrimaryActionLink,
   Button,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import { userSchema, type User } from "@thecaringplace/open-pantry-contracts";
 import { AdvancedFilters } from "../components/AdvancedFilters.js";
@@ -174,11 +174,7 @@ export function AccountsPage() {
       />
       <section aria-label="Users list" class="space-y-5">
         {pageError && <PagedDataError error={pageError} onRetry={reload} />}
-        {error && (
-          <Notice tone="warning" role="alert">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
+        {error && <ErrorNotice error={error} />}
         {notice && <Notice>{notice}</Notice>}
         {selectedIds.length > 0 && (
           <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3">

@@ -78,6 +78,7 @@ function FieldRenderer({
           }`}
         >
           <input
+            aria-label={field.label}
             checked={value === true}
             class="h-5 w-5 shrink-0 accent-brand-primary focus:ring-2 focus:ring-brand-primary/30"
             disabled={disabled}

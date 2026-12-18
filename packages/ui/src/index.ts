@@ -15,6 +15,7 @@ export { PasswordChangeForm, postAuth, SignInForm } from "./auth-controls.js";
 export {
   ActionLink,
   Button,
+  ErrorNotice,
   PrimaryActionLink,
   Notice,
   RequiredIndicator,

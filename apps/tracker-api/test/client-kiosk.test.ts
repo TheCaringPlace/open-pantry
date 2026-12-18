@@ -16,9 +16,10 @@ import {
 } from "@thecaringplace/open-pantry-contracts";
 import {
   createPersistence,
+  jsonb,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
-import { Kysely, sql } from "kysely";
+import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import {
@@ -39,28 +40,11 @@ describe("client visit kiosk API", () => {
     socketServer = new PGLiteSocketServer({ db: pglite, port: 0, maxConnections: 10 });
     await socketServer.start();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
-    await sql`create table facilities (
-      id text primary key, name text not null, active boolean not null,
-      timezone text not null, hours jsonb not null
-    )`.execute(db);
-    await sql`create table people (
-      id text primary key, "firstName" text, "middleName" text, "lastName" text,
-      roles text[] not null
-    )`.execute(db);
-    await sql`create table "clientBadges" (
-      id text primary key, "personId" text not null, "tokenHash" text not null,
-      "tokenCiphertext" text not null, "createdAt" text not null, "revokedAt" text
-    )`.execute(db);
-    await sql`create table "serviceDefinitions" (id text primary key, name text not null, active boolean not null)`.execute(
-      db,
+    persistence = createPersistence(
+      `postgres://postgres:postgres@${socketServer.getServerConn()}/postgres`,
     );
-    await sql`create table visits (
-      id text primary key, "occurredAt" text not null, "performedByVolunteerId" text,
-      status text not null, "legacyId" text not null, "clientId" text not null,
-      administrations jsonb not null, "clientSnapshot" jsonb, "customFields" jsonb not null,
-      "createdBy" text not null, "createdAt" text not null,
-      "updatedBy" text not null, "updatedAt" text not null
-    )`.execute(db);
+    await persistence.migrate();
+
     await db
       .insertInto("facilities")
       .values({
@@ -69,6 +53,7 @@ describe("client visit kiosk API", () => {
         active: true,
         timezone: "America/New_York",
         hours: defaultFacilityHours,
+        services: jsonb([]),
       })
       .execute();
     await db
@@ -91,13 +76,17 @@ describe("client visit kiosk API", () => {
       ])
       .execute();
     await db
-      .insertInto("serviceDefinitions")
-      .values({ id: "food-box", name: "Food box", active: true })
+      .insertInto("serviceCategories")
+      .values({
+        id: "food",
+        name: "Food",
+        requirements: { photoId: false, proofOfAddress: false, signature: false },
+      })
       .execute();
-
-    persistence = createPersistence(
-      `postgres://postgres:postgres@${socketServer.getServerConn()}/postgres`,
-    );
+    await db
+      .insertInto("serviceDefinitions")
+      .values({ id: "food-box", name: "Food box", categoryId: "food", active: true })
+      .execute();
 
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);

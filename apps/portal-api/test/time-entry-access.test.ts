@@ -10,10 +10,10 @@ import {
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
-import { Kysely, sql } from "kysely";
+import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
-import { allAccessPermissions } from "@thecaringplace/open-pantry-contracts";
-import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import { allAccessPermissions, defaultFacilityHours } from "@thecaringplace/open-pantry-contracts";
+import { jsonb, type PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import { permissionsForRole } from "@thecaringplace/open-pantry-portal-api/auth/permissions.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
@@ -33,40 +33,19 @@ describe("time-entry read access", () => {
   before(async () => {
     pglite = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
-    await db.schema
-      .createTable("user")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("firstName", "text")
-      .addColumn("middleName", "text")
-      .addColumn("lastName", "text")
-      .execute();
-    await db.schema
-      .createTable("facilities")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("name", "text", (column) => column.notNull())
-      .execute();
-    await db.schema
-      .createTable("people")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("userId", "text")
-      .addColumn("firstName", "text")
-      .addColumn("middleName", "text")
-      .addColumn("lastName", "text")
-      .addColumn("roles", sql`text[]`, (column) => column.notNull())
-      .execute();
-    await db.schema
-      .createTable("timeEntries")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("personId", "text", (column) => column.notNull())
-      .addColumn("clockedInAt", "text", (column) => column.notNull())
-      .addColumn("clockedOutAt", "text")
-      .addColumn("autoClockOutAt", "text")
-      .addColumn("facilityId", "text", (column) => column.notNull())
-      .addColumn("loggedTime", "double precision", (column) => column.notNull())
-      .addColumn("createdBy", "text")
-      .addColumn("createdAt", "text")
-      .addColumn("updatedBy", "text")
-      .addColumn("updatedAt", "text")
+    const connected = await connectTestPersistence(pglite, async () => ({
+      role: currentRole,
+      colorMode: "system",
+      emailVerified: true,
+      status: "active",
+    }));
+    const { persistence } = connected;
+    closePersistence = connected.close;
+    await persistence.migrate();
+
+    await db
+      .insertInto("user")
+      .values([{ id: "user-1" }, { id: "user-2" }])
       .execute();
     await db
       .insertInto("people")
@@ -97,17 +76,20 @@ describe("time-entry read access", () => {
       ])
       .execute();
     await db
-      .insertInto("user")
-      .values([
-        { id: "user-1", firstName: "Pat", middleName: "A.", lastName: "Volunteer" },
-        { id: "user-2", firstName: "Sam", middleName: "", lastName: "Helper" },
-      ])
-      .execute();
-    await db
       .insertInto("facilities")
       .values([
-        { id: "facility-1", name: "North Pantry" },
-        { id: "facility-2", name: "South Pantry" },
+        {
+          id: "facility-1",
+          name: "North Pantry",
+          services: jsonb([]),
+          hours: defaultFacilityHours,
+        },
+        {
+          id: "facility-2",
+          name: "South Pantry",
+          services: jsonb([]),
+          hours: defaultFacilityHours,
+        },
       ])
       .execute();
     await db
@@ -177,14 +159,6 @@ describe("time-entry read access", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const connected = await connectTestPersistence(pglite, async () => ({
-      role: currentRole,
-      colorMode: "system",
-      emailVerified: true,
-      status: "active",
-    }));
-    const { persistence } = connected;
-    closePersistence = connected.close;
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-time-entry-access-test-"));
     settings = new SettingsStore(settingsDirectory);
     await settings.initialize();

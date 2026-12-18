@@ -86,6 +86,14 @@ export function Notice({ children, tone = "info", role = "status" }: NoticeProps
   );
 }
 
+export function ErrorNotice({ error }: { error: string | Error | null | undefined }) {
+  return (
+    <Notice tone="warning" role="alert">
+      <ErrorContent error={error} />
+    </Notice>
+  );
+}
+
 export function PrimaryActionLink({
   href,
   children,

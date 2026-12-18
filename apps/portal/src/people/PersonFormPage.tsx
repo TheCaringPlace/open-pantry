@@ -129,12 +129,14 @@ export default function PersonFormPage({
   tab = "profile",
   visitId,
   onPersonUpdated,
+  createClientForOrder,
 }: {
   personId?: string;
   initialRole?: PersonRole;
   tab?: PersonTab;
   visitId?: string;
   onPersonUpdated?: (person: Person) => void;
+  createClientForOrder?: { onCreated: (person: Person) => void; cancelHref: string };
 }) {
   const { hasPermission } = usePortalAuth();
   const canManageUsers = hasPermission("manageUsers");
@@ -147,6 +149,7 @@ export default function PersonFormPage({
   const { fields, loading: fieldsLoading, error: fieldsError } = useFormFields("person");
   const { fields: householdMemberFields } = useFormFields("household_member");
   const queryClient = useQueryClient();
+  const startingRole = createClientForOrder ? "client" : initialRole;
   const personQuery = useQuery({
     queryKey: ["people", clientId],
     queryFn: () => getPerson(clientId ?? ""),
@@ -154,7 +157,7 @@ export default function PersonFormPage({
   });
   const [values, setValuesState] = useState<PersonCreate>(() => ({
     ...emptyPerson,
-    roles: initialRole ? [initialRole] : [],
+    roles: startingRole ? [startingRole] : [],
     ...(initialRole === "volunteer" ? { status: "active" } : {}),
   }));
   const [loadedClient, setLoadedClient] = useState<Person | null>(null);
@@ -337,12 +340,12 @@ export default function PersonFormPage({
             if (clientId) {
               return "Save person";
             }
-            return "Create person";
+            return createClientForOrder ? "Create client and continue" : "Create person";
           })()}
         </Button>
         <a
           class="inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-4 py-1 font-semibold"
-          href="/portal/people"
+          href={createClientForOrder?.cancelHref ?? "/portal/people"}
         >
           Cancel
         </a>
@@ -478,7 +481,11 @@ export default function PersonFormPage({
       } else {
         const created = await saveMutation.mutateAsync({ person: values });
         showToast("Person created.");
-        route(`/portal/people/${encodeURIComponent(created.id)}`);
+        if (createClientForOrder) {
+          createClientForOrder.onCreated(created);
+        } else {
+          route(`/portal/people/${encodeURIComponent(created.id)}`);
+        }
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause : "Unable to save person.");
@@ -520,38 +527,41 @@ export default function PersonFormPage({
           ← All People
         </a>
       )}
-      <PageHeading
-        action={
-          clientId &&
-          loadedClient &&
-          ((canManageUsers &&
-            canManageOperations &&
-            loadedClient.roles.includes("volunteer") &&
-            !loadedClient.userId) ||
-            canManageOperations ||
-            canWriteContent ||
-            canManageFundraising) ? (
-            <div class="flex flex-wrap items-center justify-end gap-2">
-              {(canManageOperations || canWriteContent || canManageFundraising) && (
-                <PersonRoleControl onPersonUpdated={handlePersonUpdated} person={loadedClient} />
-              )}
-              {canManageUsers &&
-                canManageOperations &&
-                loadedClient.roles.includes("volunteer") &&
-                !loadedClient.userId && (
-                  <PrimaryActionLink
-                    href={`/portal/users/new?personId=${encodeURIComponent(loadedClient.id)}`}
-                  >
-                    Create user account
-                  </PrimaryActionLink>
+      {createClientForOrder && <h2 class="text-xl font-semibold">Add client</h2>}
+      {!createClientForOrder && (
+        <PageHeading
+          action={
+            clientId &&
+            loadedClient &&
+            ((canManageUsers &&
+              canManageOperations &&
+              loadedClient.roles.includes("volunteer") &&
+              !loadedClient.userId) ||
+              canManageOperations ||
+              canWriteContent ||
+              canManageFundraising) ? (
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                {(canManageOperations || canWriteContent || canManageFundraising) && (
+                  <PersonRoleControl onPersonUpdated={handlePersonUpdated} person={loadedClient} />
                 )}
-            </div>
-          ) : undefined
-        }
-        title={
-          clientId ? `Manage ${loadedClient ? formatName(loadedClient) : "person"}` : "Add person"
-        }
-      />
+                {canManageUsers &&
+                  canManageOperations &&
+                  loadedClient.roles.includes("volunteer") &&
+                  !loadedClient.userId && (
+                    <PrimaryActionLink
+                      href={`/portal/users/new?personId=${encodeURIComponent(loadedClient.id)}`}
+                    >
+                      Create user account
+                    </PrimaryActionLink>
+                  )}
+              </div>
+            ) : undefined
+          }
+          title={
+            clientId ? `Manage ${loadedClient ? formatName(loadedClient) : "person"}` : "Add person"
+          }
+        />
+      )}
       <div class="space-y-6">
         {clientId && loadedClient && !loading && (
           <div
@@ -645,7 +655,11 @@ export default function PersonFormPage({
                   <ErrorContent error={error} />
                 </div>
               )}
-              <section aria-label="Participation roles" class="space-y-3">
+              <section
+                aria-label="Participation roles"
+                class="space-y-3"
+                hidden={Boolean(createClientForOrder)}
+              >
                 <h2 class="text-lg font-semibold text-slate-900">Participation roles</h2>
                 <div class="flex flex-wrap gap-x-5 gap-y-2">
                   {creatableRoles.map((role) => (

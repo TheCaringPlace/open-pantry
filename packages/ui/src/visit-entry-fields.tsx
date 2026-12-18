@@ -1,6 +1,7 @@
 import type { CustomFields, Visit } from "@thecaringplace/open-pantry-contracts";
 import { Plus, Trash2 } from "lucide-preact";
 import { useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
 import { toIsoDateTime, toLocalDateTimeInput } from "./date-time.js";
 import {
   ConfiguredCustomFields,
@@ -26,12 +27,14 @@ export function VisitEntryFields({
   administrationFields,
   services,
   onChange,
+  administrationDetails,
 }: {
   value: VisitEntryValues;
   visitFields: FormField[];
   administrationFields: FormField[];
   services: VisitEntryService[];
   onChange: (patch: Partial<VisitEntryValues>) => void;
+  administrationDetails?: { index: number; content: ComponentChildren } | undefined;
 }) {
   const [pendingServiceId, setPendingServiceId] = useState("");
   const [pendingQuantity, setPendingQuantity] = useState(1);
@@ -120,9 +123,10 @@ export function VisitEntryFields({
               {value.administrations.map((administration, index) => {
                 const service = services.find(({ id }) => id === administration.serviceId);
                 return (
-                  <div
+                  <section
                     class="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto]"
                     key={`${administration.serviceId}-${index}`}
+                    aria-label={service?.name ?? administration.serviceName}
                   >
                     <div class="space-y-3">
                       <p class="font-medium text-slate-900">
@@ -174,10 +178,14 @@ export function VisitEntryFields({
                         onChange={(customFields) => updateAdministration(index, { customFields })}
                       />
                     </div>
-                  </div>
+                    {administrationDetails?.index === index && (
+                      <div class="min-w-0 sm:col-span-3">{administrationDetails.content}</div>
+                    )}
+                  </section>
                 );
               })}
             </div>
+            {administrationDetails?.index === -1 && administrationDetails.content}
             {serviceField?.isVisible && (
               <div class="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
                 <label class="min-w-56 flex-1 space-y-1.5">
@@ -227,6 +235,7 @@ export function VisitEntryFields({
           </fieldset>
         </section>
       )}
+      {!administrationsField?.isVisible && administrationDetails?.content}
     </>
   );
 }

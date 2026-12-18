@@ -8,7 +8,7 @@ import {
   type FinancialBudgets,
   type FinancialBudgetItem,
 } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { ErrorContent, Button, Notice, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { PageHeading } from "../components/PageHeading.js";
@@ -212,11 +212,7 @@ export default function FinancialBudgetsPage() {
   return (
     <div class="max-w-6xl space-y-6">
       <PageHeading title="Annual budgets" />
-      {error && (
-        <Notice tone="warning" role="alert">
-          <ErrorContent error={error} />
-        </Notice>
-      )}
+      {error && <ErrorNotice error={error} />}
 
       <AdminCard class="max-w-6xl space-y-5">
         <div>

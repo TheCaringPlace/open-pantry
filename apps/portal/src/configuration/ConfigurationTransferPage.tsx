@@ -1,7 +1,7 @@
 import { AdminCard } from "../components/AdminCard.js";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
-import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { Notice, Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { JsonTransferActions } from "../components/JsonTransferActions.js";
 import { PageHeading } from "../components/PageHeading.js";
 import { getSystemConfiguration, importSystemConfiguration } from "./api.js";
@@ -108,11 +108,7 @@ export default function ConfigurationTransferPage() {
           visit, facility, service, or user records.
         </p>
 
-        {error && (
-          <Notice tone="warning" role="alert">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
+        {error && <ErrorNotice error={error} />}
         {notice && <Notice>{notice}</Notice>}
 
         <JsonTransferActions
@@ -214,11 +210,7 @@ function AttachmentTagSettings() {
           attachments keep their tags if an option is later removed.
         </p>
       </div>
-      {error && (
-        <Notice tone="warning" role="alert">
-          <ErrorContent error={error} />
-        </Notice>
-      )}
+      {error && <ErrorNotice error={error} />}
       {notice && <Notice>{notice}</Notice>}
       <label class="block space-y-1.5">
         <span class="text-sm font-semibold text-slate-700">Available tags</span>

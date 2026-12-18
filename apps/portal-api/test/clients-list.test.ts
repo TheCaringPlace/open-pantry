@@ -5,10 +5,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { validatorCompiler, type ZodTypeProvider } from "@fastify/type-provider-zod";
 import { householdMemberSchema, personSchema } from "@thecaringplace/open-pantry-contracts";
-import {
-  applicationSchemaSql,
-  type PersistenceDatabase,
-} from "@thecaringplace/open-pantry-persistence";
+import { type PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import Fastify from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
@@ -30,7 +27,15 @@ describe("people list API", () => {
   before(async () => {
     database = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(database) });
-    await database.exec(applicationSchemaSql);
+    const connected = await connectTestPersistence(database, async () => ({
+      role: currentRole,
+      colorMode: "system",
+      emailVerified: true,
+      status: "active",
+    }));
+    const { persistence } = connected;
+    closePersistence = connected.close;
+    await persistence.migrate();
     await database.exec(
       `insert into facilities (id, name, services, hours) values ('facility-1', 'Test facility', '[]', '{}')`,
     );
@@ -122,14 +127,6 @@ describe("people list API", () => {
     // This route test only needs an authenticated admin session.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const connected = await connectTestPersistence(database, async () => ({
-      role: currentRole,
-      colorMode: "system",
-      emailVerified: true,
-      status: "active",
-    }));
-    const { persistence } = connected;
-    closePersistence = connected.close;
 
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-clients-test-"));
     const settings = new SettingsStore(settingsDirectory);
@@ -462,7 +459,6 @@ describe("people list API", () => {
         status: "completed",
         legacyId: "visit-legacy-1",
         clientId: "client-1",
-        administrations: [],
       })
       .execute();
 

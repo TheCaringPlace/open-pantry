@@ -24,7 +24,7 @@ if (
 const persistence = createPersistence(config.databaseUrl);
 try {
   const auth = createPantryAuth(persistence.betterAuthPool);
-  await persistence.ensureSchema();
+  await persistence.migrate();
   const migrations = await getMigrations(auth.options);
   await migrations.runMigrations();
   console.log("Local development database schema rebuilt.");

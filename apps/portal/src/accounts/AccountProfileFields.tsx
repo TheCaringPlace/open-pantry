@@ -3,9 +3,8 @@ import { useQuery } from "@tanstack/preact-query";
 import {
   ConfiguredCustomFields,
   ConfiguredFieldRenderer,
-  ErrorContent,
-  Notice,
   RequiredIndicator,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import { useFormFields } from "../fields/useFormFields.js";
 import { getRoleAccess } from "../role-access/api.js";
@@ -25,11 +24,7 @@ export function AccountProfileFields({
 
   return (
     <div class="space-y-5">
-      {error && (
-        <Notice role="alert" tone="warning">
-          <ErrorContent error={error} />
-        </Notice>
-      )}
+      {error && <ErrorNotice error={error} />}
       {!error && loading && <p class="text-sm text-slate-500">Loading profile fields…</p>}
       {!error && !loading && (
         <div class="space-y-6">

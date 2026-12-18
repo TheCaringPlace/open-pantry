@@ -10,7 +10,7 @@ import {
   type ZodTypeProvider,
 } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
-import { Kysely, sql } from "kysely";
+import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
@@ -29,33 +29,10 @@ describe("visit service eligibility API", () => {
   before(async () => {
     pglite = new PGlite();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
-    await db.schema
-      .createTable("people")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("roles", sql`text[]`, (column) => column.notNull())
-      .execute();
-    await db.schema
-      .createTable("serviceCategories")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("name", "text", (column) => column.notNull())
-      .addColumn("times", "numeric", (column) => column.notNull())
-      .addColumn("per", "numeric", (column) => column.notNull())
-      .addColumn("periodUnit", "text", (column) => column.notNull())
-      .execute();
-    await db.schema
-      .createTable("serviceDefinitions")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("name", "text", (column) => column.notNull())
-      .addColumn("categoryId", "text", (column) => column.notNull())
-      .execute();
-    await db.schema
-      .createTable("visits")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("clientId", "text", (column) => column.notNull())
-      .addColumn("occurredAt", "timestamptz", (column) => column.notNull())
-      .addColumn("administrations", "jsonb", (column) => column.notNull())
-      .addColumn("status", "text", (column) => column.notNull())
-      .execute();
+    const connected = await connectTestPersistence(pglite);
+    const { persistence } = connected;
+    closePersistence = connected.close;
+    await persistence.migrate();
 
     const occurredAt = new Date("2026-12-01T19:17:06.582Z");
     await db
@@ -70,11 +47,12 @@ describe("visit service eligibility API", () => {
         times: 1,
         per: 2,
         periodUnit: "week",
+        requirements: { photoId: false, proofOfAddress: false, signature: false },
       })
       .execute();
     await db
       .insertInto("serviceDefinitions")
-      .values({ id: "service-1", name: "Food box", categoryId: "category-1" })
+      .values({ id: "service-1", name: "Food box", categoryId: "category-1", active: true })
       .execute();
     await db
       .insertInto("visits")
@@ -82,10 +60,19 @@ describe("visit service eligibility API", () => {
         id: "visit-1",
         clientId: "client-1",
         occurredAt: new Date(occurredAt.getTime() - 24 * 60 * 60 * 1000).toISOString(),
-        administrations: [
-          { serviceId: "service-1", serviceName: "Food box", quantity: 1, customFields: {} },
-        ],
         status: "completed",
+        legacyId: "",
+      })
+      .execute();
+    await db
+      .insertInto("visitAdministrations")
+      .values({
+        visitId: "visit-1",
+        position: 0,
+        serviceId: "service-1",
+        serviceName: "Food box",
+        quantity: 1,
+        customFields: {},
       })
       .execute();
 
@@ -102,9 +89,6 @@ describe("visit service eligibility API", () => {
     // The test auth only implements the admin-session surface used by this route.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const connected = await connectTestPersistence(pglite);
-    const { persistence } = connected;
-    closePersistence = connected.close;
     settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-visit-test-"));
     const settings = new SettingsStore(settingsDirectory);
     await settings.initialize();

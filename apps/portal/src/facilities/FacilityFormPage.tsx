@@ -1,19 +1,19 @@
 import type { TargetedEvent } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import {
   ConfiguredCustomFields,
   ConfiguredFieldRenderer,
-  ErrorContent,
-  Notice,
   Button,
+  ErrorNotice,
 } from "@thecaringplace/open-pantry-ui";
 import { useToast } from "../components/ToastProvider.js";
 import {
   defaultFacilityHours,
   facilityDetailsSchema,
   type Facility,
+  type FacilityUpdateInput,
   type Weekday,
   weekdays,
 } from "@thecaringplace/open-pantry-contracts";
@@ -55,17 +55,104 @@ const emptyFacility: FacilityFormValues = {
   customFields: {},
 };
 
-export default function FacilityFormPage({ facilityId }: { facilityId?: string }) {
-  const showToast = useToast();
+const facilitySections = [
+  { id: "details", label: "Details", suffix: "" },
+  { id: "services", label: "Services", suffix: "/services" },
+] as const;
+type FacilitySection = (typeof facilitySections)[number]["id"];
+
+export default function FacilityFormPage({
+  facilityId,
+  section = "details",
+}: {
+  facilityId?: string;
+  section?: FacilitySection;
+}) {
+  const facilityPath = facilityId && `/portal/facilities/${encodeURIComponent(facilityId)}`;
   useRecentItem(
-    facilityId
+    facilityId && facilityPath
       ? {
           type: "facility",
           id: facilityId,
-          link: `/portal/facilities/${encodeURIComponent(facilityId)}`,
+          link: facilityPath,
         }
       : null,
   );
+  const facilityQuery = useQuery({
+    queryKey: ["facilities", facilityId],
+    queryFn: () => getFacility(facilityId ?? ""),
+    enabled: Boolean(facilityId),
+  });
+  return (
+    <>
+      <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/facilities">
+        ← All facilities
+      </a>
+      <PageHeading
+        title={facilityQuery.data?.name ?? (facilityId ? "Edit facility" : "Add facility")}
+      />
+      {facilityId && facilityQuery.isPending && <output>Loading facility…</output>}
+      {facilityQuery.error && <ErrorNotice error={facilityQuery.error} />}
+      {!facilityId && <FacilitySettings loadedFacility={undefined} servicesOnly={false} />}
+      {facilityId && facilityPath && facilityQuery.data && (
+        <div class="space-y-6">
+          <div
+            aria-label="Facility sections"
+            class="flex flex-wrap border-b border-slate-200"
+            role="tablist"
+          >
+            {facilitySections.map(({ id, label, suffix }) => (
+              <Button
+                aria-controls={`facility-${id}-panel`}
+                aria-selected={section === id}
+                id={`facility-${id}-tab`}
+                key={id}
+                onClick={() => {
+                  if (section !== id) {
+                    route(`${facilityPath}${suffix}`);
+                  }
+                }}
+                role="tab"
+                type="button"
+                variant="tab"
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          {facilitySections.map(({ id }) => (
+            <div
+              aria-labelledby={`facility-${id}-tab`}
+              class="space-y-6"
+              hidden={section !== id}
+              id={`facility-${id}-panel`}
+              key={id}
+              role="tabpanel"
+            >
+              {section === id && (
+                <FacilitySettings
+                  key={facilityId}
+                  loadedFacility={facilityQuery.data}
+                  servicesOnly={id === "services"}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function FacilitySettings({
+  loadedFacility,
+  servicesOnly,
+}: {
+  loadedFacility: Facility | undefined;
+  servicesOnly: boolean;
+}) {
+  const showToast = useToast();
+  const facilityId = loadedFacility?.id;
   const {
     fields,
     fieldsByKey,
@@ -83,28 +170,26 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
   ];
   const isEditing = facilityId !== undefined;
   const queryClient = useQueryClient();
-  const facilityQuery = useQuery({
-    queryKey: ["facilities", facilityId],
-    queryFn: () => getFacility(facilityId ?? ""),
-    enabled: Boolean(facilityId),
-  });
+  const showServices = !isEditing || servicesOnly;
   const serviceDefinitionsQuery = useQuery({
     queryKey: ["service-definitions"],
     queryFn: listServiceDefinitions,
+    enabled: showServices,
   });
-  const initializedFacilityIdRef = useRef<string | null>(null);
-  const [facility, setFacility] = useState<FacilityFormValues>(emptyFacility);
-  const [hours, setHours] = useState<HoursForm>(blankHours());
-  const loadedFacility = facilityQuery.data ?? null;
+  const [facility, setFacility] = useState<FacilityFormValues>(() =>
+    loadedFacility ? facilityDetailsSchema.parse(loadedFacility) : emptyFacility,
+  );
+  const [hours, setHours] = useState<HoursForm>(() => hoursForm(facility.hours));
   const serviceDefinitions = serviceDefinitionsQuery.data ?? [];
-  const loadingServices = serviceDefinitionsQuery.isPending;
-  const loading = (isEditing && facilityQuery.isPending) || loadingServices;
+  const loading = showServices && serviceDefinitionsQuery.isPending;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | Error | null>(null);
   const [setupCode, setSetupCode] = useState<string | null>(null);
   const saveMutation = useMutation({
-    mutationFn: async (body: FacilityFormValues) =>
-      facilityId ? updateFacility(facilityId, body) : createFacility(body),
+    mutationFn: async (body: FacilityUpdateInput) =>
+      facilityId
+        ? updateFacility(facilityId, body)
+        : createFacility(facilityDetailsSchema.parse(body)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["facilities"] });
     },
@@ -120,26 +205,6 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     gcTime: 0,
   });
 
-  useEffect(() => {
-    if (facilityId && loadedFacility && initializedFacilityIdRef.current !== facilityId) {
-      initializedFacilityIdRef.current = facilityId;
-      setFacility(facilityDetailsSchema.parse(loadedFacility));
-      setHours(hoursForm(loadedFacility.hours));
-    }
-    if (facilityQuery.isError || serviceDefinitionsQuery.isError) {
-      const reason = facilityQuery.error ?? serviceDefinitionsQuery.error;
-      setError(reason instanceof Error ? reason : "Unable to load facility settings.");
-    }
-  }, [
-    facilityId,
-    facilityQuery.data,
-    facilityQuery.error,
-    facilityQuery.isError,
-    loadedFacility,
-    serviceDefinitionsQuery.error,
-    serviceDefinitionsQuery.isError,
-  ]);
-
   function updateField<K extends keyof FacilityFormValues>(key: K, value: FacilityFormValues[K]) {
     setFacility((current) => ({ ...current, [key]: value }));
   }
@@ -148,12 +213,12 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     setHours((current) => ({ ...current, [day]: { ...current[day], [key]: value } }));
   }
 
-  function updateService(name: string, checked: boolean) {
+  function updateService(id: string, name: string, checked: boolean) {
     updateField(
       "services",
       checked
         ? [...new Set([...facility.services, name])]
-        : facility.services.filter((service) => service !== name),
+        : facility.services.filter((service) => service !== name && service !== id),
     );
   }
 
@@ -162,10 +227,19 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
     setBusy(true);
     setError(null);
     try {
-      const body = facilityDetailsSchema.parse({ ...facility, hours: normalizedHours(hours) });
-      await saveMutation.mutateAsync(body);
-      showToast(facilityId ? "Facility saved." : "Facility created.");
-      route("/portal/facilities");
+      const { services, ...details } = facility;
+      const body = { ...details, hours: normalizedHours(hours) };
+      if (servicesOnly) {
+        await saveMutation.mutateAsync({ services });
+      } else {
+        await saveMutation.mutateAsync(isEditing ? body : { ...body, services });
+      }
+      if (servicesOnly) {
+        showToast("Facility services saved.");
+      } else {
+        showToast(facilityId ? "Facility saved." : "Facility created.");
+        route("/portal/facilities");
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this facility.");
     } finally {
@@ -207,106 +281,102 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
 
   return (
     <>
-      <PageHeading title={isEditing ? "Edit facility" : "Add facility"} />
-      <AdminCard class="max-w-3xl space-y-6">
-        <a
-          class="text-sm font-semibold text-brand-primary hover:underline"
-          href="/portal/facilities"
-        >
-          ← All facilities
-        </a>
-        {error && (
-          <Notice role="alert" tone="warning">
-            <ErrorContent error={error} />
-          </Notice>
+      <AdminCard class="max-w-7xl space-y-6">
+        {(error || serviceDefinitionsQuery.error) && (
+          <ErrorNotice error={error ?? serviceDefinitionsQuery.error} />
         )}
-        {fieldsError && (
-          <Notice role="alert" tone="warning">
-            <ErrorContent error={fieldsError} />
-          </Notice>
-        )}
+        {fieldsError && <ErrorNotice error={fieldsError} />}
         {!fieldsError && (loading || loadingFields) && (
           <p class="text-slate-500">Loading facility…</p>
         )}
         {!fieldsError && !loading && !loadingFields && (
           <div class="space-y-6">
             <form class="space-y-5" onSubmit={(event) => void handleSubmit(event)}>
-              <ConfiguredFieldRenderer
-                field={fieldsByKey.get("name")}
-                value={facility.name}
-                onChange={(value) => updateField("name", typeof value === "string" ? value : "")}
-              />
-              <ConfiguredFieldRenderer
-                field={fieldsByKey.get("active")}
-                value={facility.active}
-                onChange={(value) => updateField("active", value === true)}
-              />
-              {contactFieldKeys.some((key) => fieldsByKey.get(key)?.isVisible) && (
-                <fieldset class="space-y-3 rounded-lg border border-slate-200 p-4">
-                  <legend class="px-1 font-semibold">Address and contact</legend>
+              {!servicesOnly && (
+                <>
                   <ConfiguredFieldRenderer
-                    field={fieldsByKey.get("address1")}
-                    value={facility.address1}
+                    field={fieldsByKey.get("name")}
+                    value={facility.name}
                     onChange={(value) =>
-                      updateField("address1", typeof value === "string" ? value || null : null)
+                      updateField("name", typeof value === "string" ? value : "")
                     }
                   />
                   <ConfiguredFieldRenderer
-                    field={fieldsByKey.get("address2")}
-                    value={facility.address2}
+                    field={fieldsByKey.get("active")}
+                    value={facility.active}
+                    onChange={(value) => updateField("active", value === true)}
+                  />
+                  {contactFieldKeys.some((key) => fieldsByKey.get(key)?.isVisible) && (
+                    <fieldset class="space-y-3 rounded-lg border border-slate-200 p-4">
+                      <legend class="px-1 font-semibold">Address and contact</legend>
+                      <ConfiguredFieldRenderer
+                        field={fieldsByKey.get("address1")}
+                        value={facility.address1}
+                        onChange={(value) =>
+                          updateField("address1", typeof value === "string" ? value || null : null)
+                        }
+                      />
+                      <ConfiguredFieldRenderer
+                        field={fieldsByKey.get("address2")}
+                        value={facility.address2}
+                        onChange={(value) =>
+                          updateField("address2", typeof value === "string" ? value || null : null)
+                        }
+                      />
+                      <div class="grid gap-3 sm:grid-cols-3">
+                        <ConfiguredFieldRenderer
+                          field={fieldsByKey.get("city")}
+                          value={facility.city}
+                          onChange={(value) =>
+                            updateField("city", typeof value === "string" ? value || null : null)
+                          }
+                        />
+                        <ConfiguredFieldRenderer
+                          field={fieldsByKey.get("region")}
+                          value={facility.region}
+                          onChange={(value) =>
+                            updateField("region", typeof value === "string" ? value || null : null)
+                          }
+                        />
+                        <ConfiguredFieldRenderer
+                          field={fieldsByKey.get("postalCode")}
+                          value={facility.postalCode}
+                          onChange={(value) =>
+                            updateField(
+                              "postalCode",
+                              typeof value === "string" ? value || null : null,
+                            )
+                          }
+                        />
+                      </div>
+                      <div class="grid gap-3 sm:grid-cols-2">
+                        <ConfiguredFieldRenderer
+                          field={fieldsByKey.get("phone")}
+                          value={facility.phone}
+                          onChange={(value) =>
+                            updateField("phone", typeof value === "string" ? value || null : null)
+                          }
+                        />
+                        <ConfiguredFieldRenderer
+                          field={fieldsByKey.get("email")}
+                          value={facility.email}
+                          onChange={(value) =>
+                            updateField("email", typeof value === "string" ? value || null : null)
+                          }
+                        />
+                      </div>
+                    </fieldset>
+                  )}
+                  <ConfiguredFieldRenderer
+                    field={fieldsByKey.get("timezone")}
+                    value={facility.timezone}
                     onChange={(value) =>
-                      updateField("address2", typeof value === "string" ? value || null : null)
+                      updateField("timezone", typeof value === "string" ? value : "")
                     }
                   />
-                  <div class="grid gap-3 sm:grid-cols-3">
-                    <ConfiguredFieldRenderer
-                      field={fieldsByKey.get("city")}
-                      value={facility.city}
-                      onChange={(value) =>
-                        updateField("city", typeof value === "string" ? value || null : null)
-                      }
-                    />
-                    <ConfiguredFieldRenderer
-                      field={fieldsByKey.get("region")}
-                      value={facility.region}
-                      onChange={(value) =>
-                        updateField("region", typeof value === "string" ? value || null : null)
-                      }
-                    />
-                    <ConfiguredFieldRenderer
-                      field={fieldsByKey.get("postalCode")}
-                      value={facility.postalCode}
-                      onChange={(value) =>
-                        updateField("postalCode", typeof value === "string" ? value || null : null)
-                      }
-                    />
-                  </div>
-                  <div class="grid gap-3 sm:grid-cols-2">
-                    <ConfiguredFieldRenderer
-                      field={fieldsByKey.get("phone")}
-                      value={facility.phone}
-                      onChange={(value) =>
-                        updateField("phone", typeof value === "string" ? value || null : null)
-                      }
-                    />
-                    <ConfiguredFieldRenderer
-                      field={fieldsByKey.get("email")}
-                      value={facility.email}
-                      onChange={(value) =>
-                        updateField("email", typeof value === "string" ? value || null : null)
-                      }
-                    />
-                  </div>
-                </fieldset>
+                </>
               )}
-              <ConfiguredFieldRenderer
-                field={fieldsByKey.get("timezone")}
-                value={facility.timezone}
-                onChange={(value) =>
-                  updateField("timezone", typeof value === "string" ? value : "")
-                }
-              />
-              {fieldsByKey.get("services")?.isVisible && (
+              {showServices && fieldsByKey.get("services")?.isVisible && (
                 <fieldset class="space-y-3 rounded-lg border border-slate-200 p-4">
                   <legend class="px-1 font-semibold">{fieldsByKey.get("services")?.label}</legend>
                   <p class="text-sm text-slate-600">
@@ -327,7 +397,9 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                   {serviceDefinitions.length > 0 && (
                     <div class="grid gap-2 sm:grid-cols-2">
                       {serviceDefinitions.map((definition) => {
-                        const selected = facility.services.includes(definition.name);
+                        const selected = facility.services.some(
+                          (service) => service === definition.name || service === definition.id,
+                        );
                         return (
                           <label
                             class="flex items-center gap-2 rounded-md px-2 py-1"
@@ -337,7 +409,11 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                               checked={selected}
                               disabled={!definition.active && !selected}
                               onChange={(event) =>
-                                updateService(definition.name, event.currentTarget.checked)
+                                updateService(
+                                  definition.id,
+                                  definition.name,
+                                  event.currentTarget.checked,
+                                )
                               }
                               type="checkbox"
                             />
@@ -354,7 +430,12 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                   )}
                 </fieldset>
               )}
-              {fieldsByKey.get("hours")?.isVisible && (
+              {servicesOnly && !fieldsByKey.get("services")?.isVisible && (
+                <p class="text-sm text-slate-600">
+                  Services are hidden by the facility field settings.
+                </p>
+              )}
+              {!servicesOnly && fieldsByKey.get("hours")?.isVisible && (
                 <fieldset class="space-y-3 rounded-lg border border-slate-200 p-4">
                   <legend class="px-1 font-semibold">{fieldsByKey.get("hours")?.label}</legend>
                   <p class="text-sm text-slate-600">Leave both times blank when closed.</p>
@@ -385,26 +466,34 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
                   ))}
                 </fieldset>
               )}
-              <div class="grid gap-3 sm:grid-cols-2">
-                <ConfiguredCustomFields
-                  fields={fields}
-                  values={facility.customFields}
-                  onChange={(customFields) => updateField("customFields", customFields)}
-                />
-              </div>
-              <Button variant="primary" disabled={busy} type="submit">
-                {(() => {
-                  if (busy) {
-                    return "Saving…";
-                  }
-                  if (isEditing) {
-                    return "Save changes";
-                  }
-                  return "Add facility";
-                })()}
-              </Button>
+              {!servicesOnly && (
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <ConfiguredCustomFields
+                    fields={fields}
+                    values={facility.customFields}
+                    onChange={(customFields) => updateField("customFields", customFields)}
+                  />
+                </div>
+              )}
+              {(!servicesOnly || fieldsByKey.get("services")?.isVisible) && (
+                <Button
+                  variant="primary"
+                  disabled={busy || (showServices && serviceDefinitionsQuery.isError)}
+                  type="submit"
+                >
+                  {(() => {
+                    if (busy) {
+                      return "Saving…";
+                    }
+                    if (isEditing) {
+                      return servicesOnly ? "Save services" : "Save changes";
+                    }
+                    return "Add facility";
+                  })()}
+                </Button>
+              )}
             </form>
-            {facilityId && (
+            {facilityId && !servicesOnly && (
               <div class="space-y-3 border-t border-slate-200 pt-5">
                 <h2 class="font-semibold text-slate-900">Time tracker setup</h2>
                 <p class="text-sm text-slate-600">
@@ -432,15 +521,15 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
           </div>
         )}
       </AdminCard>
-      {facilityId && loadedFacility && (
-        <div class="max-w-3xl">
+      {loadedFacility && !servicesOnly && (
+        <div class="max-w-7xl">
           <AuditMetadata audit={loadedFacility} />
         </div>
       )}
-      {facilityId && loadedFacility && (
+      {loadedFacility && !servicesOnly && (
         <DangerZone
           buttonLabel="Delete facility"
-          className="mt-6 max-w-3xl"
+          className="mt-6 max-w-7xl"
           description="Facilities referenced by existing records cannot be deleted."
           disabled={busy}
           onDelete={() => void handleDelete()}
@@ -452,18 +541,6 @@ export default function FacilityFormPage({ facilityId }: { facilityId?: string }
 
 function weekdayLabel(day: Day): string {
   return day.charAt(0).toUpperCase() + day.slice(1);
-}
-
-function blankHours(): HoursForm {
-  return {
-    monday: { open: "", close: "" },
-    tuesday: { open: "", close: "" },
-    wednesday: { open: "", close: "" },
-    thursday: { open: "", close: "" },
-    friday: { open: "", close: "" },
-    saturday: { open: "", close: "" },
-    sunday: { open: "", close: "" },
-  };
 }
 
 function hoursForm(value: Facility["hours"]): HoursForm {

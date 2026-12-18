@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
 import { useToast } from "../components/ToastProvider.js";
 import { campaignDetailsSchema, type Campaign } from "@thecaringplace/open-pantry-contracts";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { AdminCard } from "../components/AdminCard.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
@@ -160,16 +160,14 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
             ← All campaigns
           </a>
           {(error || campaignQuery.isError) && (
-            <Notice role="alert" tone="warning">
-              <ErrorContent
-                error={
-                  error ??
-                  (campaignQuery.error instanceof Error
-                    ? campaignQuery.error
-                    : "Unable to load this campaign.")
-                }
-              />
-            </Notice>
+            <ErrorNotice
+              error={
+                error ??
+                (campaignQuery.error instanceof Error
+                  ? campaignQuery.error
+                  : "Unable to load this campaign.")
+              }
+            />
           )}
           {loading ? (
             <p class="text-slate-500">Loading campaign…</p>

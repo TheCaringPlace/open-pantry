@@ -46,6 +46,17 @@ export function createTableCsv<T>(rows: T[], columns: ExportColumn<T>[]): string
   return Papa.unparse({ fields, data }, { newline: "\r\n", escapeFormulae: /^[\s]*[=+\-@]/ });
 }
 
+export function downloadTableCsv<T>(filename: string, rows: T[], columns: ExportColumn<T>[]) {
+  const csv = createTableCsv(rows, columns);
+  const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${filename}.csv`;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 function csvValue(value: unknown): unknown {
   if (value === null || value === undefined) {
     return "";

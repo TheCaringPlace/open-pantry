@@ -38,9 +38,15 @@ import {
   decodePaginationCursor,
   nextPaginationCursor,
   paginationSorting,
+  type PaginationSorting,
 } from "../shared/pagination-cursor.js";
 
 const idParams = z.object({ id: z.string().min(1) });
+const peopleSearchSorting: PaginationSorting = {
+  sortBy: "name",
+  sortDirection: "asc",
+  sortType: "text",
+};
 const DONOR_PROFILE_FIELDS = new Set([
   "firstName",
   "middleName",
@@ -433,7 +439,7 @@ export function registerPeopleRoutes(
       schema: {
         tags: ["people"],
         querystring: peopleSearchQuerySchema,
-        response: { 200: peopleSearchResponseSchema },
+        response: { 200: peopleSearchResponseSchema, 400: problemDetailsSchema },
       },
       preHandler: accessPreHandler(auth, persistence, settings, [
         "readContent",
@@ -441,29 +447,61 @@ export function registerPeopleRoutes(
         "manageFundraising",
       ]),
     },
-    async (request) => {
-      const { search } = request.query;
+    async (request, reply) => {
+      const { search, type, cursor: cursorToken, pageSize = 20 } = request.query;
+      const cursor = cursorToken ? decodePaginationCursor(cursorToken, peopleSearchSorting) : null;
+      if (cursorToken && (!cursor || type === undefined)) {
+        return sendProblem(reply, 400, "The people search cursor is invalid.");
+      }
       const visibleRoles = canManageOperations(request.pantryAuthContext)
         ? null
         : [
             ...(canReadContent(request.pantryAuthContext) ? ["client" as const] : []),
             ...(canManageFundraising(request.pantryAuthContext) ? ["donor" as const] : []),
           ];
-      const rows = await persistence.peopleRepository.listSearch(
-        search.split(/\s+/),
-        visibleRoles,
-        20,
-      );
+      // A type filter must narrow the roles the caller can already search. A donor
+      // with a client role should not appear in client search for fundraising-only users.
+      const roles =
+        type && visibleRoles !== null ? visibleRoles.filter((role) => role === type) : visibleRoles;
+      const rows = await persistence.peopleRepository.listSearch({
+        terms: search.split(/\s+/),
+        visibleRoles: roles,
+        type,
+        includeOrderClientDetails: type === "client" && canWriteContent(request.pantryAuthContext),
+        cursor,
+        limit: pageSize,
+      });
+      const next = type && nextPaginationCursor(rows, pageSize, peopleSearchSorting);
+      const fundraisingOnly =
+        !canManageOperations(request.pantryAuthContext) &&
+        !canReadContent(request.pantryAuthContext);
       return {
         people: rows
-          .slice(0, 20)
-          .map((person) =>
-            !canManageOperations(request.pantryAuthContext) &&
-            !canReadContent(request.pantryAuthContext)
-              ? { ...person, roles: ["donor" as const] }
-              : person,
+          .slice(0, pageSize)
+          .map(
+            ({
+              sortValue: _sortValue,
+              roles: personRoles,
+              familySize,
+              facilityId,
+              legacyId,
+              ...person
+            }) => ({
+              ...person,
+              roles: fundraisingOnly ? ["donor" as const] : personRoles,
+              ...(familySize !== undefined && familySize !== null
+                ? {
+                    client: {
+                      familySize,
+                      facilityId: facilityId ?? null,
+                      legacyId: legacyId ?? null,
+                    },
+                  }
+                : {}),
+            }),
           ),
-        hasMore: rows.length > 20,
+        hasMore: rows.length > pageSize,
+        ...(next ? { cursor: next } : {}),
       };
     },
   );

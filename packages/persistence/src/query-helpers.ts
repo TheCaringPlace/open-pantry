@@ -107,6 +107,7 @@ export function advancedFilterCondition(
   tableAlias: string,
   filter: AdvancedFilter,
   allowedFields: ReadonlySet<string>,
+  row = sql`to_jsonb(${sql.ref(tableAlias)})`,
 ): RawBuilder<boolean> {
   const path = allowedFieldPath(filter.field, allowedFields);
   if (!path) {
@@ -115,9 +116,9 @@ export function advancedFilterCondition(
 
   const value =
     path.length === 2
-      ? sql<string | null>`to_jsonb(${sql.ref(tableAlias)}) -> ${path[0]} ->> ${path[1]}`
-      : sql<string | null>`to_jsonb(${sql.ref(tableAlias)}) ->> ${path[0]}`;
-  const jsonValue = sql`to_jsonb(${sql.ref(tableAlias)}) -> ${path[0]}`;
+      ? sql<string | null>`(${row}) -> ${path[0]} ->> ${path[1]}`
+      : sql<string | null>`(${row}) ->> ${path[0]}`;
+  const jsonValue = sql`(${row}) -> ${path[0]}`;
   if (
     filter.operator === "notEquals" ||
     filter.operator === "greaterThan" ||

@@ -16,9 +16,10 @@ import {
 } from "@thecaringplace/open-pantry-contracts";
 import {
   createPersistence,
+  jsonb,
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
-import { Kysely, sql } from "kysely";
+import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { registerTimeTrackerRoutes } from "@thecaringplace/open-pantry-tracker-api/time-tracking/routes.js";
@@ -39,50 +40,10 @@ void describe("time tracker kiosk API", () => {
     socketServer = new PGLiteSocketServer({ db: pglite, port: 0, maxConnections: 10 });
     await socketServer.start();
     db = new Kysely<PersistenceDatabase>({ dialect: new PGliteDialect(pglite) });
-    await db.schema
-      .createTable("facilities")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("name", "text", (column) => column.notNull())
-      .addColumn("active", "boolean", (column) => column.notNull())
-      .addColumn("timezone", "text", (column) => column.notNull())
-      .addColumn("hours", "jsonb", (column) => column.notNull())
-      .execute();
-    await db.schema
-      .createTable("people")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("userId", "text")
-      .addColumn("email", "text")
-      .addColumn("firstName", "text")
-      .addColumn("middleName", "text")
-      .addColumn("lastName", "text")
-      .addColumn("roles", sql`text[]`, (column) => column.notNull())
-      .addColumn("birthdayMonth", "integer", (column) => column.notNull())
-      .addColumn("birthdayDay", "integer", (column) => column.notNull())
-      .addColumn("status", "text", (column) => column.notNull())
-      .execute();
-    await db.schema
-      .createTable("timeEntries")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("personId", "text", (column) => column.notNull())
-      .addColumn("clockedInAt", "text", (column) => column.notNull())
-      .addColumn("clockedOutAt", "text")
-      .addColumn("autoClockOutAt", "text")
-      .addColumn("facilityId", "text", (column) => column.notNull())
-      .addColumn("loggedTime", "double precision", (column) => column.notNull())
-      .addColumn("createdBy", "text", (column) => column.notNull())
-      .addColumn("createdAt", "text", (column) => column.notNull())
-      .addColumn("updatedBy", "text", (column) => column.notNull())
-      .addColumn("updatedAt", "text", (column) => column.notNull())
-      .execute();
-    await db.schema
-      .createTable("volunteerBadges")
-      .addColumn("id", "text", (column) => column.primaryKey())
-      .addColumn("personId", "text", (column) => column.notNull())
-      .addColumn("tokenHash", "text", (column) => column.notNull())
-      .addColumn("tokenCiphertext", "text", (column) => column.notNull())
-      .addColumn("createdAt", "text", (column) => column.notNull())
-      .addColumn("revokedAt", "text")
-      .execute();
+    persistence = createPersistence(
+      `postgres://postgres:postgres@${socketServer.getServerConn()}/postgres`,
+    );
+    await persistence.migrate();
 
     const now = new Date().toISOString();
     const facility = facilitySchema.parse({
@@ -128,6 +89,7 @@ void describe("time tracker kiosk API", () => {
         active: facility.active,
         timezone: facility.timezone,
         hours: facility.hours,
+        services: jsonb(facility.services),
       })
       .execute();
     await db
@@ -145,10 +107,6 @@ void describe("time tracker kiosk API", () => {
         status: volunteer.status,
       })
       .execute();
-
-    persistence = createPersistence(
-      `postgres://postgres:postgres@${socketServer.getServerConn()}/postgres`,
-    );
 
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);

@@ -35,7 +35,7 @@ export async function startPGliteApi(): Promise<PGliteApi> {
     socketStarted = true;
     const authDatabaseUrl = `postgres://postgres:postgres@${socketServer.getServerConn()}/postgres`;
     persistence = createPersistence(authDatabaseUrl);
-    await persistence.ensureSchema();
+    await persistence.migrate();
     const auth = createPantryAuth(persistence.betterAuthPool, sendPasswordSetupEmail);
     await (await getMigrations(auth.options)).runMigrations();
     await settings.initialize();

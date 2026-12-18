@@ -19,11 +19,11 @@
   "dependencies": {
     "@thecaringplace/open-pantry-contracts": "workspace:*",
     "kysely": "catalog:",
-    "pg": "catalog:",
-    "zod": "catalog:"
+    "pg": "catalog:"
   },
   "devDependencies": {
     "@electric-sql/pglite": "catalog:",
+    "@electric-sql/pglite-socket": "0.3.1",
     "@types/pg": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "vitest": "catalog:"

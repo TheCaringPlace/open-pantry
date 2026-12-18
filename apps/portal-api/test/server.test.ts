@@ -73,7 +73,7 @@ void describe("API server", () => {
             : undefined,
       },
       checkConnection: async () => undefined,
-      ensureSchema: async () => undefined,
+      migrate: async () => undefined,
       close: async () => undefined,
     };
     // This test only exercises validation and documentation handlers.

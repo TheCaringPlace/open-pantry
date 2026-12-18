@@ -2,7 +2,7 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { route } from "preact-router";
-import { ErrorContent, Notice, Button } from "@thecaringplace/open-pantry-ui";
+import { Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import { useToast } from "../components/ToastProvider.js";
 import {
   serviceRequirementOptions,
@@ -139,11 +139,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
         >
           ← All service categories
         </a>
-        {error && (
-          <Notice role="alert" tone="warning">
-            <ErrorContent error={error} />
-          </Notice>
-        )}
+        {error && <ErrorNotice error={error} />}
         {loading ? (
           <p class="text-slate-500">Loading service category…</p>
         ) : (

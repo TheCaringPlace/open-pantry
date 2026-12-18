@@ -17,6 +17,11 @@ import {
   timestampDateWindowCondition,
 } from "../query-helpers.js";
 import { jsonb } from "../sql.js";
+import {
+  completedVisitOrder,
+  insertVisitAdministrations,
+  visitAdministrations,
+} from "./visit-administrations.js";
 
 type Database = Kysely<PersistenceDatabase>;
 type VisitTransaction = Transaction<PersistenceDatabase>;
@@ -96,7 +101,7 @@ export class VisitRepository {
           sql<boolean>`${sql.ref("runner.lastName")} ilike ${pattern}`,
           sql<boolean>`${clientName} ilike ${pattern}`,
           sql<boolean>`${sql.ref("client.legacyId")} ilike ${pattern}`,
-          sql<boolean>`${sql.ref("v.administrations")}::text ilike ${pattern}`,
+          sql<boolean>`${visitAdministrations("v.id")}::text ilike ${pattern}`,
         ]),
       );
     }
@@ -104,7 +109,14 @@ export class VisitRepository {
       query = query.where("v.clientId", "=", options.clientId);
     }
     for (const filter of options.filters ?? []) {
-      query = query.where(advancedFilterCondition("v", filter, visitFilterFields));
+      const field = filter.field.split(".")[0];
+      let row;
+      if (field === "administrations") {
+        row = sql`jsonb_build_object('administrations', ${visitAdministrations("v.id")})`;
+      } else if (field === "order") {
+        row = sql`jsonb_build_object('order', ${completedVisitOrder("v.id")})`;
+      }
+      query = query.where(advancedFilterCondition("v", filter, visitFilterFields, row));
     }
     if (options.cursor) {
       query = query.where(
@@ -121,7 +133,7 @@ export class VisitRepository {
   previousVisits(clientIds: string[], earliestPeriodStart: string, occurredAt: string) {
     return this.db
       .selectFrom("visits")
-      .select(["clientId", "occurredAt", "administrations"])
+      .select(["clientId", "occurredAt", visitAdministrations("visits.id").as("administrations")])
       .where("clientId", "in", clientIds)
       .where("occurredAt", ">", earliestPeriodStart)
       .where("occurredAt", "<=", occurredAt)
@@ -146,8 +158,9 @@ export class VisitRepository {
         "v.performedByVolunteerId",
         "runner.firstName as performedByFirstName",
         "runner.lastName as performedByLastName",
-        "v.administrations",
+        visitAdministrations("v.id").as("administrations"),
         "v.clientSnapshot",
+        completedVisitOrder("v.id").as("order"),
         "v.customFields",
         "v.createdBy",
         "v.createdAt",
@@ -166,21 +179,31 @@ export class VisitRepository {
     actorId: string,
     mode: "create" | "update",
     incomeBands: IncomeBandSettings,
+    snapshotOnly = false,
   ): Promise<boolean | "missing"> {
     return this.db.transaction().execute(async (transaction) => {
+      if (mode === "create") {
+        await sql`select pg_advisory_xact_lock(hashtextextended(${visitId}, 0))`.execute(
+          transaction,
+        );
+      }
       const existing = await transaction
         .selectFrom("visits")
-        .select(["id", "clientId"])
+        .select(["id", "clientId", "createdBy"])
         .where("id", "=", visitId)
+        .forUpdate()
         .executeTakeFirst();
       if (mode === "update" && !existing) {
         return "missing";
+      }
+      if (mode === "create" && existing) {
+        return existing.clientId === input.clientId && existing.createdBy === actorId;
       }
       if (!(await referencesExist(transaction, input))) {
         return false;
       }
       let clientSnapshot = input.clientSnapshot;
-      if (clientSnapshot) {
+      if (clientSnapshot && !snapshotOnly) {
         const saved = await updatePersonFromSnapshot(
           transaction,
           input.clientId,
@@ -200,7 +223,6 @@ export class VisitRepository {
         legacyId: input.legacyId,
         performedByVolunteerId: input.performedByVolunteerId,
         clientId: input.clientId,
-        administrations: jsonb(input.administrations),
         clientSnapshot: clientSnapshot ? jsonb(clientSnapshot) : null,
         customFields: input.customFields,
       };
@@ -216,6 +238,7 @@ export class VisitRepository {
           .values({ ...values, id: visitId, createdBy: actorId, updatedBy: actorId })
           .execute();
       }
+      await replaceVisitAdministrations(transaction, visitId, input.administrations);
       return true;
     });
   }
@@ -235,6 +258,10 @@ export class VisitRepository {
     return this.db
       .selectFrom("visits")
       .selectAll()
+      .select([
+        visitAdministrations("visits.id").as("administrations"),
+        completedVisitOrder("visits.id").as("order"),
+      ])
       .where("clientId", "=", clientId)
       .where("status", "=", "in_progress")
       .orderBy("occurredAt", "desc")
@@ -306,10 +333,9 @@ export class VisitRepository {
         updatedBy: client.id,
         updatedAt: input.now,
       };
-      await transaction
-        .insertInto("visits")
-        .values({ ...visit, administrations: jsonb(visit.administrations) })
-        .execute();
+      const { administrations: _administrations, order: _order, ...visitRow } = visit;
+      await transaction.insertInto("visits").values(visitRow).execute();
+      await insertVisitAdministrations(transaction, visit.id, administrations);
       return { kind: "started" as const, visit };
     });
   }
@@ -372,6 +398,35 @@ export class VisitRepository {
       .where(sql<boolean>`${localDate} <= ${to}`)
       .execute();
   }
+}
+
+async function replaceVisitAdministrations(
+  transaction: VisitTransaction,
+  visitId: string,
+  administrations: Visit["administrations"],
+) {
+  const existing = await transaction
+    .selectFrom("visitAdministrations")
+    .select(["serviceId", "serviceName", "quantity", "comments", "customFields", "order"])
+    .where("visitId", "=", visitId)
+    .where("order", "is not", null)
+    .executeTakeFirst();
+  const replacement = [...administrations];
+  let completedOrder;
+  if (existing?.order) {
+    let index = replacement.reduce(
+      (match, { serviceId }, position) => (serviceId === existing.serviceId ? position : match),
+      -1,
+    );
+    if (index === -1) {
+      const { order: _order, comments, ...administration } = existing;
+      index =
+        replacement.push({ ...administration, ...(comments === null ? {} : { comments }) }) - 1;
+    }
+    completedOrder = { index, order: existing.order };
+  }
+  await transaction.deleteFrom("visitAdministrations").where("visitId", "=", visitId).execute();
+  await insertVisitAdministrations(transaction, visitId, replacement, 0, completedOrder);
 }
 
 async function referencesExist(

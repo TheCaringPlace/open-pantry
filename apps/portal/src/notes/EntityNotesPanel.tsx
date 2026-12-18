@@ -2,7 +2,7 @@ import { Pencil, Trash2 } from "lucide-preact";
 import { useMemo, useState } from "preact/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/preact-query";
 import { getQueryError } from "@thecaringplace/open-pantry-query";
-import { ErrorContent, Button, Notice } from "@thecaringplace/open-pantry-ui";
+import { Button, ErrorNotice } from "@thecaringplace/open-pantry-ui";
 import type { Note, NoteEntityType } from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
 import { useAuditActorNames } from "../components/useAuditActorNames.js";
@@ -102,11 +102,7 @@ export function EntityNotesPanel({
         <h2 class="text-lg font-semibold text-slate-900" id={`${entityType}-notes-heading`}>
           Notes
         </h2>
-        {(error ?? loadError) && (
-          <Notice role="alert" tone="warning">
-            <ErrorContent error={error ?? loadError} />
-          </Notice>
-        )}
+        {(error ?? loadError) && <ErrorNotice error={error ?? loadError} />}
         <form class="space-y-3" onSubmit={(event) => void addNote(event)}>
           <label class="block space-y-1.5">
             <span class="text-sm font-semibold text-slate-700">Add a note</span>
