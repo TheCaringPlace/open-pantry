@@ -230,6 +230,102 @@
       ]
     },
     {
+      "id": "order-activity",
+      "title": "Order activity",
+      "description": "Completed pantry orders and unique clients by visit date, including orders from visits that are still open. See monthly trends and compare order volume by recorded location and form.",
+      "sections": [
+        {
+          "type": "metric",
+          "label": "Completed orders",
+          "valueField": "orders",
+          "filter": { "field": "rowType", "equals": "total" },
+          "query": "main"
+        },
+        {
+          "type": "metric",
+          "label": "Unique clients who ordered",
+          "valueField": "clients",
+          "filter": { "field": "rowType", "equals": "total" },
+          "query": "main"
+        },
+        {
+          "type": "chart",
+          "title": "Completed orders by month",
+          "chartType": "line",
+          "labelField": "period",
+          "series": [{ "label": "Completed orders", "valueField": "orders" }],
+          "filter": { "field": "rowType", "equals": "monthly" },
+          "query": "main"
+        },
+        {
+          "type": "table",
+          "caption": "Monthly order activity",
+          "columns": [
+            { "key": "period", "label": "Month" },
+            { "key": "orders", "label": "Completed orders", "format": "number" },
+            { "key": "clients", "label": "Unique clients", "format": "number" }
+          ],
+          "filter": { "field": "rowType", "equals": "monthly" },
+          "query": "main"
+        },
+        {
+          "type": "table",
+          "caption": "Order activity by location and form",
+          "columns": [
+            { "key": "facilityName", "label": "Location" },
+            { "key": "formName", "label": "Order form" },
+            { "key": "orders", "label": "Completed orders", "format": "number" },
+            { "key": "clients", "label": "Unique clients", "format": "number" }
+          ],
+          "filter": { "field": "rowType", "equals": "location_form" },
+          "query": "main"
+        }
+      ],
+      "queries": [
+        {
+          "id": "main",
+          "sql": "WITH order_rows AS (\n  SELECT v.\"clientId\",\n    to_char(v.\"occurredAt\" AT TIME ZONE coalesce(f.timezone, 'America/New_York'), 'YYYY-MM') AS period,\n    a.\"order\"->>'facilityId' AS facility_id, a.\"order\"->>'facilityName' AS facility_name,\n    a.\"order\"#>>'{form,id}' AS form_id, coalesce(a.\"order\"#>>'{form,name}', 'Unrecorded form') AS form_name\n  FROM \"visitAdministrations\" a\n  JOIN visits v ON v.id = a.\"visitId\"\n  LEFT JOIN facilities f ON f.id = a.\"order\"->>'facilityId'\n  WHERE a.\"order\" IS NOT NULL\n    AND (v.\"occurredAt\" AT TIME ZONE coalesce(f.timezone, 'America/New_York'))::date BETWEEN $1::date AND $2::date\n    AND ($3::text IS NULL OR a.\"order\"->>'facilityId' = $3)\n), periods AS (\n  SELECT to_char(month_start, 'YYYY-MM') AS period\n  FROM generate_series(date_trunc('month', $1::date), date_trunc('month', $2::date), interval '1 month') month_start\n)\nSELECT 'total' AS \"rowType\", NULL AS period, NULL AS \"facilityName\", NULL AS \"formName\",\n  count(*)::int AS orders, count(DISTINCT \"clientId\")::int AS clients\nFROM order_rows\nUNION ALL\nSELECT 'monthly', p.period, NULL, NULL, count(o.period)::int, count(DISTINCT o.\"clientId\")::int\nFROM periods p LEFT JOIN order_rows o USING (period)\nGROUP BY p.period\nUNION ALL\nSELECT 'location_form', NULL, facility_name, form_name, count(*)::int, count(DISTINCT \"clientId\")::int\nFROM order_rows GROUP BY facility_id, facility_name, form_id, form_name\nORDER BY \"rowType\", period, \"facilityName\", \"formName\";"
+        }
+      ]
+    },
+    {
+      "id": "products-ordered",
+      "title": "Products ordered",
+      "description": "Units and order counts by recorded product and category, using completed orders by visit date. Write-in entries and quantities are summarized separately by category.",
+      "sections": [
+        {
+          "type": "table",
+          "caption": "Products ordered by category",
+          "columns": [
+            { "key": "category", "label": "Category" },
+            { "key": "product", "label": "Product" },
+            { "key": "units", "label": "Units ordered", "format": "number" },
+            { "key": "orders", "label": "Orders containing product", "format": "number" }
+          ],
+          "filter": { "field": "rowType", "equals": "product" },
+          "query": "main"
+        },
+        {
+          "type": "table",
+          "caption": "Write-ins by category",
+          "columns": [
+            { "key": "category", "label": "Category" },
+            { "key": "entries", "label": "Write-in entries", "format": "number" },
+            { "key": "units", "label": "Write-in units", "format": "number" },
+            { "key": "orders", "label": "Orders with write-ins", "format": "number" }
+          ],
+          "filter": { "field": "rowType", "equals": "write_in" },
+          "query": "main"
+        }
+      ],
+      "queries": [
+        {
+          "id": "main",
+          "sql": "WITH order_rows AS (\n  SELECT v.id AS order_id, a.\"order\" AS details\n  FROM \"visitAdministrations\" a\n  JOIN visits v ON v.id = a.\"visitId\"\n  LEFT JOIN facilities f ON f.id = a.\"order\"->>'facilityId'\n  WHERE a.\"order\" IS NOT NULL\n    AND (v.\"occurredAt\" AT TIME ZONE coalesce(f.timezone, 'America/New_York'))::date BETWEEN $1::date AND $2::date\n    AND ($3::text IS NULL OR a.\"order\"->>'facilityId' = $3)\n), lines AS (\n  SELECT o.order_id, items.row_type, item->>'category' AS category,\n    CASE WHEN items.row_type = 'product' THEN item->>'name' END AS product,\n    (item->>'quantity')::int AS quantity\n  FROM order_rows o\n  CROSS JOIN LATERAL (VALUES ('product', o.details->'products'), ('write_in', o.details->'writeIns')) items(row_type, entries)\n  CROSS JOIN LATERAL jsonb_array_elements(items.entries) item\n)\nSELECT row_type AS \"rowType\", category, product, sum(quantity)::numeric AS units,\n  count(*)::int AS entries, count(DISTINCT order_id)::int AS orders\nFROM lines\nGROUP BY row_type, category, product\nORDER BY row_type, category, units DESC, product;"
+        }
+      ]
+    },
+    {
       "id": "visit-household",
       "title": "Visit & household member patterns",
       "description": "Visit frequency, monthly visitor sequences, and household-member size patterns.",

@@ -2,11 +2,14 @@ import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { faker } from "@faker-js/faker";
 import {
+  orderCategoryLimit,
   presentingNeedOptions,
   referralSourceOptions,
   resolveForms,
   type ClientVisitSnapshot,
   type PersonRole,
+  type ProductCategoriesConfiguration,
+  type VisitOrder,
 } from "@thecaringplace/open-pantry-contracts";
 import {
   createPersistence,
@@ -58,6 +61,25 @@ const enumValues = {
   visitStatuses: ["completed", "completed", "completed", "completed", "in_progress", "cancelled"],
   periodUnits: ["day", "week", "month", "year"],
 } as const;
+
+const pantryProducts = new Map(
+  Object.entries({
+    "Canned Vegetables": ["Canned green beans", "Canned corn", "Canned carrots"],
+    "Canned Fruit": ["Canned peaches", "Applesauce"],
+    Protein: ["Canned tuna", "Peanut butter", "Canned black beans"],
+    Cereal: ["Rolled oats", "Corn flakes"],
+    Soup: ["Tomato soup", "Chicken noodle soup"],
+    Household: ["Dish soap", "Laundry detergent"],
+    "Personal Care": ["Toothpaste", "Bar soap"],
+    "Pasta / Rice": ["Spaghetti", "Brown rice", "Elbow macaroni"],
+    Milk: ["Shelf-stable milk"],
+    Bread: ["Whole wheat bread"],
+    Meat: ["Ground turkey", "Chicken thighs"],
+    Diapers: ["Diapers, size 3", "Diapers, size 5"],
+    "Toilet Paper": ["Toilet paper, 4-pack"],
+    Produce: ["Apples", "Potatoes", "Carrots"],
+  }),
+);
 
 type Counts = typeof DEFAULTS;
 type SeedTable = keyof PersistenceDatabase;
@@ -185,6 +207,7 @@ function helpText(): string {
     `  --seed N           Faker seed (default ${DEFAULTS.seed})`,
     "  -h, --help         Show this help",
     "",
+    "Includes product catalogs at the generated locations and orders on roughly one in three visits where product allowances permit.",
     "The command appends records; it does not clear or modify existing data.",
   ].join("\n");
 }
@@ -230,6 +253,49 @@ function createAddress() {
   };
 }
 
+function makeSeedCatalog(categories: ProductCategoriesConfiguration["categories"]) {
+  return categories.map((category, index) => {
+    const names = pantryProducts.get(category.name) ?? [
+      `${category.name.slice(0, 100)} sample ${index + 1}`,
+    ];
+    return {
+      category,
+      products: names.map((name) => ({
+        id: randomUUID(),
+        name,
+        categoryId: category.id,
+        revision: randomUUID(),
+        status: "available" as const,
+        quantity: null,
+      })),
+    };
+  });
+}
+
+function makeOrderItems(
+  catalog: ReturnType<typeof makeSeedCatalog>,
+  { id: sizeId, label }: ProductCategoriesConfiguration["familySizeOptions"][number],
+): Pick<VisitOrder, "familySize" | "products" | "writeIns"> {
+  const allowed = catalog.filter(({ category }) => orderCategoryLimit(category, sizeId) !== 0);
+  const products: VisitOrder["products"] = [];
+  const writeIns: NonNullable<VisitOrder["writeIns"]> = [];
+  for (const { category, products: choices } of faker.helpers.arrayElements(allowed, {
+    min: 2,
+    max: 5,
+  })) {
+    const { id: productId, name } = faker.helpers.arrayElement(choices);
+    const limit = orderCategoryLimit(category, sizeId) ?? 4;
+    const addWriteIn =
+      category.allowWriteIns === true && limit > 1 && faker.datatype.boolean({ probability: 0.25 });
+    const quantity = faker.number.int({ min: 1, max: Math.min(4, addWriteIn ? limit - 1 : limit) });
+    products.push({ productId, name, category: category.name, quantity });
+    if (addWriteIn) {
+      writeIns.push({ name: "Assorted items", category: category.name, quantity: 1 });
+    }
+  }
+  return { familySize: label, products, writeIns };
+}
+
 async function seed(counts: Counts): Promise<void> {
   const databaseUrl = resolveLocalDatabaseUrl();
   const persistence = createPersistence(databaseUrl);
@@ -242,9 +308,14 @@ async function seed(counts: Counts): Promise<void> {
 
 async function seedUsingPersistence(persistence: Persistence, counts: Counts): Promise<void> {
   faker.seed(counts.seed);
-  const donationTypeField = resolveForms(
-    await new SettingsStore(config.settingsDirectory).readForms(),
-  ).forms.donation.fields.find(({ key }) => key === "type");
+  const settings = new SettingsStore(config.settingsDirectory);
+  const donationTypeField = resolveForms(await settings.readForms()).forms.donation.fields.find(
+    ({ key }) => key === "type",
+  );
+  const { configuration: productCategories } = await settings.readProductCategories();
+  const orderSizes = productCategories.familySizeOptions.filter(({ id: sizeId }) =>
+    productCategories.categories.some((category) => orderCategoryLimit(category, sizeId) !== 0),
+  );
   const donationTypes = donationTypeField?.options.map(({ value }) => value) ?? [];
   if (counts.donations > 0 && donationTypes.length === 0) {
     throw new Error("Configure at least one Donation type in Fields before seeding donations.");
@@ -255,7 +326,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
   const id = (kind: string) => `seed-${counts.seed}-${runTag}-${kind}-${nextId++}`;
   const facilityIds = Array.from({ length: 5 }, () => id("facility"));
   const categoryIds = Array.from({ length: 8 }, () => id("category"));
-  const serviceIds = Array.from({ length: 24 }, () => id("service"));
+  const serviceIds = Array.from({ length: 25 }, () => id("service"));
   const personIds = Array.from({ length: counts.volunteers }, () => id("volunteer"));
   const clientIds = Array.from({ length: counts.clients }, () => id("client"));
   const campaignIds = Array.from({ length: counts.campaigns }, () => id("campaign"));
@@ -263,7 +334,13 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
   const facilityNames = facilityIds.map(
     (_, index) => `${faker.location.city()} Pantry ${index + 1}`,
   );
-  const serviceNames = serviceIds.map(() => faker.commerce.productName());
+  const orderService = {
+    id: requireSeedItem(serviceIds, 0, "order service"),
+    name: "Pantry order",
+  };
+  const serviceNames = serviceIds.map((serviceId) =>
+    serviceId === orderService.id ? orderService.name : faker.commerce.productName(),
+  );
   const closedHours = {
     monday: { open: null, close: null },
     tuesday: { open: null, close: null },
@@ -274,7 +351,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
     sunday: { open: null, close: null },
   };
 
-  const facilities: SeedRow<"facilities">[] = facilityIds.map((facilityId, index) => ({
+  const facilities = facilityIds.map((facilityId, index) => ({
     ...persistedFields(facilityId, actorId),
     name: requireSeedItem(facilityNames, index, "facility name"),
     ...createAddress(),
@@ -285,7 +362,7 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
     services: jsonb(serviceIds),
     hours: jsonb(closedHours),
     customFields: jsonb({}),
-  }));
+  })) satisfies SeedRow<"facilities">[];
   const categories: SeedRow<"serviceCategories">[] = categoryIds.map((categoryId, index) => ({
     ...persistedFields(categoryId, actorId),
     name: `${faker.commerce.department()} ${index + 1}`,
@@ -311,6 +388,20 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
   console.log(
     `Created ${facilities.length} facilities, ${categories.length} categories, and ${services.length} services (${elapsed(started)}).`,
   );
+
+  const catalogs = new Map(
+    facilities.map(({ id: facilityId, name }) => [
+      facilityId,
+      { name, categories: makeSeedCatalog(productCategories.categories) },
+    ]),
+  );
+  const products = [...catalogs].flatMap(([facilityId, catalog]) =>
+    catalog.categories.flatMap(({ products: entries }) =>
+      entries.map((entry) => ({ ...entry, facilityId })),
+    ),
+  );
+  await persistence.insertBatches("products", products, counts.batchSize);
+  console.log(`Created ${products.length} catalog products across ${facilities.length} locations.`);
 
   started = performance.now();
   await insertGeneratedBatches(
@@ -499,17 +590,41 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
 
   const visitsPerBatch = counts.batchSize;
   const visitStarted = performance.now();
+  const orderStart = new Date(now.getTime() - 365 * dayMs);
+  const orderForms = ["Standard pantry order", "Express pantry order"].map((name) => ({
+    id: randomUUID(),
+    name,
+  }));
+  let orderCount = 0;
   function makeVisit(index: number) {
     const clientId = faker.helpers.arrayElement(clientIds);
     const clientSnapshot = clientSnapshots.get(clientId);
     if (!clientSnapshot) {
       throw new Error(`Missing generated client snapshot for ${clientId}.`);
     }
-    const occurredAt = faker.date.between({ from: seedFrom, to: now });
+    const facilityId = clientSnapshot.facilityId;
+    const catalog = facilityId ? catalogs.get(facilityId) : undefined;
+    let order: VisitOrder | undefined;
+    if (index % 3 === 0 && orderSizes.length && facilityId && catalog) {
+      order = {
+        ...makeOrderItems(catalog.categories, faker.helpers.arrayElement(orderSizes)),
+        facilityId,
+        facilityName: catalog.name,
+        serviceId: orderService.id,
+        form: requireSeedItem(orderForms, orderCount % orderForms.length, "order form"),
+        notes: "",
+        ...(actorId ? { createdBy: actorId } : {}),
+      };
+      orderCount += 1;
+    }
+    const occurredAt =
+      index === 0 && order
+        ? now
+        : faker.date.between({ from: order ? orderStart : seedFrom, to: now });
     const administrationCount = faker.number.int({ min: 1, max: 3 });
     const administrationIndexes = new Set<number>();
     while (administrationIndexes.size < administrationCount) {
-      administrationIndexes.add(faker.number.int({ min: 0, max: serviceIds.length - 1 }));
+      administrationIndexes.add(faker.number.int({ min: 1, max: serviceIds.length - 1 }));
     }
     const administrations = [...administrationIndexes].map((serviceIndex) => ({
       serviceId: requireSeedItem(serviceIds, serviceIndex, "service ID"),
@@ -517,17 +632,18 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
       quantity: faker.number.int({ min: 1, max: 5 }),
       customFields: {},
     }));
+    const status = faker.helpers.arrayElement(enumValues.visitStatuses);
     const visit = {
       ...persistedFields(id("visit"), actorId),
       occurredAt: occurredAt.toISOString(),
       performedByVolunteerId: faker.helpers.arrayElement(personIds),
-      status: faker.helpers.arrayElement(enumValues.visitStatuses),
+      status: order && status === "cancelled" ? "completed" : status,
       legacyId: `SYN-${runTag}-${index}`,
       clientId,
       clientSnapshot: jsonb(clientSnapshot),
       customFields: jsonb({}),
     };
-    return { visit, administrations };
+    return { visit, administrations, order };
   }
   for (let start = 0; start < counts.visits; start += visitsPerBatch) {
     const batch = Array.from(
@@ -541,13 +657,31 @@ async function seedUsingPersistence(persistence: Persistence, counts: Counts): P
     );
     await persistence.insertBatches(
       "visitAdministrations",
-      batch.flatMap(({ visit, administrations }) =>
-        administrations.map((item, position) => ({ ...item, visitId: visit.id, position })),
-      ),
+      batch.flatMap(({ visit, administrations, order }) => {
+        const rows: SeedRow<"visitAdministrations">[] = administrations.map((item, position) => ({
+          ...item,
+          visitId: visit.id,
+          position,
+        }));
+        if (order) {
+          rows.push({
+            visitId: visit.id,
+            position: rows.length,
+            serviceId: orderService.id,
+            serviceName: orderService.name,
+            quantity: 1,
+            customFields: {},
+            order: jsonb(order),
+          });
+        }
+        return rows;
+      }),
       visitsPerBatch,
     );
   }
-  console.log(`Created ${counts.visits} visits (${elapsed(visitStarted)}).`);
+  console.log(
+    `Created ${counts.visits} visits and ${orderCount} completed orders (${elapsed(visitStarted)}).`,
+  );
 
   const timeEntryStarted = performance.now();
   const latestClockIn = new Date(now.getTime() - 8 * 60 * 60 * 1000);

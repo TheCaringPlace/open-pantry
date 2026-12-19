@@ -165,6 +165,8 @@ void describe("SettingsStore", () => {
       [
         "service-summary",
         "services",
+        "order-activity",
+        "products-ordered",
         "visit-household",
         "volunteer-operations",
         "client-profile",
