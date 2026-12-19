@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
 import { personSchema, type Person, type PersonRole } from "@thecaringplace/open-pantry-contracts";
 import {
+  ActionLink,
   ErrorNotice,
   MenuItemLink,
   Notice,
@@ -167,7 +168,7 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
         action={
           <div class="flex items-center gap-2">
             {canManagePeople && (
-              <PrimaryActionLink href="/portal/people/new">
+              <PrimaryActionLink href="/people/new">
                 <Plus aria-hidden="true" class="mr-2" size={18} />
                 Person
               </PrimaryActionLink>
@@ -227,9 +228,7 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
                 ? {
                     singleItemActions: (
                       <>
-                        <MenuItemLink
-                          href={`/portal/people/${encodeURIComponent(selectedPerson.id)}`}
-                        >
+                        <MenuItemLink href={`/people/${encodeURIComponent(selectedPerson.id)}`}>
                           {canManagePeople ? "Manage" : "View"}
                         </MenuItemLink>
                         <PersonQuickActions
@@ -302,7 +301,7 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
                   <td class="px-4 py-4 font-semibold text-slate-900">
                     <a
                       class="text-brand-primary underline-offset-2 hover:underline"
-                      href={`/portal/people/${encodeURIComponent(person.id)}`}
+                      href={`/people/${encodeURIComponent(person.id)}`}
                     >
                       {person.firstName} {person.middleName && `${person.middleName} `}
                       {person.lastName}
@@ -317,6 +316,11 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
                   </td>
                   <td class="px-4 py-4 text-slate-700">
                     {new Date(person.updatedAt).toLocaleDateString()}
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    <ActionLink href={`/people/${encodeURIComponent(person.id)}`}>
+                      {canManagePeople ? "Manage" : "View"}
+                    </ActionLink>
                   </td>
                 </SelectableTableRow>
               ))}

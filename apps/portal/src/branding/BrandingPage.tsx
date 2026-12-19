@@ -15,7 +15,7 @@ import { AdminCard } from "../components/AdminCard.js";
 import { useRecentItem } from "../home/useRecentItem.js";
 
 export default function BrandingPage() {
-  useRecentItem({ type: "page", link: "/portal/branding" });
+  useRecentItem({ type: "page", link: "/settings/branding" });
   const { branding, refresh } = useBranding();
   const [form, setForm] = useState<Branding>(branding);
   const [saving, setSaving] = useState(false);

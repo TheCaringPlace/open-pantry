@@ -52,7 +52,7 @@ export default function ServiceDefinitionFormPage({
       ? {
           type: "service",
           id: serviceDefinitionId,
-          link: `/portal/services/${encodeURIComponent(serviceDefinitionId)}`,
+          link: `/operations/services/${encodeURIComponent(serviceDefinitionId)}`,
         }
       : null,
   );
@@ -122,7 +122,7 @@ export default function ServiceDefinitionFormPage({
       const body = serviceDefinitionFieldsSchema.parse(service);
       await saveMutation.mutateAsync(body);
       showToast(serviceDefinitionId ? "Service type saved." : "Service type created.");
-      route("/portal/services");
+      route("/operations/services");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this service type.");
     } finally {
@@ -139,7 +139,7 @@ export default function ServiceDefinitionFormPage({
     try {
       await deleteMutation.mutateAsync(serviceDefinitionId);
       showToast("Service type deleted.");
-      route("/portal/services");
+      route("/operations/services");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this service type.");
       setBusy(false);
@@ -152,7 +152,10 @@ export default function ServiceDefinitionFormPage({
     <>
       <PageHeading title={isEditing ? "Edit service type" : "Add service type"} />
       <AdminCard class="max-w-3xl space-y-6">
-        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/services">
+        <a
+          class="text-sm font-semibold text-brand-primary hover:underline"
+          href="/operations/services"
+        >
           ← All service types
         </a>
         {(error || fieldsError) && <ErrorNotice error={error ?? fieldsError} />}

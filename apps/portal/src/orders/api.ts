@@ -37,16 +37,16 @@ export const getOrderSetup = (facilityId: string) =>
 
 export const getProductCategories = () =>
   pantryApiClient
-    .GET("/api/product-categories")
+    .GET("/api/products/categories")
     .then(unwrapApiResponse)
     .then(sortCategoryConfiguration);
 
 export const getOrderForms = () =>
-  pantryApiClient.GET("/api/order-forms").then(unwrapApiResponse).then(sortOrderFormChoices);
+  pantryApiClient.GET("/api/orders/forms").then(unwrapApiResponse).then(sortOrderFormChoices);
 
 export const saveOrderForms = (body: OrderFormsVersion) =>
   pantryApiClient
-    .PUT("/api/order-forms", {
+    .PUT("/api/orders/forms", {
       body: {
         revision: body.revision,
         forms: body.forms.map(({ customFields, ...form }) => ({
@@ -60,7 +60,7 @@ export const saveOrderForms = (body: OrderFormsVersion) =>
 
 export const saveProductCategories = (body: ProductCategoriesVersion) =>
   pantryApiClient
-    .PUT("/api/product-categories", {
+    .PUT("/api/products/categories", {
       body: {
         ...body,
         configuration: {
@@ -80,17 +80,17 @@ export const saveProductCategories = (body: ProductCategoriesVersion) =>
 
 export const getProducts = (facilityId: string) =>
   pantryApiClient
-    .GET("/api/facilities/{facilityId}/products", { params: { path: { facilityId } } })
+    .GET("/api/products/for-facility/{facilityId}", { params: { path: { facilityId } } })
     .then(unwrapApiResponse);
 
 export const createProduct = (facilityId: string, body: ProductInput) =>
   pantryApiClient
-    .POST("/api/facilities/{facilityId}/products", { params: { path: { facilityId } }, body })
+    .POST("/api/products/for-facility/{facilityId}", { params: { path: { facilityId } }, body })
     .then(unwrapApiResponse);
 
 export const importProducts = (facilityId: string, body: ProductImport) =>
   pantryApiClient
-    .POST("/api/facilities/{facilityId}/products/import", {
+    .POST("/api/products/for-facility/{facilityId}/import", {
       params: { path: { facilityId } },
       body,
     })
@@ -103,7 +103,7 @@ export const updateProduct = (
   product: ProductInput,
 ) =>
   pantryApiClient
-    .PUT("/api/facilities/{facilityId}/products/{productId}", {
+    .PUT("/api/products/for-facility/{facilityId}/{productId}", {
       params: { path: { facilityId, productId } },
       body: { revision, product },
     })
@@ -111,14 +111,14 @@ export const updateProduct = (
 
 export const removeProduct = (facilityId: string, productId: string, revision: string) =>
   pantryApiClient
-    .DELETE("/api/facilities/{facilityId}/products/{productId}", {
+    .DELETE("/api/products/for-facility/{facilityId}/{productId}", {
       params: { path: { facilityId, productId }, query: { revision } },
     })
     .then(unwrapApiResponse);
 
 export const listMyOrders = ({ cursor, pageSize }: PaginationQuery) =>
   pantryApiClient
-    .GET("/api/orders/history", {
+    .GET("/api/me/orders", {
       params: {
         query: {
           ...(cursor ? { cursor } : {}),
@@ -142,7 +142,7 @@ export const getOrderDraft = (visitId: string) =>
 
 export const getOpenOrderVisit = (clientId: string) =>
   pantryApiClient
-    .GET("/api/orders/clients/{clientId}/open-visit", { params: { path: { clientId } } })
+    .GET("/api/orders/open", { params: { query: { clientId } } })
     .then(unwrapApiResponse);
 
 export const saveOrderDraft = (order: CompleteOrder) =>

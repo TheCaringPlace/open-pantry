@@ -164,7 +164,7 @@ export function VolunteerTimeEntries({ personId }: { personId: string }) {
                   {canManageOperations ? (
                     <a
                       class="text-brand-primary underline-offset-2 hover:underline"
-                      href={`/portal/facilities/${encodeURIComponent(entry.facilityId)}`}
+                      href={`/operations/facilities/${encodeURIComponent(entry.facilityId)}`}
                     >
                       {entry.facilityName}
                     </a>

@@ -17,11 +17,12 @@ import { z } from "zod";
 
 export function createCommonServer(options: {
   persistence: Persistence;
-  frontend: { basePath: "/portal" | "/time-tracker"; directory: string };
-  additionalFrontends?: Array<{ basePath: "/client-kiosk"; directory: string }>;
+  frontend: { basePath: "/" | "/time-tracker"; directory: string };
+  apiBasePath?: string;
   onClose?: () => void | Promise<void>;
 }) {
   const { persistence } = options;
+  const apiBasePath = options.apiBasePath ?? "/api";
   const app = Fastify({
     requestIdHeader: false,
     genReqId: (request) => resolveRequestId(request.headers["x-request-id"]),
@@ -180,11 +181,11 @@ export function createCommonServer(options: {
         },
       );
     },
-    { prefix: "/api" },
+    { prefix: apiBasePath },
   );
 
   app.get(
-    "/api/openapi.json",
+    `${apiBasePath}/openapi.json`,
     {
       schema: { hide: true },
     },
@@ -192,9 +193,6 @@ export function createCommonServer(options: {
   );
 
   registerFrontend(app, options.frontend);
-  for (const frontend of options.additionalFrontends ?? []) {
-    registerFrontend(app, { ...frontend, redirectRoot: false });
-  }
 
   app.addHook("onClose", async () => {
     await options.onClose?.();

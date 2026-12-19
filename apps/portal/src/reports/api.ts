@@ -52,14 +52,14 @@ export function getReport(reportId: string, query: ReportQuery): Promise<ReportR
 }
 
 export function getReportsConfiguration(): Promise<ReportsConfiguration> {
-  return pantryApiClient.GET("/api/reports/configuration").then(unwrapApiResponse);
+  return pantryApiClient.GET("/api/reports/settings").then(unwrapApiResponse);
 }
 
 export function importReportsConfiguration(
   configuration: ReportsConfigurationInput,
 ): Promise<ReportsConfiguration> {
   return pantryApiClient
-    .PUT("/api/reports/configuration", { body: configuration })
+    .PUT("/api/reports/settings", { body: configuration })
     .then(unwrapApiResponse)
     .then((saved) => {
       reportsCatalogRequest = null;
@@ -77,46 +77,44 @@ export function getDailyActivity(query: DailyActivityQuery): Promise<DailyActivi
 }
 
 export function getFinancialBudgets(): Promise<FinancialBudgets> {
-  return pantryApiClient.GET("/api/financials/budgets").then(unwrapApiResponse);
+  return pantryApiClient.GET("/api/finance/budgets").then(unwrapApiResponse);
 }
 
 export function getFinancialOverview(): Promise<FinancialOverview> {
-  return pantryApiClient.GET("/api/financials/overview").then(unwrapApiResponse);
+  return pantryApiClient.GET("/api/finance/overview").then(unwrapApiResponse);
 }
 
 export function saveFinancialBudget(budget: FinancialBudgetInput): Promise<FinancialBudgets> {
-  return pantryApiClient.PUT("/api/financials/budgets", { body: budget }).then(unwrapApiResponse);
+  return pantryApiClient.PUT("/api/finance/budgets", { body: budget }).then(unwrapApiResponse);
 }
 
 export function setCurrentFinancialBudget(year: number): Promise<FinancialBudgets> {
   const body: FinancialBudgetsCurrentYearInput = { year };
-  return pantryApiClient
-    .PUT("/api/financials/budgets/current-year", { body })
-    .then(unwrapApiResponse);
+  return pantryApiClient.PUT("/api/finance/budgets/current-year", { body }).then(unwrapApiResponse);
 }
 
 export function setFinancialFiscalYearStartMonth(startMonth: number): Promise<FinancialBudgets> {
   const body: FinancialFiscalYearStartMonthInput = { startMonth };
   return pantryApiClient
-    .PUT("/api/financials/fiscal-year-start-month", { body })
+    .PUT("/api/finance/fiscal-year-start-month", { body })
     .then(unwrapApiResponse);
 }
 
 export function deleteFinancialBudget(year: number): Promise<FinancialBudgets> {
   return pantryApiClient
-    .DELETE("/api/financials/budgets/{year}", { params: { path: { year } } })
+    .DELETE("/api/finance/budgets/{year}", { params: { path: { year } } })
     .then(unwrapApiResponse);
 }
 
 export function getFinancialCategories(): Promise<FinancialCategories> {
-  return pantryApiClient.GET("/api/financials/categories").then(unwrapApiResponse);
+  return pantryApiClient.GET("/api/finance/categories").then(unwrapApiResponse);
 }
 
 export function saveFinancialCategories(
   categories: FinancialCategoriesInput,
 ): Promise<FinancialCategories> {
   return pantryApiClient
-    .PUT("/api/financials/categories", { body: categories })
+    .PUT("/api/finance/categories", { body: categories })
     .then(unwrapApiResponse);
 }
 
@@ -124,7 +122,7 @@ export async function getFinancialSummaries(
   query: FinancialSummaryQuery,
 ): Promise<FinancialSummaryRow[]> {
   const response = await pantryApiClient
-    .GET("/api/financials/summaries", {
+    .GET("/api/finance/summaries", {
       params: { query: { year: query.year, type: query.type } },
     })
     .then(unwrapApiResponse);
@@ -135,6 +133,6 @@ export function importFinancialSummaries(
   rows: FinancialSummaryImportInput["rows"],
 ): Promise<{ imported: number }> {
   return pantryApiClient
-    .POST("/api/financials/summaries/import", { body: { rows } })
+    .POST("/api/finance/summaries/import", { body: { rows } })
     .then(unwrapApiResponse);
 }

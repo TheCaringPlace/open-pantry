@@ -54,9 +54,7 @@ describe("Person profile actions menu", () => {
                 canLogDonation={false}
                 presentation="menu"
               />
-              <MenuItemLink href="/portal/users/new?personId=person-1">
-                Create user account
-              </MenuItemLink>
+              <MenuItemLink href="/users/new?personId=person-1">Create user account</MenuItemLink>
             </>
           }
         />
@@ -71,7 +69,7 @@ describe("Person profile actions menu", () => {
     expect(screen.getByRole("link", { name: "Start Order" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Create Visit" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Create user account" }).getAttribute("href")).toBe(
-      "/portal/users/new?personId=person-1",
+      "/users/new?personId=person-1",
     );
     expect(addRoleButton.closest("details")?.open).toBe(true);
     expect(screen.queryByRole("button", { name: "Volunteer" })).toBeNull();

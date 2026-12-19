@@ -63,7 +63,7 @@ export default function SetPasswordPage() {
     <main class="min-h-screen bg-slate-100 px-4 py-10 text-slate-800 sm:px-7">
       <section class="mx-auto max-w-xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div>
-          <a class="font-semibold text-teal-800 hover:underline" href="/portal/">
+          <a class="font-semibold text-teal-800 hover:underline" href="/">
             The Caring Place
           </a>
           <h1 class="mt-3 text-3xl font-bold tracking-tight text-slate-900">Set your password</h1>
@@ -78,7 +78,7 @@ export default function SetPasswordPage() {
             <Notice>Your password is set. You can now sign in.</Notice>
             <a
               class="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-5 font-semibold text-white no-underline hover:bg-teal-800"
-              href="/portal/"
+              href="/"
             >
               Go to sign in
             </a>

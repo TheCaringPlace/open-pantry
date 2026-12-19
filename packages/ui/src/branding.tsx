@@ -18,13 +18,15 @@ const BrandingContext = createContext<BrandingContextValue>({
 export function BrandingProvider({
   appTitle,
   children,
+  loadBranding = getPortalBranding,
 }: {
   appTitle: string;
   children: ComponentChildren;
+  loadBranding?: () => Promise<Branding>;
 }) {
   const brandingQuery = useQuery({
     queryKey: ["branding"],
-    queryFn: () => pantryApiClient.GET("/api/branding").then(unwrapApiResponse),
+    queryFn: loadBranding,
   });
   const branding = brandingQuery.data ?? defaultBranding;
   const refetchBranding = brandingQuery.refetch;
@@ -47,6 +49,10 @@ export function BrandingProvider({
   return (
     <BrandingContext.Provider value={{ branding, refresh }}>{children}</BrandingContext.Provider>
   );
+}
+
+function getPortalBranding(): Promise<Branding> {
+  return pantryApiClient.GET("/api/branding").then(unwrapApiResponse);
 }
 
 export function useBranding(): BrandingContextValue {

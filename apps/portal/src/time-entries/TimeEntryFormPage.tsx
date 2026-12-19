@@ -67,7 +67,7 @@ export default function TimeEntryFormPage({
     recentItem = {
       type: myTimeEntriesOnly ? "myTimeEntry" : "timeEntry",
       id: timeEntryId,
-      link: `/portal/${myTimeEntriesOnly ? "my-time-entries" : "time-entries"}/${encodeURIComponent(timeEntryId)}`,
+      link: `/${myTimeEntriesOnly ? "my-time-entries" : "time-entries"}/${encodeURIComponent(timeEntryId)}`,
     };
   }
   useRecentItem(recentItem);
@@ -336,7 +336,7 @@ export default function TimeEntryFormPage({
       if (onSaved) {
         onSaved();
       } else {
-        route(myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries");
+        route(myTimeEntriesOnly ? "/me/time-entries" : "/time-entries");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause : "Unable to save time entry.");
@@ -356,7 +356,7 @@ export default function TimeEntryFormPage({
       if (onSaved) {
         onSaved();
       } else {
-        route(myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries");
+        route(myTimeEntriesOnly ? "/me/time-entries" : "/time-entries");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause : "Unable to delete time entry.");

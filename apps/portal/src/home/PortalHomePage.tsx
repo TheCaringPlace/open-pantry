@@ -132,7 +132,7 @@ export default function PortalHomePage() {
                   Find and manage people, their household members, and visits.
                 </p>
                 <div class="mt-5 self-start">
-                  <ActionLink href="/portal/people">Open People</ActionLink>
+                  <ActionLink href="/people">Open People</ActionLink>
                 </div>
               </AdminCard>
             )}
@@ -146,7 +146,7 @@ export default function PortalHomePage() {
                   Create an order for a client’s visit.
                 </p>
                 <div class="mt-5 self-start">
-                  <ActionLink href="/portal/orders/new">Start order</ActionLink>
+                  <ActionLink href="/orders/new">Start order</ActionLink>
                 </div>
               </AdminCard>
             )}
@@ -160,7 +160,7 @@ export default function PortalHomePage() {
                   Manage users, operations, and system settings.
                 </p>
                 <div class="mt-5 self-start">
-                  <ActionLink href="/portal/admin">Open Admin</ActionLink>
+                  <ActionLink href="/admin">Open Admin</ActionLink>
                 </div>
               </AdminCard>
             )}
@@ -175,7 +175,7 @@ export default function PortalHomePage() {
                   operations.
                 </p>
                 <div class="mt-5 self-start">
-                  <ActionLink href="/portal/reports">Open Reports</ActionLink>
+                  <ActionLink href="/reports">Open Reports</ActionLink>
                 </div>
               </AdminCard>
             )}
@@ -189,7 +189,7 @@ export default function PortalHomePage() {
                   Manage annual budgets and imported income and expense summaries.
                 </p>
                 <div class="mt-5 self-start">
-                  <ActionLink href="/portal/financials">Open Financials</ActionLink>
+                  <ActionLink href="/finance">Open Financials</ActionLink>
                 </div>
               </AdminCard>
             )}
@@ -248,7 +248,7 @@ export default function PortalHomePage() {
             return (
               <ActionMenu>
                 {canManagePeople && (
-                  <MenuItemLink href={`/portal/people/${encodeURIComponent(id)}`}>
+                  <MenuItemLink href={`/people/${encodeURIComponent(id)}`}>
                     Manage person
                   </MenuItemLink>
                 )}

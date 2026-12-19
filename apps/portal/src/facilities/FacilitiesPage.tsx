@@ -2,6 +2,7 @@ import { useCallback } from "preact/hooks";
 import { useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
 import {
+  ActionLink,
   ErrorNotice,
   MenuItemLink,
   Notice,
@@ -94,7 +95,7 @@ export default function FacilitiesPage() {
         action={
           <div class="flex items-center gap-2">
             {canManageOperations && (
-              <PrimaryActionLink href="/portal/facilities/new">
+              <PrimaryActionLink href="/operations/facilities/new">
                 <Plus aria-hidden="true" class="mr-2" size={18} />
                 Facility
               </PrimaryActionLink>
@@ -151,7 +152,7 @@ export default function FacilitiesPage() {
             singleItemActions={
               selectedFacility && canManageOperations ? (
                 <MenuItemLink
-                  href={`/portal/facilities/${encodeURIComponent(selectedFacility.id)}`}
+                  href={`/operations/facilities/${encodeURIComponent(selectedFacility.id)}`}
                 >
                   Manage
                 </MenuItemLink>
@@ -206,7 +207,7 @@ export default function FacilitiesPage() {
                     {canManageOperations ? (
                       <a
                         class="text-brand-primary underline-offset-2 hover:underline"
-                        href={`/portal/facilities/${encodeURIComponent(facility.id)}`}
+                        href={`/operations/facilities/${encodeURIComponent(facility.id)}`}
                       >
                         {facility.name}
                       </a>
@@ -224,6 +225,15 @@ export default function FacilitiesPage() {
                     >
                       {facility.active ? "Active" : "Inactive"}
                     </span>
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    {canManageOperations && (
+                      <ActionLink
+                        href={`/operations/facilities/${encodeURIComponent(facility.id)}`}
+                      >
+                        Manage
+                      </ActionLink>
+                    )}
                   </td>
                 </SelectableTableRow>
               ))}

@@ -113,13 +113,13 @@ describe("Financial screens", () => {
     expect(screen.queryByText("Community")).toBeNull();
     expect(screen.queryByText("Groceries")).toBeNull();
     expect(screen.getByRole("link", { name: /Annual budgets/ }).getAttribute("href")).toBe(
-      "/portal/financials/budget",
+      "/finance/budgets",
     );
     expect(screen.getByRole("link", { name: /Income and expenses/ }).getAttribute("href")).toBe(
-      "/portal/financials/summaries",
+      "/finance/summaries",
     );
     expect(screen.getByRole("link", { name: /Financial settings/ }).getAttribute("href")).toBe(
-      "/portal/financials/settings",
+      "/finance/categories",
     );
   });
 

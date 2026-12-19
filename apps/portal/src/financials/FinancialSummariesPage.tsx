@@ -11,7 +11,7 @@ import { FinancialSummaryViewTab } from "./FinancialSummaryViewTab.js";
 type FinancialTab = "view" | "edit" | "import";
 
 export default function FinancialSummariesPage() {
-  useRecentItem({ type: "page", link: "/portal/financials/summaries" });
+  useRecentItem({ type: "page", link: "/finance/summaries" });
   const [activeTab, setActiveTab] = useState<FinancialTab>("view");
   const settingsQuery = useQuery({
     queryKey: ["financial-settings"],

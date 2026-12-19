@@ -157,7 +157,7 @@ export function registerServiceDefinitionRoutes(
   );
 
   app.get(
-    "/service-categories",
+    "/services/categories",
     {
       schema: {
         tags: ["services"],
@@ -195,7 +195,7 @@ export function registerServiceDefinitionRoutes(
   );
 
   app.post(
-    "/service-categories",
+    "/services/categories",
     {
       schema: {
         tags: ["services"],
@@ -213,7 +213,7 @@ export function registerServiceDefinitionRoutes(
   );
 
   app.patch(
-    "/service-categories/:id",
+    "/services/categories/:id",
     {
       schema: {
         tags: ["services"],
@@ -239,7 +239,7 @@ export function registerServiceDefinitionRoutes(
   );
 
   app.delete(
-    "/service-categories/:id",
+    "/services/categories/:id",
     {
       schema: {
         tags: ["services"],

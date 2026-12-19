@@ -62,7 +62,7 @@ const permissions: { id: AccessPermission; label: string; description: string }[
 ];
 
 export function RoleAccessPage() {
-  useRecentItem({ type: "page", link: "/portal/role-access" });
+  useRecentItem({ type: "page", link: "/roles" });
   const [settings, setSettings] = useState<RoleAccessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);

@@ -4,8 +4,6 @@ import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import { registerTimeTrackerRoutes } from "./time-tracking/routes.js";
 import { createCommonServer } from "@thecaringplace/open-pantry-api-common/server/common.js";
 import { TrackerBrandingStore } from "./branding-store.js";
-import { TrackerFormsStore } from "./forms-store.js";
-import { registerClientKioskRoutes } from "./client-kiosk/routes.js";
 
 export function buildTrackerServer() {
   if (!config.databaseUrl) {
@@ -27,26 +25,28 @@ function createTrackerServer(
 ) {
   const app = createCommonServer({
     persistence,
-    frontend: { basePath: "/time-tracker", directory: config.trackerStaticDirectory },
-    additionalFrontends: [
-      { basePath: "/client-kiosk", directory: config.clientKioskStaticDirectory },
-    ],
+    frontend: { basePath: "/", directory: config.trackerStaticDirectory },
+    apiBasePath: "/api",
   });
   const branding = new TrackerBrandingStore(settingsDirectory);
-  const forms = new TrackerFormsStore(settingsDirectory);
-  app.get(
-    "/api/branding",
-    { schema: { tags: ["branding"], response: { 200: brandingSchema } } },
-    () => branding.read(),
+  app.register(
+    async (brandingRoutes) => {
+      brandingRoutes.get(
+        "/branding",
+        {
+          schema: {
+            tags: ["branding"],
+            summary: "Get Tracker branding",
+            response: { 200: brandingSchema },
+          },
+        },
+        () => branding.read(),
+      );
+    },
+    { prefix: "/api" },
   );
   app.register(async (trackerRoutes) => registerTimeTrackerRoutes(trackerRoutes, persistence), {
     prefix: "/api",
   });
-  app.register(
-    async (clientKioskRoutes) => registerClientKioskRoutes(clientKioskRoutes, persistence, forms),
-    {
-      prefix: "/api",
-    },
-  );
   return app;
 }

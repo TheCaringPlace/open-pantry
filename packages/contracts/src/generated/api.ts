@@ -1167,7 +1167,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/configuration": {
+    "/api/settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -1199,7 +1199,7 @@ export interface paths {
                                 pantryName: string;
                                 primaryColor: string;
                                 secondaryColor: string;
-                                logoUrl: "" | string;
+                                logoUrl: string;
                             };
                             forms: {
                                 forms: {
@@ -1414,7 +1414,7 @@ export interface paths {
                             pantryName: string;
                             primaryColor: string;
                             secondaryColor: string;
-                            logoUrl: "" | string;
+                            logoUrl: string;
                         };
                         forms: {
                             forms: {
@@ -1532,7 +1532,7 @@ export interface paths {
                                 pantryName: string;
                                 primaryColor: string;
                                 secondaryColor: string;
-                                logoUrl: "" | string;
+                                logoUrl: string;
                             };
                             forms: {
                                 forms: {
@@ -1758,7 +1758,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/personal-access-tokens": {
+    "/api/me/access-tokens": {
         parameters: {
             query?: never;
             header?: never;
@@ -2073,7 +2073,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/personal-access-tokens/{id}": {
+    "/api/me/access-tokens/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2278,7 +2278,7 @@ export interface paths {
                             pantryName: string;
                             primaryColor: string;
                             secondaryColor: string;
-                            logoUrl: "" | string;
+                            logoUrl: string;
                         };
                     };
                 };
@@ -2343,7 +2343,7 @@ export interface paths {
                         pantryName: string;
                         primaryColor: string;
                         secondaryColor: string;
-                        logoUrl: "" | string;
+                        logoUrl: string;
                     };
                 };
             };
@@ -2358,7 +2358,7 @@ export interface paths {
                             pantryName: string;
                             primaryColor: string;
                             secondaryColor: string;
-                            logoUrl: "" | string;
+                            logoUrl: string;
                         };
                     };
                 };
@@ -2509,7 +2509,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/role-access": {
+    "/api/roles": {
         parameters: {
             query?: never;
             header?: never;
@@ -2792,7 +2792,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/people/{id}/client-badge": {
+    "/api/people/{id}/badges/client": {
         parameters: {
             query?: never;
             header?: never;
@@ -3313,7 +3313,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/people/{id}/client-badge/print": {
+    "/api/people/{id}/badges/client/print": {
         parameters: {
             query?: never;
             header?: never;
@@ -6298,7 +6298,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/forms/configuration": {
+    "/api/forms/settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -6641,7 +6641,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/my-time-total": {
+    "/api/me/time-entries/total": {
         parameters: {
             query?: never;
             header?: never;
@@ -6770,7 +6770,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-entry-total": {
+    "/api/time-entries/total": {
         parameters: {
             query?: never;
             header?: never;
@@ -6924,7 +6924,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/my-time-entries": {
+    "/api/me/time-entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -7334,7 +7334,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/my-time-entries/{id}": {
+    "/api/me/time-entries/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -14741,7 +14741,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/people/{id}/badge": {
+    "/api/people/{id}/badges/volunteer": {
         parameters: {
             query?: never;
             header?: never;
@@ -15262,7 +15262,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/people/{id}/badge/print": {
+    "/api/people/{id}/badges/volunteer/print": {
         parameters: {
             query?: never;
             header?: never;
@@ -18112,7 +18112,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/service-categories": {
+    "/api/services/categories": {
         parameters: {
             query?: never;
             header?: never;
@@ -18517,7 +18517,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/service-categories/{id}": {
+    "/api/services/categories/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -18916,7 +18916,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/visits/income-band-preview": {
+    "/api/income-bands/preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -21530,7 +21530,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/order-forms": {
+    "/api/orders/forms": {
         parameters: {
             query?: never;
             header?: never;
@@ -21916,7 +21916,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/product-categories": {
+    "/api/products/categories": {
         parameters: {
             query?: never;
             header?: never;
@@ -22263,7 +22263,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/facilities/{facilityId}/products": {
+    "/api/products/for-facility/{facilityId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -22681,7 +22681,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/facilities/{facilityId}/products/{productId}": {
+    "/api/products/for-facility/{facilityId}/{productId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -23107,7 +23107,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/facilities/{facilityId}/products/import": {
+    "/api/products/for-facility/{facilityId}/import": {
         parameters: {
             query?: never;
             header?: never;
@@ -23333,7 +23333,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/orders/history": {
+    "/api/me/orders": {
         parameters: {
             query?: never;
             header?: never;
@@ -23501,7 +23501,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/orders/clients/{clientId}/open-visit": {
+    "/api/orders/open": {
         parameters: {
             query?: never;
             header?: never;
@@ -23511,11 +23511,11 @@ export interface paths {
         /** Find an in-progress visit that can take an order */
         get: {
             parameters: {
-                query?: never;
-                header?: never;
-                path: {
+                query: {
                     clientId: string;
                 };
+                header?: never;
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
@@ -26098,7 +26098,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/attachment-tags": {
+    "/api/attachments/tags": {
         parameters: {
             query?: never;
             header?: never;
@@ -27946,7 +27946,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/reports/configuration": {
+    "/api/reports/settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -28450,7 +28450,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/financials/overview": {
+    "/api/finance/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -28592,7 +28592,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/financials/budgets": {
+    "/api/finance/budgets": {
         parameters: {
             query?: never;
             header?: never;
@@ -28894,7 +28894,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/financials/budgets/current-year": {
+    "/api/finance/budgets/current-year": {
         parameters: {
             query?: never;
             header?: never;
@@ -29064,7 +29064,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/financials/fiscal-year-start-month": {
+    "/api/finance/fiscal-year-start-month": {
         parameters: {
             query?: never;
             header?: never;
@@ -29234,7 +29234,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/financials/budgets/{year}": {
+    "/api/finance/budgets/{year}": {
         parameters: {
             query?: never;
             header?: never;
@@ -29446,7 +29446,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/financials/categories": {
+    "/api/finance/categories": {
         parameters: {
             query?: never;
             header?: never;
@@ -29746,7 +29746,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/financials/summaries": {
+    "/api/finance/summaries": {
         parameters: {
             query?: never;
             header?: never;
@@ -29910,7 +29910,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/financials/summaries/import": {
+    "/api/finance/summaries/import": {
         parameters: {
             query?: never;
             header?: never;

@@ -49,11 +49,11 @@ export function AccountDetailsPage({
   const canManageUsers = hasPermission("manageUsers");
   useRecentItem(
     accountId === currentUserId
-      ? { type: "page", link: "/portal/profile" }
+      ? { type: "page", link: "/me" }
       : {
           type: "user",
           id: accountId,
-          link: `/portal/users/${encodeURIComponent(accountId)}`,
+          link: `/users/${encodeURIComponent(accountId)}`,
         },
   );
   const [profile, setProfile] = useState<UserCreateInput | null>(null);
@@ -153,7 +153,7 @@ export function AccountDetailsPage({
     setError(null);
     try {
       await deleteMutation.mutateAsync();
-      route("/portal/users");
+      route("/users");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this user.");
       setBusy(false);
@@ -228,7 +228,7 @@ export function AccountDetailsPage({
   return (
     <section class="max-w-4xl space-y-6">
       {accountId !== currentUserId && (
-        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/users">
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/users">
           ← All users
         </a>
       )}

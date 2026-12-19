@@ -104,7 +104,7 @@ describe("recent items API", () => {
           item: {
             type: "person",
             id,
-            link: `/portal/people/${id}`,
+            link: `/people/${id}`,
           },
         },
       });
@@ -126,7 +126,7 @@ describe("recent items API", () => {
         item: {
           type: "person",
           id: "person-5",
-          link: "/portal/people/person-5",
+          link: "/people/person-5",
         },
       },
     });
@@ -145,7 +145,7 @@ describe("recent items API", () => {
         item: {
           type: "person",
           id: "person-1",
-          link: "/portal/people/person-1",
+          link: "/people/person-1",
         },
       },
     });
@@ -153,7 +153,7 @@ describe("recent items API", () => {
     assert.deepEqual(person.json().items[0], {
       type: "person",
       id: "person-1",
-      link: "/portal/people/person-1",
+      link: "/people/person-1",
       label: "Riley Example",
     });
     const resolved = await app.inject("/me/recent-items");
@@ -167,7 +167,7 @@ describe("recent items API", () => {
         item: {
           type: "campaign",
           id: "campaign-1",
-          link: "/portal/campaigns/campaign-1",
+          link: "/fundraising/campaigns/campaign-1",
         },
       },
     });
@@ -175,7 +175,7 @@ describe("recent items API", () => {
     assert.deepEqual(campaign.json().items[0], {
       type: "campaign",
       id: "campaign-1",
-      link: "/portal/campaigns/campaign-1",
+      link: "/fundraising/campaigns/campaign-1",
       label: "Fall Food Drive",
     });
 
@@ -186,7 +186,7 @@ describe("recent items API", () => {
         item: {
           type: "campaign",
           id: "campaign-1",
-          link: "/portal/campaigns/not-campaign-1",
+          link: "/fundraising/campaigns/not-campaign-1",
         },
       },
     });
@@ -194,7 +194,7 @@ describe("recent items API", () => {
     const campaignsPage = await app.inject({
       method: "POST",
       url: "/me/recent-items",
-      payload: { item: { type: "page", link: "/portal/campaigns" } },
+      payload: { item: { type: "page", link: "/fundraising/campaigns" } },
     });
     assert.equal(campaignsPage.statusCode, 200, campaignsPage.body);
     assert.equal(campaignsPage.json().items[0].label, "Campaigns");
@@ -206,7 +206,7 @@ describe("recent items API", () => {
         item: {
           type: "donation",
           id: "donation-1",
-          link: "/portal/donations/donation-1",
+          link: "/fundraising/donations/donation-1",
         },
       },
     });
@@ -214,7 +214,7 @@ describe("recent items API", () => {
     assert.deepEqual(donation.json().items[0], {
       type: "donation",
       id: "donation-1",
-      link: "/portal/donations/donation-1",
+      link: "/fundraising/donations/donation-1",
       label: "Riley Example · Donation · $25.00 · 2025-09-12",
     });
 
@@ -225,7 +225,7 @@ describe("recent items API", () => {
         item: {
           type: "donation",
           id: "donation-1",
-          link: "/portal/donations/not-donation-1",
+          link: "/fundraising/donations/not-donation-1",
         },
       },
     });
@@ -233,7 +233,7 @@ describe("recent items API", () => {
     const donationsPage = await app.inject({
       method: "POST",
       url: "/me/recent-items",
-      payload: { item: { type: "page", link: "/portal/donations" } },
+      payload: { item: { type: "page", link: "/fundraising/donations" } },
     });
     assert.equal(donationsPage.statusCode, 200, donationsPage.body);
     assert.equal(donationsPage.json().items[0].label, "Donations");
@@ -245,7 +245,7 @@ describe("recent items API", () => {
         item: {
           type: "person",
           id: "person-1",
-          link: "/portal/people/person-1/visits",
+          link: "/people/person-1/visits",
         },
       },
     });
@@ -263,7 +263,7 @@ describe("recent items API", () => {
         item: {
           type: "visit",
           id: "visit-1",
-          link: "/portal/visits/visit-1",
+          link: "/visits/visit-1",
         },
       },
     });
@@ -271,7 +271,7 @@ describe("recent items API", () => {
     assert.deepEqual(visit.json().items[0], {
       type: "visit",
       id: "visit-1",
-      link: "/portal/visits/visit-1",
+      link: "/visits/visit-1",
       label: "Riley Example · Visit · 2025-08-03",
     });
 
@@ -282,7 +282,7 @@ describe("recent items API", () => {
         item: {
           type: "visit",
           id: "visit-1",
-          link: "/portal/people/person-1/visits/visit-1",
+          link: "/people/person-1/visits/visit-1",
         },
       },
     });
@@ -291,12 +291,12 @@ describe("recent items API", () => {
     const page = await app.inject({
       method: "POST",
       url: "/me/recent-items",
-      payload: { item: { type: "page", link: "/portal/branding" } },
+      payload: { item: { type: "page", link: "/settings/branding" } },
     });
     assert.equal(page.statusCode, 200, page.body);
     assert.deepEqual(page.json().items[0], {
       type: "page",
-      link: "/portal/branding",
+      link: "/settings/branding",
       label: "Branding settings",
     });
 
@@ -307,7 +307,7 @@ describe("recent items API", () => {
         item: {
           type: "report",
           id: "service-summary",
-          link: "/portal/reports/service-summary",
+          link: "/reports/service-summary",
         },
       },
     });
@@ -315,7 +315,7 @@ describe("recent items API", () => {
     assert.deepEqual(report.json().items[0], {
       type: "report",
       id: "service-summary",
-      link: "/portal/reports/service-summary",
+      link: "/reports/service-summary",
       label: "Service summary",
     });
 
@@ -326,7 +326,7 @@ describe("recent items API", () => {
         item: {
           type: "report",
           id: "unknown-report",
-          link: "/portal/reports/unknown-report",
+          link: "/reports/unknown-report",
         },
       },
     });

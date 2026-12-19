@@ -20,7 +20,7 @@ import { getIncomeBandSettings, previewHudIncomeBands, saveIncomeBandSettings } 
 import { HudSyncCard } from "./HudSyncCard.js";
 
 export default function IncomeBandsPage() {
-  useRecentItem({ type: "page", link: "/portal/income-bands" });
+  useRecentItem({ type: "page", link: "/settings/income-bands" });
   const [settings, setSettings] = useState<IncomeBandSettings>(defaultIncomeBandSettings);
   const [maxHouseholdSizeDraft, setMaxHouseholdSizeDraft] = useState(
     String(defaultIncomeBandSettings.maxHouseholdSize),

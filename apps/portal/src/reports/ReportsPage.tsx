@@ -43,7 +43,7 @@ export default function ReportsPage({ reportId }: { reportId?: string }) {
       ? {
           type: "report",
           id: reportId,
-          link: `/portal/reports/${encodeURIComponent(reportId)}`,
+          link: `/reports/${encodeURIComponent(reportId)}`,
         }
       : null,
   );
@@ -360,7 +360,7 @@ function ReportCard({ report }: { report: PublicReportDefinition }) {
       <h2 class="text-lg font-semibold text-slate-900">{report.title}</h2>
       <p class="flex-1 text-sm leading-6 text-slate-600">{report.description}</p>
       <div class="mt-2 self-start">
-        <PrimaryActionLink href={`/portal/reports/${report.id}`}>Open report</PrimaryActionLink>
+        <PrimaryActionLink href={`/reports/${report.id}`}>Open report</PrimaryActionLink>
       </div>
     </AdminCard>
   );

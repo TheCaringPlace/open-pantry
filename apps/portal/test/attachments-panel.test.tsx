@@ -36,7 +36,7 @@ describe("entity attachments panel", () => {
       } else {
         url = input;
       }
-      if (url.endsWith("/attachment-tags")) {
+      if (url.endsWith("/attachments/tags")) {
         return new Response(JSON.stringify(["invoice", "urgent"]), { status: 200 });
       }
       if (init?.method === "PATCH") {

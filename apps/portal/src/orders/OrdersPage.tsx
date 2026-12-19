@@ -49,7 +49,7 @@ import {
 type WriteInDraft = { id: string; categoryId: string; name: string; quantity: number };
 const orderSteps = ["Find client", "Confirm visit", "Take order", "Gather order", "Complete order"];
 type SavedVisitStage = "confirm" | "gather" | "complete";
-const ordersPath = "/portal/orders";
+const ordersPath = "/orders";
 const newOrderPath = `${ordersPath}/new`;
 
 function navigateOrder(values: Record<string, string | undefined>, replace = false) {
@@ -556,9 +556,7 @@ function OrderItems({
           </Notice>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <ActionLink href={newOrderPath}>Start another order</ActionLink>
-            <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
-              View visit
-            </ActionLink>
+            <ActionLink href={`/visits/${encodeURIComponent(visit.id)}`}>View visit</ActionLink>
           </div>
         </AdminCard>
       )}
@@ -575,9 +573,7 @@ function OrderItems({
           <div class="flex flex-wrap items-center justify-between gap-3">
             <ActionLink href={newOrderPath}>Back to find client</ActionLink>
             <div class="flex flex-wrap items-center gap-3">
-              <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
-                View visit
-              </ActionLink>
+              <ActionLink href={`/visits/${encodeURIComponent(visit.id)}`}>View visit</ActionLink>
               <Button type="button" onClick={() => onStage(undefined)}>
                 Continue to take order
               </Button>
@@ -755,9 +751,17 @@ function OrderItems({
                 >
                   Order for {clientName}
                 </h2>
-                <p class="border-b border-slate-200 pb-3">
-                  Visit started {new Date(visit.occurredAt).toLocaleString()}
-                </p>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                  <p>
+                    Visit started {new Date(visit.occurredAt).toLocaleString()}
+                    {client.legacyId && (
+                      <span class="ml-2 text-sm text-slate-600">Client ID: {client.legacyId}</span>
+                    )}
+                  </p>
+                  <ActionLink href={`/visits/${encodeURIComponent(visit.id)}`}>
+                    View visit
+                  </ActionLink>
+                </div>
                 <div class="grid gap-4 sm:grid-cols-2">
                   <div>
                     {locations.isPending && <output>Loading locations…</output>}

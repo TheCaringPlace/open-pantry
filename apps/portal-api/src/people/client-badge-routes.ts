@@ -28,7 +28,7 @@ export function registerClientBadgeRoutes(
   const authorize = accessPreHandler(auth, persistence, settings, "manageOperations");
 
   app.get(
-    "/people/:id/client-badge",
+    "/people/:id/badges/client",
     {
       schema: {
         tags: ["people"],
@@ -56,7 +56,7 @@ export function registerClientBadgeRoutes(
 
   registerBadgePrintRoute(
     app,
-    "/people/:id/client-badge/print",
+    "/people/:id/badges/client/print",
     authorize,
     encryptionKey,
     async (id) => {
@@ -67,7 +67,7 @@ export function registerClientBadgeRoutes(
   );
 
   app.post(
-    "/people/:id/client-badge",
+    "/people/:id/badges/client",
     {
       schema: {
         tags: ["people"],
@@ -99,7 +99,7 @@ export function registerClientBadgeRoutes(
   );
 
   app.delete(
-    "/people/:id/client-badge",
+    "/people/:id/badges/client",
     {
       schema: {
         tags: ["people"],

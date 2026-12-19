@@ -14,7 +14,7 @@ import { AdminCard } from "../components/AdminCard.js";
 import { formatDate } from "../shared/formatting.js";
 
 export default function AccessTokensPage() {
-  useRecentItem({ type: "page", link: "/portal/access-tokens" });
+  useRecentItem({ type: "page", link: "/account/access-tokens" });
   const [name, setName] = useState("");
   const [expiresInDays, setExpiresInDays] = useState<30 | 90 | 365>(90);
   const [newToken, setNewToken] = useState<string | null>(null);

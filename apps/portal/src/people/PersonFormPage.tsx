@@ -31,6 +31,7 @@ import {
   ErrorContent,
   Button,
   MenuItemLink,
+  PrimaryActionLink,
 } from "@thecaringplace/open-pantry-ui";
 import { PersonRoleControl } from "./PersonRoleControl.js";
 import { PersonQuickActions } from "./PersonQuickActions.js";
@@ -346,7 +347,7 @@ export default function PersonFormPage({
         </Button>
         <a
           class="inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-4 py-1 font-semibold"
-          href={createClientForOrder?.cancelHref ?? "/portal/people"}
+          href={createClientForOrder?.cancelHref ?? "/people"}
         >
           Cancel
         </a>
@@ -485,7 +486,7 @@ export default function PersonFormPage({
         if (createClientForOrder) {
           createClientForOrder.onCreated(created);
         } else {
-          route(`/portal/people/${encodeURIComponent(created.id)}`);
+          route(`/people/${encodeURIComponent(created.id)}`);
         }
       }
     } catch (cause) {
@@ -515,7 +516,7 @@ export default function PersonFormPage({
     try {
       await deleteMutation.mutateAsync(clientId);
       showToast("Person deleted.");
-      route("/portal/people");
+      route("/people");
     } catch (cause) {
       setError(cause instanceof Error ? cause : "Unable to delete person.");
     }
@@ -549,7 +550,7 @@ export default function PersonFormPage({
           />
         )}
         {canCreateUserAccount && (
-          <MenuItemLink href={`/portal/users/new?personId=${encodeURIComponent(loadedClient.id)}`}>
+          <MenuItemLink href={`/users/new?personId=${encodeURIComponent(loadedClient.id)}`}>
             Create user account
           </MenuItemLink>
         )}
@@ -559,7 +560,7 @@ export default function PersonFormPage({
   return (
     <>
       {clientId && (
-        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/people">
           ← All People
         </a>
       )}
@@ -584,6 +585,16 @@ export default function PersonFormPage({
                     actions={personRoleActions}
                   />
                 )}
+                {canManageUsers &&
+                  canManageOperations &&
+                  loadedClient.roles.includes("volunteer") &&
+                  !loadedClient.userId && (
+                    <PrimaryActionLink
+                      href={`/users/new?personId=${encodeURIComponent(loadedClient.id)}`}
+                    >
+                      Create user account
+                    </PrimaryActionLink>
+                  )}
               </div>
             ) : undefined
           }

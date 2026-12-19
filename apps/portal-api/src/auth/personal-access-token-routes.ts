@@ -23,7 +23,7 @@ export function registerPersonalAccessTokenRoutes(
   authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>,
 ): void {
   app.get(
-    "/personal-access-tokens",
+    "/me/access-tokens",
     {
       schema: {
         tags: ["personal access tokens"],
@@ -48,7 +48,7 @@ export function registerPersonalAccessTokenRoutes(
   );
 
   app.post(
-    "/personal-access-tokens",
+    "/me/access-tokens",
     {
       schema: {
         tags: ["personal access tokens"],
@@ -97,7 +97,7 @@ export function registerPersonalAccessTokenRoutes(
   );
 
   app.delete(
-    "/personal-access-tokens/:id",
+    "/me/access-tokens/:id",
     {
       schema: {
         tags: ["personal access tokens"],

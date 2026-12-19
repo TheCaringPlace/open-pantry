@@ -39,7 +39,7 @@ describe("MyOrdersPage", () => {
     render(<MyOrdersPage />);
 
     expect(screen.getByRole("link", { name: "Client One" }).getAttribute("href")).toBe(
-      "/portal/orders/visit-1?stage=gather",
+      "/orders/visit-1?stage=gather",
     );
   });
 });

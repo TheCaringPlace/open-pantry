@@ -71,17 +71,17 @@ export default function FinancialOverviewPage() {
         <div class="grid gap-4 sm:grid-cols-3">
           <FinancialToolCard
             description="Set and manage annual income and expense targets."
-            href="/portal/financials/budget"
+            href="/finance/budgets"
             title="Annual budgets"
           />
           <FinancialToolCard
             description="Review, edit, and import income and expense actuals."
-            href="/portal/financials/summaries"
+            href="/finance/summaries"
             title="Income and expenses"
           />
           <FinancialToolCard
             description="Configure financial categories, names, and fiscal year settings."
-            href="/portal/financials/settings"
+            href="/finance/categories"
             title="Financial settings"
           />
         </div>

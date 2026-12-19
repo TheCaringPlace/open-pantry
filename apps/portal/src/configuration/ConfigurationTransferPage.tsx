@@ -10,7 +10,7 @@ import { downloadJsonFile } from "../shared/download-json.js";
 import type { SystemConfigurationInput } from "@thecaringplace/open-pantry-contracts";
 
 export default function ConfigurationTransferPage() {
-  useRecentItem({ type: "page", link: "/portal/configuration" });
+  useRecentItem({ type: "page", link: "/settings" });
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

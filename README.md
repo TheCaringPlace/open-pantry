@@ -19,7 +19,7 @@ pnpm secrets:init   # creates a private .env; keep the generated credentials saf
 pnpm dev
 ```
 
-Open the Portal at <http://localhost:5173/portal/> and Time Tracker at <http://localhost:5175/time-tracker/>. `pnpm dev` runs the apps with hot reload and starts a separate development database. Use `pnpm dev:down` to stop that database. **`pnpm db:reset` deletes all data in the development database.**
+Open the Portal at <http://localhost:5173/> and Time Tracker at <http://localhost:5175/>. `pnpm dev` runs the apps with hot reload and starts a separate development database. Use `pnpm dev:down` to stop that database. **`pnpm db:reset` deletes all data in the development database.**
 
 ## Documentation
 

@@ -50,7 +50,7 @@ export default function ProductsPage() {
     <>
       <PageHeading
         title="Products"
-        action={<ActionLink href="/portal/product-categories">Product categories</ActionLink>}
+        action={<ActionLink href="/inventory/products/categories">Product categories</ActionLink>}
       />
       {locations.isPending && <output>Loading facilities…</output>}
       {locations.error && <ErrorNotice error={locations.error} />}

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/preact";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -18,7 +18,7 @@ import { renderWithPortalAuth } from "./renderWithPortalAuth.js";
 
 afterEach(() => {
   cleanup();
-  window.history.replaceState({}, "", "/portal/people");
+  window.history.replaceState({}, "", "/people");
   vi.clearAllMocks();
 });
 
@@ -67,7 +67,7 @@ describe("PeoplePage loading errors", () => {
   });
 
   it("shows a single selected person's management, quick actions, and delete menu", async () => {
-    window.history.replaceState({}, "", "/portal/people?role=client");
+    window.history.replaceState({}, "", "/people?role=client");
     api.listPeoplePage.mockResolvedValue({
       items: [
         {
@@ -101,20 +101,24 @@ describe("PeoplePage loading errors", () => {
     fireEvent.click(email);
     fireEvent.click(screen.getByText("Actions"));
 
-    expect(screen.getByRole("link", { name: "Manage" }).getAttribute("href")).toBe(
-      "/portal/people/person-1",
+    const actionsDetails = screen.getByText("Actions").parentElement;
+    if (!actionsDetails) {
+      throw new Error("Actions menu container was not found.");
+    }
+    expect(within(actionsDetails).getByRole("link", { name: "Manage" }).getAttribute("href")).toBe(
+      "/people/person-1",
     );
     expect(screen.getByRole("link", { name: "Start Order" }).getAttribute("href")).toBe(
-      "/portal/orders/new?clientId=person-1",
+      "/orders/new?clientId=person-1",
     );
     expect(screen.getByRole("link", { name: "Create Visit" }).getAttribute("href")).toBe(
-      "/portal/people/person-1/visits/new",
+      "/people/person-1/visits/new",
     );
     expect(screen.getByRole("link", { name: "Log Time" }).getAttribute("href")).toBe(
-      "/portal/time-entries/new?personId=person-1",
+      "/time-entries/new?personId=person-1",
     );
     expect(screen.getByRole("link", { name: "Log Donation" }).getAttribute("href")).toBe(
-      "/portal/donations/new?personId=person-1",
+      "/fundraising/donations/new?personId=person-1",
     );
     expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
   });
@@ -154,7 +158,11 @@ describe("PeoplePage loading errors", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Jordan Lee" }));
     fireEvent.click(screen.getByText("Actions"));
 
-    expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
+    const actionsDetails = screen.getByText("Actions").parentElement;
+    if (!actionsDetails) {
+      throw new Error("Actions menu container was not found.");
+    }
+    expect(within(actionsDetails).queryByRole("link", { name: "Manage" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Start Order" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 

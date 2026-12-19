@@ -8,7 +8,7 @@ afterEach(cleanup);
 describe("PortalLayout user menu", () => {
   it("closes when the pointer leaves the menu", () => {
     const { container } = renderWithPortalAuth(
-      <PortalLayout activePath="/portal">
+      <PortalLayout activePath="/">
         <div>Portal content</div>
       </PortalLayout>,
     );
@@ -27,7 +27,7 @@ describe("PortalLayout user menu", () => {
 
   it("closes when the user clicks outside the menu", () => {
     const { container } = renderWithPortalAuth(
-      <PortalLayout activePath="/portal">
+      <PortalLayout activePath="/">
         <div>Portal content</div>
       </PortalLayout>,
     );
@@ -48,7 +48,7 @@ describe("PortalLayout user menu", () => {
 describe("PortalLayout main navigation", () => {
   it("uses one navigation landmark and toggles the mobile menu", () => {
     renderWithPortalAuth(
-      <PortalLayout activePath="/portal/reports">
+      <PortalLayout activePath="/reports">
         <div>Portal content</div>
       </PortalLayout>,
       ["viewReports"],
@@ -65,7 +65,7 @@ describe("PortalLayout main navigation", () => {
 describe("PortalLayout section navigation", () => {
   it("gives people pages the full-width content area without a section sidebar", () => {
     const { container } = renderWithPortalAuth(
-      <PortalLayout activePath="/portal/people">
+      <PortalLayout activePath="/people">
         <div>People content</div>
       </PortalLayout>,
       ["readContent"],
@@ -77,7 +77,7 @@ describe("PortalLayout section navigation", () => {
 
   it("lists visits under Admin operations", () => {
     renderWithPortalAuth(
-      <PortalLayout activePath="/portal/visits">
+      <PortalLayout activePath="/visits">
         <div>Visits content</div>
       </PortalLayout>,
       ["manageOperations"],
@@ -88,8 +88,6 @@ describe("PortalLayout section navigation", () => {
     });
     expect(operationsNavigation.textContent).toContain("Operations");
     expect(operationsNavigation.textContent).toContain("Visits");
-    expect(screen.getByRole("link", { name: "Visits" }).getAttribute("href")).toBe(
-      "/portal/visits",
-    );
+    expect(screen.getByRole("link", { name: "Visits" }).getAttribute("href")).toBe("/visits");
   });
 });

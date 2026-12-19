@@ -1,11 +1,12 @@
 import fastifyStatic from "@fastify/static";
 import type { FastifyInstance } from "fastify";
 import { extname, resolve } from "node:path";
+import { sendProblem } from "./problem.js";
 
 export function registerFrontend(
   app: FastifyInstance,
   options: {
-    basePath: "/portal" | "/time-tracker" | "/client-kiosk";
+    basePath: "/" | "/time-tracker";
     directory: string;
     redirectRoot?: boolean;
   },
@@ -18,9 +19,13 @@ export function registerFrontend(
     app.get("/robots.txt", async (_request, reply) =>
       reply.type("text/plain; charset=utf-8").send("User-agent: *\nDisallow: /\n"),
     );
-    app.get("/", async (_request, reply) => reply.redirect(`${basePath}/`));
+    if (basePath !== "/") {
+      app.get("/", async (_request, reply) => reply.redirect(`${basePath}/`));
+    }
   }
-  app.get(basePath, async (_request, reply) => reply.redirect(`${basePath}/`));
+  if (basePath !== "/") {
+    app.get(basePath, async (_request, reply) => reply.redirect(`${basePath}/`));
+  }
   app.register(
     async (frontend) => {
       frontend.register(fastifyStatic, {
@@ -37,7 +42,11 @@ export function registerFrontend(
 
       frontend.setNotFoundHandler((request, reply) => {
         const pathname = new URL(request.url, "http://localhost").pathname;
-        const relativePath = pathname.slice(basePath.length + 1);
+        if (basePath === "/" && (pathname === "/api" || pathname.startsWith("/api/"))) {
+          return sendProblem(reply, 404, "The requested resource was not found.");
+        }
+        const relativePath =
+          basePath === "/" ? pathname.slice(1) : pathname.slice(basePath.length + 1);
         if (extname(relativePath)) {
           return reply.code(404).send();
         }

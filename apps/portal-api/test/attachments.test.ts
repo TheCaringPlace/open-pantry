@@ -99,7 +99,7 @@ describe("attachments API", () => {
   it("uploads, lists, and downloads files on people and visits", async () => {
     actorId = "reader-1";
     actorRole = "reader";
-    const tagOptions = await app.inject("/attachment-tags");
+    const tagOptions = await app.inject("/attachments/tags");
     assert.equal(tagOptions.statusCode, 200, tagOptions.body);
     assert.deepEqual(tagOptions.json(), ["Benefits", "Identity", "Medical", "Other"]);
 

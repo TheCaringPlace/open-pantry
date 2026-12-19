@@ -205,10 +205,10 @@ describe("time-entry read access", () => {
     assert.equal(list.json().items[0].personName, "Pat A. Volunteer");
     assert.equal(list.json().items[0].facilityName, "North Pantry");
     assert.equal((await app.inject("/time-entries?personId=volunteer-2")).statusCode, 403);
-    const ownTotal = await app.inject("/time-entry-total?personId=volunteer-1");
+    const ownTotal = await app.inject("/time-entries/total?personId=volunteer-1");
     assert.equal(ownTotal.statusCode, 200);
     assert.deepEqual(ownTotal.json(), { totalHours: 2.5 });
-    assert.equal((await app.inject("/time-entry-total?personId=volunteer-2")).statusCode, 403);
+    assert.equal((await app.inject("/time-entries/total?personId=volunteer-2")).statusCode, 403);
 
     assert.equal((await app.inject("/time-entries/entry-own")).statusCode, 200);
     assert.equal((await app.inject("/time-entries/entry-other")).statusCode, 404);
@@ -219,7 +219,7 @@ describe("time-entry read access", () => {
 
     for (const [path, query] of [
       ["/time-entries", "sortBy=personId"],
-      ["/my-time-entries", "sortDirection=asc"],
+      ["/me/time-entries", "sortDirection=asc"],
     ] as const) {
       const standard = await app.inject(path);
       const withExtra = await app.inject(`${path}?${query}`);
@@ -231,20 +231,20 @@ describe("time-entry read access", () => {
 
   it("lets authenticated users view only their own entries without content access", async () => {
     currentRole = "volunteer";
-    const list = await app.inject("/my-time-entries?personId=volunteer-2");
+    const list = await app.inject("/me/time-entries?personId=volunteer-2");
     assert.equal(list.statusCode, 200);
     assert.deepEqual(
       list.json().items.map((entry: { id: string }) => entry.id),
       ["entry-own", "entry-own-closed"],
     );
-    const total = await app.inject("/my-time-total");
+    const total = await app.inject("/me/time-entries/total");
     assert.equal(total.statusCode, 200);
     assert.deepEqual(total.json(), { totalHours: 2.5 });
   });
 
   it("allows user managers to view another volunteer's total hours", async () => {
     currentRole = "user_manager";
-    const total = await app.inject("/time-entry-total?personId=volunteer-2");
+    const total = await app.inject("/time-entries/total?personId=volunteer-2");
     assert.equal(total.statusCode, 200);
     assert.deepEqual(total.json(), { totalHours: 5 });
   });
@@ -260,7 +260,7 @@ describe("time-entry read access", () => {
     };
     const created = await app.inject({
       method: "POST",
-      url: "/my-time-entries",
+      url: "/me/time-entries",
       payload: body,
     });
     assert.equal(created.statusCode, 201, created.body);
@@ -270,7 +270,7 @@ describe("time-entry read access", () => {
 
     const updated = await app.inject({
       method: "PATCH",
-      url: `/my-time-entries/${entryId}`,
+      url: `/me/time-entries/${entryId}`,
       payload: { clockedOutAt: "2026-12-02T09:04:00.000Z" },
     });
     assert.equal(updated.statusCode, 200, updated.body);
@@ -278,22 +278,22 @@ describe("time-entry read access", () => {
 
     const durationOverride = await app.inject({
       method: "PATCH",
-      url: `/my-time-entries/${entryId}`,
+      url: `/me/time-entries/${entryId}`,
       payload: { loggedTime: 1.5 },
     });
     assert.equal(durationOverride.statusCode, 200, durationOverride.body);
     assert.equal(durationOverride.json().loggedTime, 1.5);
     assert.equal(
-      (await app.inject({ method: "GET", url: "/my-time-entries/entry-other" })).statusCode,
+      (await app.inject({ method: "GET", url: "/me/time-entries/entry-other" })).statusCode,
       404,
     );
 
     assert.equal(
-      (await app.inject({ method: "DELETE", url: `/my-time-entries/${entryId}` })).statusCode,
+      (await app.inject({ method: "DELETE", url: `/me/time-entries/${entryId}` })).statusCode,
       204,
     );
     assert.equal(
-      (await app.inject({ method: "DELETE", url: "/my-time-entries/entry-other" })).statusCode,
+      (await app.inject({ method: "DELETE", url: "/me/time-entries/entry-other" })).statusCode,
       404,
     );
   });

@@ -29,7 +29,7 @@ export function EntityAttachmentsPanel({
         requestJson(
           `/${entityType === "person" ? "people" : "visits"}/${encodeURIComponent(entityId)}/attachments`,
         ),
-        requestJson("/attachment-tags"),
+        requestJson("/attachments/tags"),
       ]);
       return {
         attachments: z.array(attachmentSchema).parse(items),

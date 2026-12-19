@@ -68,7 +68,7 @@ export function PersonDetailsRoute({
   if (personQuery.isPending) {
     return (
       <>
-        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/people">
           ← All People
         </a>
         <PageHeading title="Manage person" />
@@ -79,7 +79,7 @@ export function PersonDetailsRoute({
   if (!person || personQuery.isError) {
     return (
       <>
-        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/people">
           ← All People
         </a>
         <PageHeading title="Manage person" />
@@ -97,7 +97,7 @@ export function PersonDetailsRoute({
   if (!hasClientRole && !hasDonorRole && !canManageOperations) {
     return (
       <>
-        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/people">
           ← All People
         </a>
         <PageHeading title="Manage person" />

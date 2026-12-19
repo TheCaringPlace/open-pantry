@@ -25,7 +25,7 @@ export function registerFieldDefinitionRoutes(
   );
 
   app.get(
-    "/forms/configuration",
+    "/forms/settings",
     {
       schema: { tags: ["forms"], response: { 200: formsConfigurationSchema } },
       preHandler: administratorPreHandler(auth, persistence, settings),
@@ -34,7 +34,7 @@ export function registerFieldDefinitionRoutes(
   );
 
   app.put(
-    "/forms/configuration",
+    "/forms/settings",
     {
       schema: {
         tags: ["forms"],

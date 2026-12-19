@@ -7,7 +7,7 @@ import { pantryApiClient, unwrapApiResponse } from "@thecaringplace/open-pantry-
 
 export function getSystemConfiguration(): Promise<SystemConfiguration> {
   return pantryApiClient
-    .GET("/api/configuration")
+    .GET("/api/settings")
     .then(unwrapApiResponse)
     .then((configuration) => systemConfigurationSchema.parse(configuration));
 }
@@ -20,7 +20,7 @@ export function importSystemConfiguration(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const body = JSON.parse(JSON.stringify(validatedConfiguration)) as SystemConfigurationInput;
   return pantryApiClient
-    .PUT("/api/configuration", {
+    .PUT("/api/settings", {
       body,
     })
     .then(unwrapApiResponse)

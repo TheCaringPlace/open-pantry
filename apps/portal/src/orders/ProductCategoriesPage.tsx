@@ -135,7 +135,7 @@ export default function ProductCategoriesPage() {
     <>
       <PageHeading
         title="Product categories"
-        action={<ActionLink href="/portal/products">Manage products</ActionLink>}
+        action={<ActionLink href="/inventory/products">Manage products</ActionLink>}
       />
       <p class="max-w-3xl text-slate-600">
         Set how many products an order can include from each category for each family size.

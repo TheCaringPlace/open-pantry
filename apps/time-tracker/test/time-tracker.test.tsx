@@ -69,10 +69,10 @@ describe("TimeTrackingApp", () => {
   it("sets up a tracker from the selected location and saves its configuration", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = requestPath(input);
-      if (path === "/api/time-tracking/facilities") {
+      if (path === "/api/facilities") {
         return jsonResponse({ facilities: [{ id: "facility-1", name: "North Pantry" }] });
       }
-      if (path === "/api/time-tracking/setup") {
+      if (path === "/api/setup") {
         expect(await requestBody(input, init)).toEqual({
           facilityId: "facility-1",
           setupCode: "SETUP-42",
@@ -103,7 +103,7 @@ describe("TimeTrackingApp", () => {
     localStorage.setItem("pantry-time-tracker", JSON.stringify(tracker));
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = requestPath(input);
-      if (path === "/api/time-tracking/person-lookup") {
+      if (path === "/api/volunteers/lookup") {
         expect(await requestBody(input, init)).toEqual({
           facilityId: "facility-1",
           lastName: "Nguyen",
@@ -118,11 +118,11 @@ describe("TimeTrackingApp", () => {
           currentEntry: null,
         });
       }
-      if (path === "/api/time-tracking/clock-in") {
+      if (path === "/api/clock-in") {
         expect(await requestBody(input, init)).toEqual({ sessionToken: "person-session-1" });
         return jsonResponse({ timeEntry, sessionToken: "person-session-2" });
       }
-      if (path === "/api/time-tracking/clock-out") {
+      if (path === "/api/clock-out") {
         expect(await requestBody(input, init)).toEqual({ sessionToken: "person-session-2" });
         return jsonResponse({ id: "entry-1", clockedOutAt: "2026-01-02T17:00:00.000Z" });
       }
@@ -155,7 +155,7 @@ describe("TimeTrackingApp", () => {
     async (currentEntry) => {
       localStorage.setItem("pantry-time-tracker", JSON.stringify(tracker));
       const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        expect(requestPath(input)).toBe("/api/time-tracking/volunteers");
+        expect(requestPath(input)).toBe("/api/volunteers");
         expect(await requestBody(input, init)).toEqual({
           firstName: "Avery",
           lastName: "Nguyen",
@@ -203,7 +203,7 @@ describe("TimeTrackingApp", () => {
     const badgeToken = "1".repeat(24);
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = requestPath(input);
-      if (path === "/api/time-tracking/badge-lookup") {
+      if (path === "/api/volunteers/badge-lookup") {
         expect(await requestBody(input, init)).toEqual({
           facilityId: "facility-1",
           badgeToken,
@@ -260,7 +260,7 @@ describe("TimeTrackingApp", () => {
     localStorage.setItem("pantry-time-tracker", JSON.stringify(tracker));
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const path = requestPath(input);
-      if (path === "/api/time-tracking/badge-lookup") {
+      if (path === "/api/volunteers/badge-lookup") {
         return jsonResponse({
           facilityId: "facility-1",
           sessionToken: "person-session-1",
@@ -269,7 +269,7 @@ describe("TimeTrackingApp", () => {
           currentEntry: timeEntry,
         });
       }
-      if (path === "/api/time-tracking/facilities") {
+      if (path === "/api/facilities") {
         return jsonResponse({ facilities: [{ id: "facility-1", name: "North Pantry" }] });
       }
       throw new Error(`Unexpected request: ${path}`);
@@ -296,7 +296,7 @@ describe("TimeTrackingApp", () => {
   });
 
   it("shows received keys in scanner debug mode", () => {
-    window.history.replaceState({}, "", "/time-tracker/?scannerDebug=1");
+    window.history.replaceState({}, "", "/?scannerDebug=1");
     render(<TimeTrackingApp />);
 
     for (const key of "~OP1:abc") {
