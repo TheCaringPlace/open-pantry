@@ -1199,7 +1199,7 @@ export interface paths {
                                 pantryName: string;
                                 primaryColor: string;
                                 secondaryColor: string;
-                                logoUrl: "" | string;
+                                logoUrl: string;
                             };
                             forms: {
                                 forms: {
@@ -1414,7 +1414,7 @@ export interface paths {
                             pantryName: string;
                             primaryColor: string;
                             secondaryColor: string;
-                            logoUrl: "" | string;
+                            logoUrl: string;
                         };
                         forms: {
                             forms: {
@@ -1532,7 +1532,7 @@ export interface paths {
                                 pantryName: string;
                                 primaryColor: string;
                                 secondaryColor: string;
-                                logoUrl: "" | string;
+                                logoUrl: string;
                             };
                             forms: {
                                 forms: {
@@ -2278,7 +2278,7 @@ export interface paths {
                             pantryName: string;
                             primaryColor: string;
                             secondaryColor: string;
-                            logoUrl: "" | string;
+                            logoUrl: string;
                         };
                     };
                 };
@@ -2343,7 +2343,7 @@ export interface paths {
                         pantryName: string;
                         primaryColor: string;
                         secondaryColor: string;
-                        logoUrl: "" | string;
+                        logoUrl: string;
                     };
                 };
             };
@@ -2358,7 +2358,7 @@ export interface paths {
                             pantryName: string;
                             primaryColor: string;
                             secondaryColor: string;
-                            logoUrl: "" | string;
+                            logoUrl: string;
                         };
                     };
                 };

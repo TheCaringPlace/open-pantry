@@ -474,7 +474,7 @@ for (const colorMode of ["light", "dark"] as const) {
         json: { visitId: activeVisit.id, visitCompleted: completeVisit },
       });
     });
-    await page.route("**/api/orders/history", (route) =>
+    await page.route("**/api/me/orders", (route) =>
       route.fulfill({
         json: {
           items:
@@ -1350,7 +1350,7 @@ test("staff can reprint either badge on a profile without replacing it", async (
     }),
   );
 
-  const apiPaths = ["client-badge", "badge"];
+  const apiPaths = ["badges/client", "badges/volunteer"];
   const badgeRequests: string[] = [];
   for (const [index, apiPath] of apiPaths.entries()) {
     const url = `**/api/people/${personId}/${apiPath}`;
@@ -1385,8 +1385,8 @@ test("staff can reprint either badge on a profile without replacing it", async (
     page.getByAltText("Client barcode badge for Taylor Person", { exact: true }),
   ).toHaveCount(0);
   expect(badgeRequests.filter((request) => request.endsWith("/print"))).toEqual([
-    "GET client-badge/print",
-    "GET badge/print",
+    "GET badges/client/print",
+    "GET badges/volunteer/print",
   ]);
   expect(badgeRequests.every((request) => request.startsWith("GET "))).toBe(true);
 });

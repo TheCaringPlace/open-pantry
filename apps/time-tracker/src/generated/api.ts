@@ -222,7 +222,7 @@ export interface paths {
                             pantryName: string;
                             primaryColor: string;
                             secondaryColor: string;
-                            logoUrl: "" | string;
+                            logoUrl: string;
                         };
                     };
                 };

@@ -80,7 +80,10 @@ export function PortalLayout({
     access.includes("manageUsers") ||
     access.includes("manageSettings");
   const inPeople = isPeoplePath(activePath);
-  const inOrders = activePath === "/orders" || activePath.startsWith("/orders/");
+  const isOrderFormsPath =
+    activePath === "/orders/forms" || activePath.startsWith("/orders/forms/");
+  const inOrders =
+    activePath === "/orders" || (activePath.startsWith("/orders/") && !isOrderFormsPath);
   const inReports = isReportPath(activePath);
   const inFinancials = isFinancialPath(activePath);
   const inFundraising = isFundraisingPath(activePath);

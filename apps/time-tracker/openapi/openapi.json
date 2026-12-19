@@ -411,19 +411,8 @@
                       "pattern": "^#[0-9a-fA-F]{6}$"
                     },
                     "logoUrl": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            ""
-                          ]
-                        },
-                        {
-                          "type": "string",
-                          "maxLength": 2048,
-                          "format": "uri"
-                        }
-                      ]
+                      "type": "string",
+                      "maxLength": 2048
                     }
                   },
                   "required": [

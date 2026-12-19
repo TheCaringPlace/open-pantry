@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 const brandColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const logoUrlSchema = z.union([z.literal(""), z.url().trim().max(2048)]);
+const validLogoUrlSchema = z.url().trim().max(2048);
+const logoUrlSchema = z
+  .string()
+  .refine((value) => value === "" || validLogoUrlSchema.safeParse(value).success)
+  .trim()
+  .max(2048);
 
 export const brandingSchema = z.object({
   pantryName: z.string().trim().min(1).max(80),
