@@ -2,6 +2,7 @@ import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
 import { useQueryClient } from "@tanstack/preact-query";
 import {
+  ActionLink,
   ErrorNotice,
   MenuItemLink,
   Notice,
@@ -37,6 +38,7 @@ export default function DonationsPage({
   campaignId,
   personId,
 }: { campaignId?: string; personId?: string } = {}) {
+  useRecentItem(campaignId || personId ? null : { type: "page", link: "/fundraising/donations" });
   const { hasPermission } = usePortalAuth();
   const canDeleteDonations = hasPermission("manageFundraising");
   const queryClient = useQueryClient();
@@ -64,7 +66,6 @@ export default function DonationsPage({
     singularLabel: "donation",
     pluralLabel: "donations",
   });
-  useRecentItem(campaignId || personId ? null : { type: "page", link: "/portal/donations" });
   const { fields: filterFields } = useAdvancedFilterFields("donation");
   const typeLabels = Object.fromEntries(
     filterFields
@@ -104,7 +105,7 @@ export default function DonationsPage({
         <PageHeading
           title="Donations"
           action={
-            <PrimaryActionLink href="/portal/donations/new">
+            <PrimaryActionLink href="/fundraising/donations/new">
               <Plus aria-hidden="true" class="mr-2" size={18} />
               Donation
             </PrimaryActionLink>
@@ -155,7 +156,7 @@ export default function DonationsPage({
               singleItemActions={
                 selectedDonation && (
                   <MenuItemLink
-                    href={`/portal/donations/${encodeURIComponent(selectedDonation.id)}`}
+                    href={`/fundraising/donations/${encodeURIComponent(selectedDonation.id)}`}
                   >
                     Manage
                   </MenuItemLink>
@@ -223,7 +224,7 @@ export default function DonationsPage({
                   <td class="px-4 py-4">
                     <a
                       class="font-semibold text-brand-primary underline-offset-2 hover:underline"
-                      href={`/portal/people/${encodeURIComponent(donation.personId)}`}
+                      href={`/people/${encodeURIComponent(donation.personId)}`}
                     >
                       {donation.personName || "Unnamed person"}
                     </a>
@@ -236,6 +237,11 @@ export default function DonationsPage({
                   </td>
                   <td class="px-4 py-4 text-sm text-slate-700">
                     {currencyFormat.format(donation.amount)}
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    <ActionLink href={`/fundraising/donations/${encodeURIComponent(donation.id)}`}>
+                      Manage
+                    </ActionLink>
                   </td>
                 </SelectableTableRow>
               ))}

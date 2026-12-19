@@ -2744,7 +2744,7 @@
         }
       }
     },
-    "/api/configuration": {
+    "/api/settings": {
       "get": {
         "summary": "Export application configuration",
         "tags": [
@@ -4823,7 +4823,7 @@
         }
       }
     },
-    "/api/personal-access-tokens": {
+    "/api/me/access-tokens": {
       "get": {
         "summary": "List the signed-in user's personal access tokens",
         "tags": [
@@ -4835,6 +4835,9 @@
           },
           {
             "securePantrySessionCookie": []
+          },
+          {
+            "personalAccessToken": []
           }
         ],
         "responses": {
@@ -5180,6 +5183,9 @@
           },
           {
             "securePantrySessionCookie": []
+          },
+          {
+            "personalAccessToken": []
           }
         ],
         "responses": {
@@ -5578,7 +5584,7 @@
         }
       }
     },
-    "/api/personal-access-tokens/{id}": {
+    "/api/me/access-tokens/{id}": {
       "delete": {
         "summary": "Revoke one of the signed-in user's personal access tokens",
         "tags": [
@@ -5602,6 +5608,9 @@
           },
           {
             "securePantrySessionCookie": []
+          },
+          {
+            "personalAccessToken": []
           }
         ],
         "responses": {
@@ -6581,7 +6590,7 @@
         }
       }
     },
-    "/api/role-access": {
+    "/api/roles": {
       "get": {
         "tags": [
           "identity"
@@ -7289,7 +7298,7 @@
         }
       }
     },
-    "/api/people/{id}/client-badge": {
+    "/api/people/{id}/badges/client": {
       "get": {
         "tags": [
           "people"
@@ -8503,7 +8512,7 @@
         }
       }
     },
-    "/api/people/{id}/client-badge/print": {
+    "/api/people/{id}/badges/client/print": {
       "get": {
         "tags": [
           "people"
@@ -17325,7 +17334,7 @@
         }
       }
     },
-    "/api/forms/configuration": {
+    "/api/forms/settings": {
       "get": {
         "tags": [
           "forms"
@@ -18297,7 +18306,7 @@
         }
       }
     },
-    "/api/my-time-total": {
+    "/api/me/time-entries/total": {
       "get": {
         "tags": [
           "time-entries"
@@ -18561,7 +18570,7 @@
         }
       }
     },
-    "/api/time-entry-total": {
+    "/api/time-entries/total": {
       "get": {
         "tags": [
           "time-entries"
@@ -18892,7 +18901,7 @@
         }
       }
     },
-    "/api/my-time-entries": {
+    "/api/me/time-entries": {
       "get": {
         "tags": [
           "time-entries"
@@ -20014,7 +20023,7 @@
         }
       }
     },
-    "/api/my-time-entries/{id}": {
+    "/api/me/time-entries/{id}": {
       "get": {
         "tags": [
           "time-entries"
@@ -45873,7 +45882,7 @@
         }
       }
     },
-    "/api/people/{id}/badge": {
+    "/api/people/{id}/badges/volunteer": {
       "get": {
         "tags": [
           "people"
@@ -47087,7 +47096,7 @@
         }
       }
     },
-    "/api/people/{id}/badge/print": {
+    "/api/people/{id}/badges/volunteer/print": {
       "get": {
         "tags": [
           "people"
@@ -65455,7 +65464,7 @@
         }
       }
     },
-    "/api/service-categories": {
+    "/api/services/categories": {
       "get": {
         "tags": [
           "services"
@@ -66687,7 +66696,7 @@
         }
       }
     },
-    "/api/service-categories/{id}": {
+    "/api/services/categories/{id}": {
       "patch": {
         "tags": [
           "services"
@@ -67730,7 +67739,7 @@
         }
       }
     },
-    "/api/visits/income-band-preview": {
+    "/api/income-bands/preview": {
       "post": {
         "summary": "Preview a visit income band",
         "tags": [
@@ -77505,7 +77514,7 @@
         }
       }
     },
-    "/api/order-forms": {
+    "/api/orders/forms": {
       "get": {
         "summary": "Get order forms and location assignments",
         "tags": [
@@ -78687,7 +78696,7 @@
         }
       }
     },
-    "/api/product-categories": {
+    "/api/products/categories": {
       "get": {
         "summary": "Get shared product categories and family size options",
         "tags": [
@@ -79628,7 +79637,7 @@
         }
       }
     },
-    "/api/facilities/{facilityId}/products": {
+    "/api/products/for-facility/{facilityId}": {
       "get": {
         "summary": "List products",
         "tags": [
@@ -80688,7 +80697,7 @@
         }
       }
     },
-    "/api/facilities/{facilityId}/products/{productId}": {
+    "/api/products/for-facility/{facilityId}/{productId}": {
       "put": {
         "summary": "Update a product",
         "tags": [
@@ -81752,7 +81761,7 @@
         }
       }
     },
-    "/api/facilities/{facilityId}/products/import": {
+    "/api/products/for-facility/{facilityId}/import": {
       "post": {
         "summary": "Import products",
         "tags": [
@@ -82317,7 +82326,7 @@
         }
       }
     },
-    "/api/orders/history": {
+    "/api/me/orders": {
       "get": {
         "summary": "List in-progress and completed orders for the signed-in user",
         "tags": [
@@ -82723,7 +82732,7 @@
         }
       }
     },
-    "/api/orders/clients/{clientId}/open-visit": {
+    "/api/orders/open": {
       "get": {
         "summary": "Find an in-progress visit that can take an order",
         "tags": [
@@ -82735,7 +82744,7 @@
               "type": "string",
               "minLength": 1
             },
-            "in": "path",
+            "in": "query",
             "name": "clientId",
             "required": true
           }
@@ -89244,7 +89253,7 @@
         }
       }
     },
-    "/api/attachment-tags": {
+    "/api/attachments/tags": {
       "get": {
         "tags": [
           "attachments"
@@ -93854,7 +93863,7 @@
         }
       }
     },
-    "/api/reports/configuration": {
+    "/api/reports/settings": {
       "get": {
         "summary": "Export configured service reports",
         "tags": [
@@ -95455,7 +95464,7 @@
         }
       }
     },
-    "/api/financials/overview": {
+    "/api/finance/overview": {
       "get": {
         "summary": "Read current fiscal-year budget versus actuals",
         "tags": [
@@ -95785,7 +95794,7 @@
         }
       }
     },
-    "/api/financials/budgets": {
+    "/api/finance/budgets": {
       "get": {
         "summary": "Read annual financial budgets",
         "tags": [
@@ -96556,7 +96565,7 @@
         }
       }
     },
-    "/api/financials/budgets/current-year": {
+    "/api/finance/budgets/current-year": {
       "put": {
         "summary": "Mark a saved annual budget as current",
         "tags": [
@@ -96962,7 +96971,7 @@
         }
       }
     },
-    "/api/financials/fiscal-year-start-month": {
+    "/api/finance/fiscal-year-start-month": {
       "put": {
         "summary": "Set the month in which the fiscal year begins",
         "tags": [
@@ -97368,7 +97377,7 @@
         }
       }
     },
-    "/api/financials/budgets/{year}": {
+    "/api/finance/budgets/{year}": {
       "delete": {
         "summary": "Delete a non-current annual financial budget",
         "tags": [
@@ -97878,7 +97887,7 @@
         }
       }
     },
-    "/api/financials/categories": {
+    "/api/finance/categories": {
       "get": {
         "summary": "Read financial categories and names",
         "tags": [
@@ -98626,7 +98635,7 @@
         }
       }
     },
-    "/api/financials/summaries": {
+    "/api/finance/summaries": {
       "get": {
         "summary": "List imported financial summaries for one year and type",
         "tags": [
@@ -99014,7 +99023,7 @@
         }
       }
     },
-    "/api/financials/summaries/import": {
+    "/api/finance/summaries/import": {
       "post": {
         "summary": "Import financial summary rows",
         "tags": [

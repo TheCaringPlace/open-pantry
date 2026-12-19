@@ -136,16 +136,15 @@ void describe("API server", () => {
   });
 
   it("keeps kiosk operations out of the Portal route composition", async () => {
-    assert.equal((await app.inject("/api/time-tracking/facilities")).statusCode, 404);
+    assert.equal((await app.inject("/api/tracker/facilities")).statusCode, 404);
     assert.equal(
-      (await app.inject({ method: "POST", url: "/api/time-tracking/setup", payload: {} }))
-        .statusCode,
+      (await app.inject({ method: "POST", url: "/api/tracker/setup", payload: {} })).statusCode,
       404,
     );
     const paths = Object.keys(app.swagger().paths ?? {});
     assert.ok(paths.includes("/api/facilities/{facilityId}/time-tracker-code"));
     assert.equal(
-      paths.some((path) => path.startsWith("/api/time-tracking/")),
+      paths.some((path) => path.startsWith("/api/tracker/")),
       false,
     );
   });
@@ -184,21 +183,21 @@ void describe("API server", () => {
   it("authenticates API requests with a user's personal access token", async () => {
     tokenRole = "admin";
     const invalid = await app.inject({
-      url: "/api/role-access",
+      url: "/api/roles",
       headers: { authorization: "Bearer pat_invalid" },
     });
     assert.equal(invalid.statusCode, 401);
 
     validPersonalAccessToken = true;
     const roleAccess = await app.inject({
-      url: "/api/role-access",
+      url: "/api/roles",
       headers: { authorization: "Bearer pat_valid" },
     });
 
     assert.equal(roleAccess.statusCode, 200);
 
     const tokenManagement = await app.inject({
-      url: "/api/personal-access-tokens",
+      url: "/api/me/access-tokens",
       headers: { authorization: "Bearer pat_valid" },
     });
     assert.equal(tokenManagement.statusCode, 401);
@@ -211,14 +210,14 @@ void describe("API server", () => {
     tokenBanExpires = new Date(Date.now() + 60_000).toISOString();
 
     const activeBan = await app.inject({
-      url: "/api/role-access",
+      url: "/api/roles",
       headers: { authorization: "Bearer pat_valid" },
     });
     assert.equal(activeBan.statusCode, 401);
 
     tokenBanExpires = null;
     const permanentBan = await app.inject({
-      url: "/api/role-access",
+      url: "/api/roles",
       headers: { authorization: "Bearer pat_valid" },
     });
     assert.equal(permanentBan.statusCode, 401);
@@ -226,7 +225,7 @@ void describe("API server", () => {
     tokenBanExpires = new Date(Date.now() - 60_000).toISOString();
     expiredBanCleared = false;
     const expiredBan = await app.inject({
-      url: "/api/role-access",
+      url: "/api/roles",
       headers: { authorization: "Bearer pat_valid" },
     });
     assert.equal(expiredBan.statusCode, 200);
@@ -251,12 +250,12 @@ void describe("API server", () => {
     const headers = { authorization: "Bearer pat_valid" };
 
     tokenRole = "settings-manager";
-    assert.equal((await app.inject({ url: "/api/role-access", headers })).statusCode, 403);
+    assert.equal((await app.inject({ url: "/api/roles", headers })).statusCode, 403);
     assert.equal(
       (
         await app.inject({
           method: "PUT",
-          url: "/api/role-access",
+          url: "/api/roles",
           headers,
           payload: { roles: [] },
         })
@@ -267,7 +266,7 @@ void describe("API server", () => {
       (
         await app.inject({
           method: "PUT",
-          url: "/api/configuration",
+          url: "/api/settings",
           headers,
           payload: await settings.readConfiguration(),
         })
@@ -276,12 +275,12 @@ void describe("API server", () => {
     );
 
     tokenRole = "users-manager";
-    assert.equal((await app.inject({ url: "/api/role-access", headers })).statusCode, 200);
+    assert.equal((await app.inject({ url: "/api/roles", headers })).statusCode, 200);
     assert.equal(
       (
         await app.inject({
           method: "PUT",
-          url: "/api/role-access",
+          url: "/api/roles",
           headers,
           payload: { roles: [] },
         })
@@ -300,7 +299,7 @@ void describe("API server", () => {
     };
     const budgetChange = await app.inject({
       method: "PUT",
-      url: "/api/configuration",
+      url: "/api/settings",
       headers,
       payload: {
         ...configuration,
@@ -329,7 +328,7 @@ void describe("API server", () => {
     });
     const setup = await app.inject({
       method: "POST",
-      url: "/api/time-tracking/setup",
+      url: "/api/tracker/setup",
       payload: {},
     });
     const recentItems = await app.inject({
@@ -356,8 +355,8 @@ void describe("API server", () => {
     const peopleSearch = await app.inject("/api/people/search?search=Alex");
     const forms = await app.inject("/api/forms");
     const incomeBands = await app.inject("/api/income-bands");
-    const configuration = await app.inject("/api/configuration");
-    const personalAccessTokens = await app.inject("/api/personal-access-tokens");
+    const configuration = await app.inject("/api/settings");
+    const personalAccessTokens = await app.inject("/api/me/access-tokens");
     const reports = await app.inject("/api/reports?from=2026-01-01&to=2026-01-31");
     const dailyActivity = await app.inject(
       "/api/reports/daily-activity?from=2026-01-01&to=2026-01-30",
@@ -493,9 +492,10 @@ void describe("API server", () => {
       { securePantrySessionCookie: [] },
       { personalAccessToken: [] },
     ]);
-    assert.deepEqual(document.paths?.["/api/personal-access-tokens"]?.get?.security, [
+    assert.deepEqual(document.paths?.["/api/me/access-tokens"]?.get?.security, [
       { pantrySessionCookie: [] },
       { securePantrySessionCookie: [] },
+      { personalAccessToken: [] },
     ]);
     const peopleListResponses = document.paths?.["/api/people"]?.get?.responses;
     assert.ok(peopleListResponses?.["401"]);
@@ -530,16 +530,16 @@ void describe("API server", () => {
     );
     assert.ok(paths.includes("/api/users"));
     assert.ok(paths.includes("/api/forms"));
-    assert.ok(paths.includes("/api/forms/configuration"));
+    assert.ok(paths.includes("/api/forms/settings"));
     assert.ok(paths.includes("/api/income-bands"));
-    assert.ok(paths.includes("/api/configuration"));
-    assert.ok(paths.includes("/api/personal-access-tokens"));
+    assert.ok(paths.includes("/api/settings"));
+    assert.ok(paths.includes("/api/me/access-tokens"));
     assert.ok(paths.includes("/api/visits"));
     assert.ok(paths.includes("/api/reports"));
     assert.ok(paths.includes("/api/reports/daily-activity"));
     assert.ok(!paths.includes("/api/directory-search"));
     assert.ok(paths.includes("/api/facilities/{facilityId}/time-tracker-code"));
-    assert.ok(!paths.some((path) => path.startsWith("/api/time-tracking/")));
+    assert.ok(!paths.some((path) => path.startsWith("/api/tracker/")));
     assert.ok(!paths.includes("/api/volunteers/kiosk/setup"));
     assert.ok(hasRequiredFieldMetadata(document));
   });

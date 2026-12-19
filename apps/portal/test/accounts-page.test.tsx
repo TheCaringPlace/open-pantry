@@ -61,9 +61,7 @@ describe("AccountsPage table selection", () => {
     expect(otherCheckbox).toHaveProperty("checked", true);
     fireEvent.click(screen.getByText("Actions"));
 
-    expect(screen.getByRole("link", { name: "Manage" }).getAttribute("href")).toBe(
-      "/portal/users/user-2",
-    );
+    expect(screen.getByRole("link", { name: "Manage" }).getAttribute("href")).toBe("/users/user-2");
     expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
   });
 

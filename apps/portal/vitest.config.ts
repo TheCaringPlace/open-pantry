@@ -8,7 +8,7 @@ export default mergeConfig(
       environment: "jsdom",
       setupFiles: ["./test/setup.tsx"],
       environmentOptions: {
-        jsdom: { url: "http://localhost:5173/portal/" },
+        jsdom: { url: "http://localhost:5173/" },
       },
       include: ["test/**/*.test.ts", "test/**/*.test.tsx"],
       coverage: { thresholds: { lines: 72 } },

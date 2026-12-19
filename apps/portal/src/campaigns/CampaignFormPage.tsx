@@ -61,7 +61,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
       ? {
           type: "campaign",
           id: loadedCampaign.id,
-          link: `/portal/campaigns/${encodeURIComponent(loadedCampaign.id)}`,
+          link: `/fundraising/campaigns/${encodeURIComponent(loadedCampaign.id)}`,
         }
       : null,
   );
@@ -85,7 +85,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
       const body = campaignDetailsSchema.parse(campaign);
       await saveMutation.mutateAsync(body);
       showToast(isEditing ? "Campaign saved." : "Campaign created.");
-      route("/portal/campaigns");
+      route("/fundraising/campaigns");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this campaign.");
     } finally {
@@ -105,7 +105,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
     try {
       await deleteMutation.mutateAsync(campaignId);
       showToast("Campaign deleted.");
-      route("/portal/campaigns");
+      route("/fundraising/campaigns");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this campaign.");
       setBusy(false);
@@ -155,7 +155,7 @@ export default function CampaignFormPage({ campaignId }: { campaignId?: string }
         <AdminCard class="max-w-3xl space-y-6">
           <a
             class="text-sm font-semibold text-brand-primary hover:underline"
-            href="/portal/campaigns"
+            href="/fundraising/campaigns"
           >
             ← All campaigns
           </a>

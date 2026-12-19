@@ -2,6 +2,7 @@ import { useCallback } from "preact/hooks";
 import { Plus } from "lucide-preact";
 import { useQueryClient } from "@tanstack/preact-query";
 import {
+  ActionLink,
   ErrorNotice,
   MenuItemLink,
   Notice,
@@ -29,7 +30,7 @@ import {
 } from "../components/table-selection.js";
 
 export default function CampaignsPage() {
-  useRecentItem({ type: "page", link: "/portal/campaigns" });
+  useRecentItem({ type: "page", link: "/fundraising/campaigns" });
   const { hasPermission } = usePortalAuth();
   const canDeleteCampaigns = hasPermission("manageFundraising");
   const queryClient = useQueryClient();
@@ -87,7 +88,7 @@ export default function CampaignsPage() {
       <PageHeading
         title="Campaigns"
         action={
-          <PrimaryActionLink href="/portal/campaigns/new">
+          <PrimaryActionLink href="/fundraising/campaigns/new">
             <Plus aria-hidden="true" class="mr-2" size={18} />
             Campaign
           </PrimaryActionLink>
@@ -118,7 +119,7 @@ export default function CampaignsPage() {
               singleItemActions={
                 selectedCampaign && (
                   <MenuItemLink
-                    href={`/portal/campaigns/${encodeURIComponent(selectedCampaign.id)}`}
+                    href={`/fundraising/campaigns/${encodeURIComponent(selectedCampaign.id)}`}
                   >
                     Manage
                   </MenuItemLink>
@@ -175,7 +176,7 @@ export default function CampaignsPage() {
                   <td class="px-4 py-4">
                     <a
                       class="font-semibold text-brand-primary underline-offset-2 hover:underline"
-                      href={`/portal/campaigns/${encodeURIComponent(campaign.id)}`}
+                      href={`/fundraising/campaigns/${encodeURIComponent(campaign.id)}`}
                     >
                       {campaign.name}
                     </a>
@@ -189,6 +190,11 @@ export default function CampaignsPage() {
                   </td>
                   <td class="px-4 py-4 text-sm text-slate-700">
                     {campaign.target.toLocaleString()}
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    <ActionLink href={`/fundraising/campaigns/${encodeURIComponent(campaign.id)}`}>
+                      Manage
+                    </ActionLink>
                   </td>
                 </SelectableTableRow>
               ))}

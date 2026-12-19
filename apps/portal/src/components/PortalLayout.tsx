@@ -80,7 +80,7 @@ export function PortalLayout({
     access.includes("manageUsers") ||
     access.includes("manageSettings");
   const inPeople = isPeoplePath(activePath);
-  const inOrders = activePath === "/portal/orders" || activePath.startsWith("/portal/orders/");
+  const inOrders = activePath === "/orders" || activePath.startsWith("/orders/");
   const inReports = isReportPath(activePath);
   const inFinancials = isFinancialPath(activePath);
   const inFundraising = isFundraisingPath(activePath);
@@ -141,12 +141,12 @@ export function PortalLayout({
         label: "Orders",
         items: [
           {
-            href: "/portal/orders/new",
+            href: "/orders/new",
             label: "New order",
             icon: <ShoppingBasket aria-hidden="true" size={16} />,
           },
           {
-            href: "/portal/orders/history",
+            href: "/me/orders",
             label: "My orders",
             icon: <Clock3 aria-hidden="true" size={16} />,
           },
@@ -171,7 +171,7 @@ export function PortalLayout({
   if (canAccessPeople) {
     mainNavigationItems.push({
       active: inPeople,
-      href: "/portal/people",
+      href: "/people",
       label: "People",
       icon: <UserRound aria-hidden="true" size={20} strokeWidth={1.8} />,
     });
@@ -179,7 +179,7 @@ export function PortalLayout({
   if (canAccessReports) {
     mainNavigationItems.push({
       active: inReports,
-      href: "/portal/reports",
+      href: "/reports",
       label: "Reports",
       icon: <BarChart3 aria-hidden="true" size={20} strokeWidth={1.8} />,
     });
@@ -188,7 +188,7 @@ export function PortalLayout({
   if (canTakeOrders) {
     mainNavigationItems.push({
       active: inOrders,
-      href: "/portal/orders/new",
+      href: "/orders/new",
       label: "Orders",
       icon: <ShoppingBasket aria-hidden="true" size={20} strokeWidth={1.8} />,
     });
@@ -196,7 +196,7 @@ export function PortalLayout({
   if (canAccessFinancials) {
     mainNavigationItems.push({
       active: inFinancials,
-      href: "/portal/financials",
+      href: "/finance",
       label: "Financials",
       icon: <Landmark aria-hidden="true" size={20} strokeWidth={1.8} />,
     });
@@ -204,7 +204,7 @@ export function PortalLayout({
   if (canAccessFundraising) {
     mainNavigationItems.push({
       active: inFundraising,
-      href: "/portal/campaigns",
+      href: "/fundraising/campaigns",
       label: "Fundraising",
       icon: <Megaphone aria-hidden="true" size={20} strokeWidth={1.8} />,
     });
@@ -219,7 +219,7 @@ export function PortalLayout({
         !inFundraising &&
         !isHome &&
         !isPersonalPath,
-      href: "/portal/admin",
+      href: "/admin",
       label: "Admin",
       icon: <ShieldCheck aria-hidden="true" size={20} strokeWidth={1.8} />,
     });
@@ -229,7 +229,7 @@ export function PortalLayout({
     <div class="flex min-h-screen flex-col bg-slate-100 text-slate-800">
       <header class="border-b border-slate-200 bg-white print:hidden">
         <div class="flex min-h-16 flex-wrap items-center gap-4 px-4 sm:px-6 lg:px-8">
-          <a class="flex items-center gap-4 no-underline" href="/portal/">
+          <a class="flex items-center gap-4 no-underline" href="/">
             <BrandLockup compact />
             <span class="hidden h-8 border-l border-slate-200 sm:block" />
             <span class="text-sm font-semibold text-slate-600">Open Pantry</span>
@@ -273,28 +273,28 @@ export function PortalLayout({
               <div class="rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
                 <a
                   class="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 no-underline hover:bg-slate-100"
-                  href="/portal/profile"
+                  href="/me"
                 >
                   <UserRound aria-hidden="true" size={16} />
                   <span>User profile</span>
                 </a>
                 <a
                   class="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 no-underline hover:bg-slate-100"
-                  href="/portal/my-volunteer"
+                  href="/me/volunteer"
                 >
                   <UserStar aria-hidden="true" size={16} />
                   <span>My volunteer profile</span>
                 </a>
                 <a
                   class="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 no-underline hover:bg-slate-100"
-                  href="/portal/access-tokens"
+                  href="/account/access-tokens"
                 >
                   <KeyRound aria-hidden="true" size={16} />
                   <span>API tokens</span>
                 </a>
                 <a
                   class="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 no-underline hover:bg-slate-100"
-                  href="/portal/my-time-entries"
+                  href="/me/time-entries"
                 >
                   <Clock3 aria-hidden="true" size={16} />
                   <span>My time entries</span>
@@ -412,38 +412,38 @@ function NavigationLink({
 }
 
 function isPeoplePath(path: string) {
-  return path === "/portal/people" || path.startsWith("/portal/people/");
+  return path === "/people" || path.startsWith("/people/");
 }
 
 function isReportPath(path: string) {
-  return path === "/portal/reports" || path.startsWith("/portal/reports/");
+  return path === "/reports" || path.startsWith("/reports/");
 }
 
 function isFinancialPath(path: string) {
-  return path === "/portal/financials" || path.startsWith("/portal/financials/");
+  return path === "/finance" || path.startsWith("/finance/");
 }
 
 function isFundraisingPath(path: string) {
   return (
-    path === "/portal/campaigns" ||
-    path.startsWith("/portal/campaigns/") ||
-    path === "/portal/donations" ||
-    path.startsWith("/portal/donations/") ||
-    path.startsWith("/portal/fundraising/")
+    path === "/fundraising/campaigns" ||
+    path.startsWith("/fundraising/campaigns/") ||
+    path === "/fundraising/donations" ||
+    path.startsWith("/fundraising/donations/") ||
+    path.startsWith("/fundraising/")
   );
 }
 
 function isPortalHomePath(path: string) {
-  return path === "/portal" || path === "/portal/";
+  return path === "" || path === "/";
 }
 
 function isPersonalPathname(path: string) {
   return (
-    path === "/portal/access-tokens" ||
-    path === "/portal/profile" ||
-    path === "/portal/my-volunteer" ||
-    path === "/portal/my-time-entries" ||
-    path.startsWith("/portal/my-time-entries/")
+    path === "/account/access-tokens" ||
+    path === "/me" ||
+    path === "/me/volunteer" ||
+    path === "/me/time-entries" ||
+    path.startsWith("/me/time-entries/")
   );
 }
 
@@ -458,7 +458,7 @@ function getAdminNavigation(access: AccessPermission[]): NavigationGroup[] {
       permission: ["manageOperations", "manageUsers", "manageSettings"],
       items: [
         {
-          href: "/portal/admin",
+          href: "/admin",
           label: "Overview",
           icon: <Settings aria-hidden="true" size={16} />,
         },
@@ -469,37 +469,37 @@ function getAdminNavigation(access: AccessPermission[]): NavigationGroup[] {
       permission: "manageOperations",
       items: [
         {
-          href: "/portal/facilities",
+          href: "/operations/facilities",
           label: "Facilities",
           icon: <Building2 aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/order-forms",
+          href: "/orders/forms",
           label: "Order forms",
           icon: <ClipboardList aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/product-categories",
+          href: "/inventory/product-categories",
           label: "Product categories",
           icon: <Tag aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/products",
+          href: "/inventory/products",
           label: "Products",
           icon: <ShoppingBasket aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/service-categories",
+          href: "/operations/service-categories",
           label: "Service categories",
           icon: <Tag aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/services",
+          href: "/operations/services",
           label: "Service types",
           icon: <HeartHandshake aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/visits",
+          href: "/visits",
           label: "Visits",
           icon: <CalendarDays aria-hidden="true" size={16} />,
         },
@@ -510,27 +510,27 @@ function getAdminNavigation(access: AccessPermission[]): NavigationGroup[] {
       permission: "manageSettings",
       items: [
         {
-          href: "/portal/branding",
+          href: "/settings/branding",
           label: "Branding",
           icon: <Paintbrush aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/fields",
+          href: "/settings/fields",
           label: "Fields",
           icon: <ClipboardList aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/income-bands",
+          href: "/settings/income-bands",
           label: "Income bands",
           icon: <BriefcaseBusiness aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/configuration",
+          href: "/settings/import-export",
           label: "Import/Export",
           icon: <ArrowDownUp aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/settings/reports",
+          href: "/settings/reports",
           label: "Reports",
           icon: <BarChart3 aria-hidden="true" size={16} />,
           requirePermissions: ["manageSettings", "viewReports"],
@@ -542,17 +542,17 @@ function getAdminNavigation(access: AccessPermission[]): NavigationGroup[] {
       permission: "manageUsers",
       items: [
         {
-          href: "/portal/users",
+          href: "/users",
           label: "User management",
           icon: <UsersRound aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/role-access",
+          href: "/settings/roles",
           label: "Roles & permissions",
           icon: <LockKeyhole aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/time-entries",
+          href: "/time-entries",
           label: "Time entries",
           icon: <Clock3 aria-hidden="true" size={16} />,
         },
@@ -581,12 +581,12 @@ function getFundraisingNavigation(): NavigationGroup[] {
       label: "Fundraising",
       items: [
         {
-          href: "/portal/campaigns",
+          href: "/fundraising/campaigns",
           label: "Campaigns",
           icon: <Megaphone aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/donations",
+          href: "/fundraising/donations",
           label: "Donations",
           icon: <HandCoins aria-hidden="true" size={16} />,
         },
@@ -597,7 +597,7 @@ function getFundraisingNavigation(): NavigationGroup[] {
 
 function getReportsNavigation(reports: PublicReportDefinition[]): NavigationGroup[] {
   const items = reports.map((report) => ({
-    href: `/portal/reports/${report.id}`,
+    href: `/reports/${report.id}`,
     label: report.title,
     icon: <BarChart3 aria-hidden="true" size={16} />,
   }));
@@ -610,17 +610,17 @@ function getFinancialNavigation(): NavigationGroup[] {
       label: "Financial management",
       items: [
         {
-          href: "/portal/financials/budget",
+          href: "/finance/budgets",
           label: "Annual budgets",
           icon: <Landmark aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/financials/summaries",
+          href: "/finance/summaries",
           label: "Income and expenses",
           icon: <BarChart3 aria-hidden="true" size={16} />,
         },
         {
-          href: "/portal/financials/settings",
+          href: "/finance/categories",
           label: "Settings",
           icon: <Tag aria-hidden="true" size={16} />,
         },

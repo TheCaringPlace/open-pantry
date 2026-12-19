@@ -234,14 +234,14 @@ it("requires write content to take orders and operations management to edit the 
     ["client", "client-2"],
   );
   assert.equal(
-    (await app.inject({ url: "/orders/history", headers: { "x-test-user": "user" } })).statusCode,
+    (await app.inject({ url: "/me/orders", headers: { "x-test-user": "user" } })).statusCode,
     403,
   );
   assert.equal(
     (
       await app.inject({
         method: "PUT",
-        url: "/product-categories",
+        url: "/products/categories",
         headers: volunteer,
         payload: { revision: null, configuration },
       })
@@ -249,13 +249,13 @@ it("requires write content to take orders and operations management to edit the 
     403,
   );
   assert.equal(
-    (await app.inject({ url: "/facilities/north/products", headers: volunteer })).statusCode,
+    (await app.inject({ url: "/products/for-facility/north", headers: volunteer })).statusCode,
     403,
   );
 });
 
 it("validates facility stock, category limits and location services before recording a visit", async () => {
-  const initial = await app.inject({ url: "/product-categories", headers: admin });
+  const initial = await app.inject({ url: "/products/categories", headers: admin });
   assert.equal(initial.statusCode, 200, initial.body);
   const defaults = productCategoriesVersionSchema.parse(initial.json());
   assert.equal(defaults.revision, null);
@@ -279,7 +279,7 @@ it("validates facility stock, category limits and location services before recor
 
   const save = await app.inject({
     method: "PUT",
-    url: "/product-categories",
+    url: "/products/categories",
     headers: admin,
     payload: { revision: null, configuration },
   });
@@ -289,12 +289,12 @@ it("validates facility stock, category limits and location services before recor
     JSON.parse(await readFile(join(settingsDirectory, "product-categories.json"), "utf8")),
     { revision, configuration },
   );
-  const saved = await app.inject({ url: "/product-categories", headers: admin });
+  const saved = await app.inject({ url: "/products/categories", headers: admin });
   assert.equal(saved.statusCode, 200, saved.body);
   assert.deepEqual(saved.json(), { revision, configuration });
   const savedForm = await app.inject({
     method: "PUT",
-    url: "/order-forms",
+    url: "/orders/forms",
     headers: admin,
     payload: {
       revision: null,
@@ -313,7 +313,7 @@ it("validates facility stock, category limits and location services before recor
   const postProduct = (product: ProductInput, facilityId = "north") =>
     app.inject({
       method: "POST",
-      url: `/facilities/${facilityId}/products`,
+      url: `/products/for-facility/${facilityId}`,
       headers: admin,
       payload: product,
     });
@@ -344,7 +344,7 @@ it("validates facility stock, category limits and location services before recor
     categoryId,
   });
   const list = (facilityId = "north") =>
-    app.inject({ url: `/facilities/${facilityId}/products`, headers: admin });
+    app.inject({ url: `/products/for-facility/${facilityId}`, headers: admin });
   const checkout: CompleteOrder = {
     ...orderDetails,
     products: [
@@ -461,7 +461,7 @@ it("validates facility stock, category limits and location services before recor
   const edit = (version: string, product: ProductInput = apples, facilityId = "north") =>
     app.inject({
       method: "PUT",
-      url: `/facilities/${facilityId}/products/${countedId}`,
+      url: `/products/for-facility/${facilityId}/${countedId}`,
       headers: admin,
       payload: { revision: version, product },
     });
@@ -480,7 +480,7 @@ it("validates facility stock, category limits and location services before recor
   const removal = (version: string) =>
     app.inject({
       method: "DELETE",
-      url: `/facilities/north/products/${removedProduct.id}?revision=${version}`,
+      url: `/products/for-facility/north/${removedProduct.id}?revision=${version}`,
       headers: admin,
     });
   assert.equal((await removal(randomUUID())).statusCode, 409);
@@ -488,7 +488,7 @@ it("validates facility stock, category limits and location services before recor
   const saveConfiguration = (version: string | null, categories = configuration.categories) =>
     app.inject({
       method: "PUT",
-      url: "/product-categories",
+      url: "/products/categories",
       headers: admin,
       payload: { revision: version, configuration: { ...configuration, categories } },
     });
@@ -542,7 +542,7 @@ it("validates facility stock, category limits and location services before recor
   const secondId = randomUUID();
   const otherUsersId = randomUUID();
   const otherVisit = await startVisit(otherUsersId);
-  const openVisitUrl = "/orders/clients/client/open-visit";
+  const openVisitUrl = "/orders/open?clientId=client";
   assert.deepEqual((await app.inject({ url: openVisitUrl, headers: admin })).json(), {
     visit: { id: otherVisit.id, occurredAt: otherVisit.occurredAt, hasDraft: false },
   });
@@ -591,7 +591,7 @@ it("validates facility stock, category limits and location services before recor
   await saveDraft({ ...checkout, id: draftId });
   await startVisit(randomUUID());
 
-  const history = await app.inject({ url: "/orders/history?pageSize=1", headers: volunteer });
+  const history = await app.inject({ url: "/me/orders?pageSize=1", headers: volunteer });
   assert.equal(history.statusCode, 200, history.body);
   const firstPage = myOrdersSchema.parse(history.json());
   assert.deepEqual(
@@ -609,7 +609,7 @@ it("validates facility stock, category limits and location services before recor
   );
   assert.ok(firstPage.cursor);
   const nextPage = await app.inject({
-    url: `/orders/history?pageSize=2&cursor=${firstPage.cursor}`,
+    url: `/me/orders?pageSize=2&cursor=${firstPage.cursor}`,
     headers: volunteer,
   });
   assert.equal(nextPage.statusCode, 200, nextPage.body);
@@ -620,7 +620,7 @@ it("validates facility stock, category limits and location services before recor
       { id: checkout.id, status: "completed" },
     ],
   );
-  const adminHistory = await app.inject({ url: "/orders/history", headers: admin });
+  const adminHistory = await app.inject({ url: "/me/orders", headers: admin });
   assert.deepEqual(
     myOrdersSchema.parse(adminHistory.json()).items.map(({ id }) => id),
     [otherUsersId],
@@ -644,7 +644,7 @@ it("validates facility stock, category limits and location services before recor
   const importRows = (entries = rows, headers = admin, facilityId = "north") =>
     app.inject({
       method: "POST",
-      url: `/facilities/${facilityId}/products/import`,
+      url: `/products/for-facility/${facilityId}/import`,
       headers,
       payload: { rows: entries },
     });
@@ -696,7 +696,7 @@ it("returns seeded text IDs from the open visit lookup", async () => {
   );
 
   const response = await app.inject({
-    url: "/orders/clients/client-2/open-visit",
+    url: "/orders/open?clientId=client-2",
     headers: admin,
   });
   assert.equal(response.statusCode, 200, response.body);
@@ -734,7 +734,7 @@ it("accepts seeded text visit IDs for order drafts", async () => {
 });
 
 it("shares forms across assigned locations and snapshots their custom fields on visits", async () => {
-  const url = "/order-forms";
+  const url = "/orders/forms";
   const initial = await app.inject({ url, headers: admin });
   const settings = orderFormsSettingsSchema.parse(initial.json());
   assert.ok(settings.services.some(({ id }) => id === "pantry"));

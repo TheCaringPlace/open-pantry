@@ -25,26 +25,26 @@ export function PersonQuickActions({
     if (canStartOrder) {
       actions.push({
         label: "Start Order",
-        href: `/portal/orders/new?${new URLSearchParams({ clientId: personId })}`,
+        href: `/orders/new?${new URLSearchParams({ clientId: personId })}`,
       });
     }
     if (canCreateVisit) {
       actions.push({
         label: "Create Visit",
-        href: `/portal/people/${encodedPersonId}/visits/new`,
+        href: `/people/${encodedPersonId}/visits/new`,
       });
     }
   }
   if (roles.includes("volunteer") && canLogTime) {
     actions.push({
       label: "Log Time",
-      href: `/portal/time-entries/new?personId=${encodedPersonId}`,
+      href: `/time-entries/new?personId=${encodedPersonId}`,
     });
   }
   if (roles.includes("donor") && canLogDonation) {
     actions.push({
       label: "Log Donation",
-      href: `/portal/donations/new?personId=${encodedPersonId}`,
+      href: `/fundraising/donations/new?personId=${encodedPersonId}`,
     });
   }
 

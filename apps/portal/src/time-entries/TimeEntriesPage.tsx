@@ -76,9 +76,7 @@ export default function TimeEntriesPage({
           <div class="flex items-center gap-2">
             {canManageEntries && (
               <PrimaryActionLink
-                href={
-                  myTimeEntriesOnly ? "/portal/my-time-entries/new" : "/portal/time-entries/new"
-                }
+                href={myTimeEntriesOnly ? "/me/time-entries/new" : "/time-entries/new"}
               >
                 <Plus aria-hidden="true" class="mr-2" size={18} />
                 Time entry
@@ -176,7 +174,7 @@ export default function TimeEntriesPage({
                     {canManageEntries ? (
                       <a
                         class="text-brand-primary underline-offset-2 hover:underline"
-                        href={`${myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries"}/${encodeURIComponent(entry.id)}`}
+                        href={`${myTimeEntriesOnly ? "/me/time-entries" : "/time-entries"}/${encodeURIComponent(entry.id)}`}
                       >
                         {formatDate(entry.clockedInAt)}
                       </a>
@@ -188,7 +186,7 @@ export default function TimeEntriesPage({
                     {myTimeEntriesOnly ? (
                       <a
                         class="text-brand-primary underline-offset-2 hover:underline"
-                        href="/portal/my-volunteer"
+                        href="/me/volunteer"
                       >
                         {entry.personName}
                       </a>
@@ -200,7 +198,7 @@ export default function TimeEntriesPage({
                     {canManageOperations ? (
                       <a
                         class="text-brand-primary underline-offset-2 hover:underline"
-                        href={`/portal/facilities/${encodeURIComponent(entry.facilityId)}`}
+                        href={`/operations/facilities/${encodeURIComponent(entry.facilityId)}`}
                       >
                         {entry.facilityName}
                       </a>
@@ -225,7 +223,7 @@ export default function TimeEntriesPage({
                   {canManageEntries && (
                     <td class="px-4 py-4 text-right">
                       <ActionLink
-                        href={`${myTimeEntriesOnly ? "/portal/my-time-entries" : "/portal/time-entries"}/${encodeURIComponent(entry.id)}`}
+                        href={`${myTimeEntriesOnly ? "/me/time-entries" : "/time-entries"}/${encodeURIComponent(entry.id)}`}
                       >
                         Manage
                       </ActionLink>

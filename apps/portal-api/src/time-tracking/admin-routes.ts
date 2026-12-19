@@ -44,7 +44,7 @@ export function registerTimeEntryAdminRoutes(
   const authenticate = authenticatedPreHandler(auth, persistence, settings);
 
   app.get(
-    "/my-time-total",
+    "/me/time-entries/total",
     {
       schema: {
         tags: ["time-entries"],
@@ -61,7 +61,7 @@ export function registerTimeEntryAdminRoutes(
   );
 
   app.get(
-    "/time-entry-total",
+    "/time-entries/total",
     {
       schema: {
         tags: ["time-entries"],
@@ -87,7 +87,7 @@ export function registerTimeEntryAdminRoutes(
   );
 
   app.get(
-    "/my-time-entries",
+    "/me/time-entries",
     {
       schema: {
         tags: ["time-entries"],
@@ -114,7 +114,7 @@ export function registerTimeEntryAdminRoutes(
   );
 
   app.post(
-    "/my-time-entries",
+    "/me/time-entries",
     {
       schema: {
         tags: ["time-entries"],
@@ -166,7 +166,7 @@ export function registerTimeEntryAdminRoutes(
   );
 
   app.get(
-    "/my-time-entries/:id",
+    "/me/time-entries/:id",
     {
       schema: {
         tags: ["time-entries"],
@@ -188,7 +188,7 @@ export function registerTimeEntryAdminRoutes(
   );
 
   app.patch(
-    "/my-time-entries/:id",
+    "/me/time-entries/:id",
     {
       schema: {
         tags: ["time-entries"],
@@ -230,7 +230,7 @@ export function registerTimeEntryAdminRoutes(
   );
 
   app.delete(
-    "/my-time-entries/:id",
+    "/me/time-entries/:id",
     {
       schema: {
         tags: ["time-entries"],

@@ -37,7 +37,7 @@ type ResolvedField = FormsResponse["forms"][FieldEntity]["fields"][number];
 type FieldOverride = FormsConfiguration["forms"][number]["overrides"][number];
 
 export default function FieldCatalogPage() {
-  useRecentItem({ type: "page", link: "/portal/fields" });
+  useRecentItem({ type: "page", link: "/settings/fields" });
   const [entityType, setEntityType] = useState<FieldEntity>("person");
   const [configuration, setConfiguration] = useState<FormsConfiguration | null>(null);
   const [savedConfiguration, setSavedConfiguration] = useState<FormsConfiguration | null>(null);

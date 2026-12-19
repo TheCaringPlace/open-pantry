@@ -52,7 +52,7 @@ export function setup() {
   }
 
   const response = http.post(
-    `${trackerBaseUrl}/api/time-tracking/setup`,
+    `${trackerBaseUrl}/api/tracker/setup`,
     JSON.stringify({ facilityId: trackerFacilityId, setupCode: trackerSetupCode }),
     {
       headers: { "Content-Type": "application/json" },
@@ -187,7 +187,7 @@ function readDailyActivity() {
 }
 
 function browseTimeTracker(trackerToken) {
-  const facilities = http.get(`${trackerBaseUrl}/api/time-tracking/facilities`, {
+  const facilities = http.get(`${trackerBaseUrl}/api/tracker/facilities`, {
     tags: { name: "tracker_facilities" },
   });
   expectSuccess(facilities, "tracker_facilities");
@@ -209,7 +209,7 @@ function browseTimeTracker(trackerToken) {
         trackerToken,
       };
   const lookup = http.post(
-    `${trackerBaseUrl}/api/time-tracking/${trackerBadgeToken ? "badge-lookup" : "person-lookup"}`,
+    `${trackerBaseUrl}/api/tracker/volunteers/${trackerBadgeToken ? "badge-lookup" : "lookup"}`,
     JSON.stringify(lookupBody),
     {
       headers: { "Content-Type": "application/json" },

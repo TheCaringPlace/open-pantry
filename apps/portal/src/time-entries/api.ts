@@ -28,17 +28,17 @@ export function listTimeEntries(
 
 export function listMyTimeEntries(query: PaginationQuery): Promise<PagedResult<TimeEntryListItem>> {
   return pantryApiClient
-    .GET("/api/my-time-entries", { params: { query: paginationApiParams(query) } })
+    .GET("/api/me/time-entries", { params: { query: paginationApiParams(query) } })
     .then(unwrapApiResponse);
 }
 
 export function getMyTimeTotal(): Promise<{ totalHours: number }> {
-  return pantryApiClient.GET("/api/my-time-total").then(unwrapApiResponse);
+  return pantryApiClient.GET("/api/me/time-entries/total").then(unwrapApiResponse);
 }
 
 export function getTimeEntryTotal(personId: string): Promise<{ totalHours: number }> {
   return pantryApiClient
-    .GET("/api/time-entry-total", { params: { query: { personId } } })
+    .GET("/api/time-entries/total", { params: { query: { personId } } })
     .then(unwrapApiResponse);
 }
 
@@ -50,7 +50,7 @@ export function getTimeEntry(id: string): Promise<TimeEntry> {
 
 export function getMyTimeEntry(id: string): Promise<TimeEntry> {
   return pantryApiClient
-    .GET("/api/my-time-entries/{id}", { params: { path: { id } } })
+    .GET("/api/me/time-entries/{id}", { params: { path: { id } } })
     .then(unwrapApiResponse);
 }
 
@@ -59,7 +59,7 @@ export function createTimeEntry(input: TimeEntryCreateInput): Promise<TimeEntry>
 }
 
 export function createMyTimeEntry(input: TimeEntryCreateInput): Promise<TimeEntry> {
-  return pantryApiClient.POST("/api/my-time-entries", { body: input }).then(unwrapApiResponse);
+  return pantryApiClient.POST("/api/me/time-entries", { body: input }).then(unwrapApiResponse);
 }
 
 export function updateTimeEntry(id: string, input: TimeEntryUpdateInput): Promise<TimeEntry> {
@@ -73,7 +73,7 @@ export function updateTimeEntry(id: string, input: TimeEntryUpdateInput): Promis
 
 export function updateMyTimeEntry(id: string, input: MyTimeEntryUpdateInput): Promise<TimeEntry> {
   return pantryApiClient
-    .PATCH("/api/my-time-entries/{id}", {
+    .PATCH("/api/me/time-entries/{id}", {
       params: { path: { id } },
       body: input,
     })
@@ -88,6 +88,6 @@ export function deleteTimeEntry(id: string): Promise<void> {
 
 export function deleteMyTimeEntry(id: string): Promise<void> {
   return pantryApiClient
-    .DELETE("/api/my-time-entries/{id}", { params: { path: { id } } })
+    .DELETE("/api/me/time-entries/{id}", { params: { path: { id } } })
     .then(unwrapApiResponse);
 }

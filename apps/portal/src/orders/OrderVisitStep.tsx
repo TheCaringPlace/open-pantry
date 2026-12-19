@@ -110,7 +110,7 @@ export function OrderVisitStep({
       {save.error && <ErrorNotice error={save.error} />}
       {save.isPending && <Notice>Creating visit…</Notice>}
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <ActionLink href="/portal/orders/new">Back to find client</ActionLink>
+        <ActionLink href="/orders/new">Back to find client</ActionLink>
         <div class="flex flex-wrap gap-3">
           <Button type="button" variant="secondary" disabled={save.isPending} onClick={onEdit}>
             Update copied details

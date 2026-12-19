@@ -10,7 +10,7 @@ import { downloadJsonFile } from "../shared/download-json.js";
 import type { ReportsConfigurationInput } from "@thecaringplace/open-pantry-contracts";
 
 export default function ReportsSettingsPage() {
-  useRecentItem({ type: "page", link: "/portal/settings/reports" });
+  useRecentItem({ type: "page", link: "/settings/reports" });
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

@@ -95,7 +95,7 @@ export function registerAttachmentRoutes(
   const readVisits = accessPreHandler(auth, persistence, settings, "readContent");
 
   app.get(
-    "/attachment-tags",
+    "/attachments/tags",
     {
       schema: {
         tags: ["attachments"],

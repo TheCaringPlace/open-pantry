@@ -68,7 +68,7 @@ export default function FacilityFormPage({
   facilityId?: string;
   section?: FacilitySection;
 }) {
-  const facilityPath = facilityId && `/portal/facilities/${encodeURIComponent(facilityId)}`;
+  const facilityPath = facilityId && `/operations/facilities/${encodeURIComponent(facilityId)}`;
   useRecentItem(
     facilityId && facilityPath
       ? {
@@ -85,7 +85,10 @@ export default function FacilityFormPage({
   });
   return (
     <>
-      <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/facilities">
+      <a
+        class="text-sm font-semibold text-brand-primary hover:underline"
+        href="/operations/facilities"
+      >
         ← All facilities
       </a>
       <PageHeading
@@ -238,7 +241,7 @@ function FacilitySettings({
         showToast("Facility services saved.");
       } else {
         showToast(facilityId ? "Facility saved." : "Facility created.");
-        route("/portal/facilities");
+        route("/operations/facilities");
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this facility.");
@@ -256,7 +259,7 @@ function FacilitySettings({
     try {
       await deleteMutation.mutateAsync(facilityId);
       showToast("Facility deleted.");
-      route("/portal/facilities");
+      route("/operations/facilities");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this facility.");
       setBusy(false);
@@ -387,7 +390,7 @@ function FacilitySettings({
                       No service types are available.{" "}
                       <a
                         class="font-semibold text-brand-primary hover:underline"
-                        href="/portal/services/new"
+                        href="/operations/services/new"
                       >
                         Add a service type
                       </a>{" "}

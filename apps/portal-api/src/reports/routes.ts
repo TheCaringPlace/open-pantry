@@ -83,7 +83,7 @@ export function registerReportRoutes(
   );
 
   app.get(
-    "/reports/configuration",
+    "/reports/settings",
     {
       schema: {
         tags: ["reports"],
@@ -96,7 +96,7 @@ export function registerReportRoutes(
   );
 
   app.put(
-    "/reports/configuration",
+    "/reports/settings",
     {
       schema: {
         tags: ["reports"],
@@ -110,7 +110,7 @@ export function registerReportRoutes(
   );
 
   app.get(
-    "/financials/overview",
+    "/finance/overview",
     {
       schema: {
         tags: ["financials"],
@@ -123,7 +123,7 @@ export function registerReportRoutes(
   );
 
   app.get(
-    "/financials/budgets",
+    "/finance/budgets",
     {
       schema: {
         tags: ["financials"],
@@ -136,7 +136,7 @@ export function registerReportRoutes(
   );
 
   app.put(
-    "/financials/budgets",
+    "/finance/budgets",
     {
       schema: {
         tags: ["financials"],
@@ -168,7 +168,7 @@ export function registerReportRoutes(
   );
 
   app.put(
-    "/financials/budgets/current-year",
+    "/finance/budgets/current-year",
     {
       schema: {
         tags: ["financials"],
@@ -188,7 +188,7 @@ export function registerReportRoutes(
   );
 
   app.put(
-    "/financials/fiscal-year-start-month",
+    "/finance/fiscal-year-start-month",
     {
       schema: {
         tags: ["financials"],
@@ -202,7 +202,7 @@ export function registerReportRoutes(
   );
 
   app.delete(
-    "/financials/budgets/:year",
+    "/finance/budgets/:year",
     {
       schema: {
         tags: ["financials"],
@@ -240,7 +240,7 @@ export function registerReportRoutes(
   );
 
   app.get(
-    "/financials/categories",
+    "/finance/categories",
     {
       schema: {
         tags: ["financials"],
@@ -253,7 +253,7 @@ export function registerReportRoutes(
   );
 
   app.put(
-    "/financials/categories",
+    "/finance/categories",
     {
       schema: {
         tags: ["financials"],
@@ -267,7 +267,7 @@ export function registerReportRoutes(
   );
 
   app.get(
-    "/financials/summaries",
+    "/finance/summaries",
     {
       schema: {
         tags: ["financials"],
@@ -283,7 +283,7 @@ export function registerReportRoutes(
   );
 
   app.post(
-    "/financials/summaries/import",
+    "/finance/summaries/import",
     {
       schema: {
         tags: ["financials"],

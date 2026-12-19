@@ -195,7 +195,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-tracking/facilities": {
+    "/api/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tracker branding */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pantryName: string;
+                            primaryColor: string;
+                            secondaryColor: string;
+                            logoUrl: "" | string;
+                        };
+                    };
+                };
+                /** @description An unexpected server error occurred. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description An error response in Problem Details format. */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": {
+                            /**
+                             * Format: uri
+                             * @default about:blank
+                             */
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail?: string;
+                            instance?: string;
+                            errors?: {
+                                field: string;
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facilities": {
         parameters: {
             query?: never;
             header?: never;
@@ -281,7 +368,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-tracking/setup": {
+    "/api/setup": {
         parameters: {
             query?: never;
             header?: never;
@@ -478,7 +565,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-tracking/person-lookup": {
+    "/api/volunteers/lookup": {
         parameters: {
             query?: never;
             header?: never;
@@ -650,7 +737,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-tracking/badge-lookup": {
+    "/api/volunteers/badge-lookup": {
         parameters: {
             query?: never;
             header?: never;
@@ -821,7 +908,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-tracking/volunteers": {
+    "/api/volunteers": {
         parameters: {
             query?: never;
             header?: never;
@@ -1063,7 +1150,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-tracking/clock-in": {
+    "/api/clock-in": {
         parameters: {
             query?: never;
             header?: never;
@@ -1252,7 +1339,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/time-tracking/clock-out": {
+    "/api/clock-out": {
         parameters: {
             query?: never;
             header?: never;
@@ -1286,1222 +1373,6 @@ export interface paths {
                             id: string;
                             /** Format: date-time */
                             clockedOutAt: string;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 409. */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/client-kiosk/facilities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            facilities: {
-                                id: string;
-                                name: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/client-kiosk/setup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        facilityId: string;
-                        setupCode: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            facility: {
-                                id: string;
-                                /** Facility Name */
-                                name: string;
-                                /**
-                                 * Time zone
-                                 * @default America/New_York
-                                 */
-                                timezone: string;
-                                hours: {
-                                    monday: {
-                                        open: string;
-                                        close: string;
-                                    } | {
-                                        open: null;
-                                        close: null;
-                                    };
-                                    tuesday: {
-                                        open: string;
-                                        close: string;
-                                    } | {
-                                        open: null;
-                                        close: null;
-                                    };
-                                    wednesday: {
-                                        open: string;
-                                        close: string;
-                                    } | {
-                                        open: null;
-                                        close: null;
-                                    };
-                                    thursday: {
-                                        open: string;
-                                        close: string;
-                                    } | {
-                                        open: null;
-                                        close: null;
-                                    };
-                                    friday: {
-                                        open: string;
-                                        close: string;
-                                    } | {
-                                        open: null;
-                                        close: null;
-                                    };
-                                    saturday: {
-                                        open: string;
-                                        close: string;
-                                    } | {
-                                        open: null;
-                                        close: null;
-                                    };
-                                    sunday: {
-                                        open: string;
-                                        close: string;
-                                    } | {
-                                        open: null;
-                                        close: null;
-                                    };
-                                };
-                            };
-                            token: string;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/client-kiosk/services": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        facilityId: string;
-                        trackerToken: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            services: {
-                                id: string;
-                                name: string;
-                            }[];
-                            forms: {
-                                visit: {
-                                    label: string;
-                                    /** @enum {string} */
-                                    fieldType: "income_expense" | "text" | "long_text" | "number" | "date" | "datetime" | "boolean" | "select" | "relationship" | "array" | "hours";
-                                    isRequired: boolean;
-                                    isNullable: boolean;
-                                    isProtected: boolean;
-                                    options: {
-                                        value: string;
-                                        label: string;
-                                    }[];
-                                    min?: number;
-                                    max?: number;
-                                    step?: number;
-                                    referenceTarget?: string;
-                                    /** @enum {string} */
-                                    inputType?: "text" | "email" | "tel";
-                                    key: string;
-                                    isVisible: boolean;
-                                    isCustom: boolean;
-                                }[];
-                                service_administration: {
-                                    label: string;
-                                    /** @enum {string} */
-                                    fieldType: "income_expense" | "text" | "long_text" | "number" | "date" | "datetime" | "boolean" | "select" | "relationship" | "array" | "hours";
-                                    isRequired: boolean;
-                                    isNullable: boolean;
-                                    isProtected: boolean;
-                                    options: {
-                                        value: string;
-                                        label: string;
-                                    }[];
-                                    min?: number;
-                                    max?: number;
-                                    step?: number;
-                                    referenceTarget?: string;
-                                    /** @enum {string} */
-                                    inputType?: "text" | "email" | "tel";
-                                    key: string;
-                                    isVisible: boolean;
-                                    isCustom: boolean;
-                                }[];
-                            };
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/client-kiosk/badge-lookup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        facilityId: string;
-                        badgeToken: string;
-                        trackerToken: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            facilityId: string;
-                            sessionToken: string;
-                            clientId: string;
-                            displayName: string;
-                            currentVisit: {
-                                /**
-                                 * Visit date
-                                 * Format: date-time
-                                 */
-                                occurredAt: string;
-                                /** Performed By */
-                                performedByVolunteerId: string | null;
-                                /**
-                                 * Status
-                                 * @enum {string}
-                                 */
-                                status: "in_progress" | "completed" | "cancelled";
-                                /** Legacy ID */
-                                legacyId: string;
-                                /** Client */
-                                clientId: string;
-                                /** Administrations */
-                                administrations: {
-                                    /** Service */
-                                    serviceId: string;
-                                    serviceName: string;
-                                    /** Quantity */
-                                    quantity: number;
-                                    comments?: string;
-                                    /** @default {} */
-                                    customFields: {
-                                        [key: string]: string | number | boolean | string[] | null;
-                                    };
-                                }[];
-                                /**
-                                 * Client data at visit
-                                 * @default null
-                                 */
-                                clientSnapshot: {
-                                    /**
-                                     * Facility
-                                     * @default null
-                                     */
-                                    facilityId: string | null;
-                                    /**
-                                     * Income
-                                     * @default []
-                                     */
-                                    income: {
-                                        label: string;
-                                        /** @default 0 */
-                                        amount: number;
-                                    }[];
-                                    /**
-                                     * Expenses
-                                     * @default []
-                                     */
-                                    expense: {
-                                        label: string;
-                                        /** @default 0 */
-                                        amount: number;
-                                    }[];
-                                    /**
-                                     * Referral source
-                                     * @default null
-                                     */
-                                    referralSource: string | null;
-                                    /**
-                                     * Presenting need
-                                     * @default null
-                                     */
-                                    presentingNeed: string | null;
-                                    /**
-                                     * Intake date
-                                     * @default null
-                                     */
-                                    intakeDate: string | null;
-                                    /**
-                                     * Food-stamp status
-                                     * @default null
-                                     */
-                                    foodStampStatus: string | null;
-                                    /**
-                                     * Documentation
-                                     * @default []
-                                     */
-                                    documentation: string[];
-                                    incomeBand?: {
-                                        id: string;
-                                        label: string;
-                                    } | null;
-                                    /** @default [] */
-                                    householdMembers: {
-                                        /** Name */
-                                        name: string;
-                                        /**
-                                         * Date of birth
-                                         * @default null
-                                         */
-                                        dateOfBirth: string | null;
-                                        /**
-                                         * Gender
-                                         * @default null
-                                         */
-                                        gender: string | null;
-                                        /**
-                                         * Race / ethnicity
-                                         * @default null
-                                         */
-                                        raceEthnicity: string | null;
-                                        /**
-                                         * Relation
-                                         * @default null
-                                         */
-                                        relation: string | null;
-                                        /**
-                                         * Active
-                                         * @default true
-                                         */
-                                        active: boolean;
-                                        /**
-                                         * Person household member reference
-                                         * @default null
-                                         */
-                                        memberId: string | null;
-                                    }[];
-                                } | null;
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                            } | null;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/client-kiosk/start-visit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        sessionToken: string;
-                        /** Format: date-time */
-                        occurredAt: string;
-                        /** @default  */
-                        legacyId?: string;
-                        /** @default {} */
-                        customFields?: {
-                            [key: string]: string | number | boolean | string[] | null;
-                        };
-                        administrations: {
-                            serviceId: string;
-                            serviceName: string;
-                            quantity: number;
-                            comments: string;
-                            /** @default {} */
-                            customFields?: {
-                                [key: string]: string | number | boolean | string[] | null;
-                            };
-                        }[];
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            visit: {
-                                /**
-                                 * Visit date
-                                 * Format: date-time
-                                 */
-                                occurredAt: string;
-                                /** Performed By */
-                                performedByVolunteerId: string | null;
-                                /**
-                                 * Status
-                                 * @enum {string}
-                                 */
-                                status: "in_progress" | "completed" | "cancelled";
-                                /** Legacy ID */
-                                legacyId: string;
-                                /** Client */
-                                clientId: string;
-                                /** Administrations */
-                                administrations: {
-                                    /** Service */
-                                    serviceId: string;
-                                    serviceName: string;
-                                    /** Quantity */
-                                    quantity: number;
-                                    comments?: string;
-                                    /** @default {} */
-                                    customFields: {
-                                        [key: string]: string | number | boolean | string[] | null;
-                                    };
-                                }[];
-                                /**
-                                 * Client data at visit
-                                 * @default null
-                                 */
-                                clientSnapshot: {
-                                    /**
-                                     * Facility
-                                     * @default null
-                                     */
-                                    facilityId: string | null;
-                                    /**
-                                     * Income
-                                     * @default []
-                                     */
-                                    income: {
-                                        label: string;
-                                        /** @default 0 */
-                                        amount: number;
-                                    }[];
-                                    /**
-                                     * Expenses
-                                     * @default []
-                                     */
-                                    expense: {
-                                        label: string;
-                                        /** @default 0 */
-                                        amount: number;
-                                    }[];
-                                    /**
-                                     * Referral source
-                                     * @default null
-                                     */
-                                    referralSource: string | null;
-                                    /**
-                                     * Presenting need
-                                     * @default null
-                                     */
-                                    presentingNeed: string | null;
-                                    /**
-                                     * Intake date
-                                     * @default null
-                                     */
-                                    intakeDate: string | null;
-                                    /**
-                                     * Food-stamp status
-                                     * @default null
-                                     */
-                                    foodStampStatus: string | null;
-                                    /**
-                                     * Documentation
-                                     * @default []
-                                     */
-                                    documentation: string[];
-                                    incomeBand?: {
-                                        id: string;
-                                        label: string;
-                                    } | null;
-                                    /** @default [] */
-                                    householdMembers: {
-                                        /** Name */
-                                        name: string;
-                                        /**
-                                         * Date of birth
-                                         * @default null
-                                         */
-                                        dateOfBirth: string | null;
-                                        /**
-                                         * Gender
-                                         * @default null
-                                         */
-                                        gender: string | null;
-                                        /**
-                                         * Race / ethnicity
-                                         * @default null
-                                         */
-                                        raceEthnicity: string | null;
-                                        /**
-                                         * Relation
-                                         * @default null
-                                         */
-                                        relation: string | null;
-                                        /**
-                                         * Active
-                                         * @default true
-                                         */
-                                        active: boolean;
-                                        /**
-                                         * Person household member reference
-                                         * @default null
-                                         */
-                                        memberId: string | null;
-                                    }[];
-                                } | null;
-                                id: string;
-                                /** @default null */
-                                createdBy: string | null;
-                                /** Format: date-time */
-                                createdAt: string;
-                                /** @default null */
-                                updatedBy: string | null;
-                                /** Format: date-time */
-                                updatedAt: string;
-                                /** @default {} */
-                                customFields: {
-                                    [key: string]: string | number | boolean | string[] | null;
-                                };
-                            };
-                            sessionToken: string;
-                        };
-                    };
-                };
-                /** @description The request is invalid, including field-level validation details when available. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Authentication is required. */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description The request failed with status 409. */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An unexpected server error occurred. */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description An error response in Problem Details format. */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": {
-                            /**
-                             * Format: uri
-                             * @default about:blank
-                             */
-                            type: string;
-                            title: string;
-                            status: number;
-                            detail?: string;
-                            instance?: string;
-                            errors?: {
-                                field: string;
-                                message: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/client-kiosk/complete-visit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        sessionToken: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Default Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            visitId: string;
-                            /** Format: date-time */
-                            completedAt: string;
                         };
                     };
                 };

@@ -48,7 +48,7 @@ afterEach(() => {
 
 describe("PersonCreateRoute", () => {
   it("opens the shared form directly instead of showing role-specific cards", () => {
-    window.history.replaceState({}, "", "/portal/people/new");
+    window.history.replaceState({}, "", "/people/new");
 
     renderWithPortalAuth(<PersonCreateRoute />, [...allPermissions]);
 
@@ -57,7 +57,7 @@ describe("PersonCreateRoute", () => {
   });
 
   it("uses a permitted role query as a preselection in the shared form", () => {
-    window.history.replaceState({}, "", "/portal/people/new?role=donor");
+    window.history.replaceState({}, "", "/people/new?role=donor");
 
     renderWithPortalAuth(<PersonCreateRoute />, [...allPermissions]);
 
@@ -65,7 +65,7 @@ describe("PersonCreateRoute", () => {
   });
 
   it("rejects an invalid or unauthorized role query", () => {
-    window.history.replaceState({}, "", "/portal/people/new?role=volunteer");
+    window.history.replaceState({}, "", "/people/new?role=volunteer");
 
     renderWithPortalAuth(<PersonCreateRoute />, emptyPermissions);
 
@@ -117,13 +117,13 @@ describe("PersonDetailsRoute", () => {
 
   it("restores the read-only person tab on browser Back", async () => {
     api.getPerson.mockResolvedValue(personWithRoles(["donor"]));
-    window.history.replaceState({}, "", "/portal/people/person-1");
+    window.history.replaceState({}, "", "/people/person-1");
     renderWithPortalAuth(
       <Router>
-        <Route component={PersonDetailsRoute} path="/portal/people/:personId" />
+        <Route component={PersonDetailsRoute} path="/people/:personId" />
         <Route
           component={PersonDetailsRoute}
-          path="/portal/people/:personId/notes-files"
+          path="/people/:personId/notes-and-files"
           tab="notes-files"
         />
       </Router>,

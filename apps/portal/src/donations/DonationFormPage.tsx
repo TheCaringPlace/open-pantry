@@ -77,7 +77,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
       ? {
           type: "donation",
           id: loadedDonation.id,
-          link: `/portal/donations/${encodeURIComponent(loadedDonation.id)}`,
+          link: `/fundraising/donations/${encodeURIComponent(loadedDonation.id)}`,
         }
       : null,
   );
@@ -154,7 +154,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
         await saveMutation.mutateAsync({ body });
       }
       showToast(isEditing ? "Donation saved." : "Donation created.");
-      route("/portal/donations");
+      route("/fundraising/donations");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this donation.");
     } finally {
@@ -171,7 +171,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
     try {
       await deleteMutation.mutateAsync(donationId);
       showToast("Donation deleted.");
-      route("/portal/donations");
+      route("/fundraising/donations");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this donation.");
       setBusy(false);
@@ -186,7 +186,7 @@ export default function DonationFormPage({ donationId }: { donationId?: string }
       <AdminCard class="max-w-3xl space-y-6">
         <a
           class="text-sm font-semibold text-brand-primary hover:underline"
-          href="/portal/donations"
+          href="/fundraising/donations"
         >
           ← All donations
         </a>

@@ -30,7 +30,7 @@ export function listServiceCategoriesPage(
   query: PaginationQuery,
 ): Promise<PagedResult<ServiceCategory>> {
   return pantryApiClient
-    .GET("/api/service-categories", { params: { query: paginationApiParams(query) } })
+    .GET("/api/services/categories", { params: { query: paginationApiParams(query) } })
     .then(unwrapApiResponse);
 }
 
@@ -43,7 +43,7 @@ export async function getServiceCategory(id: string): Promise<ServiceCategory> {
 }
 
 export function createServiceCategory(input: ServiceCategoryCreateInput): Promise<ServiceCategory> {
-  return pantryApiClient.POST("/api/service-categories", { body: input }).then(unwrapApiResponse);
+  return pantryApiClient.POST("/api/services/categories", { body: input }).then(unwrapApiResponse);
 }
 
 export function updateServiceCategory(
@@ -51,7 +51,7 @@ export function updateServiceCategory(
   input: ServiceCategoryUpdateInput,
 ): Promise<ServiceCategory> {
   return pantryApiClient
-    .PATCH("/api/service-categories/{id}", {
+    .PATCH("/api/services/categories/{id}", {
       params: { path: { id } },
       body: input,
     })
@@ -60,7 +60,7 @@ export function updateServiceCategory(
 
 export function deleteServiceCategory(id: string): Promise<void> {
   return pantryApiClient
-    .DELETE("/api/service-categories/{id}", { params: { path: { id } } })
+    .DELETE("/api/services/categories/{id}", { params: { path: { id } } })
     .then(unwrapApiResponse);
 }
 

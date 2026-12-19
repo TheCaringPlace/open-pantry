@@ -91,8 +91,8 @@ describe("badge API", () => {
   });
 
   it.each([
-    { path: "/people/volunteer-1/badge", table: "volunteerBadges" },
-    { path: "/people/client-1/client-badge", table: "clientBadges" },
+    { path: "/people/volunteer-1/badges/volunteer", table: "volunteerBadges" },
+    { path: "/people/client-1/badges/client", table: "clientBadges" },
   ] as const)(
     "reprints, replaces, and revokes an encrypted badge at $path",
     async ({ path, table }) => {
@@ -150,9 +150,9 @@ describe("badge API", () => {
   it("does not issue badges to inactive volunteers or non-volunteers", async () => {
     const inactive = await app.inject({
       method: "POST",
-      url: "/people/volunteer-inactive/badge",
+      url: "/people/volunteer-inactive/badges/volunteer",
     });
-    const client = await app.inject({ method: "POST", url: "/people/client-1/badge" });
+    const client = await app.inject({ method: "POST", url: "/people/client-1/badges/volunteer" });
     assert.equal(inactive.statusCode, 404);
     assert.equal(client.statusCode, 404);
   });

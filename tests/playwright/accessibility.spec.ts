@@ -9,52 +9,53 @@ declare global {
 }
 
 const portalPages = [
-  "/portal/",
-  "/portal/admin",
-  "/portal/reports",
-  "/portal/reports/service-summary",
-  "/portal/reports/services",
-  "/portal/reports/visit-household",
-  "/portal/reports/volunteer-operations",
-  "/portal/financials",
-  "/portal/financials/settings",
-  "/portal/financials/budget",
-  "/portal/financials/summaries",
-  "/portal/settings/reports",
-  "/portal/branding",
-  "/portal/configuration",
-  "/portal/income-bands",
-  "/portal/role-access",
-  "/portal/fields",
-  "/portal/users",
-  "/portal/users/new",
-  "/portal/users/a11y-user",
-  "/portal/profile",
-  "/portal/access-tokens",
-  "/portal/my-time-entries",
-  "/portal/my-time-entries/new",
-  "/portal/my-time-entries/a11y-entry",
-  "/portal/my-volunteer",
-  "/portal/facilities",
-  "/portal/facilities/new",
-  "/portal/facilities/a11y-facility",
-  "/portal/services",
-  "/portal/services/new",
-  "/portal/services/a11y-service",
-  "/portal/service-categories",
-  "/portal/service-categories/new",
-  "/portal/service-categories/a11y-category",
-  "/portal/clients",
-  "/portal/clients/new",
-  "/portal/clients/a11y-client",
-  "/portal/visits",
-  "/portal/people/seed-42-30d2130b-client-10000/visits/new",
-  "/portal/visits/a11y-visit",
-  "/portal/time-entries",
-  "/portal/time-entries/new",
-  "/portal/time-entries/a11y-entry",
-  "/portal/set-password?token=a11y-test-token",
-  "/portal/__a11y-not-found",
+  "/",
+  "/admin",
+  "/reports",
+  "/reports/service-summary",
+  "/reports/services",
+  "/reports/visit-household",
+  "/reports/volunteer-operations",
+  "/finance",
+  "/finance/categories",
+  "/finance/budgets",
+  "/finance/summaries",
+  "/settings/reports",
+  "/settings/branding",
+  "/settings/import-export",
+  "/settings/income-bands",
+  "/settings/roles",
+  "/settings/fields",
+  "/users",
+  "/users/new",
+  "/users/a11y-user",
+  "/me",
+  "/account/access-tokens",
+  "/me/time-entries",
+  "/me/time-entries/new",
+  "/me/time-entries/a11y-entry",
+  "/me/volunteer",
+  "/operations/facilities",
+  "/operations/facilities/new",
+  "/operations/facilities/a11y-facility",
+  "/operations/services",
+  "/operations/services/new",
+  "/operations/services/a11y-service",
+  "/operations/service-categories",
+  "/operations/service-categories/new",
+  "/operations/service-categories/a11y-category",
+  "/people",
+  "/people/new",
+  "/people/a11y-client",
+  "/people/seed-42-30d2130b-client-10000/visits/new",
+  "/visits",
+  "/visits/new",
+  "/visits/a11y-visit",
+  "/time-entries",
+  "/time-entries/new",
+  "/time-entries/a11y-entry",
+  "/set-password?token=a11y-test-token",
+  "/__a11y-not-found",
 ];
 
 const permissions = [
@@ -75,10 +76,8 @@ test.describe("Portal accessibility", () => {
         await page.goto(path);
 
         const standalonePath =
-          path === "/portal/profile" ||
-          path === "/portal/my-volunteer" ||
-          path.startsWith("/portal/my-time-entries");
-        if (path.startsWith("/portal/") && !path.startsWith("/portal/set-password")) {
+          path === "/me" || path === "/me/volunteer" || path.startsWith("/me/time-entries");
+        if (path.startsWith("/") && !path.startsWith("/set-password")) {
           await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
         } else {
           await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
@@ -99,7 +98,7 @@ test.describe("Portal accessibility", () => {
     test(`sign-in page (${colorMode} system mode)`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: colorMode });
       await mockApi(page, false);
-      await page.goto("/portal/");
+      await page.goto("/");
       await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
       await expectNoAxeViolations(page);
     });
@@ -249,7 +248,7 @@ for (const colorMode of ["light", "dark"] as const) {
       }),
     );
     let savedForms = forms;
-    await page.route("**/api/order-forms", (route) => {
+    await page.route("**/api/orders/forms", (route) => {
       if (route.request().method() === "PUT") {
         savedForms = route.request().postDataJSON().forms;
       }
@@ -263,7 +262,7 @@ for (const colorMode of ["light", "dark"] as const) {
         },
       });
     });
-    await page.route("**/api/product-categories", (route) =>
+    await page.route("**/api/products/categories", (route) =>
       route.fulfill({
         json: {
           revision,
@@ -274,8 +273,8 @@ for (const colorMode of ["light", "dark"] as const) {
         },
       }),
     );
-    await page.route("**/api/facilities/south/products", (route) => route.fulfill({ json: [] }));
-    await page.route("**/api/facilities/north/products", (route) => {
+    await page.route("**/api/products/for-facility/south", (route) => route.fulfill({ json: [] }));
+    await page.route("**/api/products/for-facility/north", (route) => {
       if (route.request().method() === "POST") {
         const product = {
           ...route.request().postDataJSON(),
@@ -287,14 +286,14 @@ for (const colorMode of ["light", "dark"] as const) {
       }
       return route.fulfill({ json: products });
     });
-    await page.route("**/api/facilities/north/products/*", (route) => {
+    await page.route("**/api/products/for-facility/north/*", (route) => {
       const { product } = route.request().postDataJSON();
       const index = products.findIndex(({ id }) => route.request().url().endsWith(`/${id}`));
       const saved = { ...products[index], ...product };
       products[index] = saved;
       return route.fulfill({ json: saved });
     });
-    await page.route("**/api/facilities/north/products/import", (route) => {
+    await page.route("**/api/products/for-facility/north/import", (route) => {
       const { rows } = route.request().postDataJSON();
       let updated = 0;
       for (const { id, product } of rows) {
@@ -430,16 +429,17 @@ for (const colorMode of ["light", "dark"] as const) {
     let orderDraft: unknown = null;
     let completedOrders = 0;
     const visitToReuse = { ...activeVisit, id: "00000000-0000-4000-8000-000000000043" };
-    await page.route("**/api/orders/clients/*/open-visit", (route) =>
+    await page.route("**/api/orders/open?clientId=*", (route) =>
       route.fulfill({
         json: {
-          visit: new URL(route.request().url()).pathname.endsWith("/client/open-visit")
-            ? {
-                id: visitToReuse.id,
-                occurredAt: visitToReuse.occurredAt,
-                hasDraft: Boolean(orderDraft),
-              }
-            : null,
+          visit:
+            new URL(route.request().url()).searchParams.get("clientId") === client.id
+              ? {
+                  id: visitToReuse.id,
+                  occurredAt: visitToReuse.occurredAt,
+                  hasDraft: Boolean(orderDraft),
+                }
+              : null,
         },
       }),
     );
@@ -495,7 +495,7 @@ for (const colorMode of ["light", "dark"] as const) {
       }),
     );
 
-    await page.goto("/portal/");
+    await page.goto("/");
     await page.getByRole("searchbox", { name: "Person" }).fill("Avery");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     const homeResults = page.getByRole("list", { name: "Matching people" });
@@ -503,10 +503,10 @@ for (const colorMode of ["light", "dark"] as const) {
     await homeResults.getByText("Actions").click();
     await expect(homeResults.getByRole("link", { name: "Manage person" })).toHaveAttribute(
       "href",
-      `/portal/people/${client.id}`,
+      `/people/${client.id}`,
     );
 
-    await page.goto("/portal/orders/new");
+    await page.goto("/orders/new");
     const ordersNavigation = page.getByRole("navigation", { name: "Orders section navigation" });
     await expect(ordersNavigation.getByRole("link", { name: "New order" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "New order", level: 1 })).toBeVisible();
@@ -553,7 +553,7 @@ for (const colorMode of ["light", "dark"] as const) {
       }
     });
     await page.getByRole("button", { name: "Add order to this visit" }).click();
-    await expect(page).toHaveURL(new RegExp(`/portal/orders/${visitToReuse.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/orders/${visitToReuse.id}$`));
     await expect(page.getByText("Household size on file: 2")).toBeVisible();
     expect(visitsCreated).toBe(0);
     const formChoice = page.getByRole("combobox", { name: "Order form" });
@@ -628,7 +628,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await addBeans.click();
     await expect(beansQuantity).toHaveValue("2");
     await page.getByRole("button", { name: "Back to confirm visit" }).click();
-    await expect(page).toHaveURL(new RegExp(`/portal/orders/${visitToReuse.id}\\?.*stage=confirm`));
+    await expect(page).toHaveURL(new RegExp(`/orders/${visitToReuse.id}\\?.*stage=confirm`));
     await expect(progress.locator('[aria-current="step"]')).toContainText("Confirm visit");
     await expect(
       page.getByRole("heading", { name: "Confirm visit for Avery Smith" }),
@@ -719,7 +719,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await expectNoAxeViolations(page);
     await page.getByRole("link", { name: "Avery Smith", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Gather order for Avery Smith" })).toBeVisible();
-    await page.goto("/portal/orders/new?clientId=client");
+    await page.goto("/orders/new?clientId=client");
     await page.getByRole("button", { name: "Resume in-progress order" }).click();
     await expect(page.getByText("2 × Beans")).toBeVisible();
     await page.getByRole("button", { name: "Back to take order" }).click();
@@ -792,7 +792,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await expect(page.getByText("The visit is still in progress.")).toBeVisible();
     await expect(page.getByRole("link", { name: "View visit" })).toHaveAttribute(
       "href",
-      `/portal/visits/${activeVisit.id}`,
+      `/visits/${activeVisit.id}`,
     );
     await page.getByRole("link", { name: "View visit" }).click();
     const pantryAdministration = page.getByRole("region", { name: "Food pantry", exact: true });
@@ -801,11 +801,11 @@ for (const colorMode of ["light", "dark"] as const) {
     await expect(page.getByRole("region", { name: "Bus pass", exact: true })).not.toContainText(
       "Order details",
     );
-    await page.goto("/portal/orders/history");
+    await page.goto("/me/orders");
     await expect(page.getByRole("cell", { name: "Completed", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Avery Smith" })).toHaveAttribute(
       "href",
-      `/portal/visits/${activeVisit.id}`,
+      `/visits/${activeVisit.id}`,
     );
     await expectNoAxeViolations(page);
     await page
@@ -867,7 +867,8 @@ for (const colorMode of ["light", "dark"] as const) {
     await expect(allowance).toHaveCount(0);
     const categorySave = page.waitForRequest(
       (request) =>
-        new URL(request.url()).pathname === "/api/product-categories" && request.method() === "PUT",
+        new URL(request.url()).pathname === "/api/products/categories" &&
+        request.method() === "PUT",
     );
     await page.getByRole("button", { name: "Save product categories" }).click();
     expect((await categorySave).postDataJSON().configuration.categories).toEqual([
@@ -964,7 +965,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await expect(page.getByText("1 to add, 1 to update.")).toBeVisible();
     await expect(page.getByRole("rowheader", { name: "Beans, canned" })).toHaveCount(0);
     await expectNoAxeViolations(page);
-    const importing = page.waitForRequest("**/api/facilities/north/products/import");
+    const importing = page.waitForRequest("**/api/products/for-facility/north/import");
     await page.getByRole("button", { name: "Confirm import" }).click();
     expect((await importing).postDataJSON().rows).toMatchObject([
       {
@@ -986,7 +987,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await expect(page.getByText("No products yet.")).toBeVisible();
     await expect(page.getByRole("rowheader", { name: "Red lentils" })).toHaveCount(0);
 
-    await page.goto("/portal/facilities/north");
+    await page.goto("/operations/facilities/north");
     await expect(page.getByRole("heading", { name: "North pantry" })).toBeVisible();
     const tabs = page.getByRole("tablist", { name: "Facility sections" });
     await expect(tabs.getByRole("tab", { name: "Details", selected: true })).toBeVisible();
@@ -1016,7 +1017,7 @@ for (const colorMode of ["light", "dark"] as const) {
     ]);
     const formsTable = page.getByRole("table", { name: "Order forms" });
     await expect(formsTable.getByRole("rowheader", { name: "Pantry order" })).toBeVisible();
-    await expect(page).toHaveURL(/\/portal\/order-forms$/);
+    await expect(page).toHaveURL(/\/orders\/forms$/);
     await formsTable.getByRole("button", { name: "Edit Pantry order" }).click();
     await expect(page.getByRole("heading", { name: "Edit order form" })).toBeFocused();
     await page.getByRole("checkbox", { name: southLocation.name }).check();
@@ -1045,7 +1046,7 @@ for (const colorMode of ["light", "dark"] as const) {
     const saveFormRequest = () =>
       page.waitForRequest(
         (request) =>
-          new URL(request.url()).pathname === "/api/order-forms" && request.method() === "PUT",
+          new URL(request.url()).pathname === "/api/orders/forms" && request.method() === "PUT",
       );
     const editRequest = saveFormRequest();
     await page.getByRole("button", { name: "Save order form" }).click();
@@ -1103,7 +1104,7 @@ for (const colorMode of ["light", "dark"] as const) {
       page.getByText("Add an order form and assign it to the locations that should use it."),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Add order form" })).toBeEnabled();
-    await page.goto(`/portal/orders/new?clientId=${client.id}`);
+    await page.goto(`/orders/new?clientId=${client.id}`);
     await page.getByRole("button", { name: "Start a new visit" }).click();
     await page.getByRole("button", { name: "Update copied details" }).click();
     await expect(page).toHaveURL(/previousVisitId=previous-visit/);
@@ -1126,7 +1127,7 @@ for (const colorMode of ["light", "dark"] as const) {
 
 test("Time Tracker setup page", async ({ page }) => {
   await mockApi(page);
-  await page.goto(`http://127.0.0.1:${process.env.TIME_TRACKER_TEST_PORT}/time-tracker/`);
+  await page.goto(`http://127.0.0.1:${process.env.TIME_TRACKER_TEST_PORT}/`);
   await expect(page.getByRole("heading", { name: "Time Tracker", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: /set up this time tracker/i })).toBeVisible();
   await expectNoAxeViolations(page);
@@ -1179,7 +1180,7 @@ test("users can be created with a volunteer and the association can be edited", 
     return route.fulfill({ json: { person: linkedPerson } });
   });
 
-  await page.goto("/portal/users/new");
+  await page.goto("/users/new");
   await page.getByRole("combobox", { name: /Role/ }).selectOption("admin");
   await page.getByRole("button", { name: "Search volunteer" }).click();
   const dialog = page.getByRole("dialog", { name: "Search volunteer" });
@@ -1198,7 +1199,7 @@ test("users can be created with a volunteer and the association can be edited", 
   await expect(page.getByText("User created. A password setup email has been sent.")).toBeVisible();
   expect(created).toBe(1);
 
-  await page.goto(`/portal/users/${userId}`);
+  await page.goto(`/users/${userId}`);
   await expect(picker.locator("option:checked")).toHaveText("Sam Example");
   await expect(page.getByRole("button", { name: "Search volunteer" })).toBeEnabled();
   await picker.selectOption("");
@@ -1210,7 +1211,7 @@ test("users can be created with a volunteer and the association can be edited", 
 test("person tabs and the selected visit follow browser history", async ({ page }) => {
   const personId = "history-client";
   const visitId = "history-visit";
-  const personPath = `/portal/people/${personId}`;
+  const personPath = `/people/${personId}`;
   const visitsPath = `${personPath}/visits`;
   const occurredAt = "2025-01-15T12:00:00.000Z";
   const visit = {
@@ -1285,11 +1286,11 @@ test("person tabs and the selected visit follow browser history", async ({ page 
 });
 
 for (const { name, pageUrl, endpoint } of [
-  { name: "Portal", pageUrl: "/portal/users", endpoint: "/api/users" },
+  { name: "Portal", pageUrl: "/users", endpoint: "/api/users" },
   {
     name: "Time Tracker",
-    pageUrl: `http://127.0.0.1:${process.env.TIME_TRACKER_TEST_PORT}/time-tracker/`,
-    endpoint: "/api/time-tracking/facilities",
+    pageUrl: `http://127.0.0.1:${process.env.TIME_TRACKER_TEST_PORT}/`,
+    endpoint: "/api/facilities",
   },
 ]) {
   test(`${name} shows the API error summary, details, and request ID`, async ({ page }) => {
@@ -1363,7 +1364,7 @@ test("staff can reprint either badge on a profile without replacing it", async (
     });
   }
 
-  await page.goto(`/portal/people/${personId}/badges`);
+  await page.goto(`/people/${personId}/badges`);
   await page.reload();
   const badges = page.getByRole("tabpanel", { name: "Badges" });
   const client = badges
@@ -1423,7 +1424,7 @@ async function mockApi(
       return;
     }
 
-    if (pathname === "/api/time-tracking/facilities") {
+    if (pathname === "/api/facilities") {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -1432,7 +1433,7 @@ async function mockApi(
       return;
     }
 
-    if (pathname === "/api/financials/budgets") {
+    if (pathname === "/api/finance/budgets") {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -1445,7 +1446,7 @@ async function mockApi(
       return;
     }
 
-    if (pathname === "/api/financials/overview") {
+    if (pathname === "/api/finance/overview") {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -1461,7 +1462,7 @@ async function mockApi(
       return;
     }
 
-    if (pathname === "/api/financials/categories") {
+    if (pathname === "/api/finance/categories") {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -1470,7 +1471,7 @@ async function mockApi(
       return;
     }
 
-    if (pathname === "/api/financials/summaries") {
+    if (pathname === "/api/finance/summaries") {
       await route.fulfill({
         status: 200,
         contentType: "application/json",

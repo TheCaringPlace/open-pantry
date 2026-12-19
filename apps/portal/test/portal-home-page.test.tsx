@@ -40,13 +40,13 @@ describe("PortalHomePage people search actions", () => {
     expect(menuTrigger.closest("details")?.open).toBe(true);
 
     expect(screen.getByRole("link", { name: "Manage person" }).getAttribute("href")).toBe(
-      "/portal/people/person-1",
+      "/people/person-1",
     );
     expect(screen.getByRole("link", { name: "Start Order" }).getAttribute("href")).toBe(
-      "/portal/orders/new?clientId=person-1",
+      "/orders/new?clientId=person-1",
     );
     expect(screen.getByRole("link", { name: "Create Visit" }).getAttribute("href")).toBe(
-      "/portal/people/person-1/visits/new",
+      "/people/person-1/visits/new",
     );
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });

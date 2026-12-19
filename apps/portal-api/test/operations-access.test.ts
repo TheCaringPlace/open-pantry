@@ -259,7 +259,7 @@ describe("operations API access", () => {
       "/facilities/facility-1",
       "/services",
       "/services/service-1",
-      "/service-categories",
+      "/services/categories",
     ];
     for (const role of ["viewer", "writer", "operator"]) {
       currentRole = role;
@@ -281,13 +281,13 @@ describe("operations API access", () => {
       { method: "POST", url: "/services", payload: serviceBody },
       { method: "PATCH", url: "/services/service-1", payload: { name: "Updated" } },
       { method: "DELETE", url: "/services/service-1" },
-      { method: "POST", url: "/service-categories", payload: categoryBody },
+      { method: "POST", url: "/services/categories", payload: categoryBody },
       {
         method: "PATCH",
-        url: "/service-categories/category-1",
+        url: "/services/categories/category-1",
         payload: { name: "Updated" },
       },
-      { method: "DELETE", url: "/service-categories/category-1" },
+      { method: "DELETE", url: "/services/categories/category-1" },
     ] as const;
 
     for (const role of ["viewer", "writer", "volunteer"]) {
@@ -365,7 +365,7 @@ describe("operations API access", () => {
       (
         await app.inject({
           method: "PUT",
-          url: "/forms/configuration",
+          url: "/forms/settings",
           payload: { forms: [] },
         })
       ).statusCode,
@@ -467,10 +467,10 @@ describe("operations API access", () => {
       400,
     );
     currentRole = "admin";
-    assert.equal((await app.inject({ url: "/forms/configuration" })).statusCode, 200);
+    assert.equal((await app.inject({ url: "/forms/settings" })).statusCode, 200);
     const emptyTypeOptions = await app.inject({
       method: "PUT",
-      url: "/forms/configuration",
+      url: "/forms/settings",
       payload: {
         forms: [
           {
@@ -486,7 +486,7 @@ describe("operations API access", () => {
       (
         await app.inject({
           method: "PUT",
-          url: "/forms/configuration",
+          url: "/forms/settings",
           payload: {
             forms: [
               {
@@ -606,7 +606,7 @@ describe("operations API access", () => {
 
     const category = await app.inject({
       method: "POST",
-      url: "/service-categories",
+      url: "/services/categories",
       payload: categoryBody,
     });
     assert.equal(category.statusCode, 201, category.body);
@@ -615,14 +615,15 @@ describe("operations API access", () => {
       (
         await app.inject({
           method: "PATCH",
-          url: `/service-categories/${categoryId}`,
+          url: `/services/categories/${categoryId}`,
           payload: { name: "Updated category" },
         })
       ).statusCode,
       200,
     );
     assert.equal(
-      (await app.inject({ method: "DELETE", url: `/service-categories/${categoryId}` })).statusCode,
+      (await app.inject({ method: "DELETE", url: `/services/categories/${categoryId}` }))
+        .statusCode,
       204,
     );
 

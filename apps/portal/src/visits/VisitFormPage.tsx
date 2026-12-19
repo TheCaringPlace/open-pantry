@@ -77,7 +77,7 @@ function VisitEditorPage({ visitId, personId }: { visitId?: string; personId?: s
       ? {
           type: "visit",
           id: visitId,
-          link: `/portal/visits/${encodeURIComponent(visitId)}`,
+          link: `/visits/${encodeURIComponent(visitId)}`,
         }
       : null,
   );
@@ -278,7 +278,7 @@ function VisitEditorPage({ visitId, personId }: { visitId?: string; personId?: s
       };
       await saveMutation.mutateAsync({ ...(visitId ? { id: visitId } : {}), input });
       showToast(visitId ? "Visit saved." : "Visit created.");
-      route("/portal/visits");
+      route("/visits");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this visit.");
     } finally {
@@ -298,7 +298,7 @@ function VisitEditorPage({ visitId, personId }: { visitId?: string; personId?: s
     try {
       await deleteMutation.mutateAsync(visitId);
       showToast("Visit deleted.");
-      route("/portal/visits");
+      route("/visits");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this visit.");
       setBusy(false);
@@ -350,7 +350,7 @@ function VisitEditorPage({ visitId, personId }: { visitId?: string; personId?: s
         role={hasVisitTabs ? "tabpanel" : undefined}
       >
         <AdminCard class="max-w-4xl space-y-6">
-          <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/visits">
+          <a class="text-sm font-semibold text-brand-primary hover:underline" href="/visits">
             ← All visits
           </a>
           {(error || fieldsError || administrationFieldsError) && (

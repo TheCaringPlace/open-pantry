@@ -112,11 +112,11 @@ export default function ServicesPage() {
           <div class="flex flex-wrap items-center gap-3">
             {canManageOperations && (
               <>
-                <ActionLink href="/portal/service-categories">
+                <ActionLink href="/operations/services/categories">
                   <Tags aria-hidden="true" class="mr-2" size={18} />
                   Manage categories
                 </ActionLink>
-                <PrimaryActionLink href="/portal/services/new">
+                <PrimaryActionLink href="/operations/services/new">
                   <Plus aria-hidden="true" class="mr-2" size={18} />
                   Service type
                 </PrimaryActionLink>
@@ -185,7 +185,9 @@ export default function ServicesPage() {
             selectedCount={selection.selectedItems.length}
             singleItemActions={
               selectedService && canManageOperations ? (
-                <MenuItemLink href={`/portal/services/${encodeURIComponent(selectedService.id)}`}>
+                <MenuItemLink
+                  href={`/operations/services/${encodeURIComponent(selectedService.id)}`}
+                >
                   Manage
                 </MenuItemLink>
               ) : undefined
@@ -240,7 +242,7 @@ export default function ServicesPage() {
                     {canManageOperations ? (
                       <a
                         class="font-semibold text-brand-primary underline-offset-2 hover:underline"
-                        href={`/portal/services/${encodeURIComponent(service.id)}`}
+                        href={`/operations/services/${encodeURIComponent(service.id)}`}
                       >
                         {service.name}
                       </a>
@@ -257,7 +259,7 @@ export default function ServicesPage() {
                         return (
                           <a
                             class="text-brand-primary underline-offset-2 hover:underline"
-                            href={`/portal/service-categories/${encodeURIComponent(service.categoryId)}`}
+                            href={`/operations/services/categories/${encodeURIComponent(service.categoryId)}`}
                           >
                             {categoryNames.get(service.categoryId)}
                           </a>
@@ -276,6 +278,13 @@ export default function ServicesPage() {
                     >
                       {service.active ? "Show" : "Hide"}
                     </span>
+                  </td>
+                  <td class="px-4 py-4 text-right">
+                    {canManageOperations && (
+                      <ActionLink href={`/operations/services/${encodeURIComponent(service.id)}`}>
+                        Manage
+                      </ActionLink>
+                    )}
                   </td>
                 </SelectableTableRow>
               ))}

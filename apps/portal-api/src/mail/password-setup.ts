@@ -7,7 +7,7 @@ export async function sendPasswordSetupEmail(to: string, token: string): Promise
     throw new Error("SMTP_HOST and SMTP_FROM_EMAIL must be configured before sending email.");
   }
 
-  const setupUrl = new URL("/portal/set-password", config.publicAppUrl);
+  const setupUrl = new URL("/set-password", config.publicAppUrl);
   setupUrl.searchParams.set("token", token);
   const setupUrlText = setupUrl.toString();
 

@@ -15,7 +15,7 @@ export default function MyOrdersPage() {
     <>
       <PageHeading
         title="My orders"
-        action={<ActionLink href="/portal/orders/new">New order</ActionLink>}
+        action={<ActionLink href="/orders/new">New order</ActionLink>}
       />
       <AdminCard class="max-w-4xl space-y-3">
         {orders.error && <ErrorNotice error={orders.error} />}
@@ -47,8 +47,8 @@ export default function MyOrdersPage() {
                 {orders.items.map(({ id, clientName, facilityName, occurredAt, status }) => {
                   const inProgress = status === "in_progress";
                   const href = inProgress
-                    ? `/portal/orders/${encodeURIComponent(id)}?stage=gather`
-                    : `/portal/visits/${encodeURIComponent(id)}`;
+                    ? `/orders/${encodeURIComponent(id)}?stage=gather`
+                    : `/visits/${encodeURIComponent(id)}`;
                   return (
                     <tr key={id}>
                       <td class="px-2 py-3">
