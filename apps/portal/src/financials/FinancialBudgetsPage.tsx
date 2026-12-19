@@ -27,7 +27,7 @@ import { createCurrencyFormatter } from "../shared/currency.js";
 const currentYear = new Date().getFullYear();
 const moneyFormat = createCurrencyFormatter("USD", "en-US");
 export default function FinancialBudgetsPage() {
-  useRecentItem({ type: "page", link: "/portal/financials/budget" });
+  useRecentItem({ type: "page", link: "/finance/budgets" });
   const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);
   const [categories, setCategories] = useState<FinancialCategories | null>(null);
   const [budget, setBudget] = useState<FinancialBudget | null>(null);

@@ -55,7 +55,7 @@ afterEach(() => {
 
 describe("CreateAccountPage from a volunteer", () => {
   it("prefills the user and links the new account to the volunteer", async () => {
-    window.history.replaceState({}, "", "/portal/users/new?personId=person-1");
+    window.history.replaceState({}, "", "/users/new?personId=person-1");
     api.getPerson.mockResolvedValue(volunteer);
     api.createUser.mockResolvedValue({ id: "user-1" });
     api.associateUserWithPerson.mockResolvedValue(volunteer);

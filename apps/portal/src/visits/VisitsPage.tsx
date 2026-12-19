@@ -220,7 +220,7 @@ export default function VisitsPage({
                         ) : (
                           <a
                             class="text-brand-primary underline-offset-2 hover:underline"
-                            href={`/portal/visits/${encodeURIComponent(visit.id)}`}
+                            href={`/visits/${encodeURIComponent(visit.id)}`}
                           >
                             {new Date(visit.occurredAt).toLocaleDateString()}
                           </a>
@@ -251,7 +251,7 @@ export default function VisitsPage({
                       <td class="px-4 py-4 font-medium">
                         <a
                           class="text-brand-primary underline-offset-2 hover:underline"
-                          href={`/portal/visits/${encodeURIComponent(visit.id)}`}
+                          href={`/visits/${encodeURIComponent(visit.id)}`}
                         >
                           {new Date(visit.occurredAt).toLocaleString()}
                         </a>
@@ -259,7 +259,7 @@ export default function VisitsPage({
                       <td class="px-4 py-4 text-slate-700">
                         <a
                           class="text-brand-primary underline-offset-2 hover:underline"
-                          href={`/portal/people/${encodeURIComponent(visit.clientId)}`}
+                          href={`/people/${encodeURIComponent(visit.clientId)}`}
                         >
                           {visit.clientName}
                         </a>
@@ -275,7 +275,7 @@ export default function VisitsPage({
                                 {canManageOperations ? (
                                   <a
                                     class="text-brand-primary underline-offset-2 hover:underline"
-                                    href={`/portal/services/${encodeURIComponent(administration.serviceId)}`}
+                                    href={`/operations/services/${encodeURIComponent(administration.serviceId)}`}
                                   >
                                     {administration.serviceName}
                                   </a>
@@ -292,7 +292,7 @@ export default function VisitsPage({
                       </td>
                       <td class="px-4 py-4 text-slate-700">{formatVisitStatus(visit.status)}</td>
                       <td class="px-4 py-4 text-right">
-                        <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
+                        <ActionLink href={`/visits/${encodeURIComponent(visit.id)}`}>
                           {canWriteContent ? "Manage" : "View"}
                         </ActionLink>
                       </td>

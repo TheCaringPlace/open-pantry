@@ -60,7 +60,7 @@ export function SignInForm({ onAuthenticated }: AuthControlsProps) {
               fallback: "Unable to request a password reset.",
               payload: {
                 email: resetEmail,
-                redirectTo: `${window.location.origin}/portal/set-password`,
+                redirectTo: `${window.location.origin}/set-password`,
               },
             });
             setNotice("If an account exists for that email, a password reset link has been sent.");

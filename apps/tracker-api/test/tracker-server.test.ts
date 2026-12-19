@@ -14,24 +14,28 @@ describe("Time Tracker API composition", () => {
     checkConnection: async () => undefined,
     migrate: async () => undefined,
     close: async () => undefined,
+    facilityRepository: { listActive: async () => [] },
   } as unknown as Persistence;
   const app = buildTrackerServerForTests(persistence);
 
   afterEach(async () => app.close());
 
-  it("registers the kiosk operations and excludes Portal workflows", async () => {
+  it("registers Tracker endpoints under /api and excludes Portal and kiosk workflows", async () => {
     await app.ready();
     const paths = Object.keys(app.swagger().paths ?? {});
     assert.deepEqual(
-      paths.filter((path) => path.startsWith("/api/time-tracking/")),
+      paths.filter((path) => path.startsWith("/api/")),
       [
-        "/api/time-tracking/facilities",
-        "/api/time-tracking/setup",
-        "/api/time-tracking/person-lookup",
-        "/api/time-tracking/badge-lookup",
-        "/api/time-tracking/volunteers",
-        "/api/time-tracking/clock-in",
-        "/api/time-tracking/clock-out",
+        "/api/health/live",
+        "/api/health/ready",
+        "/api/branding",
+        "/api/facilities",
+        "/api/setup",
+        "/api/volunteers/lookup",
+        "/api/volunteers/badge-lookup",
+        "/api/volunteers",
+        "/api/clock-in",
+        "/api/clock-out",
       ],
     );
     assert.equal(
@@ -39,21 +43,23 @@ describe("Time Tracker API composition", () => {
       false,
     );
     assert.equal(
-      paths.some((path) => path.startsWith("/api/facilities")),
-      false,
-    );
-    assert.equal(
       paths.some((path) => path.startsWith("/api/auth")),
       false,
     );
     assert.equal((await app.inject("/api/people")).statusCode, 404);
-    assert.equal((await app.inject("/api/role-access")).statusCode, 404);
+    assert.equal((await app.inject("/api/tracker/people")).statusCode, 404);
+    assert.equal((await app.inject("/api/client-kiosk/setup")).statusCode, 404);
+    assert.deepEqual((await app.inject("/api/facilities")).json(), { facilities: [] });
   });
 
   it("serves cached branding and refreshes it when the shared settings file changes", async () => {
     const directory = await mkdtemp(join(tmpdir(), "pantry-tracker-settings-"));
     const tracker = buildTrackerServerForTests(persistence, directory);
     try {
+      const missingResponse = await tracker.inject("/api/branding");
+      assert.equal(missingResponse.statusCode, 200);
+      assert.deepEqual(missingResponse.json(), defaultBranding);
+
       const saved = { ...defaultBranding, pantryName: "First Pantry Name" };
       await writeFile(join(directory, "branding.json"), JSON.stringify(saved));
       const initialResponse = await tracker.inject("/api/branding");

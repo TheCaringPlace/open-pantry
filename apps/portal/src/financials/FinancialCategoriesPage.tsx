@@ -20,7 +20,7 @@ import { useRecentItem } from "../home/useRecentItem.js";
 import { financialMonthNames } from "./financialSummaryUtils.js";
 
 export default function FinancialCategoriesPage() {
-  useRecentItem({ type: "page", link: "/portal/financials/settings" });
+  useRecentItem({ type: "page", link: "/finance/categories" });
   const [configuration, setConfiguration] = useState<FinancialCategories>({ categories: [] });
   const [budgets, setBudgets] = useState<FinancialBudgets | null>(null);
   const [fiscalYearStartMonth, setFiscalYearStartMonth] = useState<number | null>(null);

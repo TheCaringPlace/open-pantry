@@ -6,10 +6,7 @@ export function NotFoundPage() {
       <PageHeading title="Page not found" />
       <section class="rounded-xl border border-slate-200 bg-white p-6">
         <p class="text-slate-700">That administration page could not be found.</p>
-        <a
-          class="mt-4 inline-block font-semibold text-brand-primary hover:underline"
-          href="/portal/users"
-        >
+        <a class="mt-4 inline-block font-semibold text-brand-primary hover:underline" href="/users">
           Go to users
         </a>
       </section>

@@ -40,7 +40,7 @@ export function registerVisitRoutes(
   const authorize = contentAccessPreHandler(auth, persistence, settings);
 
   app.post(
-    "/visits/income-band-preview",
+    "/income-bands/preview",
     {
       schema: {
         tags: ["visits"],

@@ -90,7 +90,7 @@ export default function ServiceCategoriesPage() {
         action={
           <div class="flex items-center gap-2">
             {canManageOperations && (
-              <PrimaryActionLink href="/portal/service-categories/new">
+              <PrimaryActionLink href="/operations/services/categories/new">
                 <Plus aria-hidden="true" class="mr-2" size={18} />
                 Service category
               </PrimaryActionLink>
@@ -161,7 +161,7 @@ export default function ServiceCategoriesPage() {
                     {canManageOperations ? (
                       <a
                         class="text-brand-primary underline-offset-2 hover:underline"
-                        href={`/portal/service-categories/${encodeURIComponent(category.id)}`}
+                        href={`/operations/services/categories/${encodeURIComponent(category.id)}`}
                       >
                         {category.name}
                       </a>
@@ -177,7 +177,7 @@ export default function ServiceCategoriesPage() {
                   <td class="px-4 py-4 text-right">
                     {canManageOperations && (
                       <ActionLink
-                        href={`/portal/service-categories/${encodeURIComponent(category.id)}`}
+                        href={`/operations/services/categories/${encodeURIComponent(category.id)}`}
                       >
                         Manage
                       </ActionLink>

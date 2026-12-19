@@ -302,7 +302,7 @@ export function registerAuthManagementRoutes(
     (request) => settings.writeBranding(request.body),
   );
   app.get(
-    "/role-access",
+    "/roles",
     {
       schema: { tags: ["identity"], response: { 200: roleAccessSettingsSchema } },
       preHandler: accessPreHandler(auth, persistence, settings, "manageUsers"),
@@ -310,7 +310,7 @@ export function registerAuthManagementRoutes(
     () => settings.readRoleAccess(),
   );
   app.put(
-    "/role-access",
+    "/roles",
     {
       schema: {
         tags: ["identity"],

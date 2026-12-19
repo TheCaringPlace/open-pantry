@@ -33,7 +33,7 @@ export function registerTimeTrackerRoutes(
   persistence: Persistence,
 ): void {
   app.get(
-    "/time-tracking/facilities",
+    "/facilities",
     {
       schema: {
         tags: ["people"],
@@ -47,7 +47,7 @@ export function registerTimeTrackerRoutes(
   );
 
   app.post(
-    "/time-tracking/setup",
+    "/setup",
     {
       schema: {
         tags: ["people"],
@@ -91,7 +91,7 @@ export function registerTimeTrackerRoutes(
   );
 
   app.post(
-    "/time-tracking/person-lookup",
+    "/volunteers/lookup",
     {
       schema: {
         tags: ["people"],
@@ -127,7 +127,7 @@ export function registerTimeTrackerRoutes(
   );
 
   app.post(
-    "/time-tracking/badge-lookup",
+    "/volunteers/badge-lookup",
     {
       schema: {
         tags: ["people"],
@@ -160,7 +160,7 @@ export function registerTimeTrackerRoutes(
   );
 
   app.post(
-    "/time-tracking/volunteers",
+    "/volunteers",
     {
       schema: {
         tags: ["people"],
@@ -212,7 +212,7 @@ export function registerTimeTrackerRoutes(
   );
 
   app.post(
-    "/time-tracking/clock-in",
+    "/clock-in",
     {
       schema: {
         tags: ["people"],
@@ -274,7 +274,7 @@ export function registerTimeTrackerRoutes(
   );
 
   app.post(
-    "/time-tracking/clock-out",
+    "/clock-out",
     {
       schema: {
         tags: ["people"],

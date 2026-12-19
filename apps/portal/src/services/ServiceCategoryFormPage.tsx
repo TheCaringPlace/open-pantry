@@ -42,7 +42,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
       ? {
           type: "serviceCategory",
           id: categoryId,
-          link: `/portal/service-categories/${encodeURIComponent(categoryId)}`,
+          link: `/operations/services/categories/${encodeURIComponent(categoryId)}`,
         }
       : null,
   );
@@ -105,7 +105,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
     try {
       await saveMutation.mutateAsync(category);
       showToast(categoryId ? "Service category saved." : "Service category created.");
-      route("/portal/service-categories");
+      route("/operations/services/categories");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to save this category.");
     } finally {
@@ -122,7 +122,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
     try {
       await deleteMutation.mutateAsync(categoryId);
       showToast("Service category deleted.");
-      route("/portal/service-categories");
+      route("/operations/services/categories");
     } catch (reason) {
       setError(reason instanceof Error ? reason : "Unable to delete this category.");
       setBusy(false);
@@ -135,7 +135,7 @@ export default function ServiceCategoryFormPage({ categoryId }: { categoryId?: s
       <AdminCard class="max-w-3xl space-y-6">
         <a
           class="text-sm font-semibold text-brand-primary hover:underline"
-          href="/portal/service-categories"
+          href="/operations/services/categories"
         >
           ← All service categories
         </a>

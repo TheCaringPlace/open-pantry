@@ -106,7 +106,7 @@ function UserProfileRoute({ onUpdated }: { onUpdated: () => void }) {
 }
 
 export default function App() {
-  if (window.location.pathname === "/portal/set-password") {
+  if (window.location.pathname === "/set-password") {
     return <SetPasswordPage />;
   }
   return (
@@ -171,18 +171,14 @@ function AuthenticatedPortalApp() {
                 resetScrollOnRouteChange();
               }}
             >
-              <Route component={UserProfileRoute} onUpdated={refresh} path="/portal/profile" />
-              <Route component={VolunteerSelfProfilePage} self path="/portal/my-volunteer" />
-              <Route component={TimeEntriesPage} myTimeEntriesOnly path="/portal/my-time-entries" />
+              <Route component={UserProfileRoute} onUpdated={refresh} path="/me" />
+              <Route component={VolunteerSelfProfilePage} self path="/me/volunteer" />
+              <Route component={TimeEntriesPage} myTimeEntriesOnly path="/me/time-entries" />
+              <Route component={TimeEntryFormPage} myTimeEntriesOnly path="/me/time-entries/new" />
               <Route
                 component={TimeEntryFormPage}
                 myTimeEntriesOnly
-                path="/portal/my-time-entries/new"
-              />
-              <Route
-                component={TimeEntryFormPage}
-                myTimeEntriesOnly
-                path="/portal/my-time-entries/:timeEntryId"
+                path="/me/time-entries/:timeEntryId"
               />
               <Route component={NotFoundPage} default />
             </RouterComponent>
@@ -202,136 +198,130 @@ function AuthenticatedPortalApp() {
               resetScrollOnRouteChange();
             }}
           >
-            <Route component={PortalHomePage} path="/portal" />
-            <Route component={PortalHomePage} path="/portal/" />
-            {canAccessAdmin && <Route component={AdminPage} path="/portal/admin" />}
+            <Route component={PortalHomePage} path="/" />
+            {canAccessAdmin && <Route component={AdminPage} path="/admin" />}
             {routesWhen(
               user.access.includes("viewReports"),
-              <Route component={ReportsPage} path="/portal/reports" />,
-              <Route component={ReportsPage} path="/portal/reports/:reportId" />,
+              <Route component={ReportsPage} path="/reports" />,
+              <Route component={ReportsPage} path="/reports/:reportId" />,
             )}
             {routesWhen(
               user.access.includes("manageFinancials"),
-              <Route component={FinancialOverviewPage} path="/portal/financials" />,
-              <Route component={FinancialBudgetsPage} path="/portal/financials/budget" />,
-              <Route component={FinancialCategoriesPage} path="/portal/financials/settings" />,
-              <Route component={FinancialSummariesPage} path="/portal/financials/summaries" />,
+              <Route component={FinancialOverviewPage} path="/finance" />,
+              <Route component={FinancialBudgetsPage} path="/finance/budgets" />,
+              <Route component={FinancialCategoriesPage} path="/finance/categories" />,
+              <Route component={FinancialSummariesPage} path="/finance/summaries" />,
             )}
             {routesWhen(
               canManageSettings,
-              <Route component={BrandingPage} path="/portal/branding" />,
-              <Route component={ConfigurationTransferPage} path="/portal/configuration" />,
-              <Route component={IncomeBandsPage} path="/portal/income-bands" />,
-              <Route component={FieldCatalogPage} path="/portal/fields" />,
+              <Route component={BrandingPage} path="/settings/branding" />,
+              <Route component={ConfigurationTransferPage} path="/settings/import-export" />,
+              <Route component={IncomeBandsPage} path="/settings/income-bands" />,
+              <Route component={FieldCatalogPage} path="/settings/fields" />,
             )}
             {canManageSettings && user.access.includes("viewReports") && (
-              <Route component={ReportsSettingsPage} path="/portal/settings/reports" />
+              <Route component={ReportsSettingsPage} path="/settings/reports" />
             )}
             {routesWhen(
               canManageUsers,
-              <Route component={RoleAccessPage} path="/portal/role-access" />,
-              <Route component={UserListRoute} path="/portal/users" />,
-              <Route component={UserCreateRoute} path="/portal/users/new" />,
-              <Route component={UserDetailsRoute} path="/portal/users/:userId" />,
-              <Route component={TimeEntriesPage} path="/portal/time-entries" />,
+              <Route component={RoleAccessPage} path="/settings/roles" />,
+              <Route component={UserListRoute} path="/users" />,
+              <Route component={UserCreateRoute} path="/users/new" />,
+              <Route component={UserDetailsRoute} path="/users/:userId" />,
+              <Route component={TimeEntriesPage} path="/time-entries" />,
             )}
-            <Route component={AccessTokensPage} path="/portal/access-tokens" />
+            <Route component={AccessTokensPage} path="/account/access-tokens" />
             {routesWhen(
               canManageFundraising,
-              <Route component={CampaignsPage} path="/portal/campaigns" />,
-              <Route component={CampaignFormPage} path="/portal/campaigns/new" />,
-              <Route component={CampaignFormPage} path="/portal/campaigns/:campaignId" />,
-              <Route component={DonationsPage} path="/portal/donations" />,
-              <Route component={DonationFormPage} path="/portal/donations/new" />,
-              <Route component={DonationFormPage} path="/portal/donations/:donationId" />,
+              <Route component={CampaignsPage} path="/fundraising/campaigns" />,
+              <Route component={CampaignFormPage} path="/fundraising/campaigns/new" />,
+              <Route component={CampaignFormPage} path="/fundraising/campaigns/:campaignId" />,
+              <Route component={DonationsPage} path="/fundraising/donations" />,
+              <Route component={DonationFormPage} path="/fundraising/donations/new" />,
+              <Route component={DonationFormPage} path="/fundraising/donations/:donationId" />,
               <Route
                 component={PersonDetailsRoute}
                 tab="donations"
-                path="/portal/people/:personId/donations"
+                path="/people/:personId/donations"
               />,
             )}
             {routesWhen(
               canManageOperations,
-              <Route component={FacilitiesPage} path="/portal/facilities" />,
-              <Route component={FacilityFormPage} path="/portal/facilities/new" />,
-              <Route component={FacilityFormPage} path="/portal/facilities/:facilityId" />,
+              <Route component={FacilitiesPage} path="/operations/facilities" />,
+              <Route component={FacilityFormPage} path="/operations/facilities/new" />,
+              <Route component={FacilityFormPage} path="/operations/facilities/:facilityId" />,
               <Route
                 component={FacilityFormPage}
                 section="services"
-                path="/portal/facilities/:facilityId/services"
+                path="/operations/facilities/:facilityId/services"
               />,
-              <Route component={ServicesPage} path="/portal/services" />,
-              <Route component={ServiceDefinitionFormPage} path="/portal/services/new" />,
+              <Route component={ServicesPage} path="/operations/services" />,
+              <Route component={ServiceDefinitionFormPage} path="/operations/services/new" />,
               <Route
                 component={ServiceDefinitionFormPage}
-                path="/portal/services/:serviceDefinitionId"
+                path="/operations/services/:serviceDefinitionId"
               />,
-              <Route component={ServiceCategoriesPage} path="/portal/service-categories" />,
-              <Route component={ServiceCategoryFormPage} path="/portal/service-categories/new" />,
+              <Route component={ServiceCategoriesPage} path="/operations/service-categories" />,
               <Route
                 component={ServiceCategoryFormPage}
-                path="/portal/service-categories/:categoryId"
+                path="/operations/service-categories/new"
               />,
               <Route
-                component={PersonDetailsRoute}
-                tab="badges"
-                path="/portal/people/:personId/badges"
+                component={ServiceCategoryFormPage}
+                path="/operations/service-categories/:categoryId"
               />,
+              <Route component={PersonDetailsRoute} tab="badges" path="/people/:personId/badges" />,
             )}
             {routesWhen(
               canWriteContent,
-              <Route component={OrdersPage} path="/portal/orders" />,
-              <Route component={OrdersPage} path="/portal/orders/new" />,
-              <Route component={MyOrdersPage} path="/portal/orders/history" />,
+              <Route component={OrdersPage} path="/orders" />,
+              <Route component={OrdersPage} path="/orders/new" />,
+              <Route component={MyOrdersPage} path="/me/orders" />,
             )}
             {routesWhen(
               canManageOperations,
-              <Route component={ProductCategoriesPage} path="/portal/product-categories" />,
-              <Route component={OrderFormsPage} path="/portal/order-forms" />,
-              <Route component={ProductsPage} path="/portal/products" />,
+              <Route component={ProductCategoriesPage} path="/inventory/product-categories" />,
+              <Route component={OrderFormsPage} path="/orders/forms" />,
+              <Route component={ProductsPage} path="/inventory/products" />,
             )}
             {routesWhen(
               canReadContent,
-              <Route component={PeoplePage} path="/portal/people" />,
+              <Route component={PeoplePage} path="/people" />,
               <Route
                 component={PersonDetailsRoute}
                 tab="notes-files"
-                path="/portal/people/:personId/notes-files"
+                path="/people/:personId/notes-and-files"
               />,
-              <Route component={VisitsPage} path="/portal/visits" />,
-              <Route component={VisitFormPage} path="/portal/visits/:visitId" />,
-              <Route component={PersonDetailsRoute} path="/portal/people/:personId" />,
+              <Route component={VisitsPage} path="/visits" />,
+              <Route component={VisitFormPage} path="/visits/:visitId" />,
+              <Route component={PersonDetailsRoute} path="/people/:personId" />,
             )}
             {routesWhen(
               canWriteContent,
-              <Route component={PersonCreateRoute} path="/portal/people/new" />,
+              <Route component={PersonCreateRoute} path="/people/new" />,
               <Route
                 component={PersonDetailsRoute}
                 tab="visits"
-                path="/portal/people/:personId/visits/:visitId"
+                path="/people/:personId/visits/:visitId"
               />,
-              <Route component={VisitsPage} path="/portal/visits/new" />,
-              <Route component={TimeEntryFormPage} path="/portal/time-entries/new" />,
-              <Route component={TimeEntryFormPage} path="/portal/time-entries/:timeEntryId" />,
+              <Route component={VisitsPage} path="/visits/new" />,
+              <Route component={TimeEntryFormPage} path="/time-entries/new" />,
+              <Route component={TimeEntryFormPage} path="/time-entries/:timeEntryId" />,
             )}
             {routesWhen(
               canWriteContent || canManageOperations,
-              <Route
-                component={PersonDetailsRoute}
-                tab="visits"
-                path="/portal/people/:personId/visits"
-              />,
+              <Route component={PersonDetailsRoute} tab="visits" path="/people/:personId/visits" />,
               <Route
                 component={PersonDetailsRoute}
                 tab="visit-history"
-                path="/portal/people/:personId/visit-history"
+                path="/people/:personId/visits/history"
               />,
             )}
             {canManageUsers && canReadContent && (
               <Route
                 component={PersonDetailsRoute}
                 tab="time-entries"
-                path="/portal/people/:personId/time-entries"
+                path="/people/:personId/time-entries"
               />
             )}
             <Route component={NotFoundPage} default />
@@ -353,9 +343,9 @@ function resetScrollOnRouteChange() {
 function isSelfServicePath(path: string): boolean {
   const normalizedPath = path.replace(/\/+$/, "") || "/";
   return (
-    normalizedPath === "/portal/profile" ||
-    normalizedPath === "/portal/my-volunteer" ||
-    normalizedPath === "/portal/my-time-entries" ||
-    normalizedPath.startsWith("/portal/my-time-entries/")
+    normalizedPath === "/me" ||
+    normalizedPath === "/me/volunteer" ||
+    normalizedPath === "/me/time-entries" ||
+    normalizedPath.startsWith("/me/time-entries/")
   );
 }

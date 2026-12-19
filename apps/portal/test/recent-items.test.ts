@@ -7,21 +7,21 @@ describe("recent item references", () => {
       recentItemReferenceSchema.parse({
         type: "person",
         id: "person-1",
-        link: "/portal/people/person-1/visits",
+        link: "/people/person-1/visits",
       }),
     ).toEqual({
       type: "person",
       id: "person-1",
-      link: "/portal/people/person-1/visits",
+      link: "/people/person-1/visits",
     });
     expect(
       recentItemReferenceSchema.parse({
         type: "page",
-        link: "/portal/financials/summaries",
+        link: "/finance/summaries",
       }),
     ).toEqual({
       type: "page",
-      link: "/portal/financials/summaries",
+      link: "/finance/summaries",
     });
   });
 
@@ -29,15 +29,15 @@ describe("recent item references", () => {
     expect(
       recentItemReferenceSchema.parse({
         type: "page",
-        link: "/portal/branding",
+        link: "/settings/branding",
         extra: "ignored",
       }),
-    ).toEqual({ type: "page", link: "/portal/branding" });
+    ).toEqual({ type: "page", link: "/settings/branding" });
   });
 
   it("rejects unsupported types", () => {
     expect(() =>
-      recentItemReferenceSchema.parse({ type: "unknown", link: "/portal/branding" }),
+      recentItemReferenceSchema.parse({ type: "unknown", link: "/settings/branding" }),
     ).toThrow();
   });
 });

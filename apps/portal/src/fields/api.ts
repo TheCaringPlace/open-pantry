@@ -15,13 +15,13 @@ function getForms(): Promise<FormsResponse> {
 }
 
 export function getFormsConfiguration(): Promise<FormsConfiguration> {
-  return pantryApiClient.GET("/api/forms/configuration").then(unwrapApiResponse);
+  return pantryApiClient.GET("/api/forms/settings").then(unwrapApiResponse);
 }
 
 export function saveFormsConfiguration(
   input: FormsConfigurationInput,
 ): Promise<FormsConfiguration> {
-  return pantryApiClient.PUT("/api/forms/configuration", { body: input }).then(unwrapApiResponse);
+  return pantryApiClient.PUT("/api/forms/settings", { body: input }).then(unwrapApiResponse);
 }
 
 export async function listFieldDefinitions(entityType: FieldEntity): Promise<FormField[]> {

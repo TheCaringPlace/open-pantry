@@ -31,9 +31,7 @@ interface UserRowProps {
 function UserRow({ user, selected, onSelectionChange }: UserRowProps) {
   const currentUserId = usePortalAuth().user.id;
   const isCurrentUser = user.id === currentUserId;
-  const userPath = isCurrentUser
-    ? "/portal/profile"
-    : `/portal/users/${encodeURIComponent(user.id)}`;
+  const userPath = isCurrentUser ? "/me" : `/users/${encodeURIComponent(user.id)}`;
   const name = userName(user);
 
   return (
@@ -159,7 +157,7 @@ export function AccountsPage() {
         title="Users"
         action={
           <div class="flex items-center gap-2">
-            <PrimaryActionLink href="/portal/users/new">
+            <PrimaryActionLink href="/users/new">
               <Plus aria-hidden="true" class="mr-2" size={18} />
               Create user
             </PrimaryActionLink>

@@ -146,37 +146,6 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.2.0(@noble/hashes@2.5.0))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  apps/client-kiosk:
-    dependencies:
-      '@thecaringplace/open-pantry-api-client':
-        specifier: workspace:*
-        version: link:../../packages/api-client
-      '@thecaringplace/open-pantry-contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@thecaringplace/open-pantry-ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      lucide-preact:
-        specifier: 'catalog:'
-        version: 1.91.0(preact@11.3.0)
-      preact:
-        specifier: 'catalog:'
-        version: 11.3.0
-    devDependencies:
-      '@preact/preset-vite':
-        specifier: 'catalog:'
-        version: 2.10.6(@babel/core@7.29.19)(preact@11.3.0)(supports-color@11.0.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      '@tailwindcss/vite':
-        specifier: 'catalog:'
-        version: 4.3.5(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      vite:
-        specifier: 'catalog:'
-        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.2.0(@noble/hashes@2.5.0))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
   apps/initializer:
     dependencies:
       '@thecaringplace/open-pantry-api-common':

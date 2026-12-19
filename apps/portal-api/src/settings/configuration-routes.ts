@@ -17,7 +17,7 @@ export function registerConfigurationRoutes(
   settings: SettingsStore,
 ): void {
   app.get(
-    "/configuration",
+    "/settings",
     {
       schema: {
         tags: ["configuration"],
@@ -30,7 +30,7 @@ export function registerConfigurationRoutes(
   );
 
   app.put(
-    "/configuration",
+    "/settings",
     {
       schema: {
         tags: ["configuration"],

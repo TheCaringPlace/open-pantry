@@ -336,12 +336,12 @@ describe("configured reports", () => {
 
   it("requires both Service Reports and Settings access to export or import definitions", async () => {
     role = "reporter";
-    assert.equal((await app.inject("/reports/configuration")).statusCode, 403);
+    assert.equal((await app.inject("/reports/settings")).statusCode, 403);
     role = "settings-manager";
-    assert.equal((await app.inject("/reports/configuration")).statusCode, 403);
+    assert.equal((await app.inject("/reports/settings")).statusCode, 403);
 
     role = "report-admin";
-    const exported = await app.inject("/reports/configuration");
+    const exported = await app.inject("/reports/settings");
     assert.equal(exported.statusCode, 200);
     assert.ok(exported.json().reports.length > 0);
 
@@ -352,7 +352,7 @@ describe("configured reports", () => {
     };
     const response = await app.inject({
       method: "PUT",
-      url: "/reports/configuration",
+      url: "/reports/settings",
       payload: imported,
     });
     assert.equal(response.statusCode, 200);
@@ -362,16 +362,16 @@ describe("configured reports", () => {
 
   it("requires Financials access to read budgets and manage budgets and summary imports", async () => {
     role = "reporter";
-    assert.equal((await app.inject("/financials/budgets")).statusCode, 403);
+    assert.equal((await app.inject("/finance/budgets")).statusCode, 403);
     assert.equal(
-      (await app.inject({ method: "DELETE", url: "/financials/budgets/2025" })).statusCode,
+      (await app.inject({ method: "DELETE", url: "/finance/budgets/2025" })).statusCode,
       403,
     );
     assert.equal(
       (
         await app.inject({
           method: "PUT",
-          url: "/financials/budgets",
+          url: "/finance/budgets",
           payload: { year: 2026, items: [] },
         })
       ).statusCode,
@@ -381,7 +381,7 @@ describe("configured reports", () => {
       (
         await app.inject({
           method: "POST",
-          url: "/financials/summaries/import",
+          url: "/finance/summaries/import",
           payload: {
             rows: [
               {
@@ -404,7 +404,7 @@ describe("configured reports", () => {
       (
         await app.inject({
           method: "PUT",
-          url: "/financials/budgets",
+          url: "/finance/budgets",
           payload: { year: 2026, items: [] },
         })
       ).statusCode,
@@ -412,7 +412,7 @@ describe("configured reports", () => {
     );
 
     role = "financial-manager";
-    const categories = await app.inject("/financials/categories");
+    const categories = await app.inject("/finance/categories");
     assert.equal(categories.statusCode, 200);
     assert.equal(categories.json().categories[0].category, "church_contributions");
 
@@ -430,7 +430,7 @@ describe("configured reports", () => {
     };
     const saved = await app.inject({
       method: "PUT",
-      url: "/financials/budgets",
+      url: "/finance/budgets",
       payload: budget,
     });
     assert.equal(saved.statusCode, 200);
@@ -440,7 +440,7 @@ describe("configured reports", () => {
       budgets: [budget],
     });
 
-    const overview = await app.inject("/financials/overview");
+    const overview = await app.inject("/finance/overview");
     assert.equal(overview.statusCode, 200);
     const overviewItem = overview
       .json()
@@ -462,7 +462,7 @@ describe("configured reports", () => {
     };
     const savedPrevious = await app.inject({
       method: "PUT",
-      url: "/financials/budgets",
+      url: "/finance/budgets",
       payload: previousBudget,
     });
     assert.equal(savedPrevious.statusCode, 200);
@@ -472,14 +472,14 @@ describe("configured reports", () => {
       budgets: [previousBudget, budget],
     });
 
-    const selected = await app.inject("/financials/summaries?year=2025&type=expense");
+    const selected = await app.inject("/finance/summaries?year=2025&type=expense");
     assert.equal(selected.statusCode, 200);
     assert.deepEqual(selected.json(), { summaries: [] });
     assert.deepEqual(selected.json(), { summaries: [] });
 
     const imported = await app.inject({
       method: "POST",
-      url: "/financials/summaries/import",
+      url: "/finance/summaries/import",
       payload: {
         rows: [
           {
@@ -496,7 +496,7 @@ describe("configured reports", () => {
     assert.equal(imported.statusCode, 200);
     assert.equal(imported.json().imported, 1);
     const importedSummaries = await app.inject(
-      `/financials/summaries?year=${currentYear}&type=income`,
+      `/finance/summaries?year=${currentYear}&type=income`,
     );
     assert.deepEqual(importedSummaries.json().summaries, [
       {
@@ -511,7 +511,7 @@ describe("configured reports", () => {
 
     const annualImport = await app.inject({
       method: "POST",
-      url: "/financials/summaries/import",
+      url: "/finance/summaries/import",
       payload: {
         rows: [
           {
@@ -526,7 +526,7 @@ describe("configured reports", () => {
       },
     });
     assert.equal(annualImport.statusCode, 200);
-    const annualSummaries = await app.inject("/financials/summaries?year=2024&type=income");
+    const annualSummaries = await app.inject("/finance/summaries?year=2024&type=income");
     assert.deepEqual(annualSummaries.json().summaries, [
       {
         year: 2024,
@@ -540,7 +540,7 @@ describe("configured reports", () => {
 
     const invalid = await app.inject({
       method: "POST",
-      url: "/financials/summaries/import",
+      url: "/finance/summaries/import",
       payload: {
         rows: [
           {
@@ -558,7 +558,7 @@ describe("configured reports", () => {
 
     const historicalImported = await app.inject({
       method: "POST",
-      url: "/financials/summaries/import",
+      url: "/finance/summaries/import",
       payload: {
         rows: [
           {
@@ -576,14 +576,14 @@ describe("configured reports", () => {
 
     const currentBudgetDelete = await app.inject({
       method: "DELETE",
-      url: "/financials/budgets/2026",
+      url: "/finance/budgets/2026",
     });
     assert.equal(currentBudgetDelete.statusCode, 409);
     assert.equal(
       (
         await app.inject({
           method: "DELETE",
-          url: "/financials/budgets/2030",
+          url: "/finance/budgets/2030",
         })
       ).statusCode,
       404,
@@ -591,7 +591,7 @@ describe("configured reports", () => {
 
     const historicalBudgetDelete = await app.inject({
       method: "DELETE",
-      url: "/financials/budgets/2025",
+      url: "/finance/budgets/2025",
     });
     assert.equal(historicalBudgetDelete.statusCode, 200);
     assert.deepEqual(historicalBudgetDelete.json(), {
@@ -601,7 +601,7 @@ describe("configured reports", () => {
     });
 
     const summariesAfterBudgetDelete = await app.inject(
-      "/financials/summaries?year=2025&type=expense",
+      "/finance/summaries?year=2025&type=expense",
     );
     assert.equal(summariesAfterBudgetDelete.statusCode, 200);
   });

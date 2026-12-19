@@ -10,8 +10,6 @@ describe("NotFoundPage", () => {
 
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();
     expect(screen.getByText("That administration page could not be found.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to users" }).getAttribute("href")).toBe(
-      "/portal/users",
-    );
+    expect(screen.getByRole("link", { name: "Go to users" }).getAttribute("href")).toBe("/users");
   });
 });

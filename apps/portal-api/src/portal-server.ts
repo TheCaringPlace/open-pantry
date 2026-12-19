@@ -38,7 +38,7 @@ export function createPortalServer(
 ) {
   const app = createCommonServer({
     persistence,
-    frontend: { basePath: "/portal", directory: config.portalStaticDirectory },
+    frontend: { basePath: "/", directory: config.portalStaticDirectory },
     onClose: () => settings.close(),
   });
 

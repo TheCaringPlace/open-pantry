@@ -116,7 +116,7 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
         action={
           <div class="flex items-center gap-2">
             {canManagePeople && (
-              <PrimaryActionLink href="/portal/people/new">
+              <PrimaryActionLink href="/people/new">
                 <Plus aria-hidden="true" class="mr-2" size={18} />
                 Person
               </PrimaryActionLink>
@@ -189,7 +189,7 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
                   <td class="px-4 py-4 font-semibold text-slate-900">
                     <a
                       class="text-brand-primary underline-offset-2 hover:underline"
-                      href={`/portal/people/${encodeURIComponent(person.id)}`}
+                      href={`/people/${encodeURIComponent(person.id)}`}
                     >
                       {person.firstName} {person.middleName && `${person.middleName} `}
                       {person.lastName}
@@ -206,7 +206,7 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
                     {new Date(person.updatedAt).toLocaleDateString()}
                   </td>
                   <td class="px-4 py-4 text-right">
-                    <ActionLink href={`/portal/people/${encodeURIComponent(person.id)}`}>
+                    <ActionLink href={`/people/${encodeURIComponent(person.id)}`}>
                       {canManagePeople ? "Manage" : "View"}
                     </ActionLink>
                   </td>

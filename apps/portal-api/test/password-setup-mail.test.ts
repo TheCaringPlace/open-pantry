@@ -42,7 +42,7 @@ describe("password setup email", () => {
       from: "Pantry <noreply@example.test>",
       to: "volunteer@example.test",
       subject: "Set your Open Pantry account password",
-      text: "An account has been created for you. Set your password using this one-time link:\n\nhttps://example.test/portal/set-password?token=one-time-token\n\nThe link expires in one hour. If you weren't expecting this message, you can ignore it.",
+      text: "An account has been created for you. Set your password using this one-time link:\n\nhttps://example.test/set-password?token=one-time-token\n\nThe link expires in one hour. If you weren't expecting this message, you can ignore it.",
     });
   });
 });

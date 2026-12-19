@@ -116,7 +116,7 @@ function CreateAccountForm({
 
   return (
     <section class="max-w-4xl space-y-6">
-      <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/users">
+      <a class="text-sm font-semibold text-brand-primary hover:underline" href="/users">
         ← All users
       </a>
       {created ? (
@@ -124,7 +124,7 @@ function CreateAccountForm({
           <Notice>User created. A password setup email has been sent.</Notice>
           <a
             class="mt-4 inline-block font-semibold text-brand-primary hover:underline"
-            href="/portal/users"
+            href="/users"
           >
             Return to users
           </a>

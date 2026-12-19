@@ -82,43 +82,43 @@ export const updatePerson = (id: string, input: PersonUpdate): Promise<Person> =
 
 export const getVolunteerBadge = (id: string): Promise<VolunteerBadgeStatusResponse> =>
   pantryApiClient
-    .GET("/api/people/{id}/badge", { params: { path: { id } } })
+    .GET("/api/people/{id}/badges/volunteer", { params: { path: { id } } })
     .then(unwrapApiResponse);
 
 export const getVolunteerBadgeForPrint = (id: string): Promise<VolunteerBadgeIssueResponse> =>
   pantryApiClient
-    .GET("/api/people/{id}/badge/print", { params: { path: { id } } })
+    .GET("/api/people/{id}/badges/volunteer/print", { params: { path: { id } } })
     .then(unwrapApiResponse);
 
 export const issueVolunteerBadge = (id: string): Promise<VolunteerBadgeIssueResponse> =>
   pantryApiClient
-    .POST("/api/people/{id}/badge", { params: { path: { id } } })
+    .POST("/api/people/{id}/badges/volunteer", { params: { path: { id } } })
     .then(unwrapApiResponse);
 
 export const revokeVolunteerBadge = (id: string): Promise<void> =>
   pantryApiClient
-    .DELETE("/api/people/{id}/badge", { params: { path: { id } } })
+    .DELETE("/api/people/{id}/badges/volunteer", { params: { path: { id } } })
     .then(unwrapApiResponse)
     .then(() => undefined);
 
 export const getClientBadge = (id: string): Promise<ClientBadgeStatusResponse> =>
   pantryApiClient
-    .GET("/api/people/{id}/client-badge", { params: { path: { id } } })
+    .GET("/api/people/{id}/badges/client", { params: { path: { id } } })
     .then(unwrapApiResponse);
 
 export const getClientBadgeForPrint = (id: string): Promise<ClientBadgeIssueResponse> =>
   pantryApiClient
-    .GET("/api/people/{id}/client-badge/print", { params: { path: { id } } })
+    .GET("/api/people/{id}/badges/client/print", { params: { path: { id } } })
     .then(unwrapApiResponse);
 
 export const issueClientBadge = (id: string): Promise<ClientBadgeIssueResponse> =>
   pantryApiClient
-    .POST("/api/people/{id}/client-badge", { params: { path: { id } } })
+    .POST("/api/people/{id}/badges/client", { params: { path: { id } } })
     .then(unwrapApiResponse);
 
 export const revokeClientBadge = (id: string): Promise<void> =>
   pantryApiClient
-    .DELETE("/api/people/{id}/client-badge", { params: { path: { id } } })
+    .DELETE("/api/people/{id}/badges/client", { params: { path: { id } } })
     .then(unwrapApiResponse)
     .then(() => undefined);
 

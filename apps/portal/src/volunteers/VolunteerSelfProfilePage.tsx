@@ -101,7 +101,7 @@ export default function VolunteerSelfProfilePage({
   const canManageUsers = hasPermission("manageUsers");
   const canReadContent = hasPermission("readContent") || hasPermission("writeContent");
   const canWriteContent = hasPermission("writeContent");
-  useRecentItem(self ? { type: "page", link: "/portal/my-volunteer" } : null);
+  useRecentItem(self ? { type: "page", link: "/me/volunteer" } : null);
   const [values, setValuesState] = useState<PersonCreate>(emptyVolunteer);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | Error | null>(null);
@@ -190,7 +190,7 @@ export default function VolunteerSelfProfilePage({
     if (!personId) {
       return;
     }
-    const path = `/portal/people/${encodeURIComponent(personId)}${tab === "profile" ? "" : `/${tab}`}`;
+    const path = `/people/${encodeURIComponent(personId)}${tab === "profile" ? "" : `/${tab}`}`;
     if (window.location.pathname !== path) {
       window.history.pushState({}, "", path);
     }
@@ -264,7 +264,7 @@ export default function VolunteerSelfProfilePage({
         saved = await saveMutation.mutateAsync({ mode: "create", profile: values });
       }
       if (!self && !personId) {
-        window.location.assign(`/portal/people/${encodeURIComponent(saved.id)}`);
+        window.location.assign(`/people/${encodeURIComponent(saved.id)}`);
       } else {
         queryClient.setQueryData(["people", saved.id], saved);
         if (personId) {
@@ -301,7 +301,7 @@ export default function VolunteerSelfProfilePage({
   return (
     <>
       {!self && (
-        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/portal/people">
+        <a class="text-sm font-semibold text-brand-primary hover:underline" href="/people">
           ← All People
         </a>
       )}

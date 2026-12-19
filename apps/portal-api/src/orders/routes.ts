@@ -37,6 +37,7 @@ import {
 
 const facilityParams = z.object({ facilityId: text() });
 const productParams = facilityParams.extend({ productId: z.uuid() });
+const openOrderQuery = z.object({ clientId: text() });
 const historySorting: PaginationSorting = {
   sortBy: "createdAt",
   sortDirection: "desc",
@@ -91,7 +92,7 @@ export function registerOrderRoutes(
   );
 
   app.get(
-    "/order-forms",
+    "/orders/forms",
     {
       preHandler: manage,
       schema: {
@@ -104,7 +105,7 @@ export function registerOrderRoutes(
   );
 
   app.put(
-    "/order-forms",
+    "/orders/forms",
     {
       preHandler: manage,
       schema: {
@@ -149,7 +150,7 @@ export function registerOrderRoutes(
   );
 
   app.get(
-    "/product-categories",
+    "/products/categories",
     {
       preHandler: manage,
       schema: {
@@ -162,7 +163,7 @@ export function registerOrderRoutes(
   );
 
   app.put(
-    "/product-categories",
+    "/products/categories",
     {
       preHandler: manage,
       schema: {
@@ -208,7 +209,7 @@ export function registerOrderRoutes(
   );
 
   app.get(
-    "/facilities/:facilityId/products",
+    "/products/for-facility/:facilityId",
     {
       preHandler: manage,
       schema: {
@@ -225,7 +226,7 @@ export function registerOrderRoutes(
   );
 
   app.post(
-    "/facilities/:facilityId/products",
+    "/products/for-facility/:facilityId",
     {
       preHandler: manage,
       schema: {
@@ -254,7 +255,7 @@ export function registerOrderRoutes(
   );
 
   app.put(
-    "/facilities/:facilityId/products/:productId",
+    "/products/for-facility/:facilityId/:productId",
     {
       preHandler: manage,
       schema: {
@@ -281,7 +282,7 @@ export function registerOrderRoutes(
   );
 
   app.post(
-    "/facilities/:facilityId/products/import",
+    "/products/for-facility/:facilityId/import",
     {
       preHandler: manage,
       schema: {
@@ -315,7 +316,7 @@ export function registerOrderRoutes(
   );
 
   app.delete(
-    "/facilities/:facilityId/products/:productId",
+    "/products/for-facility/:facilityId/:productId",
     {
       preHandler: manage,
       schema: {
@@ -345,7 +346,7 @@ export function registerOrderRoutes(
   );
 
   app.get(
-    "/orders/history",
+    "/me/orders",
     {
       preHandler: writeContent,
       schema: {
@@ -376,19 +377,19 @@ export function registerOrderRoutes(
 
   const draftParams = z.object({ visitId: z.uuid() });
   app.get(
-    "/orders/clients/:clientId/open-visit",
+    "/orders/open",
     {
       preHandler: writeContent,
       schema: {
         tags,
         summary: "Find an in-progress visit that can take an order",
-        params: z.object({ clientId: text() }),
+        querystring: openOrderQuery,
         response: { 200: z.object({ visit: openOrderVisitSchema }) },
       },
     },
     async (request) => ({
       visit: await orders.findOpenVisit(
-        request.params.clientId,
+        request.query.clientId,
         requirePantryAuthContext(request).user.id,
       ),
     }),

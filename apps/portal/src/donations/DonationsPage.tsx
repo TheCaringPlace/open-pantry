@@ -21,7 +21,7 @@ export default function DonationsPage({
   campaignId,
   personId,
 }: { campaignId?: string; personId?: string } = {}) {
-  useRecentItem(campaignId || personId ? null : { type: "page", link: "/portal/donations" });
+  useRecentItem(campaignId || personId ? null : { type: "page", link: "/fundraising/donations" });
   const { fields: filterFields } = useAdvancedFilterFields("donation");
   const typeLabels = Object.fromEntries(
     filterFields
@@ -55,7 +55,7 @@ export default function DonationsPage({
         <PageHeading
           title="Donations"
           action={
-            <PrimaryActionLink href="/portal/donations/new">
+            <PrimaryActionLink href="/fundraising/donations/new">
               <Plus aria-hidden="true" class="mr-2" size={18} />
               Donation
             </PrimaryActionLink>
@@ -130,7 +130,7 @@ export default function DonationsPage({
                   <td class="px-4 py-4">
                     <a
                       class="font-semibold text-brand-primary underline-offset-2 hover:underline"
-                      href={`/portal/people/${encodeURIComponent(donation.personId)}`}
+                      href={`/people/${encodeURIComponent(donation.personId)}`}
                     >
                       {donation.personName || "Unnamed person"}
                     </a>
@@ -145,7 +145,7 @@ export default function DonationsPage({
                     {currencyFormat.format(donation.amount)}
                   </td>
                   <td class="px-4 py-4 text-right">
-                    <ActionLink href={`/portal/donations/${encodeURIComponent(donation.id)}`}>
+                    <ActionLink href={`/fundraising/donations/${encodeURIComponent(donation.id)}`}>
                       Manage
                     </ActionLink>
                   </td>

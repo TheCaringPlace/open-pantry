@@ -13,7 +13,7 @@ import { listCampaignsPage } from "./api.js";
 import { formatLocalDate } from "../shared/formatting.js";
 
 export default function CampaignsPage() {
-  useRecentItem({ type: "page", link: "/portal/campaigns" });
+  useRecentItem({ type: "page", link: "/fundraising/campaigns" });
   const loadPage = useCallback(
     (query: Parameters<typeof listCampaignsPage>[0]) => listCampaignsPage(query),
     [],
@@ -36,7 +36,7 @@ export default function CampaignsPage() {
       <PageHeading
         title="Campaigns"
         action={
-          <PrimaryActionLink href="/portal/campaigns/new">
+          <PrimaryActionLink href="/fundraising/campaigns/new">
             <Plus aria-hidden="true" class="mr-2" size={18} />
             Campaign
           </PrimaryActionLink>
@@ -80,7 +80,7 @@ export default function CampaignsPage() {
                   <td class="px-4 py-4">
                     <a
                       class="font-semibold text-brand-primary underline-offset-2 hover:underline"
-                      href={`/portal/campaigns/${encodeURIComponent(campaign.id)}`}
+                      href={`/fundraising/campaigns/${encodeURIComponent(campaign.id)}`}
                     >
                       {campaign.name}
                     </a>
@@ -96,7 +96,7 @@ export default function CampaignsPage() {
                     {campaign.target.toLocaleString()}
                   </td>
                   <td class="px-4 py-4 text-right">
-                    <ActionLink href={`/portal/campaigns/${encodeURIComponent(campaign.id)}`}>
+                    <ActionLink href={`/fundraising/campaigns/${encodeURIComponent(campaign.id)}`}>
                       Manage
                     </ActionLink>
                   </td>

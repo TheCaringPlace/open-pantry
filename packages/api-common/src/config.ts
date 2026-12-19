@@ -41,7 +41,6 @@ const environmentSchema = z
     ATTACHMENTS_DIRECTORY: optionalTrimmedString,
     PORTAL_STATIC_DIRECTORY: optionalTrimmedString,
     TRACKER_STATIC_DIRECTORY: optionalTrimmedString,
-    CLIENT_KIOSK_STATIC_DIRECTORY: optionalTrimmedString,
     HUD_API_TOKEN: optionalTrimmedString,
 
     SMTP_HOST: optionalTrimmedString,
@@ -159,8 +158,6 @@ export function parseConfig(input: NodeJS.ProcessEnv) {
       environment.PORTAL_STATIC_DIRECTORY ?? resolve(workspaceRoot, "apps/portal/dist"),
     trackerStaticDirectory:
       environment.TRACKER_STATIC_DIRECTORY ?? resolve(workspaceRoot, "apps/time-tracker/dist"),
-    clientKioskStaticDirectory:
-      environment.CLIENT_KIOSK_STATIC_DIRECTORY ?? resolve(workspaceRoot, "apps/client-kiosk/dist"),
     smtp: {
       host: environment.SMTP_HOST,
       port: environment.SMTP_PORT,

@@ -51,9 +51,7 @@ export function getVisitEligibility({
 export async function previewVisitIncomeBand(
   input: VisitIncomeBandPreviewRequest,
 ): Promise<VisitIncomeBandPreviewResponse> {
-  return pantryApiClient
-    .POST("/api/visits/income-band-preview", { body: input })
-    .then(unwrapApiResponse);
+  return pantryApiClient.POST("/api/income-bands/preview", { body: input }).then(unwrapApiResponse);
 }
 
 export async function getVisit(id: string): Promise<Visit> {

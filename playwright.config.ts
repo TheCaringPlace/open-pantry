@@ -24,13 +24,13 @@ export default defineConfig({
   webServer: [
     {
       command: `pnpm --filter @thecaringplace/open-pantry-portal dev --port ${portalPort}`,
-      url: `http://127.0.0.1:${portalPort}/portal/`,
+      url: `http://127.0.0.1:${portalPort}/`,
       reuseExistingServer: false,
       timeout: 120_000,
     },
     {
       command: `pnpm --filter @thecaringplace/open-pantry-time-tracker dev --port ${timeTrackerPort}`,
-      url: `http://127.0.0.1:${timeTrackerPort}/time-tracker/`,
+      url: `http://127.0.0.1:${timeTrackerPort}/`,
       reuseExistingServer: false,
       timeout: 120_000,
     },

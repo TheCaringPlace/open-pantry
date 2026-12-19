@@ -29,7 +29,7 @@ import {
   signTimeTrackerToken,
 } from "@thecaringplace/open-pantry-api-common/time-tracking/tracker-token.js";
 
-void describe("time tracker kiosk API", () => {
+void describe("time tracker API", () => {
   let pglite: PGlite;
   let socketServer: PGLiteSocketServer;
   let persistence: ReturnType<typeof createPersistence>;
@@ -133,7 +133,7 @@ void describe("time tracker kiosk API", () => {
       birthday: "1996-02-29",
     };
     const register = (details: typeof payload) =>
-      app.inject({ method: "POST", url: "/time-tracking/volunteers", payload: details });
+      app.inject({ method: "POST", url: "/volunteers", payload: details });
 
     assert.equal((await register({ ...payload, trackerToken: "invalid" })).statusCode, 401);
     assert.equal((await register({ ...payload, facilityId: "other" })).statusCode, 401);
@@ -159,13 +159,19 @@ void describe("time tracker kiosk API", () => {
 
     const clockIn = await app.inject({
       method: "POST",
-      url: "/time-tracking/clock-in",
+      url: "/clock-in",
       payload: { sessionToken },
     });
     assert.equal(clockIn.statusCode, 200);
+    const duplicateClockIn = await app.inject({
+      method: "POST",
+      url: "/clock-in",
+      payload: { sessionToken },
+    });
+    assert.equal(duplicateClockIn.statusCode, 409);
     const lookup = await app.inject({
       method: "POST",
-      url: "/time-tracking/person-lookup",
+      url: "/volunteers/lookup",
       payload: { facilityId: "facility-1", trackerToken, lastName: "nguyen", birthday: "02-29" },
     });
     assert.equal(lookup.statusCode, 200);
@@ -189,7 +195,7 @@ void describe("time tracker kiosk API", () => {
     const register = () =>
       app.inject({
         method: "POST",
-        url: "/time-tracking/volunteers",
+        url: "/volunteers",
         payload: {
           facilityId: "facility-1",
           trackerToken,
@@ -256,7 +262,7 @@ void describe("time tracker kiosk API", () => {
       );
       const response = await app.inject({
         method: "POST",
-        url: "/time-tracking/volunteers",
+        url: "/volunteers",
         payload: {
           facilityId: "facility-1",
           trackerToken,
@@ -295,7 +301,7 @@ void describe("time tracker kiosk API", () => {
       { purpose: "setup", facilityId: "facility-1" },
       setupTokenLifetimeSeconds,
     );
-    const facilities = await app.inject({ method: "GET", url: "/time-tracking/facilities" });
+    const facilities = await app.inject({ method: "GET", url: "/facilities" });
     assert.equal(facilities.statusCode, 200);
     assert.deepEqual(facilities.json(), {
       facilities: [{ id: "facility-1", name: "Community Pantry" }],
@@ -303,7 +309,7 @@ void describe("time tracker kiosk API", () => {
 
     const setup = await app.inject({
       method: "POST",
-      url: "/time-tracking/setup",
+      url: "/setup",
       payload: { facilityId: "facility-1", setupCode },
     });
     assert.equal(setup.statusCode, 200);
@@ -326,7 +332,7 @@ void describe("time tracker kiosk API", () => {
 
     const invalidPersonLookup = await app.inject({
       method: "POST",
-      url: "/time-tracking/person-lookup",
+      url: "/volunteers/lookup",
       payload: {
         facilityId: "facility-1",
         lastName: "volunteer",
@@ -337,7 +343,7 @@ void describe("time tracker kiosk API", () => {
     assert.equal(invalidPersonLookup.statusCode, 401);
     const invalidTrackerBadgeLookup = await app.inject({
       method: "POST",
-      url: "/time-tracking/badge-lookup",
+      url: "/volunteers/badge-lookup",
       payload: {
         facilityId: "facility-1",
         badgeToken: "1".repeat(24),
@@ -360,7 +366,7 @@ void describe("time tracker kiosk API", () => {
       .execute();
     const badgeLookup = await app.inject({
       method: "POST",
-      url: "/time-tracking/badge-lookup",
+      url: "/volunteers/badge-lookup",
       payload: { facilityId: "facility-1", badgeToken, trackerToken: token },
     });
     assert.equal(badgeLookup.statusCode, 200);
@@ -370,7 +376,7 @@ void describe("time tracker kiosk API", () => {
 
     const invalidBadgeLookup = await app.inject({
       method: "POST",
-      url: "/time-tracking/badge-lookup",
+      url: "/volunteers/badge-lookup",
       payload: { facilityId: "facility-1", badgeToken: "2".repeat(24), trackerToken: token },
     });
     assert.equal(invalidBadgeLookup.statusCode, 401);
@@ -381,14 +387,14 @@ void describe("time tracker kiosk API", () => {
       .execute();
     const revokedBadgeLookup = await app.inject({
       method: "POST",
-      url: "/time-tracking/badge-lookup",
+      url: "/volunteers/badge-lookup",
       payload: { facilityId: "facility-1", badgeToken, trackerToken: token },
     });
     assert.equal(revokedBadgeLookup.statusCode, 401);
 
     const lookup = await app.inject({
       method: "POST",
-      url: "/time-tracking/person-lookup",
+      url: "/volunteers/lookup",
       payload: {
         facilityId: "facility-1",
         lastName: "volunteer",
@@ -403,7 +409,7 @@ void describe("time tracker kiosk API", () => {
 
     const clockIn = await app.inject({
       method: "POST",
-      url: "/time-tracking/clock-in",
+      url: "/clock-in",
       payload: { sessionToken },
     });
     assert.equal(clockIn.statusCode, 200);
@@ -413,14 +419,14 @@ void describe("time tracker kiosk API", () => {
 
     const duplicateClockIn = await app.inject({
       method: "POST",
-      url: "/time-tracking/clock-in",
+      url: "/clock-in",
       payload: { sessionToken },
     });
     assert.equal(duplicateClockIn.statusCode, 409);
 
     const clockOut = await app.inject({
       method: "POST",
-      url: "/time-tracking/clock-out",
+      url: "/clock-out",
       payload: { sessionToken: clockIn.json().sessionToken },
     });
     assert.equal(clockOut.statusCode, 200);
@@ -429,7 +435,7 @@ void describe("time tracker kiosk API", () => {
 
     const reusedSetupCode = await app.inject({
       method: "POST",
-      url: "/time-tracking/setup",
+      url: "/setup",
       payload: { facilityId: "facility-1", setupCode },
     });
     assert.equal(reusedSetupCode.statusCode, 200);
@@ -444,7 +450,7 @@ void describe("time tracker kiosk API", () => {
     const changedSignature = `${signature.startsWith("a") ? "b" : "a"}${signature.slice(1)}`;
     const tamperedSetupCode = await app.inject({
       method: "POST",
-      url: "/time-tracking/setup",
+      url: "/setup",
       payload: { facilityId: "facility-1", setupCode: `${header}.${payload}.${changedSignature}` },
     });
     assert.equal(tamperedSetupCode.statusCode, 401);

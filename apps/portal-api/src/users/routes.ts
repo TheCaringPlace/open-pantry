@@ -62,23 +62,23 @@ const recentPages: Record<
   string,
   { label: string; all?: AccessPermission[]; any?: AccessPermission[] }
 > = {
-  "/portal/branding": { label: "Branding settings", all: ["manageSettings"] },
-  "/portal/configuration": { label: "Configuration transfer", all: ["manageSettings"] },
-  "/portal/income-bands": { label: "Income bands", all: ["manageSettings"] },
-  "/portal/role-access": { label: "Role access", all: ["manageUsers"] },
-  "/portal/fields": { label: "Field catalog", all: ["manageSettings"] },
-  "/portal/settings/reports": {
+  "/settings/branding": { label: "Branding settings", all: ["manageSettings"] },
+  "/settings/import-export": { label: "Configuration transfer", all: ["manageSettings"] },
+  "/settings/income-bands": { label: "Income bands", all: ["manageSettings"] },
+  "/settings/roles": { label: "Role access", all: ["manageUsers"] },
+  "/settings/fields": { label: "Field catalog", all: ["manageSettings"] },
+  "/settings/reports": {
     label: "Report settings",
     all: ["manageSettings", "viewReports"],
   },
-  "/portal/financials/budget": { label: "Financial budgets", all: ["manageFinancials"] },
-  "/portal/financials/settings": { label: "Financial settings", all: ["manageFinancials"] },
-  "/portal/financials/summaries": { label: "Financial summaries", all: ["manageFinancials"] },
-  "/portal/access-tokens": { label: "Access tokens" },
-  "/portal/profile": { label: "My profile" },
-  "/portal/my-volunteer": { label: "My volunteer profile" },
-  "/portal/campaigns": { label: "Campaigns", all: ["manageFundraising"] },
-  "/portal/donations": { label: "Donations", all: ["manageFundraising"] },
+  "/finance/budgets": { label: "Financial budgets", all: ["manageFinancials"] },
+  "/finance/categories": { label: "Financial settings", all: ["manageFinancials"] },
+  "/finance/summaries": { label: "Financial summaries", all: ["manageFinancials"] },
+  "/account/access-tokens": { label: "Access tokens" },
+  "/me": { label: "My profile" },
+  "/me/volunteer": { label: "My volunteer profile" },
+  "/fundraising/campaigns": { label: "Campaigns", all: ["manageFundraising"] },
+  "/fundraising/donations": { label: "Donations", all: ["manageFundraising"] },
 };
 
 async function resolveRecentItem(
@@ -89,7 +89,7 @@ async function resolveRecentItem(
   settings: SettingsStore,
 ): Promise<RecentItem | null> {
   const { access } = context;
-  if (!reference.link.startsWith("/portal/") || /[\\?#]/.test(reference.link)) {
+  if (!reference.link.startsWith("/") || /[\\?#]/.test(reference.link)) {
     return null;
   }
 
@@ -124,7 +124,7 @@ async function resolveRecentItem(
       return null;
     }
     const visit = (await loadVisits(persistence, [id]))[0];
-    if (!visit || reference.link !== `/portal/visits/${encodeURIComponent(id)}`) {
+    if (!visit || reference.link !== `/visits/${encodeURIComponent(id)}`) {
       return null;
     }
     return {
@@ -206,7 +206,7 @@ async function resolveRecentItem(
     if (
       !id ||
       !hasResourceAccess(access, reference.type, "GET") ||
-      reference.link !== `/portal/campaigns/${encodeURIComponent(id)}`
+      reference.link !== `/fundraising/campaigns/${encodeURIComponent(id)}`
     ) {
       return null;
     }
@@ -218,7 +218,7 @@ async function resolveRecentItem(
   if (
     !id ||
     !hasResourceAccess(access, reference.type, "GET") ||
-    reference.link !== `/portal/donations/${encodeURIComponent(id)}`
+    reference.link !== `/fundraising/donations/${encodeURIComponent(id)}`
   ) {
     return null;
   }
@@ -543,7 +543,7 @@ export function registerUserRoutes(
         await auth.api.requestPasswordReset({
           body: {
             email: input.email,
-            redirectTo: new URL("/portal/set-password", config.publicAppUrl).toString(),
+            redirectTo: new URL("/set-password", config.publicAppUrl).toString(),
           },
         });
       } catch (reason) {

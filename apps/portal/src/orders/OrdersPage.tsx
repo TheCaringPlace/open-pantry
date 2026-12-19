@@ -48,7 +48,7 @@ import {
 type WriteInDraft = { id: string; categoryId: string; name: string; quantity: number };
 const orderSteps = ["Find client", "Confirm visit", "Take order", "Gather order", "Complete order"];
 type SavedVisitStage = "confirm" | "gather" | "complete";
-const newOrderPath = "/portal/orders/new";
+const newOrderPath = "/orders/new";
 
 function navigateOrder(values: Record<string, string | undefined>, replace = false) {
   const params = new URLSearchParams();
@@ -529,9 +529,7 @@ function OrderItems({
           </Notice>
           <div class="flex flex-wrap gap-3">
             <ActionLink href={newOrderPath}>Start another order</ActionLink>
-            <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
-              View visit
-            </ActionLink>
+            <ActionLink href={`/visits/${encodeURIComponent(visit.id)}`}>View visit</ActionLink>
           </div>
         </AdminCard>
       )}
@@ -544,9 +542,7 @@ function OrderItems({
           <p>This visit is already linked to the order.</p>
           <div class="flex flex-wrap gap-3">
             <ActionLink href={newOrderPath}>Back to find client</ActionLink>
-            <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
-              View visit
-            </ActionLink>
+            <ActionLink href={`/visits/${encodeURIComponent(visit.id)}`}>View visit</ActionLink>
             <Button type="button" onClick={() => onStage(undefined)}>
               Continue to take order
             </Button>
@@ -729,7 +725,7 @@ function OrderItems({
                       <span class="ml-2 text-sm text-slate-600">Client ID: {client.legacyId}</span>
                     )}
                   </p>
-                  <ActionLink href={`/portal/visits/${encodeURIComponent(visit.id)}`}>
+                  <ActionLink href={`/visits/${encodeURIComponent(visit.id)}`}>
                     View visit
                   </ActionLink>
                 </div>
