@@ -1,7 +1,11 @@
 import { useCallback } from "preact/hooks";
+import { useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
 import {
   ActionLink,
+  ErrorNotice,
+  MenuItemLink,
+  Notice,
   PrimaryActionLink,
   type AdvancedFilterField,
 } from "@thecaringplace/open-pantry-ui";
@@ -15,10 +19,19 @@ import { PagedDataError } from "../components/PagedDataError.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
-import { listFacilitiesPage } from "./api.js";
+import { deleteFacility, listFacilitiesPage } from "./api.js";
 import { facilitySchema, type Facility } from "@thecaringplace/open-pantry-contracts";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import {
+  SelectableTableRow,
+  TableSelectionBar,
+  TableSelectionCell,
+  TableSelectionHeaderCell,
+  TableSelectionMenu,
+  useTableSelection,
+  useTableSelectionDelete,
+} from "../components/table-selection.js";
 
 const facilitySortFields: AdvancedFilterField[] = [
   { key: "name", label: "Facility" },
@@ -27,6 +40,8 @@ const facilitySortFields: AdvancedFilterField[] = [
 
 export default function FacilitiesPage() {
   const canManageOperations = usePortalAuth().hasPermission("manageOperations");
+  const queryClient = useQueryClient();
+  const selection = useTableSelection<Facility>();
   const { fields: filterFields } = useAdvancedFilterFields("facility");
   const loadPage = useCallback(
     (query: Parameters<typeof listFacilitiesPage>[0]) => listFacilitiesPage(query),
@@ -54,6 +69,24 @@ export default function FacilitiesPage() {
     sortDirection: "asc",
     sortType: "text",
   });
+  const selectionDelete = useTableSelectionDelete({
+    selectedItems: selection.selectedItems,
+    removeSelected: selection.removeSelected,
+    deleteSelectedItems: (items) =>
+      Promise.allSettled(
+        items.map(async ({ id }) => {
+          await deleteFacility(id);
+          return id;
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["facilities"] }),
+    canDelete: canManageOperations,
+    singularLabel: "facility",
+    pluralLabel: "facilities",
+    getSingleTarget: ({ name }) => `facility ${name}`,
+  });
+  const selectedFacility =
+    selection.selectedItems.length === 1 ? selection.selectedItems[0] : undefined;
 
   return (
     <>
@@ -78,6 +111,8 @@ export default function FacilitiesPage() {
       />
       <section aria-label="Facilities list" class="space-y-5">
         {error && <PagedDataError error={error} onRetry={reload} />}
+        {selectionDelete.error && <ErrorNotice error={selectionDelete.error} />}
+        {selectionDelete.notice && <Notice>{selectionDelete.notice}</Notice>}
         <AdvancedFilters
           searchControl={
             <SearchField
@@ -103,12 +138,42 @@ export default function FacilitiesPage() {
           onApply={setFilters}
           disabled={loading}
         />
+        <TableSelectionBar
+          count={selection.selectedItems.length}
+          singularLabel="facility"
+          pluralLabel="facilities"
+          onClear={() => {
+            selection.clearSelection();
+            selectionDelete.clearMessages();
+          }}
+        >
+          <TableSelectionMenu
+            selectedCount={selection.selectedItems.length}
+            singleItemActions={
+              selectedFacility && canManageOperations ? (
+                <MenuItemLink
+                  href={`/operations/facilities/${encodeURIComponent(selectedFacility.id)}`}
+                >
+                  Manage
+                </MenuItemLink>
+              ) : undefined
+            }
+            canDelete={canManageOperations}
+            isDeleting={selectionDelete.isPending}
+            onDelete={() => void selectionDelete.deleteSelected()}
+            disabledDeleteMessage="Operations access is required to delete facilities."
+          />
+        </TableSelectionBar>
         <Table loading={loading}>
           <TableHead>
             <tr>
+              <TableSelectionHeaderCell
+                checked={selection.isPageSelected(facilities)}
+                disabled={loading || facilities.length === 0}
+                onChange={(selected) => selection.updatePageSelection(facilities, selected)}
+              />
               <TH>Facility</TH>
               <TH>Status</TH>
-              <TH class="text-right">Manage</TH>
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
@@ -128,7 +193,16 @@ export default function FacilitiesPage() {
             )}
             {facilities.length > 0 &&
               facilities.map((facility) => (
-                <tr class="hover:bg-slate-50" key={facility.id}>
+                <SelectableTableRow
+                  key={facility.id}
+                  selected={selection.selectedIds.has(facility.id)}
+                  onSelectionChange={(selected) => selection.updateSelection(facility, selected)}
+                >
+                  <TableSelectionCell
+                    checked={selection.selectedIds.has(facility.id)}
+                    label={`Select ${facility.name}`}
+                    onChange={(selected) => selection.updateSelection(facility, selected)}
+                  />
                   <td class="px-4 py-4 font-semibold">
                     {canManageOperations ? (
                       <a
@@ -161,7 +235,7 @@ export default function FacilitiesPage() {
                       </ActionLink>
                     )}
                   </td>
-                </tr>
+                </SelectableTableRow>
               ))}
           </tbody>
         </Table>

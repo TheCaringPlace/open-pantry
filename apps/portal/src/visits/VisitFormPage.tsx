@@ -55,15 +55,21 @@ const emptyVisit: Visit = {
 
 type VisitClient = Person;
 
-export default function VisitFormPage({ visitId }: { visitId?: string }) {
+export default function VisitFormPage({
+  visitId,
+  personId,
+}: {
+  visitId?: string;
+  personId?: string;
+}) {
   const canWriteContent = usePortalAuth().hasPermission("writeContent");
   if (!canWriteContent && visitId) {
     return <VisitReadOnlyPage visitId={visitId} />;
   }
-  return <VisitEditorPage {...(visitId ? { visitId } : {})} />;
+  return <VisitEditorPage {...(visitId ? { visitId } : {})} {...(personId ? { personId } : {})} />;
 }
 
-function VisitEditorPage({ visitId }: { visitId?: string }) {
+function VisitEditorPage({ visitId, personId }: { visitId?: string; personId?: string }) {
   const canManageOperations = usePortalAuth().hasPermission("manageOperations");
   const showToast = useToast();
   useRecentItem(
@@ -87,9 +93,7 @@ function VisitEditorPage({ visitId }: { visitId?: string }) {
     error: administrationFieldsError,
   } = useFormFields("service_administration");
   const isEditing = visitId !== undefined;
-  const initialClientId = isEditing
-    ? null
-    : new URLSearchParams(window.location.search).get("clientId");
+  const initialClientId = isEditing ? null : (personId ?? null);
   const loadClientPage = useCallback(
     (query: Parameters<typeof listPeopleByRolePage>[0]) => listPeopleByRolePage(query, "client"),
     [],

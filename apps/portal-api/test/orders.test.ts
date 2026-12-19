@@ -687,6 +687,52 @@ it("validates facility stock, category limits and location services before recor
   assert.deepEqual((await list()).json(), afterImport);
 });
 
+it("returns seeded text IDs from the open visit lookup", async () => {
+  const id = "seed-42-30d2130b-client-1572";
+  await database.query(
+    `insert into visits (id, "occurredAt", status, "legacyId", "clientId")
+     values ($1, $2, 'in_progress', '', 'client-2')`,
+    [id, visitDate],
+  );
+
+  const response = await app.inject({
+    url: "/orders/open?clientId=client-2",
+    headers: admin,
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.deepEqual(response.json(), {
+    visit: { id, occurredAt: visitDate, hasDraft: false },
+  });
+});
+
+it("accepts seeded text visit IDs for order drafts", async () => {
+  const id = "seed-order-draft-text-visit-id";
+  await database.query(
+    `insert into visits (id, "occurredAt", status, "legacyId", "clientId")
+     values ($1, $2, 'in_progress', '', 'client-2')`,
+    [id, visitDate],
+  );
+
+  const draftUrl = `/orders/drafts/${id}`;
+  const emptyDraft = await app.inject({ url: draftUrl, headers: admin });
+  assert.equal(emptyDraft.statusCode, 200, emptyDraft.body);
+  assert.deepEqual(emptyDraft.json(), { draft: null });
+
+  const draft: CompleteOrder = { ...orderDetails, id, clientId: "client-2" };
+  const saved = await app.inject({
+    method: "PUT",
+    url: draftUrl,
+    headers: admin,
+    payload: draft,
+  });
+  assert.equal(saved.statusCode, 200, saved.body);
+  assert.deepEqual(saved.json(), { visitId: id });
+
+  const loadedDraft = await app.inject({ url: draftUrl, headers: admin });
+  assert.equal(loadedDraft.statusCode, 200, loadedDraft.body);
+  assert.deepEqual(loadedDraft.json(), { draft });
+});
+
 it("shares forms across assigned locations and snapshots their custom fields on visits", async () => {
   const url = "/orders/forms";
   const initial = await app.inject({ url, headers: admin });
@@ -696,6 +742,22 @@ it("shares forms across assigned locations and snapshots their custom fields on 
   assert.deepEqual(
     settings.forms.map(({ id }) => id),
     [northFormId],
+  );
+  const initiallyAvailable = await app.inject({
+    url: "/orders/locations/available",
+    headers: volunteer,
+  });
+  assert.deepEqual(
+    initiallyAvailable.json().map(({ id }: { id: string }) => id),
+    ["north"],
+  );
+  const activeLocations = await app.inject({ url: "/orders/locations", headers: volunteer });
+  assert.deepEqual(
+    activeLocations
+      .json()
+      .map(({ id }: { id: string }) => id)
+      .toSorted(),
+    ["north", "south"],
   );
   assert.equal((await app.inject({ url, headers: volunteer })).statusCode, 403);
   const produceForm = {
@@ -739,6 +801,14 @@ it("shares forms across assigned locations and snapshots their custom fields on 
   assert.equal(saved.statusCode, 200, saved.body);
   const savedSettings = orderFormsSettingsSchema.parse(saved.json());
   assert.deepEqual(savedSettings.forms, [...settings.forms, produceForm, resourcesForm]);
+  const available = await app.inject({ url: "/orders/locations/available", headers: volunteer });
+  assert.deepEqual(
+    available
+      .json()
+      .map(({ id }: { id: string }) => id)
+      .toSorted(),
+    ["north", "south"],
+  );
   assert.deepEqual(
     JSON.parse(await readFile(join(settingsDirectory, "order-forms.json"), "utf8")),
     { revision: savedSettings.revision, forms: savedSettings.forms },
@@ -834,6 +904,14 @@ it("shares forms across assigned locations and snapshots their custom fields on 
   });
   assert.equal(removed.statusCode, 200, removed.body);
   assert.deepEqual(orderFormsSettingsSchema.parse(removed.json()).forms, settings.forms);
+  const remainingAvailable = await app.inject({
+    url: "/orders/locations/available",
+    headers: volunteer,
+  });
+  assert.deepEqual(
+    remainingAvailable.json().map(({ id: facilityId }: { id: string }) => facilityId),
+    ["north"],
+  );
   const setup = await app.inject({ url: "/orders/locations/south", headers: volunteer });
   assert.deepEqual(setup.json().forms, []);
   const blockedId = randomUUID();

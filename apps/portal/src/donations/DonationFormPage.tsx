@@ -34,9 +34,17 @@ const emptyDonation: DonationFormValues = {
 export default function DonationFormPage({ donationId }: { donationId?: string }) {
   const showToast = useToast();
   const isEditing = donationId !== undefined;
-  const [donation, setDonation] = useState<DonationFormValues>(emptyDonation);
+  const initialPersonId = isEditing
+    ? null
+    : new URLSearchParams(window.location.search).get("personId");
+  const [donation, setDonation] = useState<DonationFormValues>(() => ({
+    ...emptyDonation,
+    personId: initialPersonId ?? "",
+  }));
   const [loadedDonation, setLoadedDonation] = useState<Donation | null>(null);
-  const [personSelection, setPersonSelection] = useState<EntitySelection | null>(null);
+  const [personSelection, setPersonSelection] = useState<EntitySelection | null>(() =>
+    initialPersonId ? { id: initialPersonId, label: "Loading person…" } : null,
+  );
   const [campaignSelection, setCampaignSelection] = useState<EntitySelection | null>(null);
   const [loading, setLoading] = useState(isEditing);
   const [busy, setBusy] = useState(false);

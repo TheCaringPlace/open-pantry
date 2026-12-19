@@ -6,16 +6,19 @@ import { updatePerson } from "./api.js";
 import { listTimeEntries } from "../time-entries/api.js";
 import { listVisits } from "../visits/api.js";
 import { listDonationsPage } from "../donations/api.js";
-import { ErrorContent, Button } from "@thecaringplace/open-pantry-ui";
+import { ActionMenu, ErrorContent, Button } from "@thecaringplace/open-pantry-ui";
 import { Plus, X } from "lucide-preact";
 import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import type { ComponentChildren } from "preact";
 
 export function PersonRoleControl({
   person,
   onPersonUpdated,
+  actions,
 }: {
   person: Person;
   onPersonUpdated: (person: Person) => void;
+  actions?: ComponentChildren;
 }) {
   const { hasPermission } = usePortalAuth();
   const canManageOperations = hasPermission("manageOperations");
@@ -98,6 +101,7 @@ export function PersonRoleControl({
   const addableRoles = allRoles.filter(
     (role) => !person.roles.includes(role) && manageableRoles.includes(role),
   );
+  const hasActions = actions !== null && actions !== undefined;
 
   async function changeRole(role: PersonRole, add: boolean) {
     setBusy(true);
@@ -171,39 +175,47 @@ export function PersonRoleControl({
             </span>
           );
         })}
-        {addableRoles.length > 0 && (
-          <div class="relative">
-            <Button
-              aria-expanded={showAddOptions}
-              aria-label="Add role"
-              disabled={busy}
-              onClick={() => setShowAddOptions((visible) => !visible)}
-              size="compact-icon"
-              title="Add role"
-              type="button"
-              variant="secondary"
-            >
-              <Plus aria-hidden="true" size={18} />
-            </Button>
-            {showAddOptions && (
-              <div class="absolute left-0 top-full z-10 mt-1 min-w-36 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
-                {addableRoles.map((role) => (
-                  <Button
-                    class="w-full justify-start"
-                    key={role}
-                    onClick={() => {
-                      setShowAddOptions(false);
-                      void changeRole(role, true);
-                    }}
-                    type="button"
-                    variant="quiet"
-                  >
-                    {roleLabels[role]}
-                  </Button>
-                ))}
+        {(hasActions || addableRoles.length > 0) && (
+          <ActionMenu>
+            {hasActions && <div class="space-y-0.5">{actions}</div>}
+            {hasActions && addableRoles.length > 0 && (
+              <div class="my-1 border-t border-slate-200" />
+            )}
+            {addableRoles.length > 0 && (
+              <div>
+                <Button
+                  aria-expanded={showAddOptions}
+                  class="w-full justify-start rounded-md px-3 text-sm text-slate-800 hover:bg-slate-100"
+                  disabled={busy}
+                  onClick={() => setShowAddOptions((visible) => !visible)}
+                  type="button"
+                  variant="quiet"
+                >
+                  <Plus aria-hidden="true" size={16} />
+                  Add role
+                </Button>
+                {showAddOptions && (
+                  <div class="mt-0.5 space-y-0.5 pl-3">
+                    {addableRoles.map((role) => (
+                      <Button
+                        class="w-full justify-start rounded-md px-3 text-sm text-slate-800 hover:bg-slate-100"
+                        disabled={busy}
+                        key={role}
+                        onClick={() => {
+                          setShowAddOptions(false);
+                          void changeRole(role, true);
+                        }}
+                        type="button"
+                        variant="quiet"
+                      >
+                        {roleLabels[role]}
+                      </Button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
-          </div>
+          </ActionMenu>
         )}
       </div>
       {(error || availabilityError) && (

@@ -1,8 +1,10 @@
 import { useCallback } from "preact/hooks";
-import { useQuery } from "@tanstack/preact-query";
+import { useQuery, useQueryClient } from "@tanstack/preact-query";
 import { Plus, Tags } from "lucide-preact";
 import {
   ActionLink,
+  MenuItemLink,
+  Notice,
   PrimaryActionLink,
   type AdvancedFilterField,
   ErrorNotice,
@@ -22,8 +24,21 @@ import { PageHeading } from "../components/PageHeading.js";
 import { SearchField } from "../components/SearchField.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
-import { listServiceCategories, listServiceDefinitionsPage } from "./api.js";
+import {
+  deleteServiceDefinition,
+  listServiceCategories,
+  listServiceDefinitionsPage,
+} from "./api.js";
 import { usePortalAuth } from "../auth/PortalAuthContext.js";
+import {
+  SelectableTableRow,
+  TableSelectionBar,
+  TableSelectionCell,
+  TableSelectionHeaderCell,
+  TableSelectionMenu,
+  useTableSelection,
+  useTableSelectionDelete,
+} from "../components/table-selection.js";
 
 const serviceSortFields: AdvancedFilterField[] = [
   { key: "name", label: "Service type" },
@@ -33,6 +48,8 @@ const serviceSortFields: AdvancedFilterField[] = [
 
 export default function ServicesPage() {
   const canManageOperations = usePortalAuth().hasPermission("manageOperations");
+  const queryClient = useQueryClient();
+  const selection = useTableSelection<ServiceDefinition>();
   const { fields: filterFields } = useAdvancedFilterFields("service");
   const categoriesQuery = useQuery({
     queryKey: ["service-categories"],
@@ -64,6 +81,24 @@ export default function ServicesPage() {
     sortDirection: "asc",
     sortType: "text",
   });
+  const selectionDelete = useTableSelectionDelete({
+    selectedItems: selection.selectedItems,
+    removeSelected: selection.removeSelected,
+    deleteSelectedItems: (items) =>
+      Promise.allSettled(
+        items.map(async ({ id }) => {
+          await deleteServiceDefinition(id);
+          return id;
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["service-definitions"] }),
+    canDelete: canManageOperations,
+    singularLabel: "service type",
+    pluralLabel: "service types",
+    getSingleTarget: ({ name }) => `service type ${name}`,
+  });
+  const selectedService =
+    selection.selectedItems.length === 1 ? selection.selectedItems[0] : undefined;
 
   const categoryNames = new Map(
     categoriesQuery.data?.map((category) => [category.id, category.name]),
@@ -110,6 +145,8 @@ export default function ServicesPage() {
             }
           />
         )}
+        {selectionDelete.error && <ErrorNotice error={selectionDelete.error} />}
+        {selectionDelete.notice && <Notice>{selectionDelete.notice}</Notice>}
         <AdvancedFilters
           searchControl={
             <SearchField
@@ -135,13 +172,43 @@ export default function ServicesPage() {
           onApply={setFilters}
           disabled={loading}
         />
+        <TableSelectionBar
+          count={selection.selectedItems.length}
+          singularLabel="service type"
+          pluralLabel="service types"
+          onClear={() => {
+            selection.clearSelection();
+            selectionDelete.clearMessages();
+          }}
+        >
+          <TableSelectionMenu
+            selectedCount={selection.selectedItems.length}
+            singleItemActions={
+              selectedService && canManageOperations ? (
+                <MenuItemLink
+                  href={`/operations/services/${encodeURIComponent(selectedService.id)}`}
+                >
+                  Manage
+                </MenuItemLink>
+              ) : undefined
+            }
+            canDelete={canManageOperations}
+            isDeleting={selectionDelete.isPending}
+            onDelete={() => void selectionDelete.deleteSelected()}
+            disabledDeleteMessage="Operations access is required to delete service types."
+          />
+        </TableSelectionBar>
         <Table loading={loading}>
           <TableHead>
             <tr>
+              <TableSelectionHeaderCell
+                checked={selection.isPageSelected(services)}
+                disabled={loading || services.length === 0}
+                onChange={(selected) => selection.updatePageSelection(services, selected)}
+              />
               <TH>Service type</TH>
               <TH>Category</TH>
               <TH>Status</TH>
-              <TH class="text-right">Manage</TH>
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
@@ -161,7 +228,16 @@ export default function ServicesPage() {
             )}
             {services.length > 0 &&
               services.map((service) => (
-                <tr class="hover:bg-slate-50" key={service.id}>
+                <SelectableTableRow
+                  key={service.id}
+                  selected={selection.selectedIds.has(service.id)}
+                  onSelectionChange={(selected) => selection.updateSelection(service, selected)}
+                >
+                  <TableSelectionCell
+                    checked={selection.selectedIds.has(service.id)}
+                    label={`Select ${service.name}`}
+                    onChange={(selected) => selection.updateSelection(service, selected)}
+                  />
                   <td class="px-4 py-4">
                     {canManageOperations ? (
                       <a
@@ -210,7 +286,7 @@ export default function ServicesPage() {
                       </ActionLink>
                     )}
                   </td>
-                </tr>
+                </SelectableTableRow>
               ))}
           </tbody>
         </Table>

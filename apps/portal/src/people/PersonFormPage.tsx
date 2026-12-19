@@ -30,9 +30,11 @@ import {
   ConfiguredFieldRenderer,
   ErrorContent,
   Button,
+  MenuItemLink,
   PrimaryActionLink,
 } from "@thecaringplace/open-pantry-ui";
 import { PersonRoleControl } from "./PersonRoleControl.js";
+import { PersonQuickActions } from "./PersonQuickActions.js";
 import {
   clearPersonFormDraft,
   getPersonFormDraft,
@@ -520,6 +522,41 @@ export default function PersonFormPage({
     }
   }
 
+  const canCreateUserAccount = Boolean(
+    loadedClient &&
+    canManageUsers &&
+    canManageOperations &&
+    loadedClient.roles.includes("volunteer") &&
+    !loadedClient.userId,
+  );
+  const hasQuickActions = Boolean(
+    loadedClient &&
+    ((loadedClient.roles.includes("client") && canWriteContent) ||
+      (loadedClient.roles.includes("volunteer") && canWriteContent && canManageUsers) ||
+      (loadedClient.roles.includes("donor") && canManageFundraising)),
+  );
+  const personRoleActions =
+    loadedClient && (hasQuickActions || canCreateUserAccount) ? (
+      <>
+        {hasQuickActions && (
+          <PersonQuickActions
+            personId={loadedClient.id}
+            roles={loadedClient.roles}
+            canStartOrder={canWriteContent}
+            canCreateVisit={canWriteContent}
+            canLogTime={canWriteContent && canManageUsers}
+            canLogDonation={canManageFundraising}
+            presentation="menu"
+          />
+        )}
+        {canCreateUserAccount && (
+          <MenuItemLink href={`/users/new?personId=${encodeURIComponent(loadedClient.id)}`}>
+            Create user account
+          </MenuItemLink>
+        )}
+      </>
+    ) : undefined;
+
   return (
     <>
       {clientId && (
@@ -542,7 +579,11 @@ export default function PersonFormPage({
               canManageFundraising) ? (
               <div class="flex flex-wrap items-center justify-end gap-2">
                 {(canManageOperations || canWriteContent || canManageFundraising) && (
-                  <PersonRoleControl onPersonUpdated={handlePersonUpdated} person={loadedClient} />
+                  <PersonRoleControl
+                    onPersonUpdated={handlePersonUpdated}
+                    person={loadedClient}
+                    actions={personRoleActions}
+                  />
                 )}
                 {canManageUsers &&
                   canManageOperations &&

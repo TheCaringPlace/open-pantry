@@ -11,6 +11,7 @@ export { VisitEntryFields } from "./visit-entry-fields.js";
 export type { VisitEntryService, VisitEntryValues } from "./visit-entry-fields.js";
 export { AdvancedFilters } from "./advanced-filters.js";
 export type { AdvancedFilterField, AdvancedFilterValueRenderer } from "./advanced-filters.js";
+export { ActionMenu, MenuItemLink } from "./menu.js";
 export { PasswordChangeForm, postAuth, SignInForm } from "./auth-controls.js";
 export {
   ActionLink,

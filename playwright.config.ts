@@ -23,13 +23,13 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `pnpm --filter @thecaringplace/open-pantry-portal dev --port ${portalPort}`,
+      command: `pnpm --filter @thecaringplace/open-pantry-portal dev --port ${portalPort} --bypass-lock`,
       url: `http://127.0.0.1:${portalPort}/`,
       reuseExistingServer: false,
       timeout: 120_000,
     },
     {
-      command: `pnpm --filter @thecaringplace/open-pantry-time-tracker dev --port ${timeTrackerPort}`,
+      command: `pnpm --filter @thecaringplace/open-pantry-time-tracker dev --port ${timeTrackerPort} --bypass-lock`,
       url: `http://127.0.0.1:${timeTrackerPort}/`,
       reuseExistingServer: false,
       timeout: 120_000,

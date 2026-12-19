@@ -1,8 +1,12 @@
 import { useCallback, useState } from "preact/hooks";
+import { useQueryClient } from "@tanstack/preact-query";
 import { Plus } from "lucide-preact";
 import { personSchema, type Person, type PersonRole } from "@thecaringplace/open-pantry-contracts";
 import {
   ActionLink,
+  ErrorNotice,
+  MenuItemLink,
+  Notice,
   PrimaryActionLink,
   type AdvancedFilterField,
 } from "@thecaringplace/open-pantry-ui";
@@ -17,7 +21,17 @@ import { TableSortControl } from "../components/TableSort.js";
 import { getSchemaExportColumns } from "../shared/table-csv.js";
 import { useAdvancedFilterFields } from "../components/useAdvancedFilterFields.js";
 import { usePagedData } from "../components/usePagedData.js";
-import { listPeoplePage } from "./api.js";
+import {
+  SelectableTableRow,
+  TableSelectionBar,
+  TableSelectionCell,
+  TableSelectionHeaderCell,
+  TableSelectionMenu,
+  useTableSelectionDelete,
+  useTableSelection,
+} from "../components/table-selection.js";
+import { deletePerson, listPeoplePage } from "./api.js";
+import { PersonQuickActions } from "./PersonQuickActions.js";
 import { usePortalAuth } from "../auth/PortalAuthContext.js";
 
 const peopleSortFields: AdvancedFilterField[] = [
@@ -50,6 +64,17 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
   const canManageOperations = hasPermission("manageOperations");
   const canManageFundraising = hasPermission("manageFundraising");
   const canWriteContent = hasPermission("writeContent");
+  const canManageUsers = hasPermission("manageUsers");
+  const queryClient = useQueryClient();
+  const {
+    selectedItems: selectedPeople,
+    selectedIds,
+    updateSelection,
+    updatePageSelection,
+    removeSelected,
+    clearSelection,
+    isPageSelected,
+  } = useTableSelection<Person>();
   const [roleFilter, setRoleFilter] = useState<PersonRole | "all">(initialRole ?? "all");
   const { fields: filterFields } = useAdvancedFilterFields("person");
   const loadPage = useCallback(
@@ -84,6 +109,32 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
     sortType: "text",
   });
   const canManagePeople = canWriteContent || canManageOperations || canManageFundraising;
+  const selectedPerson = selectedPeople.length === 1 ? selectedPeople[0] : undefined;
+  const canDeleteSelected = selectedPeople.every(
+    (person) => canManageOperations || (canWriteContent && person.roles.includes("client")),
+  );
+  const selectionDelete = useTableSelectionDelete({
+    selectedItems: selectedPeople,
+    removeSelected,
+    deleteSelectedItems: (people) =>
+      Promise.allSettled(
+        people.map(async ({ id }) => {
+          await deletePerson(id);
+          return id;
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["people"] }),
+    canDelete: canDeleteSelected,
+    singularLabel: "person",
+    pluralLabel: "people",
+    getSingleTarget: personName,
+  });
+
+  function updatePersonSelection(person: Person, selected: boolean) {
+    updateSelection(person, selected);
+    selectionDelete.clearMessages();
+  }
+
   const roleControl =
     canManageOperations || canWriteContent || canManageFundraising ? (
       <select
@@ -95,6 +146,7 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
             setRoleFilter(value);
             updateRoleQuery(value);
             resetPage();
+            clearSelection();
           }
         }}
         disabled={loading}
@@ -132,6 +184,8 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
       />
       <section aria-label="People list" class="space-y-5">
         {error && <PagedDataError error={error} onRetry={reload} />}
+        {selectionDelete.error && <ErrorNotice error={selectionDelete.error} />}
+        {selectionDelete.notice && <Notice>{selectionDelete.notice}</Notice>}
         <AdvancedFilters
           searchControl={
             <SearchField
@@ -158,14 +212,63 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
           onApply={setFilters}
           disabled={loading}
         />
+        <TableSelectionBar
+          count={selectedPeople.length}
+          singularLabel="person"
+          pluralLabel="people"
+          onClear={() => {
+            clearSelection();
+            selectionDelete.clearMessages();
+          }}
+        >
+          {selectedPeople.length > 0 && (
+            <TableSelectionMenu
+              selectedCount={selectedPeople.length}
+              {...(selectedPerson
+                ? {
+                    singleItemActions: (
+                      <>
+                        <MenuItemLink href={`/people/${encodeURIComponent(selectedPerson.id)}`}>
+                          {canManagePeople ? "Manage" : "View"}
+                        </MenuItemLink>
+                        <PersonQuickActions
+                          personId={selectedPerson.id}
+                          roles={selectedPerson.roles}
+                          canStartOrder={canWriteContent}
+                          canCreateVisit={canWriteContent}
+                          canLogTime={canWriteContent && canManageUsers}
+                          canLogDonation={canManageFundraising}
+                          presentation="menu"
+                        />
+                      </>
+                    ),
+                  }
+                : {})}
+              canDelete={canDeleteSelected}
+              isDeleting={selectionDelete.isPending}
+              onDelete={() => void selectionDelete.deleteSelected()}
+              {...(selectedPeople.length > 1 && !canDeleteSelected
+                ? {
+                    disabledDeleteMessage:
+                      "Your permissions don’t allow deleting every selected person.",
+                  }
+                : {})}
+            />
+          )}
+        </TableSelectionBar>
         <Table loading={loading}>
           <TableHead>
             <tr>
+              <TableSelectionHeaderCell
+                label="Select all people on this page"
+                checked={isPageSelected(items)}
+                disabled={loading || items.length === 0}
+                onChange={(selected) => updatePageSelection(items, selected)}
+              />
               <TH>Person</TH>
               <TH>Roles</TH>
               <TH>Contact</TH>
               <TH>Updated</TH>
-              <TH class="text-right">Manage</TH>
             </tr>
           </TableHead>
           <tbody class="divide-y divide-slate-200">
@@ -185,7 +288,16 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
             )}
             {items.length > 0 &&
               items.map((person) => (
-                <tr class="hover:bg-slate-50" key={person.id}>
+                <SelectableTableRow
+                  selected={selectedIds.has(person.id)}
+                  onSelectionChange={(selected) => updatePersonSelection(person, selected)}
+                  key={person.id}
+                >
+                  <TableSelectionCell
+                    label={`Select ${personName(person)}`}
+                    checked={selectedIds.has(person.id)}
+                    onChange={(selected) => updatePersonSelection(person, selected)}
+                  />
                   <td class="px-4 py-4 font-semibold text-slate-900">
                     <a
                       class="text-brand-primary underline-offset-2 hover:underline"
@@ -210,7 +322,7 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
                       {canManagePeople ? "Manage" : "View"}
                     </ActionLink>
                   </td>
-                </tr>
+                </SelectableTableRow>
               ))}
           </tbody>
         </Table>
@@ -224,5 +336,15 @@ function PeopleDirectory({ initialRole }: { initialRole?: PersonRole | undefined
         />
       </section>
     </>
+  );
+}
+
+function personName(person: Person | undefined): string {
+  if (!person) {
+    return "selected person";
+  }
+  return (
+    [person.firstName, person.middleName, person.lastName].filter(Boolean).join(" ") ||
+    "Unnamed person"
   );
 }

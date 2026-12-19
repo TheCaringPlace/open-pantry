@@ -1,50 +1,20 @@
 import { ErrorContent } from "@thecaringplace/open-pantry-ui";
 import { useMemo } from "preact/hooks";
-import { useQuery } from "@tanstack/preact-query";
-import { getQueryError } from "@thecaringplace/open-pantry-query";
 import { Check, X } from "lucide-preact";
-import type {
-  ServiceDefinition,
-  VisitEligibilityResponse,
-} from "@thecaringplace/open-pantry-contracts";
 import { AdminCard } from "../components/AdminCard.js";
-import { listServiceDefinitions } from "../services/api.js";
-import { getVisitEligibility } from "../visits/api.js";
-
-type IneligibleCategory = VisitEligibilityResponse["ineligibleCategories"][number];
+import {
+  frequencyLimitReason,
+  useVisitServiceEligibility,
+} from "../visits/useVisitServiceEligibility.js";
 
 export function ClientServiceEligibility({ clientId }: { clientId: string }) {
-  const servicesQuery = useQuery({
-    queryKey: ["service-definitions", "active"],
-    queryFn: async () => (await listServiceDefinitions()).filter((service) => service.active),
-  });
-  const services: ServiceDefinition[] = servicesQuery.data ?? [];
   const occurredAt = useMemo(() => new Date().toISOString(), []);
-  const eligibilityQuery = useQuery({
-    queryKey: ["visit-eligibility", clientId, occurredAt, services.map(({ id }) => id)],
-    queryFn: () =>
-      services.length
-        ? getVisitEligibility({
-            clientId,
-            occurredAt,
-            serviceIds: services.map(({ id }) => id),
-          })
-        : Promise.resolve({ ineligibleCategories: [] }),
-    enabled: servicesQuery.isSuccess,
-  });
-  const ineligibleCategories: IneligibleCategory[] =
-    eligibilityQuery.data?.ineligibleCategories ?? [];
-  const loading = servicesQuery.isPending || eligibilityQuery.isPending;
-  const errorQuery = servicesQuery.isError ? servicesQuery : eligibilityQuery;
-  const error = getQueryError(
-    errorQuery.error,
-    errorQuery.isError,
-    "Unable to check service eligibility.",
-  );
-
-  const ineligibleByCategory = new Map(
-    ineligibleCategories.map((category) => [category.categoryId, category]),
-  );
+  const {
+    services,
+    items,
+    isLoading: loading,
+    error,
+  } = useVisitServiceEligibility(clientId, occurredAt);
 
   return (
     <AdminCard class="min-w-0 w-full max-w-none">
@@ -73,8 +43,7 @@ export function ClientServiceEligibility({ clientId }: { clientId: string }) {
         )}
         {!loading && !error && services.length > 0 && (
           <ul class="mt-4 divide-y divide-slate-200">
-            {services.map((service) => {
-              const ineligibleCategory = ineligibleByCategory.get(service.categoryId);
+            {items.map(({ service, ineligibleCategory }) => {
               return (
                 <li class="py-3" key={service.id}>
                   <div class="flex items-center gap-2">
@@ -108,10 +77,4 @@ export function ClientServiceEligibility({ clientId }: { clientId: string }) {
       </section>
     </AdminCard>
   );
-}
-
-function frequencyLimitReason(category: IneligibleCategory): string {
-  const allowedUses = `${category.times} ${category.times === 1 ? "use" : "uses"}`;
-  const period = `${category.per} ${category.periodUnit}${category.per === 1 ? "" : "s"}`;
-  return `Frequency limit reached (${allowedUses} per ${period}; ${category.previousUses} already used).`;
 }

@@ -44,9 +44,10 @@ const portalPages = [
   "/operations/service-categories",
   "/operations/service-categories/new",
   "/operations/service-categories/a11y-category",
-  "/clients",
-  "/clients/new",
-  "/clients/a11y-client",
+  "/people",
+  "/people/new",
+  "/people/a11y-client",
+  "/people/seed-42-30d2130b-client-10000/visits/new",
   "/visits",
   "/visits/new",
   "/visits/a11y-visit",
@@ -247,7 +248,7 @@ for (const colorMode of ["light", "dark"] as const) {
       }),
     );
     let savedForms = forms;
-    await page.route("**/api/order-forms", (route) => {
+    await page.route("**/api/orders/forms", (route) => {
       if (route.request().method() === "PUT") {
         savedForms = route.request().postDataJSON().forms;
       }
@@ -261,7 +262,7 @@ for (const colorMode of ["light", "dark"] as const) {
         },
       });
     });
-    await page.route("**/api/product-categories", (route) =>
+    await page.route("**/api/products/categories", (route) =>
       route.fulfill({
         json: {
           revision,
@@ -272,8 +273,8 @@ for (const colorMode of ["light", "dark"] as const) {
         },
       }),
     );
-    await page.route("**/api/facilities/south/products", (route) => route.fulfill({ json: [] }));
-    await page.route("**/api/facilities/north/products", (route) => {
+    await page.route("**/api/products/for-facility/south", (route) => route.fulfill({ json: [] }));
+    await page.route("**/api/products/for-facility/north", (route) => {
       if (route.request().method() === "POST") {
         const product = {
           ...route.request().postDataJSON(),
@@ -285,14 +286,14 @@ for (const colorMode of ["light", "dark"] as const) {
       }
       return route.fulfill({ json: products });
     });
-    await page.route("**/api/facilities/north/products/*", (route) => {
+    await page.route("**/api/products/for-facility/north/*", (route) => {
       const { product } = route.request().postDataJSON();
       const index = products.findIndex(({ id }) => route.request().url().endsWith(`/${id}`));
       const saved = { ...products[index], ...product };
       products[index] = saved;
       return route.fulfill({ json: saved });
     });
-    await page.route("**/api/facilities/north/products/import", (route) => {
+    await page.route("**/api/products/for-facility/north/import", (route) => {
       const { rows } = route.request().postDataJSON();
       let updated = 0;
       for (const { id, product } of rows) {
@@ -385,6 +386,9 @@ for (const colorMode of ["light", "dark"] as const) {
     await page.route("**/api/orders/locations", (route) =>
       route.fulfill({ json: [location, southLocation] }),
     );
+    await page.route("**/api/orders/locations/available", (route) =>
+      route.fulfill({ json: [location] }),
+    );
     await page.route("**/api/orders/locations/north", (route) =>
       route.fulfill({
         json: {
@@ -425,16 +429,17 @@ for (const colorMode of ["light", "dark"] as const) {
     let orderDraft: unknown = null;
     let completedOrders = 0;
     const visitToReuse = { ...activeVisit, id: "00000000-0000-4000-8000-000000000043" };
-    await page.route("**/api/orders/clients/*/open-visit", (route) =>
+    await page.route("**/api/orders/open?clientId=*", (route) =>
       route.fulfill({
         json: {
-          visit: new URL(route.request().url()).pathname.endsWith("/client/open-visit")
-            ? {
-                id: visitToReuse.id,
-                occurredAt: visitToReuse.occurredAt,
-                hasDraft: Boolean(orderDraft),
-              }
-            : null,
+          visit:
+            new URL(route.request().url()).searchParams.get("clientId") === client.id
+              ? {
+                  id: visitToReuse.id,
+                  occurredAt: visitToReuse.occurredAt,
+                  hasDraft: Boolean(orderDraft),
+                }
+              : null,
         },
       }),
     );
@@ -495,6 +500,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     const homeResults = page.getByRole("list", { name: "Matching people" });
     await expect(homeResults).toContainText("Avery Smith");
+    await homeResults.getByText("Actions").click();
     await expect(homeResults.getByRole("link", { name: "Manage person" })).toHaveAttribute(
       "href",
       `/people/${client.id}`,
@@ -524,7 +530,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Create client and continue" }).click();
     await expect(page.getByRole("heading", { name: "Confirm visit for Jordan" })).toBeVisible();
     await expect(page.getByText(/There’s no previous visit/)).toBeVisible();
-    await page.getByRole("link", { name: "Back to find client" }).click();
+    await page.getByRole("button", { name: "Back to find client" }).click();
     await page.getByRole("searchbox", { name: "Client" }).fill("Avery");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.getByRole("button", { name: "Show more" }).click();
@@ -547,7 +553,7 @@ for (const colorMode of ["light", "dark"] as const) {
       }
     });
     await page.getByRole("button", { name: "Add order to this visit" }).click();
-    await expect(page).toHaveURL(new RegExp(`clientId=client&visitId=${visitToReuse.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/orders/${visitToReuse.id}$`));
     await expect(page.getByText("Household size on file: 2")).toBeVisible();
     expect(visitsCreated).toBe(0);
     const formChoice = page.getByRole("combobox", { name: "Order form" });
@@ -622,7 +628,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await addBeans.click();
     await expect(beansQuantity).toHaveValue("2");
     await page.getByRole("button", { name: "Back to confirm visit" }).click();
-    await expect(page).toHaveURL(new RegExp(`visitId=${visitToReuse.id}.*stage=confirm`));
+    await expect(page).toHaveURL(new RegExp(`/orders/${visitToReuse.id}\\?.*stage=confirm`));
     await expect(progress.locator('[aria-current="step"]')).toContainText("Confirm visit");
     await expect(
       page.getByRole("heading", { name: "Confirm visit for Avery Smith" }),
@@ -959,7 +965,7 @@ for (const colorMode of ["light", "dark"] as const) {
     await expect(page.getByText("1 to add, 1 to update.")).toBeVisible();
     await expect(page.getByRole("rowheader", { name: "Beans, canned" })).toHaveCount(0);
     await expectNoAxeViolations(page);
-    const importing = page.waitForRequest("**/api/facilities/north/products/import");
+    const importing = page.waitForRequest("**/api/products/for-facility/north/import");
     await page.getByRole("button", { name: "Confirm import" }).click();
     expect((await importing).postDataJSON().rows).toMatchObject([
       {
@@ -1011,7 +1017,7 @@ for (const colorMode of ["light", "dark"] as const) {
     ]);
     const formsTable = page.getByRole("table", { name: "Order forms" });
     await expect(formsTable.getByRole("rowheader", { name: "Pantry order" })).toBeVisible();
-    await expect(page).toHaveURL(/\/portal\/order-forms$/);
+    await expect(page).toHaveURL(/\/orders\/forms$/);
     await formsTable.getByRole("button", { name: "Edit Pantry order" }).click();
     await expect(page.getByRole("heading", { name: "Edit order form" })).toBeFocused();
     await page.getByRole("checkbox", { name: southLocation.name }).check();

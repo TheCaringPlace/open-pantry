@@ -44,30 +44,26 @@ export default function MyOrdersPage() {
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
-                {orders.items.map(
-                  ({ id, clientId, clientName, facilityName, occurredAt, status }) => {
-                    const inProgress = status === "in_progress";
-                    const href = inProgress
-                      ? `/orders/new?${new URLSearchParams({ clientId, visitId: id, stage: "gather" })}`
-                      : `/visits/${encodeURIComponent(id)}`;
-                    return (
-                      <tr key={id}>
-                        <td class="px-2 py-3">
-                          <a class="font-semibold underline underline-offset-2" href={href}>
-                            {clientName || (inProgress ? "Resume order" : "View order")}
-                          </a>
-                        </td>
-                        <td class="px-2 py-3">{facilityName ?? "Location unavailable"}</td>
-                        <td class="px-2 py-3">
-                          <time dateTime={occurredAt}>
-                            {visitDate.format(new Date(occurredAt))}
-                          </time>
-                        </td>
-                        <td class="px-2 py-3">{inProgress ? "In progress" : "Completed"}</td>
-                      </tr>
-                    );
-                  },
-                )}
+                {orders.items.map(({ id, clientName, facilityName, occurredAt, status }) => {
+                  const inProgress = status === "in_progress";
+                  const href = inProgress
+                    ? `/orders/${encodeURIComponent(id)}?stage=gather`
+                    : `/visits/${encodeURIComponent(id)}`;
+                  return (
+                    <tr key={id}>
+                      <td class="px-2 py-3">
+                        <a class="font-semibold underline underline-offset-2" href={href}>
+                          {clientName || (inProgress ? "Resume order" : "View order")}
+                        </a>
+                      </td>
+                      <td class="px-2 py-3">{facilityName ?? "Location unavailable"}</td>
+                      <td class="px-2 py-3">
+                        <time dateTime={occurredAt}>{visitDate.format(new Date(occurredAt))}</time>
+                      </td>
+                      <td class="px-2 py-3">{inProgress ? "In progress" : "Completed"}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
