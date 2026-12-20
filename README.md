@@ -1,8 +1,18 @@
 # The Caring Place - Open Pantry
 
-Open Pantry is a self-hosted pantry management application. Staff use the **Portal** to manage people and households, record visits and services, fill orders and track stock, review volunteer hours, and manage reports, donations, and budgets.
+Open Pantry is free, self-hosted software for food pantries that want more of their budget and staff time to go toward serving clients.
 
-Volunteers use the **Time Tracker** to clock in and out. See the [user guide](docs/user-guide.md) for instructions.
+## Why use Open Pantry?
+
+- **Keep more of your budget for pantry services.** Open Pantry has no subscription or per-user fees. If your organization already has hosting and someone to maintain it, switching from paid cloud software can free up money for food and supplies. Budget for hosting, updates, and backups.
+- **Spend less time piecing records together.** When a household returns, staff can see the support it has already received. When a report is due, pantry leads can work from the visits, services, and volunteer hours the team has already recorded.
+
+## What it does
+
+- **Staff Portal:** Manage people and households, record visits and services, fill orders, track stock, review volunteer hours, run reports, and manage donations and budgets.
+- **Volunteer Time Tracker:** Clock in and out at a shared kiosk without a staff account.
+
+See the [user guide](docs/user-guide.md) for day-to-day instructions or the [deployment guide](docs/deployment.md) to see what hosting involves.
 
 ## Run locally
 
