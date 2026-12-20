@@ -21,11 +21,10 @@ import { sql, type Kysely, type Selectable } from "kysely";
 import type { PersistenceDatabase } from "../index.js";
 import { sortableCursorCondition } from "../query-helpers.js";
 import { jsonb } from "../sql.js";
+import { SettingsRepository } from "./settings.js";
 import { completedVisitOrder, insertVisitAdministrations } from "./visit-administrations.js";
 
 type Database = Kysely<PersistenceDatabase>;
-type ReadCategories = () => Promise<ProductCategoriesConfiguration>;
-type ReadOrderForms = () => Promise<OrderFormsVersion>;
 type ProductRow = Selectable<PersistenceDatabase["products"]>;
 type ProductChange =
   | { kind: "create"; product: ProductInput }
@@ -35,16 +34,17 @@ type ProductChange =
 export class OrderRepository {
   constructor(private readonly db: Database) {}
 
-  getSetup(facilityId: string, readCategories: ReadCategories, readForms: ReadOrderForms) {
+  getSetup(facilityId: string) {
     return this.db.transaction().execute(async (transaction) => {
+      const settings = new SettingsRepository(transaction);
       await lockProductCategories(transaction, "shared");
       const facility = await activeFacility(transaction, facilityId).forShare().executeTakeFirst();
       if (!facility) {
         return null;
       }
-      const configuration = await readCategories();
+      const { configuration } = await settings.readProductCategories();
       const catalog = await loadCatalog(transaction, facilityId, configuration);
-      const { forms } = await readForms();
+      const { forms } = await settings.readOrderForms();
       const resources = await resourcesAt(transaction, facility.services).execute();
       return {
         catalog,
@@ -54,11 +54,12 @@ export class OrderRepository {
     });
   }
 
-  getOrderForms(readCategories: ReadCategories, readForms: ReadOrderForms) {
+  getOrderForms() {
     return this.db.transaction().execute(async (transaction) => {
+      const settings = new SettingsRepository(transaction);
       await lockProductCategories(transaction, "shared");
-      const configuration = await readCategories();
-      const { revision, forms } = await readForms();
+      const { configuration } = await settings.readProductCategories();
+      const { revision, forms } = await settings.readOrderForms();
       const [facilities, services] = await Promise.all([
         orderFormFacilities(transaction).execute(),
         activeOrderServices(transaction).execute(),
@@ -77,19 +78,15 @@ export class OrderRepository {
     });
   }
 
-  saveOrderForms(
-    proposed: OrderFormsVersion,
-    readCategories: ReadCategories,
-    readForms: ReadOrderForms,
-    writeForms: (value: OrderFormsVersion) => Promise<OrderFormsVersion>,
-  ) {
+  saveOrderForms(proposed: OrderFormsVersion) {
     return this.db.transaction().execute(async (transaction) => {
+      const settings = new SettingsRepository(transaction);
       await lockProductCategories(transaction, "exclusive");
-      const current = await readForms();
+      const current = await settings.readOrderForms();
       if (current.revision !== proposed.revision) {
         return { kind: "changed" as const };
       }
-      const configuration = await readCategories();
+      const { configuration } = await settings.readProductCategories();
       const ids = new Set(configuration.categories.map(({ id }) => id));
       if (proposed.forms.some(({ categoryIds }) => categoryIds.some((id) => !ids.has(id)))) {
         return { kind: "invalid-category" as const };
@@ -104,7 +101,7 @@ export class OrderRepository {
       if (proposed.forms.some(({ serviceId }) => !serviceIds.has(serviceId))) {
         return { kind: "invalid-service" as const };
       }
-      const saved = await writeForms({ ...proposed, revision: randomUUID() });
+      const saved = await settings.writeOrderForms({ ...proposed, revision: randomUUID() });
       return {
         kind: "saved" as const,
         value: {
@@ -186,7 +183,7 @@ export class OrderRepository {
     });
   }
 
-  changeProduct(facilityId: string, change: ProductChange, readCategories: ReadCategories) {
+  changeProduct(facilityId: string, change: ProductChange) {
     return this.db
       .transaction()
       .execute(async (transaction) => {
@@ -205,7 +202,8 @@ export class OrderRepository {
           return removed ? { kind: "deleted" as const } : { kind: "changed" as const };
         }
         const { product } = change;
-        const { categories } = await readCategories();
+        const { configuration } = await new SettingsRepository(transaction).readProductCategories();
+        const { categories } = configuration;
         if (!categories.some(({ id }) => id === product.categoryId)) {
           return { kind: "invalid-category" as const };
         }
@@ -227,7 +225,7 @@ export class OrderRepository {
       .catch(productWriteConflict);
   }
 
-  importProducts(facilityId: string, { rows }: ProductImport, readCategories: ReadCategories) {
+  importProducts(facilityId: string, { rows }: ProductImport) {
     return this.db
       .transaction()
       .execute(async (transaction) => {
@@ -235,7 +233,8 @@ export class OrderRepository {
         if (!(await activeFacility(transaction, facilityId).forShare().executeTakeFirst())) {
           return { kind: "missing-facility" as const };
         }
-        const categoryIds = new Set((await readCategories()).categories.map(({ id }) => id));
+        const { configuration } = await new SettingsRepository(transaction).readProductCategories();
+        const categoryIds = new Set(configuration.categories.map(({ id }) => id));
         if (rows.some(({ product }) => !categoryIds.has(product.categoryId))) {
           return { kind: "invalid-category" as const };
         }
@@ -283,15 +282,11 @@ export class OrderRepository {
       .catch(productWriteConflict);
   }
 
-  saveProductCategories(
-    proposed: ProductCategoriesVersion,
-    read: () => Promise<ProductCategoriesVersion>,
-    save: (value: ProductCategoriesVersion) => Promise<ProductCategoriesVersion>,
-    readForms: ReadOrderForms,
-  ) {
+  saveProductCategories(proposed: ProductCategoriesVersion) {
     return this.db.transaction().execute(async (transaction) => {
+      const settings = new SettingsRepository(transaction);
       await lockProductCategories(transaction, "exclusive");
-      const current = await read();
+      const current = await settings.readProductCategories();
       if (current.revision !== proposed.revision) {
         return { kind: "changed" as const };
       }
@@ -313,7 +308,7 @@ export class OrderRepository {
           const names = removed.filter(({ id }) => ids.has(id)).map(({ name }) => name);
           return { kind: "in-use" as const, names };
         }
-        const { forms } = await readForms();
+        const { forms } = await settings.readOrderForms();
         const formCategoryIds = new Set(forms.flatMap(({ categoryIds }) => categoryIds));
         const onForms = removed.filter(({ id }) => formCategoryIds.has(id));
         if (onForms.length) {
@@ -325,7 +320,7 @@ export class OrderRepository {
       }
       return {
         kind: "saved" as const,
-        value: await save({ ...proposed, revision: randomUUID() }),
+        value: await settings.writeProductCategories({ ...proposed, revision: randomUUID() }),
       };
     });
   }
@@ -385,13 +380,9 @@ export class OrderRepository {
     });
   }
 
-  complete(
-    input: CompleteOrder,
-    actorId: string,
-    readCategories: ReadCategories,
-    readForms: ReadOrderForms,
-  ) {
+  complete(input: CompleteOrder, actorId: string) {
     return this.db.transaction().execute(async (transaction) => {
+      const settings = new SettingsRepository(transaction);
       const {
         id,
         clientId,
@@ -449,8 +440,8 @@ export class OrderRepository {
       if (!facility) {
         return { error: "Choose an active location." };
       }
-      const settings = await readForms();
-      const forms = settings.forms.filter(({ facilityIds }) => facilityIds.includes(facilityId));
+      const orderForms = await settings.readOrderForms();
+      const forms = orderForms.forms.filter(({ facilityIds }) => facilityIds.includes(facilityId));
       const form = forms.find((entry) => entry.id === formId);
       if (!form) {
         return {
@@ -486,7 +477,7 @@ export class OrderRepository {
         );
       }
 
-      const configuration = await readCategories();
+      const { configuration } = await settings.readProductCategories();
       const categoryIds = new Set(form.categoryIds);
 
       const [client, volunteer, catalog, services] = await Promise.all([

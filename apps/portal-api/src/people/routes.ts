@@ -32,7 +32,6 @@ import {
   canWriteContent,
 } from "../auth/permissions.js";
 import type { PermissionContext } from "../auth/permissions.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import { z } from "zod";
 import {
   decodePaginationCursor,
@@ -79,7 +78,7 @@ export function registerPeopleRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const authorizeCreate = accessPreHandler(auth, persistence, settings, [
     "writeContent",

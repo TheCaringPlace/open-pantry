@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { validatorCompiler, type ZodTypeProvider } from "@fastify/type-provider-zod";
 import { householdMemberSchema, personSchema } from "@thecaringplace/open-pantry-contracts";
@@ -12,7 +9,6 @@ import { PGliteDialect } from "kysely-pglite-dialect";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerPeopleRoutes } from "@thecaringplace/open-pantry-portal-api/people/routes.js";
 import { connectTestPersistence } from "./support/persistence.js";
 
@@ -20,7 +16,6 @@ describe("people list API", () => {
   let database: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
-  let settingsDirectory: string;
   let currentRole = "admin";
   let closePersistence: (() => Promise<void>) | undefined;
 
@@ -128,9 +123,7 @@ describe("people list API", () => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
 
-    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-clients-test-"));
-    const settings = new SettingsStore(settingsDirectory);
-    await settings.initialize();
+    const settings = persistence.settingsRepository;
 
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
@@ -151,9 +144,6 @@ describe("people list API", () => {
     await app.close();
     await closePersistence?.();
     await db.destroy();
-    if (settingsDirectory) {
-      await rm(settingsDirectory, { recursive: true, force: true });
-    }
   });
 
   it("lists people without household filtering and returns household members inline", async () => {

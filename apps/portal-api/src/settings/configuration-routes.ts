@@ -7,14 +7,13 @@ import { hasPermission } from "../auth/permissions.js";
 import { administratorPreHandler, allAccessPreHandler } from "../auth/routes.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import type { SettingsStore } from "./settings-store.js";
 import { refreshIncomeBands } from "./refresh-income-bands.js";
 
 export function registerConfigurationRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   app.get(
     "/settings",

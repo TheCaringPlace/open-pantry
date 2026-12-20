@@ -18,7 +18,6 @@ import {
   type AuthenticatedContext,
 } from "../auth/routes.js";
 import { hasResourceAccess } from "../auth/resource-access.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const entityParamsSchema = z.object({ entityId: z.string().min(1) });
@@ -75,7 +74,7 @@ export function registerAttachmentRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
   storageDirectory: string,
 ): void {
   if (!app.hasContentTypeParser("application/octet-stream")) {

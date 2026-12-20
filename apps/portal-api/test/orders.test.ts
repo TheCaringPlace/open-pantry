@@ -1,8 +1,6 @@
+import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import {
   serializerCompiler,
@@ -26,7 +24,6 @@ import {
   type ProductInput,
 } from "@thecaringplace/open-pantry-contracts";
 import { registerOrderRoutes } from "@thecaringplace/open-pantry-portal-api/orders/routes.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerVisitRoutes } from "@thecaringplace/open-pantry-portal-api/visits/routes.js";
 import { registerPeopleRoutes } from "@thecaringplace/open-pantry-portal-api/people/routes.js";
 import Fastify from "fastify";
@@ -34,9 +31,9 @@ import { afterAll, beforeAll, it } from "vitest";
 import { connectTestPersistence } from "./support/persistence.js";
 
 const database = new PGlite();
+let settingsRepository: Persistence["settingsRepository"];
 let app: PantryFastifyInstance;
 let closePersistence: (() => Promise<void>) | undefined;
-let settingsDirectory: string;
 const categoryId = randomUUID();
 const northFormId = randomUUID();
 const small = { id: randomUUID(), label: "1–2" };
@@ -102,10 +99,8 @@ beforeAll(async () => {
       },
     },
   } as unknown as PantryAuth;
-  settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-orders-test-"));
-  const settings = new SettingsStore(settingsDirectory);
-  await settings.initialize();
-  await settings.writeRoleAccess({
+  settingsRepository = persistence.settingsRepository;
+  await settingsRepository.writeRoleAccess({
     roles: [
       { id: "volunteer", label: "Volunteer", permissions: ["writeContent"] },
       { id: "user", label: "Read only", permissions: ["readContent"] },
@@ -118,9 +113,9 @@ beforeAll(async () => {
   app.setErrorHandler((error: { statusCode?: number }, _request, reply) =>
     sendProblem(reply, error.statusCode ?? 500, "The request could not be processed."),
   );
-  registerOrderRoutes(app, auth, persistence, settings);
-  registerPeopleRoutes(app, auth, persistence, settings);
-  registerVisitRoutes(app, auth, persistence, settings);
+  registerOrderRoutes(app, auth, persistence, settingsRepository);
+  registerPeopleRoutes(app, auth, persistence, settingsRepository);
+  registerVisitRoutes(app, auth, persistence, settingsRepository);
   await app.ready();
 });
 
@@ -128,9 +123,6 @@ afterAll(async () => {
   await app.close();
   await closePersistence?.();
   await database.close();
-  if (settingsDirectory) {
-    await rm(settingsDirectory, { recursive: true, force: true });
-  }
 });
 
 const volunteer = { "x-test-user": "volunteer" };
@@ -285,10 +277,7 @@ it("validates facility stock, category limits and location services before recor
   });
   assert.equal(save.statusCode, 200, save.body);
   const { revision } = save.json();
-  assert.deepEqual(
-    JSON.parse(await readFile(join(settingsDirectory, "product-categories.json"), "utf8")),
-    { revision, configuration },
-  );
+  assert.deepEqual(await settingsRepository.readProductCategories(), { revision, configuration });
   const saved = await app.inject({ url: "/products/categories", headers: admin });
   assert.equal(saved.statusCode, 200, saved.body);
   assert.deepEqual(saved.json(), { revision, configuration });
@@ -809,10 +798,10 @@ it("shares forms across assigned locations and snapshots their custom fields on 
       .toSorted(),
     ["north", "south"],
   );
-  assert.deepEqual(
-    JSON.parse(await readFile(join(settingsDirectory, "order-forms.json"), "utf8")),
-    { revision: savedSettings.revision, forms: savedSettings.forms },
-  );
+  assert.deepEqual(await settingsRepository.readOrderForms(), {
+    revision: savedSettings.revision,
+    forms: savedSettings.forms,
+  });
   assert.equal((await update()).statusCode, 409);
   const edit = await app.inject({
     method: "PUT",

@@ -1,6 +1,6 @@
 # Deployment
 
-Open Pantry runs as five Compose services: PostgreSQL, a one-shot initializer, the staff Portal, the volunteer Time Tracker, and the automatic clock-out worker. Portal and Time Tracker are separate Fastify services, each serving its own Vite frontend and registering only its application routes. They share PostgreSQL; the Portal handles staff authentication and writes application settings, while the Tracker has read-only access to the settings volume to serve public branding. The included [`compose.yaml`](../compose.yaml) persists PostgreSQL data and application settings in Docker volumes.
+Open Pantry runs as five Compose services: PostgreSQL, a one-shot initializer, the staff Portal, the volunteer Time Tracker, and the automatic clock-out worker. Portal and Time Tracker are separate Fastify services, each serving its own Vite frontend and registering only its application routes. They share PostgreSQL: the Portal handles staff authentication and writes application settings, and the Time Tracker reads public branding from the database. The included [`compose.yaml`](../compose.yaml) persists the database and uploaded attachments in Docker volumes.
 
 This guide covers two self-hosting approaches:
 
@@ -14,7 +14,7 @@ These are deployment patterns, not a managed hosting service. In either case, th
 - Use a supported Linux host with Docker Engine and the Docker Compose v2 plugin. Allow enough disk space for the database, backups, and container images.
 - Choose the permanent public hostname before first startup. Both apps use the same origin in these examples: `https://pantry.example.org/portal/` and `https://pantry.example.org/time-tracker/`. Replace the hostname with one you control.
 - Have a plan for access: private LAN/VPN, or controlled public access over HTTPS. The Portal has sign-in and application roles. The Time Tracker is a kiosk workflow and is not protected by staff sign-in; protect its network exposure accordingly.
-- Arrange encrypted, off-host backups before entering real data. The database and settings volume both contain application data.
+- Arrange encrypted, off-host backups of the database and uploaded attachments before entering real data.
 
 ## Option 1: Cloud Linux VM
 
@@ -242,13 +242,17 @@ Configure `PUBLIC_APP_URL` to match the Portal origin exactly (scheme and hostna
 
 ### Back up data
 
-Compose persists the database in the `postgres_data` volume and JSON-backed application settings in `app_settings`. The initializer and Portal mount the settings volume read-write; the Tracker mounts it read-only to serve branding. The read-only mount still permits the Tracker process to read all files in the volume. Back up the database and settings consistently, plus a protected copy of the deployment `.env` secrets needed for recovery. Keep backups encrypted and off the deployment host, restrict who can access them, and periodically test a restore. A Docker volume is persistence across container replacement, not a backup. Do not rely on copying a live PostgreSQL volume as your only backup method; use a PostgreSQL-aware dump/snapshot procedure.
+Compose persists the database, including application settings, in the `postgres_data` volume. Back up the database, any uploaded attachments, and a protected copy of the deployment `.env` secrets needed for recovery. Before upgrading from a release that stores settings in files, also back up the legacy `app_settings` volume. Keep backups encrypted and off the deployment host, restrict who can access them, and periodically test a restore. A Docker volume is persistence across container replacement, not a backup. Do not rely on copying a live PostgreSQL volume as your only backup method; use a PostgreSQL-aware dump/snapshot procedure.
 
-The repository includes [`scripts/backup/restore-drill.sh`](../scripts/backup/restore-drill.sh) for validating a restic snapshot that contains a database dump and settings files. Follow the backup process your operator has selected and document how to restore both database and settings before putting real data into service.
+The repository includes [`scripts/backup/restore-drill.sh`](../scripts/backup/restore-drill.sh) for validating a restic snapshot that contains a database dump. In an isolated restore, verify that both application data and settings are present.
 
 ### Upgrade
 
-Before an upgrade, make and verify a current backup. If your existing `.env` has no `BADGE_ENCRYPTION_KEY`, generate one with `openssl rand -hex 32` and add it before starting the updated Portal. Keep a secure copy of the key separate from database backups; losing it prevents reprinting issued badges. The badge schema upgrade removes test badge records created with the previous hash-only storage. Then update the source checkout to the intended release/tag and rebuild/restart:
+Before an upgrade, make and verify a current backup. If your existing `.env` has no `BADGE_ENCRYPTION_KEY`, generate one with `openssl rand -hex 32` and add it before starting the updated Portal. Keep a secure copy of the key separate from database backups; losing it prevents reprinting issued badges. The badge schema upgrade removes test badge records created with the previous hash-only storage.
+
+For the upgrade from filesystem-backed settings, stop the old Portal and Time Tracker with `docker compose stop portal time-tracker` before starting the upgrade so no settings can change during the import. Keep the existing Compose project name and `app_settings` volume. The initializer mounts the volume read-only and imports the JSON settings once, without overwriting existing PostgreSQL settings. If it reports an invalid file, correct it and rerun the initializer before bringing the apps back up. Check `docker compose logs init` and verify the imported settings in the apps before retiring the legacy volume. For non-Compose installations, set `SETTINGS_DIRECTORY` on the initializer to the previous settings directory for the upgrade.
+
+Update the source checkout to the intended release/tag and restart:
 
 ```sh
 git fetch --tags
@@ -258,7 +262,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Review release notes before upgrading. Keep `.env` and volumes intact. Do not run `docker compose down -v` on a live installation; removing volumes deletes the persisted database and settings. Rollback may require restoring a pre-upgrade backup if a release changes the schema.
+Review release notes before upgrading. Keep `.env` and volumes intact. Do not run `docker compose down -v` on a live installation; removing volumes deletes persisted data. If rolling back to a release that reads settings from files, it will use the legacy files; changes made in PostgreSQL after the upgrade will not be reflected there.
 
 After the first upgrade to the dedicated tracker signing secret, kiosk setup credentials issued by the previous release are no longer valid. Reconfigure each Time Tracker kiosk with a fresh setup code generated in the Portal. Keep `TIME_TRACKER_TOKEN_SECRET` stable on later upgrades; rotating it invalidates existing kiosk credentials and requires the same re-setup.
 

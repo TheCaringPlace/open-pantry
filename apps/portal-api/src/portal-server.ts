@@ -18,7 +18,6 @@ import { registerNoteRoutes } from "./notes/routes.js";
 import { registerAttachmentRoutes } from "./attachments/routes.js";
 import { registerVolunteerBadgeRoutes } from "./people/badge-routes.js";
 import { registerClientBadgeRoutes } from "./people/client-badge-routes.js";
-import { SettingsStore } from "./settings/settings-store.js";
 import { createCommonServer } from "@thecaringplace/open-pantry-api-common/server/common.js";
 
 export function buildPortalServer() {
@@ -27,19 +26,14 @@ export function buildPortalServer() {
   }
   const persistence = createPersistence(config.databaseUrl);
   const auth = createPantryAuth(persistence.betterAuthPool, sendPasswordSetupEmail);
-  const settings = new SettingsStore(config.settingsDirectory);
-  return createPortalServer(persistence, auth, settings);
+  return createPortalServer(persistence, auth);
 }
 
-export function createPortalServer(
-  persistence: Persistence,
-  auth: PantryAuth,
-  settings: SettingsStore,
-) {
+export function createPortalServer(persistence: Persistence, auth: PantryAuth) {
+  const settings = persistence.settingsRepository;
   const app = createCommonServer({
     persistence,
     frontend: { basePath: "/", directory: config.portalStaticDirectory },
-    onClose: () => settings.close(),
   });
 
   app.register(async (authRoutes) => registerAuthRoutes(authRoutes, auth), {

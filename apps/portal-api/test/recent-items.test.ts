@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import {
   serializerCompiler,
@@ -10,7 +7,6 @@ import {
 } from "@fastify/type-provider-zod";
 import { type PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerUserRoutes } from "@thecaringplace/open-pantry-portal-api/users/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import Fastify from "fastify";
@@ -23,7 +19,6 @@ describe("recent items API", () => {
   let database: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
-  let settingsDirectory: string;
   let closePersistence: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
@@ -75,9 +70,7 @@ describe("recent items API", () => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
 
-    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-recent-items-test-"));
-    const settings = new SettingsStore(settingsDirectory);
-    await settings.initialize();
+    const settings = persistence.settingsRepository;
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
@@ -89,9 +82,6 @@ describe("recent items API", () => {
     await app.close();
     await closePersistence?.();
     await db.destroy();
-    if (settingsDirectory) {
-      await rm(settingsDirectory, { recursive: true, force: true });
-    }
   });
 
   it("keeps at most 10 recent references, moves revisited items to the top, and resolves links", async () => {

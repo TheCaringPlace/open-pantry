@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
@@ -15,7 +12,6 @@ import { PGliteDialect } from "kysely-pglite-dialect";
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerNoteRoutes } from "@thecaringplace/open-pantry-portal-api/notes/routes.js";
 import { connectTestPersistence } from "./support/persistence.js";
 
@@ -23,7 +19,6 @@ describe("notes API", () => {
   let database: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
-  let settingsDirectory: string;
   let actorId = "reader-1";
   let actorRole = "reader";
   let closePersistence: (() => Promise<void>) | undefined;
@@ -90,9 +85,7 @@ describe("notes API", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-notes-test-"));
-    const settings = new SettingsStore(settingsDirectory);
-    await settings.initialize();
+    const settings = persistence.settingsRepository;
     await settings.writeRoleAccess({
       roles: [
         { id: "reader", label: "Reader", permissions: ["readContent"] },
@@ -113,9 +106,6 @@ describe("notes API", () => {
     await app.close();
     await closePersistence?.();
     await db.destroy();
-    if (settingsDirectory) {
-      await rm(settingsDirectory, { recursive: true, force: true });
-    }
   });
 
   it("lets entity readers add notes and returns the newest notes first", async () => {

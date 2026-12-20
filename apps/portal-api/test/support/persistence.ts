@@ -2,6 +2,12 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { createPersistence, type Persistence } from "@thecaringplace/open-pantry-persistence";
 
+export async function createSettingsTable(database: PGlite) {
+  await database.exec(
+    'create table "applicationSettings" (key text primary key, value jsonb not null)',
+  );
+}
+
 export async function connectTestPersistence(
   database: PGlite,
   getAccount: Persistence["userRepository"]["getAccount"] = async () => ({

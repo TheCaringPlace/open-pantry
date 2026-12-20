@@ -6,7 +6,7 @@
 
 ## Run against an isolated local stack
 
-Install [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/), then start a separate local Compose project. The project name gives its database and settings volumes their own names instead of reusing the normal development stack:
+Install [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/), then start a separate local Compose project. The project name gives its Docker volumes their own names instead of reusing the normal development stack:
 
 ```sh
 docker compose -p pantry-loadtest \

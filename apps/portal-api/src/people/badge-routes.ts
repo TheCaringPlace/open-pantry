@@ -12,7 +12,6 @@ import { z } from "zod";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { accessPreHandler } from "../auth/routes.js";
 import { toISOString } from "../date-time.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import { createBadgeCredential } from "./badge-credentials.js";
 import { registerBadgePrintRoute, sendBadgeKeyUnavailable } from "./badge-print-route.js";
 
@@ -22,7 +21,7 @@ export function registerVolunteerBadgeRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
   encryptionKey = config.badgeEncryptionKey,
 ): void {
   const authorize = accessPreHandler(auth, persistence, settings, "manageOperations");

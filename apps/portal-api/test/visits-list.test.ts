@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import {
   serializerCompiler,
@@ -20,7 +17,6 @@ import { afterAll as after, beforeAll as before, describe, it } from "vitest";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerVisitRoutes } from "@thecaringplace/open-pantry-portal-api/visits/routes.js";
 import { connectTestPersistence } from "./support/persistence.js";
 
@@ -41,7 +37,6 @@ describe("visit list API", () => {
   let db: Kysely<PersistenceDatabase>;
   let persistence: Persistence;
   let app: PantryFastifyInstance;
-  let settingsDirectory: string;
   let closePersistence: (() => Promise<void>) | undefined;
 
   async function deleteSortFixtures(visits: { id: string }[], people: { id: string }[]) {
@@ -110,9 +105,7 @@ describe("visit list API", () => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
 
-    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-visits-list-test-"));
-    const settings = new SettingsStore(settingsDirectory);
-    await settings.initialize();
+    const settings = persistence.settingsRepository;
 
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
@@ -128,9 +121,6 @@ describe("visit list API", () => {
     await app.close();
     await closePersistence?.();
     await db.destroy();
-    if (settingsDirectory) {
-      await rm(settingsDirectory, { recursive: true, force: true });
-    }
   });
 
   it("returns cursor-paginated items using the shared response shape", async () => {

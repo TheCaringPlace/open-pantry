@@ -37,7 +37,6 @@ import { getPersonById } from "../people/routes.js";
 import { getTimeEntryById } from "../time-tracking/admin-routes.js";
 import { loadVisits } from "../visits/routes.js";
 import { hasResourceAccess } from "../auth/resource-access.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 
 const idParams = z.object({ id: z.string().min(1) });
@@ -86,7 +85,7 @@ async function resolveRecentItem(
   reference: RecentItemReference,
   context: PermissionContext,
   userId: string,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): Promise<RecentItem | null> {
   const { access } = context;
   if (!reference.link.startsWith("/") || /[\\?#]/.test(reference.link)) {
@@ -239,7 +238,7 @@ async function resolveRecentItems(
   references: RecentItemReference[],
   context: PermissionContext,
   userId: string,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): Promise<RecentItem[]> {
   const resolved = await Promise.all(
     references.map((reference) =>
@@ -274,7 +273,7 @@ function profilePatch(input: UserUpdateRequest, actorId: string): Partial<User> 
 
 async function updateUserProfile(
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
   reply: FastifyReply,
   userId: string,
   actorId: string,
@@ -309,7 +308,7 @@ export function registerUserRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const authorizeUsers = accessPreHandler(auth, persistence, settings, "manageUsers");
   const authorizeAuthenticated = authenticatedPreHandler(auth, persistence, settings);

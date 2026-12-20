@@ -1,8 +1,6 @@
+import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
@@ -19,15 +17,13 @@ import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-comm
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { registerVolunteerBadgeRoutes } from "@thecaringplace/open-pantry-portal-api/people/badge-routes.js";
 import { registerClientBadgeRoutes } from "@thecaringplace/open-pantry-portal-api/people/client-badge-routes.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
-import { connectTestPersistence } from "./support/persistence.js";
+import { connectTestPersistence, createSettingsTable } from "./support/persistence.js";
 
 describe("badge API", () => {
   let pglite: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
-  let settings: SettingsStore;
-  let settingsDirectory: string;
+  let settings: Persistence["settingsRepository"];
   let closePersistence: (() => Promise<void>) | undefined;
 
   before(async () => {
@@ -69,9 +65,8 @@ describe("badge API", () => {
     const connected = await connectTestPersistence(pglite);
     const { persistence } = connected;
     closePersistence = connected.close;
-    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-volunteer-badge-test-"));
-    settings = new SettingsStore(settingsDirectory);
-    await settings.initialize();
+    await createSettingsTable(pglite);
+    settings = persistence.settingsRepository;
 
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
@@ -84,10 +79,8 @@ describe("badge API", () => {
 
   after(async () => {
     await app.close();
-    settings.close();
     await closePersistence?.();
     await db.destroy();
-    await rm(settingsDirectory, { recursive: true, force: true });
   });
 
   it.each([

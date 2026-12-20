@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, it } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it } from "vitest";
 import {
   serializerCompiler,
   validatorCompiler,
@@ -10,22 +8,32 @@ import {
 } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
+import { connectTestPersistence } from "./support/persistence.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { registerReportRoutes } from "@thecaringplace/open-pantry-portal-api/reports/routes.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 
 describe("configured reports", () => {
   let app: PantryFastifyInstance;
-  let directory: string;
-  let settings: SettingsStore;
-  let persistence: Persistence;
+  const database = new PGlite();
+  let settings: Persistence["settingsRepository"];
+  let closePersistence: (() => Promise<void>) | undefined;
   let role = "reporter";
 
+  beforeAll(async () => {
+    const { persistence, close } = await connectTestPersistence(database);
+    closePersistence = close;
+    await persistence.migrate();
+    settings = persistence.settingsRepository;
+  });
+
+  afterAll(async () => {
+    await closePersistence?.();
+    await database.close();
+  });
+
   beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), "pantry-reports-test-"));
-    settings = new SettingsStore(directory);
-    await settings.initialize();
+    await database.exec('truncate "applicationSettings"');
     await settings.writeFinancialCategories({
       categories: [
         {
@@ -159,7 +167,7 @@ describe("configured reports", () => {
       },
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    persistence = fakePersistence as unknown as Persistence;
+    const persistence = fakePersistence as unknown as Persistence;
 
     app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
     app.setValidatorCompiler(validatorCompiler);
@@ -170,8 +178,6 @@ describe("configured reports", () => {
 
   afterEach(async () => {
     await app.close();
-    settings.close();
-    await rm(directory, { recursive: true, force: true });
   });
 
   it("lists report metadata without exposing SQL to users with Service Reports access", async () => {

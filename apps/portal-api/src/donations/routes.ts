@@ -15,7 +15,6 @@ import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem
 import { z } from "zod";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { fundraisingAccessPreHandler } from "../auth/routes.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import { createAuditedRecord } from "../shared/audited-record.js";
 
 const donationParams = z.object({ donationId: z.string().min(1) });
@@ -56,7 +55,7 @@ function normalizeDonation<
   };
 }
 
-async function getDonationTypeOptions(settings: SettingsStore) {
+async function getDonationTypeOptions(settings: Persistence["settingsRepository"]) {
   return resolveForms(await settings.readForms()).forms.donation.fields.find(
     (field) => field.key === "type",
   )?.options;
@@ -66,7 +65,7 @@ export function registerDonationRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const authorize = fundraisingAccessPreHandler(auth, persistence, settings);
 

@@ -1,7 +1,5 @@
+import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
@@ -16,16 +14,14 @@ import { userDetailResponseSchema } from "@thecaringplace/open-pantry-contracts"
 import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerUserRoutes } from "@thecaringplace/open-pantry-portal-api/users/routes.js";
-import { connectTestPersistence } from "./support/persistence.js";
+import { connectTestPersistence, createSettingsTable } from "./support/persistence.js";
 
 describe("user ban routes", () => {
   let pglite: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
-  let settings: SettingsStore;
-  let settingsDirectory: string;
+  let settings: Persistence["settingsRepository"];
   let closePersistence: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
@@ -120,9 +116,8 @@ describe("user ban routes", () => {
     const { persistence } = connected;
     closePersistence = connected.close;
 
-    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-user-ban-test-"));
-    settings = new SettingsStore(settingsDirectory);
-    await settings.initialize();
+    await createSettingsTable(pglite);
+    settings = persistence.settingsRepository;
     await settings.writeRoleAccess({
       roles: [{ id: "user_manager", label: "User manager", permissions: ["manageUsers"] }],
     });
@@ -138,7 +133,6 @@ describe("user ban routes", () => {
     await app.close();
     await closePersistence?.();
     await db.destroy();
-    await rm(settingsDirectory, { recursive: true, force: true });
   });
 
   it("returns and updates the signed-in user's full profile at /me/profile", async () => {

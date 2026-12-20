@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, it, vi } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it, vi } from "vitest";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import { defaultIncomeBandSettings, hudPreviewSchema } from "@thecaringplace/open-pantry-contracts";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { createPortalServer } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
 import { getOpenApiDocument } from "@thecaringplace/open-pantry-api-common/server/common.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
+import { connectTestPersistence } from "./support/persistence.js";
 
 function hudLimits(prefix: string, base: number) {
   return Object.fromEntries(
@@ -21,8 +19,9 @@ function hudLimits(prefix: string, base: number) {
 }
 
 void describe("API server", () => {
-  let directory: string;
-  let settings: SettingsStore;
+  const database = new PGlite();
+  let settings: Persistence["settingsRepository"];
+  let closePersistence: (() => Promise<void>) | undefined;
   let app: ReturnType<typeof createPortalServer>;
   let validPersonalAccessToken = false;
   let tokenRole = "user";
@@ -34,10 +33,20 @@ void describe("API server", () => {
   const refreshIncomeBands = vi.fn<Persistence["peopleRepository"]["refreshIncomeBands"]>();
   const originalHudToken = config.hudApiToken;
 
+  beforeAll(async () => {
+    const { persistence, close } = await connectTestPersistence(database);
+    closePersistence = close;
+    await persistence.migrate();
+    settings = persistence.settingsRepository;
+  });
+
+  afterAll(async () => {
+    await closePersistence?.();
+    await database.close();
+  });
+
   beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), "pantry-api-test-"));
-    settings = new SettingsStore(directory);
-    await settings.initialize();
+    await database.exec('truncate "applicationSettings"');
     validPersonalAccessToken = false;
     tokenRole = "user";
     tokenBanned = false;
@@ -49,6 +58,7 @@ void describe("API server", () => {
 
     // Database-backed handlers are not reached by these HTTP validation and documentation tests.
     const persistenceFacade = {
+      settingsRepository: settings,
       peopleRepository: { refreshIncomeBands },
       personalAccessTokenRepository: {
         findAccountByTokenHash: async () => {
@@ -114,7 +124,7 @@ void describe("API server", () => {
     // The test auth only implements the anonymous-session surface exercised here.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    app = createPortalServer(persistence, auth, settings);
+    app = createPortalServer(persistence, auth);
     await app.ready();
   });
 
@@ -122,7 +132,6 @@ void describe("API server", () => {
     config.hudApiToken = originalHudToken;
     vi.unstubAllGlobals();
     await app.close();
-    await rm(directory, { recursive: true, force: true });
   });
 
   it("serves live and ready health checks", async () => {
@@ -452,7 +461,6 @@ void describe("API server", () => {
       payload: imported,
     });
     assert.equal(applied.statusCode, 200);
-    settings.close();
     assert.deepEqual(await settings.readIncomeBands(), imported);
     assert.deepEqual(refreshIncomeBands.mock.calls[0]?.[1], imported);
     assert.equal((await app.inject(previewRequest)).statusCode, 502);

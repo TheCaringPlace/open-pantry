@@ -19,7 +19,6 @@ import {
 import { hasPermission, type PermissionContext } from "../auth/permissions.js";
 import { hasResourceAccess } from "../auth/resource-access.js";
 import { getPersonById } from "../people/routes.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import { loadVisits } from "../visits/routes.js";
 
 const entityParamsSchema = z.object({ entityId: z.string().min(1) });
@@ -42,7 +41,7 @@ export function registerNoteRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const authenticate = authenticatedPreHandler(auth, persistence, settings);
   const readPeople = accessPreHandler(auth, persistence, settings, [

@@ -1,4 +1,3 @@
-import { mkdir } from "node:fs/promises";
 import { getMigrations } from "better-auth/db/migration";
 import { userSchema } from "@thecaringplace/open-pantry-contracts";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
@@ -13,9 +12,20 @@ export async function initializeApplication(): Promise<void> {
   const auth = createPantryAuth(persistence.betterAuthPool);
   try {
     await persistence.migrate();
+    const settingsDirectory =
+      config.legacySettingsDirectory ?? config.defaultLegacySettingsDirectory;
+    if (settingsDirectory) {
+      const imported = await persistence.settingsRepository.importLegacyFiles(settingsDirectory, {
+        allowMissingDirectory: !config.legacySettingsDirectory,
+      });
+      if (imported !== null) {
+        process.stdout.write(
+          `${JSON.stringify({ level: "info", event: "legacy_settings_imported", settings: imported })}\n`,
+        );
+      }
+    }
     const migrations = await getMigrations(auth.options);
     await migrations.runMigrations();
-    await mkdir(config.settingsDirectory, { recursive: true, mode: 0o700 });
     await ensureBootstrapAdministrator(auth, persistence);
   } finally {
     await persistence.close();

@@ -151,7 +151,10 @@ export function parseConfig(input: NodeJS.ProcessEnv) {
       .split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),
-    settingsDirectory: environment.SETTINGS_DIRECTORY ?? resolve(workspaceRoot, ".local/settings"),
+    legacySettingsDirectory: environment.SETTINGS_DIRECTORY,
+    defaultLegacySettingsDirectory: isProduction
+      ? undefined
+      : resolve(workspaceRoot, ".local/settings"),
     attachmentsDirectory:
       environment.ATTACHMENTS_DIRECTORY ?? resolve(workspaceRoot, ".local/attachments"),
     portalStaticDirectory:

@@ -52,9 +52,10 @@ services:
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?required}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?run pnpm secrets:init}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://pantry.thecaringplace.info}
+      # Only the initializer needs the old volume for the one-time settings import.
       SETTINGS_DIRECTORY: /var/lib/pantry/settings
     volumes:
-      - app_settings:/var/lib/pantry/settings:rw
+      - app_settings:/var/lib/pantry/settings:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -87,7 +88,6 @@ services:
       TIME_TRACKER_TOKEN_SECRET: ${TIME_TRACKER_TOKEN_SECRET:?run pnpm secrets:init}
       BADGE_ENCRYPTION_KEY: ${BADGE_ENCRYPTION_KEY:?set the Portal badge encryption key in .env}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://pantry.thecaringplace.info}
-      SETTINGS_DIRECTORY: /var/lib/pantry/settings
       ATTACHMENTS_DIRECTORY: /var/lib/pantry/attachments
       PORTAL_STATIC_DIRECTORY: /workspace/static/portal
       HUD_API_TOKEN: ${HUD_API_TOKEN:-}
@@ -99,7 +99,6 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
     volumes:
-      - app_settings:/var/lib/pantry/settings:rw
       - attachment_data:/var/lib/pantry/attachments:rw
     ports:
       - "${PORTAL_PORT:-127.0.0.1:8080}:3000"
@@ -144,10 +143,7 @@ services:
       DISABLE_RATE_LIMITING: ${DISABLE_RATE_LIMITING:-false}
       DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
       TIME_TRACKER_TOKEN_SECRET: ${TIME_TRACKER_TOKEN_SECRET:?run pnpm secrets:init}
-      SETTINGS_DIRECTORY: /var/lib/pantry/settings
       TRACKER_STATIC_DIRECTORY: /workspace/static/time-tracker
-    volumes:
-      - app_settings:/var/lib/pantry/settings:ro
     ports:
       - "${TIME_TRACKER_PORT:-127.0.0.1:8081}:3000"
     depends_on:
