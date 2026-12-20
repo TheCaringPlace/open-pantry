@@ -1,6 +1,3 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { getMigrations } from "better-auth/db/migration";
@@ -8,7 +5,6 @@ import { createPersistence } from "@thecaringplace/open-pantry-persistence";
 import { createPantryAuth } from "@thecaringplace/open-pantry-auth";
 import { createPortalServer } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
 import { sendPasswordSetupEmail } from "@thecaringplace/open-pantry-portal-api/mail/password-setup.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 
 export interface PGliteApi {
   url: string;
@@ -24,8 +20,6 @@ interface TestFastifyServer {
 export async function startPGliteApi(): Promise<PGliteApi> {
   const database = await PGlite.create();
   const socketServer = new PGLiteSocketServer({ db: database, port: 0, maxConnections: 10 });
-  const settingsPath = await mkdtemp(join(tmpdir(), "pantry-portal-test-"));
-  const settings = new SettingsStore(settingsPath);
   let persistence: ReturnType<typeof createPersistence> | undefined;
   let app: TestFastifyServer | undefined;
   let socketStarted = false;
@@ -38,9 +32,7 @@ export async function startPGliteApi(): Promise<PGliteApi> {
     await persistence.migrate();
     const auth = createPantryAuth(persistence.betterAuthPool, sendPasswordSetupEmail);
     await (await getMigrations(auth.options)).runMigrations();
-    await settings.initialize();
-
-    app = createPortalServer(persistence, auth, settings);
+    app = createPortalServer(persistence, auth);
     const url = await app.listen({ host: "127.0.0.1", port: 0 });
 
     return {
@@ -59,7 +51,6 @@ export async function startPGliteApi(): Promise<PGliteApi> {
         await app?.close();
         await socketServer.stop();
         await database.close();
-        await rm(settingsPath, { recursive: true, force: true });
       },
     };
   } catch (error) {
@@ -72,7 +63,6 @@ export async function startPGliteApi(): Promise<PGliteApi> {
       await socketServer.stop();
     }
     await database.close();
-    await rm(settingsPath, { recursive: true, force: true });
     throw error;
   }
 }

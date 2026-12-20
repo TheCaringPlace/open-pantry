@@ -26,7 +26,6 @@ import {
 } from "../auth/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 
 const idParams = z.object({ id: z.string().min(1) });
 const timeEntryCursorSchema = z.object({
@@ -38,7 +37,7 @@ export function registerTimeEntryAdminRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const authorize = contentAccessPreHandler(auth, persistence, settings);
   const authenticate = authenticatedPreHandler(auth, persistence, settings);

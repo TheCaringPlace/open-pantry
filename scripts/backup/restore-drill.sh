@@ -17,14 +17,8 @@ fi
 (
   cd "$dump_root"
   sha256sum --check SHA256SUMS
-  for settings in settings/branding.json settings/identity-verification.json settings/field-definitions.json; do
-    if [ ! -s "$settings" ]; then
-      echo "Missing settings backup: $settings" >&2
-      exit 1
-    fi
-  done
   for dump in ./*.dump; do
     pg_restore --list "$dump" >/dev/null
   done
 )
-echo "Database and settings checks passed. Complete an isolated PostgreSQL/product restore and record the result before accepting the drill."
+echo "Database dump checks passed. Complete an isolated PostgreSQL restore, verify application data and settings, and record the result before accepting the drill."

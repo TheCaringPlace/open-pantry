@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
@@ -15,13 +12,12 @@ import { PGliteDialect } from "kysely-pglite-dialect";
 import type { Persistence, PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerFacilityRoutes } from "@thecaringplace/open-pantry-portal-api/facilities/routes.js";
 import { registerServiceDefinitionRoutes } from "@thecaringplace/open-pantry-portal-api/services/routes.js";
 import { registerCampaignRoutes } from "@thecaringplace/open-pantry-portal-api/campaigns/routes.js";
 import { registerDonationRoutes } from "@thecaringplace/open-pantry-portal-api/donations/routes.js";
 import { registerFieldDefinitionRoutes } from "@thecaringplace/open-pantry-portal-api/forms/routes.js";
-import { connectTestPersistence } from "./support/persistence.js";
+import { connectTestPersistence, createSettingsTable } from "./support/persistence.js";
 
 const now = "2026-12-01T10:00:00.000Z";
 const facilityHours = {
@@ -75,8 +71,7 @@ describe("operations API access", () => {
   let pglite: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
-  let settings: SettingsStore;
-  let settingsDirectory: string;
+  let settings: Persistence["settingsRepository"];
   let currentRole = "viewer";
   let persistence: Persistence;
   let closePersistence: (() => Promise<void>) | undefined;
@@ -222,9 +217,8 @@ describe("operations API access", () => {
     persistence = connected.persistence;
     closePersistence = connected.close;
 
-    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-operations-access-test-"));
-    settings = new SettingsStore(settingsDirectory);
-    await settings.initialize();
+    await createSettingsTable(pglite);
+    settings = persistence.settingsRepository;
     await settings.writeRoleAccess({
       roles: [
         { id: "volunteer", label: "Volunteer", permissions: [] },
@@ -250,7 +244,6 @@ describe("operations API access", () => {
     await app.close();
     await closePersistence?.();
     await db.destroy();
-    await rm(settingsDirectory, { recursive: true, force: true });
   });
 
   it("allows readContent and manageOperations to read operations resources", async () => {

@@ -15,7 +15,6 @@ import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-comm
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { FastifyReply } from "fastify";
-import type { SettingsStore } from "./settings-store.js";
 import { refreshIncomeBands } from "./refresh-income-bands.js";
 import { fetchHudIncomeBands, HudRequestError, listHudRegions } from "./hud-income-limits.js";
 
@@ -23,7 +22,7 @@ export function registerIncomeBandRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const requireAdministrator = administratorPreHandler(auth, persistence, settings);
   app.get(

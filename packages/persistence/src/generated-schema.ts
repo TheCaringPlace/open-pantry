@@ -2,6 +2,10 @@
 import type { Generated } from "kysely";
 
 export interface MigratedDatabase {
+  applicationSettings: {
+    key: string;
+    value: unknown;
+  };
   attachments: {
     id: string;
     originalName: string;

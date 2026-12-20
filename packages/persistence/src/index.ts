@@ -37,6 +37,7 @@ import { PeopleRepository } from "./repositories/people.js";
 import { PersonalAccessTokenRepository } from "./repositories/personal-access-tokens.js";
 import { ServiceCategoryRepository } from "./repositories/service-categories.js";
 import { ServiceDefinitionRepository } from "./repositories/service-definitions.js";
+import { SettingsRepository } from "./repositories/settings.js";
 import { TimeEntryRepository } from "./repositories/time-entries.js";
 import { UserRepository } from "./repositories/users.js";
 import { VisitRepository } from "./repositories/visits.js";
@@ -140,6 +141,7 @@ export interface Persistence {
   readonly personalAccessTokenRepository: PersonalAccessTokenRepository;
   readonly serviceCategoryRepository: ServiceCategoryRepository;
   readonly serviceDefinitionRepository: ServiceDefinitionRepository;
+  readonly settingsRepository: SettingsRepository;
   readonly timeEntryRepository: TimeEntryRepository;
   readonly userRepository: UserRepository;
   readonly visitRepository: VisitRepository;
@@ -186,6 +188,7 @@ export function createPersistence(databaseUrl: string): Persistence {
     personalAccessTokenRepository: new PersonalAccessTokenRepository(pool),
     serviceCategoryRepository: new ServiceCategoryRepository(db),
     serviceDefinitionRepository: new ServiceDefinitionRepository(db),
+    settingsRepository: new SettingsRepository(db),
     timeEntryRepository: new TimeEntryRepository(db, pool),
     userRepository: new UserRepository(db, pool),
     visitRepository: new VisitRepository(db),

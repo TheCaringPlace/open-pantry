@@ -1,24 +1,19 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { createPortalServer } from "@thecaringplace/open-pantry-portal-api/portal-server.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
-import { buildTrackerServerForTests } from "@thecaringplace/open-pantry-tracker-api/tracker-server.js";
+import { createTrackerServer } from "@thecaringplace/open-pantry-tracker-api/tracker-server.js";
 import { getOpenApiDocument } from "@thecaringplace/open-pantry-api-common/server/common.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const portalOutput = resolve(currentDirectory, "../packages/contracts/openapi/openapi.json");
 const trackerOutput = resolve(currentDirectory, "../apps/time-tracker/openapi/openapi.json");
 async function exportOpenApi(): Promise<void> {
-  const settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-openapi-"));
-  const settings = new SettingsStore(settingsDirectory);
   const closeApps: Array<() => Promise<void>> = [];
 
   try {
-    await settings.initialize();
     const persistenceFacade = {
       // OpenAPI generation registers routes but never reaches database-backed handlers.
       checkConnection: async () => undefined,
@@ -36,9 +31,9 @@ async function exportOpenApi(): Promise<void> {
     // The API is not invoked during OpenAPI generation; only route registration needs these stubs.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    const portalApp = createPortalServer(persistence, auth, settings);
+    const portalApp = createPortalServer(persistence, auth);
     closeApps.push(() => portalApp.close());
-    const trackerApp = buildTrackerServerForTests(persistence, settingsDirectory);
+    const trackerApp = createTrackerServer(persistence);
     closeApps.push(() => trackerApp.close());
 
     await Promise.all([portalApp.ready(), trackerApp.ready()]);
@@ -56,8 +51,6 @@ async function exportOpenApi(): Promise<void> {
     console.log(`Tracker OpenAPI written to ${trackerOutput}`);
   } finally {
     await Promise.all(closeApps.map((close) => close()));
-    settings.close();
-    await rm(settingsDirectory, { recursive: true, force: true });
   }
 }
 

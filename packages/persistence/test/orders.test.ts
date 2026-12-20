@@ -31,7 +31,7 @@ it("rolls back the visit when the stock update fails and lets the same order be 
       familySizeOptions: [size],
       categories: [category],
     };
-    const readCategories = async () => configuration;
+    await persistence.settingsRepository.writeProductCategories({ revision: null, configuration });
     const repository = persistence.orderRepository;
     const formId = randomUUID();
     const form = {
@@ -40,7 +40,7 @@ it("rolls back the visit when the stock update fails and lets the same order be 
       categoryIds: [category.id],
       facilityIds: ["pantry"],
     };
-    const readForms = async () => ({
+    await persistence.settingsRepository.writeOrderForms({
       revision: null,
       forms: [{ ...form, serviceId: "pantry-service" }],
     });
@@ -50,11 +50,7 @@ it("rolls back the visit when the stock update fails and lets the same order be 
       status: "on_hand" as const,
       quantity: 3,
     };
-    const created = await repository.changeProduct(
-      "pantry",
-      { kind: "create", product },
-      readCategories,
-    );
+    const created = await repository.changeProduct("pantry", { kind: "create", product });
     if (created.kind !== "saved") {
       throw new Error("Could not create fixture product.");
     }
@@ -93,35 +89,27 @@ it("rolls back the visit when the stock update fails and lets the same order be 
       create trigger reject_stock_update before update on products
         for each row execute function reject_stock_update();
     `);
-    await expect(
-      repository.complete(actualOrder, "volunteer", readCategories, readForms),
-    ).rejects.toThrow("stock update failed");
+    await expect(repository.complete(actualOrder, "volunteer")).rejects.toThrow(
+      "stock update failed",
+    );
     const visits = await database.query(`select id, status from visits`);
     expect(visits.rows).toEqual([{ id: order.id, status: "in_progress" }]);
     expect((await database.query(`select * from "visitAdministrations"`)).rows).toEqual([]);
     await expect(repository.getDraft(order.id, "volunteer")).resolves.toEqual(order);
-    expect(
-      (await repository.getSetup("pantry", readCategories, readForms))?.catalog.categories[0]
-        ?.products,
-    ).toEqual([beans]);
+    expect((await repository.getSetup("pantry"))?.catalog.categories[0]?.products).toEqual([beans]);
 
     await database.exec(`drop trigger reject_stock_update on products`);
-    await expect(
-      repository.complete(actualOrder, "volunteer", readCategories, readForms),
-    ).resolves.toEqual({
+    await expect(repository.complete(actualOrder, "volunteer")).resolves.toEqual({
       visitId: order.id,
       visitCompleted: true,
     });
-    await expect(
-      repository.complete(actualOrder, "volunteer", readCategories, readForms),
-    ).resolves.toEqual({
+    await expect(repository.complete(actualOrder, "volunteer")).resolves.toEqual({
       visitId: order.id,
       visitCompleted: true,
     });
-    expect(
-      (await repository.getSetup("pantry", readCategories, readForms))?.catalog.categories[0]
-        ?.products,
-    ).toEqual([{ ...beans, quantity: 2 }]);
+    expect((await repository.getSetup("pantry"))?.catalog.categories[0]?.products).toEqual([
+      { ...beans, quantity: 2 },
+    ]);
     await expect(repository.getDraft(order.id, "volunteer")).resolves.toBeNull();
     const completed = await database.query(
       `select "serviceId", "serviceName", quantity, "customFields", "order" is not null as "hasOrder" from "visitAdministrations"`,

@@ -13,7 +13,6 @@ import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import { registerIncomeBandRoutes } from "../settings/income-band-routes.js";
 import { registerConfigurationRoutes } from "../settings/configuration-routes.js";
 import { registerPersonalAccessTokenRoutes } from "./personal-access-token-routes.js";
@@ -35,7 +34,7 @@ declare module "fastify" {
 async function authenticatedContext(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
   request: FastifyRequest,
   allowPersonalAccessToken = true,
 ): Promise<AuthenticatedContext | undefined> {
@@ -99,7 +98,7 @@ async function authenticatedContext(
 export function accessPreHandler(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
   permission: AccessPermission | AccessPermission[],
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
@@ -120,7 +119,7 @@ export function accessPreHandler(
 export function resourceAccessPreHandler(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
   type: RecentItemType,
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
@@ -140,7 +139,7 @@ export function resourceAccessPreHandler(
 export function allAccessPreHandler(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
   permissions: AccessPermission[],
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
@@ -160,7 +159,7 @@ export function allAccessPreHandler(
 export function administratorPreHandler(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ) {
   return accessPreHandler(auth, persistence, settings, "manageSettings");
 }
@@ -168,7 +167,7 @@ export function administratorPreHandler(
 export function contentAccessPreHandler(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const permission: AccessPermission = request.method === "GET" ? "readContent" : "writeContent";
@@ -179,7 +178,7 @@ export function contentAccessPreHandler(
 export function operationsAccessPreHandler(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const permission: AccessPermission | AccessPermission[] =
@@ -191,7 +190,7 @@ export function operationsAccessPreHandler(
 export function fundraisingAccessPreHandler(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ) {
   return accessPreHandler(auth, persistence, settings, "manageFundraising");
 }
@@ -199,7 +198,7 @@ export function fundraisingAccessPreHandler(
 export function authenticatedPreHandler(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const context = await authenticatedContext(auth, persistence, settings, request);
@@ -214,7 +213,7 @@ export function authenticatedPreHandler(
 function sessionAuthenticatedPreHandler(
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const context = await authenticatedContext(auth, persistence, settings, request, false);
@@ -257,7 +256,7 @@ export function registerAuthManagementRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   app.get(
     "/me",

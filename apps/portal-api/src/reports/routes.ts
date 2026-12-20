@@ -26,14 +26,13 @@ import { z } from "zod";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { accessPreHandler } from "../auth/routes.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 
 export function registerReportRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const authorizeReports = accessPreHandler(auth, persistence, settings, "viewReports");
   const authorizeFinancials = accessPreHandler(auth, persistence, settings, "manageFinancials");

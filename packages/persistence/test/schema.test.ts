@@ -88,6 +88,7 @@ describe("PostgreSQL persistence schema", () => {
           { name: "001_baseline" },
           { name: "002_visit_administrations" },
           { name: "003_facility_products" },
+          { name: "004_application_settings" },
         ]);
         await persistence.migrate();
         expect((await database.query(`select * from kysely_migration order by name`)).rows).toEqual(
@@ -166,6 +167,7 @@ describe("PostgreSQL persistence schema", () => {
         { name: "001_baseline" },
         { name: "002_visit_administrations" },
         { name: "003_facility_products" },
+        { name: "004_application_settings" },
       ]);
     } finally {
       await close();
@@ -196,6 +198,7 @@ describe("PostgreSQL persistence schema", () => {
          order by table_name`,
       );
       expect(tables.rows.map(({ table_name }) => table_name)).toEqual([
+        "applicationSettings",
         "attachments",
         "campaigns",
         "clientBadges",

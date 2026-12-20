@@ -18,7 +18,6 @@ import {
   type PersistenceDatabase,
 } from "@thecaringplace/open-pantry-persistence";
 import { config } from "@thecaringplace/open-pantry-api-common/config.js";
-import { SettingsStore } from "../settings/settings-store.js";
 import type { InsertObject } from "kysely";
 
 const DEFAULTS = {
@@ -308,7 +307,7 @@ async function seed(counts: Counts): Promise<void> {
 
 async function seedUsingPersistence(persistence: Persistence, counts: Counts): Promise<void> {
   faker.seed(counts.seed);
-  const settings = new SettingsStore(config.settingsDirectory);
+  const settings = persistence.settingsRepository;
   const donationTypeField = resolveForms(await settings.readForms()).forms.donation.fields.find(
     ({ key }) => key === "type",
   );

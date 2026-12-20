@@ -28,7 +28,6 @@ import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import { z } from "zod";
 import { requirePantryAuthContext } from "../auth/auth-context.js";
 import { accessPreHandler } from "../auth/routes.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import {
   decodePaginationCursor,
   nextPaginationCursor,
@@ -48,7 +47,7 @@ export function registerOrderRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const writeContent = accessPreHandler(auth, persistence, settings, "writeContent");
   const readSetup = accessPreHandler(auth, persistence, settings, [
@@ -57,8 +56,6 @@ export function registerOrderRoutes(
   ]);
   const manage = accessPreHandler(auth, persistence, settings, "manageOperations");
   const orders = persistence.orderRepository;
-  const readCategories = async () => (await settings.readProductCategories()).configuration;
-  const readForms = () => settings.readOrderForms();
   const tags = ["orders"];
 
   app.get(
@@ -74,7 +71,7 @@ export function registerOrderRoutes(
     async () => {
       const [facilities, { forms }] = await Promise.all([
         persistence.facilityRepository.listActive(),
-        readForms(),
+        settings.readOrderForms(),
       ]);
       const assignedFacilityIds = new Set(forms.flatMap(({ facilityIds }) => facilityIds));
       return facilities.filter(({ id }) => assignedFacilityIds.has(id));
@@ -106,7 +103,7 @@ export function registerOrderRoutes(
       },
     },
     async ({ params }, reply) => {
-      const setup = await orders.getSetup(params.facilityId, readCategories, readForms);
+      const setup = await orders.getSetup(params.facilityId);
       return setup ?? sendProblem(reply, 404, "This order location is no longer active.");
     },
   );
@@ -121,7 +118,7 @@ export function registerOrderRoutes(
         response: { 200: orderFormsSettingsSchema },
       },
     },
-    () => orders.getOrderForms(readCategories, readForms),
+    () => orders.getOrderForms(),
   );
 
   app.put(
@@ -140,9 +137,7 @@ export function registerOrderRoutes(
       },
     },
     async ({ body }, reply) => {
-      const result = await orders.saveOrderForms(body, readCategories, readForms, (value) =>
-        settings.writeOrderForms(value),
-      );
+      const result = await orders.saveOrderForms(body);
       switch (result.kind) {
         case "invalid-location":
           return sendProblem(
@@ -198,12 +193,7 @@ export function registerOrderRoutes(
       },
     },
     async ({ body }, reply) => {
-      const result = await orders.saveProductCategories(
-        body,
-        () => settings.readProductCategories(),
-        (value) => settings.writeProductCategories(value),
-        readForms,
-      );
+      const result = await orders.saveProductCategories(body);
       if (result.kind === "in-use") {
         return sendProblem(
           reply,
@@ -263,11 +253,10 @@ export function registerOrderRoutes(
       },
     },
     async ({ params, body }, reply) => {
-      const result = await orders.changeProduct(
-        params.facilityId,
-        { kind: "create", product: body },
-        readCategories,
-      );
+      const result = await orders.changeProduct(params.facilityId, {
+        kind: "create",
+        product: body,
+      });
       return result.kind === "saved"
         ? reply.code(201).send(result.product)
         : productProblem(reply, result.kind);
@@ -292,11 +281,11 @@ export function registerOrderRoutes(
       },
     },
     async ({ params, body }, reply) => {
-      const result = await orders.changeProduct(
-        params.facilityId,
-        { kind: "update", id: params.productId, ...body },
-        readCategories,
-      );
+      const result = await orders.changeProduct(params.facilityId, {
+        kind: "update",
+        id: params.productId,
+        ...body,
+      });
       return result.kind === "saved" ? result.product : productProblem(reply, result.kind);
     },
   );
@@ -319,7 +308,7 @@ export function registerOrderRoutes(
       },
     },
     async ({ params, body }, reply) => {
-      const result = await orders.importProducts(params.facilityId, body, readCategories);
+      const result = await orders.importProducts(params.facilityId, body);
       if (result.kind === "missing-facility") {
         return productProblem(reply, result.kind);
       }
@@ -353,11 +342,11 @@ export function registerOrderRoutes(
       },
     },
     async ({ params, query }, reply) => {
-      const result = await orders.changeProduct(
-        params.facilityId,
-        { kind: "delete", id: params.productId, revision: query.revision },
-        readCategories,
-      );
+      const result = await orders.changeProduct(params.facilityId, {
+        kind: "delete",
+        id: params.productId,
+        revision: query.revision,
+      });
       if (result.kind === "deleted") {
         return reply.code(204).send();
       }
@@ -473,12 +462,7 @@ export function registerOrderRoutes(
       },
     },
     async (request, reply) => {
-      const result = await orders.complete(
-        request.body,
-        requirePantryAuthContext(request).user.id,
-        readCategories,
-        readForms,
-      );
+      const result = await orders.complete(request.body, requirePantryAuthContext(request).user.id);
       return result.visitId === undefined
         ? sendProblem(reply, 409, result.error)
         : reply.code(201).send(result);

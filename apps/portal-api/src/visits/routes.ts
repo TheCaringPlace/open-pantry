@@ -22,7 +22,6 @@ import { z } from "zod";
 import { contentAccessPreHandler, resourceAccessPreHandler } from "../auth/routes.js";
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import {
   decodePaginationCursor,
   nextPaginationCursor,
@@ -35,7 +34,7 @@ export function registerVisitRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const authorize = contentAccessPreHandler(auth, persistence, settings);
 

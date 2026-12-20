@@ -16,14 +16,12 @@ import type { PersistenceDatabase } from "@thecaringplace/open-pantry-persistenc
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { registerAttachmentRoutes } from "@thecaringplace/open-pantry-portal-api/attachments/routes.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { connectTestPersistence } from "./support/persistence.js";
 
 describe("attachments API", () => {
   let database: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
-  let settingsDirectory: string;
   let storageDirectory: string;
   let actorId = "reader-1";
   let actorRole = "reader";
@@ -66,10 +64,8 @@ describe("attachments API", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-attachments-settings-test-"));
     storageDirectory = await mkdtemp(join(tmpdir(), "pantry-attachments-storage-test-"));
-    const settings = new SettingsStore(settingsDirectory);
-    await settings.initialize();
+    const settings = persistence.settingsRepository;
     await settings.writeRoleAccess({
       roles: [
         { id: "reader", label: "Reader", permissions: ["readContent"] },
@@ -88,9 +84,6 @@ describe("attachments API", () => {
     await app.close();
     await closePersistence?.();
     await db.destroy();
-    if (settingsDirectory) {
-      await rm(settingsDirectory, { recursive: true, force: true });
-    }
     if (storageDirectory) {
       await rm(storageDirectory, { recursive: true, force: true });
     }

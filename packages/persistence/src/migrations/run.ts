@@ -3,6 +3,7 @@ import { Migrator } from "kysely/migration";
 import { up as baseline } from "./baseline.js";
 import { up as visitAdministrations } from "./visit-administrations.js";
 import { up as facilityProducts } from "./facility-products.js";
+import { up as applicationSettings } from "./application-settings.js";
 
 export async function migrateDatabase<Database>(db: Kysely<Database>): Promise<void> {
   const migrator = new Migrator({
@@ -12,6 +13,7 @@ export async function migrateDatabase<Database>(db: Kysely<Database>): Promise<v
         "001_baseline": { up: baseline },
         "002_visit_administrations": { up: visitAdministrations },
         "003_facility_products": { up: facilityProducts },
+        "004_application_settings": { up: applicationSettings },
       }),
     },
   });

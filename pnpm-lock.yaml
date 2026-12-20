@@ -285,9 +285,6 @@ importers:
       pg:
         specifier: 'catalog:'
         version: 8.23.1
-      pino:
-        specifier: 10.4.0
-        version: 10.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7

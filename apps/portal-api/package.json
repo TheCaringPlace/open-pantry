@@ -28,7 +28,6 @@
     "kysely": "catalog:",
     "nodemailer": "^10.6.3",
     "pg": "catalog:",
-    "pino": "10.4.0",
     "zod": "catalog:"
   },
   "devDependencies": {

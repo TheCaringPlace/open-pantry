@@ -13,7 +13,6 @@ import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-comm
 import { sendProblem } from "@thecaringplace/open-pantry-api-common/http/problem.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import { fundraisingAccessPreHandler } from "../auth/routes.js";
-import type { SettingsStore } from "../settings/settings-store.js";
 import { createAuditedRecord } from "../shared/audited-record.js";
 import { z } from "zod";
 
@@ -55,7 +54,7 @@ export function registerCampaignRoutes(
   app: PantryFastifyInstance,
   auth: PantryAuth,
   persistence: Persistence,
-  settings: SettingsStore,
+  settings: Persistence["settingsRepository"],
 ): void {
   const authorize = fundraisingAccessPreHandler(auth, persistence, settings);
 

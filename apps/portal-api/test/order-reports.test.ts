@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
-import { reportsConfigurationSchema } from "@thecaringplace/open-pantry-contracts";
+import type { ReportsConfiguration } from "@thecaringplace/open-pantry-contracts";
 import type { Persistence } from "@thecaringplace/open-pantry-persistence";
 import { afterAll, beforeAll, it } from "vitest";
-import defaultReports from "../src/reports/default-reports.json" with { type: "json" };
 import { connectTestPersistence } from "./support/persistence.js";
 
 const database = new PGlite();
-const configuration = reportsConfigurationSchema.parse(defaultReports);
+let configuration: ReportsConfiguration;
 let persistence: Persistence;
 let closePersistence: (() => Promise<void>) | undefined;
 
@@ -16,6 +15,7 @@ beforeAll(async () => {
   persistence = connection.persistence;
   closePersistence = connection.close;
   await persistence.migrate();
+  configuration = await persistence.settingsRepository.readReports();
   await database.exec(`
     INSERT INTO facilities (id, name, timezone, services, hours) VALUES
       ('north', 'Renamed north pantry', 'America/Los_Angeles', '[]', '{}'),

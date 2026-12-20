@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, it } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import {
   defaultBranding,
   defaultIncomeBandSettings,
@@ -15,21 +16,25 @@ import {
   type IncomeBandSettings,
   type RoleAccessSettings,
 } from "@thecaringplace/open-pantry-contracts";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
+import type { Persistence } from "../src/index.js";
+import { connectTestDatabase } from "./support/database.js";
 
-void describe("SettingsStore", () => {
-  let directory: string;
-  let settings: SettingsStore;
+describe("Settings repository", () => {
+  const database = new PGlite();
+  let settings: Persistence["settingsRepository"];
+  let close: (() => Promise<void>) | undefined;
 
-  beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), "pantry-settings-"));
-    settings = new SettingsStore(directory);
-    await settings.initialize();
+  beforeAll(async () => {
+    const connection = await connectTestDatabase(database);
+    close = connection.close;
+    await connection.persistence.migrate();
+    settings = connection.persistence.settingsRepository;
   });
 
-  afterEach(async () => {
-    settings.close();
-    await rm(directory, { recursive: true, force: true });
+  afterAll(async () => close?.());
+
+  beforeEach(async () => {
+    await database.exec('truncate "applicationSettings"');
   });
 
   it("returns default branding and persists branding updates", async () => {
@@ -40,19 +45,34 @@ void describe("SettingsStore", () => {
     assert.deepEqual(await settings.readBranding(), updated);
   });
 
-  it("caches settings reads until this store writes a newer value", async () => {
-    const cached = await settings.readBranding();
-    const externalUpdate = { ...defaultBranding, pantryName: "External Update" };
-    await writeFile(join(directory, "branding.json"), JSON.stringify(externalUpdate));
+  it("imports legacy settings once, preserves database values, and retries after invalid input", async ({
+    onTestFinished,
+  }) => {
+    const directory = await mkdtemp(join(tmpdir(), "pantry-settings-"));
+    onTestFinished(() => rm(directory, { recursive: true, force: true }));
+    const options = { allowMissingDirectory: false };
+    const branding = { ...defaultBranding, pantryName: "Saved in PostgreSQL" };
+    const forms = { forms: [] };
+    const formsFile = join(directory, "forms.json");
+    await settings.writeBranding(branding);
+    await writeFile(join(directory, "branding.json"), JSON.stringify(defaultBranding));
+    await writeFile(formsFile, JSON.stringify(forms));
+    await writeFile(join(directory, "attachments.json"), "not JSON");
 
-    assert.deepEqual(await settings.readBranding(), cached);
+    await assert.rejects(() => settings.importLegacyFiles(directory, options), /attachments\.json/);
+    const rows = await database.query('select key from "applicationSettings"');
+    assert.deepEqual(rows.rows, [{ key: "branding" }]);
 
-    const updated = { ...defaultBranding, pantryName: "Store Update" };
-    await settings.writeBranding(updated);
-    assert.deepEqual(await settings.readBranding(), updated);
+    await rm(join(directory, "attachments.json"));
+    assert.deepEqual(await settings.importLegacyFiles(directory, options), ["forms"]);
+    assert.deepEqual(await settings.readForms(), forms);
+    assert.deepEqual(await settings.readBranding(), branding);
+
+    await writeFile(formsFile, "not JSON");
+    assert.equal(await settings.importLegacyFiles(directory, options), null);
   });
 
-  it("does not expose mutable cached values to callers", async () => {
+  it("does not expose mutable defaults to callers", async () => {
     const branding = await settings.readBranding();
     branding.pantryName = "Unsaved Mutation";
 
@@ -296,7 +316,6 @@ void describe("SettingsStore", () => {
       await settings.writeIncomeBands(defaultIncomeBandSettings),
       defaultIncomeBandSettings,
     );
-    settings.close();
     assert.deepEqual(await settings.readIncomeBands(), defaultIncomeBandSettings);
   });
 
@@ -328,7 +347,10 @@ void describe("SettingsStore", () => {
         { id: "custom_helper", label: "Custom helper", permissions: ["manageUsers"] },
       ],
     };
-    await writeFile(join(directory, "role-access.json"), JSON.stringify(persisted));
+    await database.query('insert into "applicationSettings" (key, value) values ($1, $2)', [
+      "role-access",
+      JSON.stringify(persisted),
+    ]);
 
     const roles = await settings.readRoleAccess();
     assert.deepEqual(
@@ -336,8 +358,12 @@ void describe("SettingsStore", () => {
       ["volunteer", "custom_helper"],
     );
     assert.deepEqual(
-      JSON.parse(await readFile(join(directory, "role-access.json"), "utf8")),
-      persisted,
+      (
+        await database.query('select value from "applicationSettings" where key = $1', [
+          "role-access",
+        ])
+      ).rows,
+      [{ value: persisted }],
     );
   });
 

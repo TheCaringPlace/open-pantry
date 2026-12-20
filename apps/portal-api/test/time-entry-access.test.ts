@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterAll as after, beforeAll as before, describe, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import {
@@ -13,11 +10,14 @@ import Fastify from "fastify";
 import { Kysely } from "kysely";
 import { PGliteDialect } from "kysely-pglite-dialect";
 import { allAccessPermissions, defaultFacilityHours } from "@thecaringplace/open-pantry-contracts";
-import { jsonb, type PersistenceDatabase } from "@thecaringplace/open-pantry-persistence";
+import {
+  jsonb,
+  type Persistence,
+  type PersistenceDatabase,
+} from "@thecaringplace/open-pantry-persistence";
 import { permissionsForRole } from "@thecaringplace/open-pantry-portal-api/auth/permissions.js";
 import type { PantryAuth } from "@thecaringplace/open-pantry-auth";
 import type { PantryFastifyInstance } from "@thecaringplace/open-pantry-api-common/http/fastify.js";
-import { SettingsStore } from "@thecaringplace/open-pantry-portal-api/settings/settings-store.js";
 import { registerTimeEntryAdminRoutes } from "@thecaringplace/open-pantry-portal-api/time-tracking/admin-routes.js";
 import { connectTestPersistence } from "./support/persistence.js";
 
@@ -25,8 +25,7 @@ describe("time-entry read access", () => {
   let pglite: PGlite;
   let db: Kysely<PersistenceDatabase>;
   let app: PantryFastifyInstance;
-  let settings: SettingsStore;
-  let settingsDirectory: string;
+  let settings: Persistence["settingsRepository"];
   let currentRole = "viewer";
   let closePersistence: (() => Promise<void>) | undefined;
 
@@ -159,9 +158,7 @@ describe("time-entry read access", () => {
     };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const auth = fakeAuth as unknown as PantryAuth;
-    settingsDirectory = await mkdtemp(join(tmpdir(), "pantry-time-entry-access-test-"));
-    settings = new SettingsStore(settingsDirectory);
-    await settings.initialize();
+    settings = persistence.settingsRepository;
     await settings.writeRoleAccess({
       roles: [
         { id: "volunteer", label: "Volunteer", permissions: [] },
@@ -191,7 +188,6 @@ describe("time-entry read access", () => {
     await app.close();
     await closePersistence?.();
     await db.destroy();
-    await rm(settingsDirectory, { recursive: true, force: true });
   });
 
   it("limits read-only users to their own entries, including targeted reads", async () => {
