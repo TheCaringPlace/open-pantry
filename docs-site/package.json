@@ -1,0 +1,19 @@
+{
+  "name": "@thecaringplace/open-pantry-docs",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro dev",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "7.4.0",
+    "@astrojs/starlight": "0.43.3",
+    "astro": "7.5.2",
+    "sharp": "0.35.6",
+    "unist-util-visit": "5.2.0"
+  }
+}

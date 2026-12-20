@@ -1,122 +1,59 @@
-# Solution Design
+---
+title: Solution design
+---
 
-## 1. Scope and purpose
+# Solution design
 
-Open Pantry is an application for staff to manage pantry client and household records, record visits and services, administer staff accounts and application settings, and produce operational reports. It also provides a focused time-tracking application for volunteers.
+Open Pantry is a self-hosted application for running a pantry. The [user guide](user-guide.md) walks through day-to-day tasks; this page explains how the application is organized and where it enforces its rules. For hosting and backups, see [Deployment](deployment.md).
 
-The system has two browser interfaces, two independently composed Fastify services, and one shared PostgreSQL database:
+## Browser apps and services
 
-- **Portal** — authenticated staff workflows and administration.
-- **Time Tracker** — facility-scoped volunteer lookup and clock-in/clock-out.
+| Browser app  | Source              | Used for                                                                                                            | HTTP service                     |
+| ------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Portal       | `apps/portal`       | People and households, visits, orders and stock, volunteer hours, reports, fundraising, budgets, and administration | Portal API (`apps/portal-api`)   |
+| Time Tracker | `apps/time-tracker` | Volunteer registration, lookup by badge or name and birthday, and clock-in/clock-out                                | Tracker API (`apps/tracker-api`) |
 
-The boundaries in this document are the application's interfaces, domain behavior, data, and application-level access controls. Hosting, DNS, TLS, VPN, container operations, organization-wide identity services, backups, and infrastructure monitoring are outside this design.
+Both browser apps use Preact and Vite. In Compose, each Fastify service serves its frontend at `/` and its own endpoints under `/api/`, including its app's branding. The reverse proxy directs traffic by hostname to keep these two origins separate.
 
-### Application scope
+The APIs share a PostgreSQL database and call repositories in `packages/persistence` rather than querying application tables directly from routes. `packages/contracts` defines the Zod schemas, `packages/api-client` provides the typed HTTP client, `packages/api-common` provides common Fastify and configuration helpers, and `packages/ui` contains shared browser components. The APIs expose `/api/health/live`, `/api/health/ready`, and `/api/openapi.json` on their respective service origins and use Problem Details for API errors.
 
-The application currently supports client and household records, facilities, service categories and definitions, visits, volunteer time entries, user and role administration, application configuration, and configurable operational reports. It is designed for the workflows represented by those entities and screens—not as a general-purpose human-services case-management suite.
+The one-shot initializer prepares the database schema, imports legacy JSON settings when present, runs Better Auth migrations, and creates the first administrator when no users exist. The separate auto-clockout worker uses a PostgreSQL advisory lock so only one worker processes due clock-outs at a time.
 
-Inventory, purchasing, donations, stock management, barcode fulfillment, online ordering, a client-facing portal, volunteer scheduling, and cross-organization or multi-tenant operations are not part of the current application.
+## Records and workflows
 
-## 2. Application architecture
+| Area                       | How it works                                                                                                                                                                                                                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| People                     | One person can have multiple participation roles, such as client, volunteer, or donor. A client profile includes household members. A volunteer record can exist without a login and can be linked to a Portal account for personal access.                                                                                              |
+| Visits and services        | A visit belongs to one client, can name a volunteer performer, and contains its service administrations. It can be in progress, completed, or cancelled. Service frequency checks against prior non-cancelled visits are advisory; the API does not block saving a visit on an eligibility warning. Deleting a visit removes the record. |
+| Orders and inventory       | Order forms are assigned to facilities and define the available product categories and family-size limits. Staff save an order draft against an in-progress visit, then complete checkout. Checkout deducts stock for tracked products in the same transaction and can also complete the visit.                                          |
+| Volunteer time             | An entry associates a volunteer with a facility. Clock operations protect against duplicate open shifts. The worker applies automatic clock-outs using the facility's timezone and configured hours.                                                                                                                                     |
+| Fundraising and financials | A donation links to a person with a donor role and may be assigned to a campaign. Financials manages annual budgets and income and expense summaries.                                                                                                                                                                                    |
 
-```text
-Staff browser ─ Portal (Preact + Vite) ─ Portal Fastify service ─┐
-                                                                  ├── PostgreSQL
-Volunteer device ─ Time Tracker (Preact + Vite) ─ Tracker Fastify ┘
-                                                        │
-                          Init job ─ schema/auth/settings/bootstrap
-                          Auto-clockout worker ─ time-entry processing
-```
+PostgreSQL stores operational and authentication records. Settings such as branding, form fields, role permissions, and report definitions are validated and stored as JSONB, one row per settings group. The Time Tracker reads public branding from the database. Attachment metadata is stored in PostgreSQL and uploaded file contents are stored separately by Portal. Record timestamps and actor fields are not an append-only audit history.
 
-- **Portal:** `apps/portal` is the authenticated staff application. It uses shared UI components, the generated API client, and shared contracts.
-- **Time Tracker:** `apps/time-tracker` is a separate, focused browser application served by the Tracker Fastify service. It does not expose client or household search.
-- **Portal service:** `apps/api` runs the authenticated Portal composition, serves the Portal bundle, and registers staff, administrative, and reporting routes. It also generates facility-scoped Time Tracker setup codes.
-- **Tracker service:** the same API codebase runs a separate composition and serves the Time Tracker bundle, registering only branding and kiosk facilities/setup/volunteer-lookup/clock-in/clock-out routes. It does not receive the Better Auth secret and reads public branding from PostgreSQL.
-- **Shared HTTP behavior:** both services share health and error handling, Zod route contracts, OpenAPI 3.1 publication, and RFC 9457-style problem responses. The Portal API uses `/api/*`; Tracker kiosk endpoints use `/api/time-tracking/*`. A same-host ingress must route that more-specific kiosk API prefix to Tracker before sending other `/api/*` traffic to Portal.
-- **Shared packages:** `packages/contracts` defines domain and API schemas; `packages/api-client` provides the typed client; `packages/ui` contains shared Preact UI controls; `packages/persistence` provides the typed Kysely/PostgreSQL adapter.
-- **Persistence:** PostgreSQL stores application records and Better Auth data. Both services connect to the same database using a restricted application role. Application table definitions and validation are maintained in the persistence and contract packages.
-- **Application configuration:** branding, forms, income bands, role access, and related settings are validated and stored as JSONB in PostgreSQL, with one row per settings group. Configuration import/export is supported.
-- **Initialization:** a one-shot process ensures the application schema, imports legacy JSON settings once when present, runs Better Auth migrations, and creates the bootstrap administrator when the authentication database is empty. Long-running web services do not perform schema migrations or administrator bootstrap at startup.
-- **Automatic clock-out worker:** a separate process handles automatic clock-outs. A PostgreSQL advisory lock enforces singleton ownership across replicas.
+## Authentication and authorization
 
-The server-side services are the authority for authentication, authorization, validation, and persistence. The two browser apps are presentation layers, not independent sources of business rules. Portal and Tracker have separate HTTP route surfaces while sharing domain persistence and selected packages.
+The Portal uses Better Auth for email/password sign-in, with public sign-up disabled and sessions stored in PostgreSQL. The configured session lifetime is 12 hours. Password setup and reset emails depend on the deployment's mail configuration. Personal API tokens inherit the current permissions of the issuing account.
 
-## 3. User-facing applications
+The fixed `admin` role has all permissions. The default `manager` role can read and write content and manage operations and fundraising; the default `volunteer` role has no general Portal content permissions. The API enforces permissions even if the UI hides the corresponding actions.
 
-### Portal
+| Permission          | What it covers                                                                                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readContent`       | View common operational records such as clients and visits.                                                                                                                        |
+| `writeContent`      | Edit operational records and take orders; includes content read access.                                                                                                            |
+| `manageOperations`  | Maintain facilities, service definitions, products and order forms; generate kiosk setup codes.                                                                                    |
+| `manageFundraising` | Manage campaigns and donations.                                                                                                                                                    |
+| `manageUsers`       | Administer Portal accounts and roles, link accounts to volunteers, and extend time-entry administration to other volunteers where the required content permission is also present. |
+| `manageSettings`    | Maintain branding, fields, and income bands. Configuration import also requires `manageUsers`; configuration export is admin-only.                                                 |
+| `viewReports`       | Run operational reports. Importing or exporting report definitions also requires `manageSettings`.                                                                                 |
+| `manageFinancials`  | Manage budgets and financial summaries.                                                                                                                                            |
 
-The Portal provides authenticated staff pages for:
+A signed-in user can see their own volunteer profile and time entries when their account is linked. For staff time-entry screens, `readContent` permits viewing and `writeContent` permits changes; without `manageUsers`, access remains limited to the caller's linked volunteer record.
 
-- People, household members, and visits.
-- Facilities, service categories, and service definitions.
-- Visits and service administrations.
-- User/account management and volunteer time entries.
-- Configured operational reports, with CSV export and browser print/save-as-PDF.
-- Application administration: branding, forms and supported custom fields, income bands, role access, configuration import/export, and personal access tokens.
-- User profile and password setup.
+The Time Tracker uses facility-scoped setup credentials rather than Portal sessions. An authorized staff member generates a short-lived setup code for an active facility, and the browser stores the resulting facility credential for future use. The Tracker API validates the facility and issues short-lived credentials for volunteer clock-in and clock-out.
 
-Pages are loaded through the Portal's route structure. Access decisions are enforced by the API; hiding a page or control is not an authorization boundary.
+## Configurable reports
 
-### Time Tracker
+Report catalogs are versioned JSON. See the [bundled report definitions](../packages/persistence/src/repositories/default-reports.json) for examples. A report contains named SQL queries and sections such as headings, metrics, charts, and tables. Metrics, charts, and tables reference a named query and its result fields.
 
-The Time Tracker is a kiosk-style workflow, not a second authenticated staff portal. Setup selects an active facility and uses a setup code; the browser retains the resulting signed setup configuration in local storage. A volunteer is looked up using last name and birthday month/day, then clocks in or out through short-lived signed credentials. The app does not provide client or household lookup.
-
-The API validates the facility and volunteer context, prevents duplicate open shifts, uses transactional row locking for clock operations, and calculates automatic clock-out from facility timezone and hours. A separately deployed background worker processes automatic clock-outs; the Portal and Tracker request-serving processes do not start a copy of that worker.
-
-## 4. Domain model and stored data
-
-The shared contracts in `packages/contracts` describe the application entities. PostgreSQL holds the operational records; the main managed tables are:
-
-| Entity                                | Current application purpose                                                                                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `people`                              | Client and volunteer profiles, including identity/contact details, supported custom fields, optional facility association, and client income/expense information. |
-| `householdMembers`                    | Additional household-member records linked to a person, with demographics, relationship, and active status.                                             |
-| `facilities`                          | Service locations, including active status, timezone, and operating hours used by time tracking.                                                       |
-| `serviceCategories`                   | Service grouping and per-client frequency configuration.                                                                                               |
-| `serviceDefinitions`                  | Individual services belonging to a category.                                                                                                           |
-| `visits`                              | An encounter for one client, with date/time, volunteer performer, status, legacy identifier, supported custom fields, and its service administrations. |
-| `volunteers`                          | Volunteer profiles and volunteer-specific contact details, with an optional one-to-one link to a login account.                                        |
-| `timeEntries`                         | Volunteer time associated with a volunteer and facility, including clock timestamps, automatic-clock-out information, and logged duration.             |
-| Better Auth `user` and related tables | Staff login profiles, authentication credentials, sessions, and related authentication state.                                                          |
-
-Service administrations are stored as an array within the visit record; they are not currently a separate service-administration table. Each item records the service, display name, quantity, and supported custom fields. Visits support `in_progress`, `completed`, and `cancelled` statuses.
-
-Household composition is stored inline with each person’s profile as related household-member rows; there is no standalone household record. Login users and volunteer profiles are distinct entities; a volunteer can exist without a login, and an optional link grants the account access to that volunteer's own profile and time entries.
-
-Records may include created/updated timestamps and actor metadata. These fields provide record metadata, not a complete append-only audit history.
-
-## 5. Authentication and application authorization
-
-Authentication is embedded in the API using Better Auth. The application uses email/password accounts, disables public sign-up, and stores sessions in PostgreSQL. The configured session lifetime is 12 hours. Password setup email is sent through the configured email provider; the application does not operate its own mail server.
-
-Portal access is assigned through configurable roles. The fixed `admin` role has every permission and cannot be changed. By default, `manager` can read and change content and manage operations; `volunteer` has no Portal content permissions. Users with `manageUsers` can change other roles in **Admin → Roles & permissions**. Role names do not themselves grant access; the assigned permissions do.
-
-| Permission         | What it allows in the Portal                                                                                                                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readContent`      | View people, household-member, and visit records, plus facilities and service categories/types. Managing volunteer profiles requires `manageOperations`.                                                              |
-| `writeContent`     | Create, update, and delete people, household-member, visit, and time-entry records. It also satisfies `readContent`.                                                                                                  |
-| `manageOperations` | Create and maintain facilities, service categories/types, and volunteer profiles; generate facility Time Tracker setup codes. It also allows reading those operational lists.                                           |
-| `manageUsers`      | Create and administer Portal users and roles, link users to volunteer profiles, and extend time-entry administration to other volunteers. This permission alone does not grant access to content or time-entry screens. |
-| `manageSettings`   | Change branding, supported fields, and income bands. Configuration import also requires `manageUsers`; configuration export is admin-only. Importing or exporting report definitions also requires `viewReports`.       |
-| `viewReports`      | View and run reports.                                                                                                                                                                                                   |
-| `manageFinancials` | Use the Financials area to manage budgets and financial summaries.                                                                                                                                                      |
-
-Time-entry access has an additional personal-scope rule. Any signed-in user can see their own volunteer profile and personal time entries if their account is linked to a volunteer. For the staff time-entry screens, `readContent` is required to view entries and `writeContent` to change them. Without `manageUsers`, these screens are restricted to the signed-in user's own linked volunteer record; `manageUsers` permits access to other volunteers' entries, but does not replace the required content permission.
-
-## 6. Visits, services, and time-entry behavior
-
-### Visits and service eligibility
-
-The API provides a visit-eligibility read/check endpoint that evaluates configured service frequency against prior non-cancelled visits. The Portal uses this to warn staff when a service appears outside its configured frequency. **These warnings are deliberately advisory:** staff may continue and save the visit despite a warning. Visit creation and update validate referenced clients, services, and performers in a transaction, but do not call the eligibility check as a blocking rule. The implementation does not retain a rule-version/result snapshot for each administration.
-
-Visit deletion is currently a hard delete. Although visit statuses include `cancelled`, the application does not implement a general append-only correction or void-and-replace history for visit changes. These are current implementation constraints, not guarantees of a mature audit or eligibility-control workflow.
-
-### Volunteer time
-
-Visits identify their performer through an optional volunteer association. Time entries are associated with a volunteer and facility. The API handles clock-in/clock-out with transaction and duplicate-open-shift protections. Facility timezone and configured hours are used for automatic clock-out. Time tracking is a focused operational workflow; it is not a volunteer scheduling, recruitment, qualification, or shift-management module.
-
-## 7. Reports and API behavior
-
-Reports are versioned JSON. See the [bundled defaults](../packages/persistence/src/repositories/default-reports.json) for examples. Structure: `format`, `version`, and `reports[]`; each report has `id`, `title`, `description`, `queries[]` (`id`, `sql`), and `sections[]` (`heading`, `metric`, `chart`, or `table`). Metric, chart, and table sections reference a named query and its result fields.
-
-`viewReports` allows running reports; import/export also requires `manageSettings`. SQL is trusted configuration, executed read-only with a timeout. Reports accept up to 10 years and an optional facility; the Portal supports CSV and print/PDF export.
+The API executes report queries read-only with a timeout. Reports take a date range of up to 10 years and an optional facility filter. The Portal supports CSV and browser print/PDF export.
