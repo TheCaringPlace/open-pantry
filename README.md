@@ -31,6 +31,7 @@ Open the [Portal](http://localhost:5173/) or [Time Tracker](http://localhost:517
 Browse the [Open Pantry documentation site](https://thecaringplace.github.io/open-pantry/), or read the guides in this repository:
 
 - [User guide](docs/user-guide.md)
+- [Food pantry software comparison](docs/feature-comparison.md)
 - [Development setup](docs/development.md)
 - [Deployment options](docs/deployment.md)
 - [Environment variables](docs/environment-variables.md)

@@ -536,8 +536,7 @@ export function registerUserRoutes(
         password: randomBytes(32).toString("base64url"),
         name: input.name,
       });
-      const profile = profileForCreate(input, user.id, actorId);
-      const created = await persistence.userRepository.updateOrThrow(user.id, profile);
+      let invited = false;
       try {
         await auth.api.requestPasswordReset({
           body: {
@@ -545,15 +544,75 @@ export function registerUserRoutes(
             redirectTo: new URL("/set-password", config.publicAppUrl).toString(),
           },
         });
+        invited = true;
       } catch (reason) {
         request.log.error({ err: reason, userId: user.id }, "User created but setup email failed");
+      }
+      // A new account cannot sign in until the user sets their own password, so the status
+      // records whether the invitation email actually reached them.
+      const profile = profileForCreate(
+        { ...input, status: invited ? "active" : "pending_invitation" },
+        user.id,
+        actorId,
+      );
+      const created = await persistence.userRepository.updateOrThrow(user.id, profile);
+      if (!invited) {
         return sendProblem(
           reply,
           503,
-          "The user was created, but the password setup email could not be sent. Resolve email delivery, then ask them to use Forgot your password on the sign-in page.",
+          "The user was created, but the password setup email could not be sent. The account stays in the pending invitation state and cannot sign in until you resend the invitation or change its status.",
         );
       }
       return reply.code(201).send({ user: userSchema.parse(created) });
+    },
+  );
+
+  app.post(
+    "/users/:id/resend-invite",
+    {
+      schema: {
+        tags: ["users"],
+        params: idParams,
+        response: {
+          200: userDetailResponseSchema,
+          404: problemDetailsSchema,
+          409: problemDetailsSchema,
+          503: problemDetailsSchema,
+        },
+      },
+      preHandler: authorizeUsers,
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const existing = await persistence.userRepository.getById(id);
+      if (!existing) {
+        return sendProblem(reply, 404, "The user was not found.");
+      }
+      const current = userSchema.parse(existing);
+      if (current.status !== "pending_invitation") {
+        return sendProblem(reply, 409, "Only pending invitations can be resent.");
+      }
+      try {
+        await auth.api.requestPasswordReset({
+          body: {
+            email: current.email,
+            redirectTo: new URL("/set-password", config.publicAppUrl).toString(),
+          },
+        });
+      } catch (reason) {
+        request.log.error({ err: reason, userId: id }, "Invitation email could not be sent");
+        return sendProblem(
+          reply,
+          503,
+          "The invitation email could not be sent. Check email delivery and try again.",
+        );
+      }
+      const updated = await persistence.userRepository.update(id, {
+        status: "active",
+        updatedBy: requirePantryAuthContext(request).user.id,
+        updatedAt: new Date().toISOString(),
+      });
+      return { user: userSchema.parse(updated ?? existing) };
     },
   );
 

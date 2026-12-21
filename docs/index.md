@@ -18,6 +18,8 @@ Working on the application itself? Start with [Development setup](development.md
 
 ## Why choose Open Pantry?
 
+See the [food pantry software comparison](feature-comparison.md) for a side-by-side look at intake, ordering, inventory, volunteer tools, and costs.
+
 - **Make more room in the budget for food and supplies.** Open Pantry has no subscription or per-user fees. If you already have hosting and someone to maintain it, replacing paid cloud software can reduce what you spend on software. Your organization still needs to plan for [hosting, updates, and backups](deployment.md).
 - **Give returning households more continuity.** Staff can see which services a household has received and pick up from there without searching through separate records.
 - **Start reports with records you already have.** Visits, services, and volunteer hours are recorded as the work happens. When pantry leads need to explain how many people they served or how much volunteer time went into that work, they can start with those records.

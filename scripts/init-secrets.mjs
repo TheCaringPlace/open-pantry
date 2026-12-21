@@ -15,6 +15,7 @@ let env = await readFile(examplePath, "utf8");
 const generated = {
   POSTGRES_PASSWORD: randomBytes(32).toString("hex"),
   APP_DB_PASSWORD: randomBytes(32).toString("hex"),
+  REPORT_DB_PASSWORD: randomBytes(32).toString("hex"),
   BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
   TIME_TRACKER_TOKEN_SECRET: randomBytes(32).toString("hex"),
   BADGE_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
@@ -26,6 +27,10 @@ for (const [key, value] of Object.entries(generated)) {
 env = env.replace(
   "DATABASE_URL=postgres://pantry_app:CHANGE_ME@127.0.0.1:5433/pantry",
   `DATABASE_URL=postgres://pantry_app:${generated.APP_DB_PASSWORD}@127.0.0.1:5433/pantry`,
+);
+env = env.replace(
+  "REPORT_DATABASE_URL=postgres://pantry_reports:CHANGE_ME@127.0.0.1:5433/pantry",
+  `REPORT_DATABASE_URL=postgres://pantry_reports:${generated.REPORT_DB_PASSWORD}@127.0.0.1:5433/pantry`,
 );
 await writeFile(envPath, env, { mode: 0o600, flag: "wx" });
 await chmod(envPath, 0o600);

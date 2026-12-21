@@ -1,13 +1,25 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { config } from "../config.js";
+import { config, requireSecret } from "../config.js";
 
 const issuer = "pantry-manager";
 const audience = "pantry-time-tracker";
-const developmentSecret = "local-development-only-secret-change-before-deploy";
-const signingKey = createHmac("sha256", config.timeTrackerTokenSecret ?? developmentSecret)
-  .update("pantry-time-tracker-jwt-v1")
-  .digest();
+
+// The signing key has no development fallback: the first sign or verify fails fast when
+// TIME_TRACKER_TOKEN_SECRET is unset so a misconfigured deployment cannot issue or accept
+// credentials signed with a public secret.
+let signingKey: Buffer | null = null;
+function getSigningKey(): Buffer {
+  if (signingKey === null) {
+    signingKey = createHmac(
+      "sha256",
+      requireSecret(config.timeTrackerTokenSecret, "TIME_TRACKER_TOKEN_SECRET"),
+    )
+      .update("pantry-time-tracker-jwt-v1")
+      .digest();
+  }
+  return signingKey;
+}
 
 export const setupTokenLifetimeSeconds = 15 * 60;
 export const trackerTokenLifetimeSeconds = 90 * 24 * 60 * 60;
@@ -119,7 +131,7 @@ export function signTimeTrackerToken(
     jti: randomUUID(),
   });
   const content = `${header}.${payload}`;
-  const signature = createHmac("sha256", signingKey).update(content).digest("base64url");
+  const signature = createHmac("sha256", getSigningKey()).update(content).digest("base64url");
   return `${content}.${signature}`;
 }
 
@@ -164,7 +176,7 @@ function verifyTimeTrackerTokenClaims(
     return null;
   }
 
-  const expectedSignature = createHmac("sha256", signingKey)
+  const expectedSignature = createHmac("sha256", getSigningKey())
     .update(`${encodedHeader}.${encodedPayload}`)
     .digest();
   const providedSignature = Buffer.from(encodedSignature, "base64url");

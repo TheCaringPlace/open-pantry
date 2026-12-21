@@ -160,7 +160,7 @@ export interface Persistence {
   close(): Promise<void>;
 }
 
-export function createPersistence(databaseUrl: string): Persistence {
+export function createPersistence(databaseUrl: string, reportDatabaseUrl?: string): Persistence {
   // PostgreSQL DATE values map directly to the API's ISO date strings, not JavaScript Dates.
   types.setTypeParser(types.builtins.DATE, (value) => value);
   types.setTypeParser(types.builtins.TIMESTAMPTZ, (value) => new Date(value).toISOString());
@@ -171,6 +171,16 @@ export function createPersistence(databaseUrl: string): Persistence {
     max: 10,
     idleTimeoutMillis: 30_000,
   });
+  // Reports run under the dedicated read-only account when a separate URL is configured;
+  // otherwise they share the application pool.
+  const reportPool =
+    reportDatabaseUrl && reportDatabaseUrl !== databaseUrl
+      ? new Pool({
+          connectionString: reportDatabaseUrl,
+          max: 5,
+          idleTimeoutMillis: 30_000,
+        })
+      : pool;
   const db = new Kysely<PersistenceDatabase>({
     dialect: new PostgresDialect({ pool }),
   });
@@ -193,7 +203,7 @@ export function createPersistence(databaseUrl: string): Persistence {
     userRepository: new UserRepository(db, pool),
     visitRepository: new VisitRepository(db),
     volunteerBadgeRepository: new VolunteerBadgeRepository(db),
-    executeReportQueries: (queries, filters) => executeReportQueries(pool, queries, filters),
+    executeReportQueries: (queries, filters) => executeReportQueries(reportPool, queries, filters),
     async insertBatches(table, rows, batchSize) {
       for (let start = 0; start < rows.length; start += batchSize) {
         await db
@@ -206,6 +216,9 @@ export function createPersistence(databaseUrl: string): Persistence {
     migrate: () => migrateDatabase(db),
     async close() {
       await db.destroy();
+      if (reportPool !== pool) {
+        await reportPool.end();
+      }
     },
   };
 }

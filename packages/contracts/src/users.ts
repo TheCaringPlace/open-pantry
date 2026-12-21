@@ -28,6 +28,7 @@ const userDetailsSchema = z.object({
       nullable: true,
       isProtected: false,
       options: [
+        { value: "pending_invitation", label: "Pending invitation" },
         { value: "awaiting_review", label: "Awaiting review" },
         { value: "active", label: "Active" },
         { value: "inactive", label: "Inactive" },

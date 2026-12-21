@@ -18,6 +18,7 @@ export default defineConfig({
       social: [{ icon: "github", label: "GitHub", href: repository }],
       sidebar: [
         { label: "Start here", slug: "index" },
+        { label: "Software comparison", slug: "feature-comparison" },
         {
           label: "At the pantry",
           items: [
