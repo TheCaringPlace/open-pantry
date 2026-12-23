@@ -30,11 +30,26 @@ export function createCommonServer(options: {
       level: config.logLevel,
       redact: ["req.headers.authorization", "req.headers.cookie", "res.headers.set-cookie"],
     },
-    trustProxy: true,
+    // With pinned proxies, forwarded client-IP/protocol headers are honored only from those
+    // addresses; with an empty list the behavior matches a directly exposed development
+    // socket, and production logs a warning.
+    trustProxy: config.trustedProxies.length > 0 ? config.trustedProxies : true,
   }).withTypeProvider<ZodTypeProvider>();
 
-  if (!config.disableRateLimiting) {
-    app.register(rateLimit, { global: true, max: 300, timeWindow: "1 minute" });
+  // The plugin is always registered so that per-route limits (such as the unauthenticated
+  // Time Tracker kiosk routes) keep applying; DISABLE_RATE_LIMITING only lifts the shared
+  // per-IP limit on routes without their own configuration.
+  app.register(rateLimit, {
+    global: !config.disableRateLimiting,
+    max: 300,
+    timeWindow: "1 minute",
+  });
+  if (config.isProduction && config.trustedProxies.length === 0) {
+    app.log.warn(
+      "TRUSTED_PROXIES is not set, so forwarded client-IP and protocol headers are trusted. " +
+        "Set TRUSTED_PROXIES to the addresses of your reverse proxy to keep per-IP rate " +
+        "limiting and request logs accurate.",
+    );
   }
   app.decorateRequest("pantryAuthContext", null);
   app.addHook("onRequest", async (request, reply) => {
@@ -74,51 +89,55 @@ export function createCommonServer(options: {
           }),
     };
   });
-  app.register(swagger, {
-    openapi: {
-      openapi: "3.1.0",
-      info: { title: "Open Pantry API", version: "0.1.0-alpha.0" },
-      components: {
-        securitySchemes: {
-          pantrySessionCookie: {
-            type: "apiKey",
-            in: "cookie",
-            name: "pantry.session_token",
-            description: "Better Auth session cookie for local or non-secure deployments.",
-          },
-          securePantrySessionCookie: {
-            type: "apiKey",
-            in: "cookie",
-            name: "__Secure-pantry.session_token",
-            description: "Better Auth session cookie for secure deployments.",
-          },
-          personalAccessToken: {
-            type: "http",
-            scheme: "bearer",
-            bearerFormat: "PAT",
-            description: "Personal access token supplied as a Bearer token.",
+  // The OpenAPI document inventories every endpoint, so it is only published outside
+  // production; production requests for it receive the normal 404.
+  if (!config.isProduction) {
+    app.register(swagger, {
+      openapi: {
+        openapi: "3.1.0",
+        info: { title: "Open Pantry API", version: "0.1.0-alpha.0" },
+        components: {
+          securitySchemes: {
+            pantrySessionCookie: {
+              type: "apiKey",
+              in: "cookie",
+              name: "pantry.session_token",
+              description: "Better Auth session cookie for local or non-secure deployments.",
+            },
+            securePantrySessionCookie: {
+              type: "apiKey",
+              in: "cookie",
+              name: "__Secure-pantry.session_token",
+              description: "Better Auth session cookie for secure deployments.",
+            },
+            personalAccessToken: {
+              type: "http",
+              scheme: "bearer",
+              bearerFormat: "PAT",
+              description: "Personal access token supplied as a Bearer token.",
+            },
           },
         },
+        tags: [
+          { name: "branding" },
+          { name: "people" },
+          { name: "configuration" },
+          { name: "facilities" },
+          { name: "forms" },
+          { name: "health" },
+          { name: "identity" },
+          { name: "income bands" },
+          { name: "personal access tokens" },
+          { name: "reports" },
+          { name: "services" },
+          { name: "time-entries" },
+          { name: "users" },
+          { name: "visits" },
+        ],
       },
-      tags: [
-        { name: "branding" },
-        { name: "people" },
-        { name: "configuration" },
-        { name: "facilities" },
-        { name: "forms" },
-        { name: "health" },
-        { name: "identity" },
-        { name: "income bands" },
-        { name: "personal access tokens" },
-        { name: "reports" },
-        { name: "services" },
-        { name: "time-entries" },
-        { name: "users" },
-        { name: "visits" },
-      ],
-    },
-    transform: transformProblemResponses,
-  });
+      transform: transformProblemResponses,
+    });
+  }
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     const status =
@@ -184,13 +203,15 @@ export function createCommonServer(options: {
     { prefix: apiBasePath },
   );
 
-  app.get(
-    `${apiBasePath}/openapi.json`,
-    {
-      schema: { hide: true },
-    },
-    async (_request, reply) => reply.type("application/json").send(getOpenApiDocument(app)),
-  );
+  if (!config.isProduction) {
+    app.get(
+      `${apiBasePath}/openapi.json`,
+      {
+        schema: { hide: true },
+      },
+      async (_request, reply) => reply.type("application/json").send(getOpenApiDocument(app)),
+    );
+  }
 
   registerFrontend(app, options.frontend);
 

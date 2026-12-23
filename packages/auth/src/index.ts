@@ -1,7 +1,7 @@
 import { betterAuth, type Auth, type BetterAuthOptions } from "better-auth";
 import { admin } from "better-auth/plugins/admin";
 import type { Pool } from "pg";
-import { config } from "@thecaringplace/open-pantry-api-common/config.js";
+import { config, requireSecret } from "@thecaringplace/open-pantry-api-common/config.js";
 
 type PasswordSetupEmailSender = (to: string, token: string) => Promise<void>;
 
@@ -17,7 +17,7 @@ function getAuthOptions(database: Pool, sendPasswordSetupEmail?: PasswordSetupEm
     appName: "Pantry Manager",
     baseURL: config.publicAppUrl,
     basePath: "/api/auth",
-    secret: config.betterAuthSecret ?? "local-development-only-secret-change-before-deploy",
+    secret: requireSecret(config.betterAuthSecret, "BETTER_AUTH_SECRET"),
     database,
     trustedOrigins: [...trustedOrigins],
     emailAndPassword: {

@@ -74,7 +74,12 @@ async function authenticatedContext(
     return undefined;
   }
   const account = await persistence.userRepository.getAccount(session.user.id);
-  if (!account || account.status === "inactive" || account.status === "suspended") {
+  if (
+    !account ||
+    account.status === "inactive" ||
+    account.status === "suspended" ||
+    account.status === "pending_invitation"
+  ) {
     return undefined;
   }
   const role = account.role ?? "user";

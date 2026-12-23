@@ -18,6 +18,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run pnpm secrets:init and set POSTGRES_PASSWORD}
       POSTGRES_DB: postgres
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run pnpm secrets:init and set APP_DB_PASSWORD}
+      REPORT_DB_PASSWORD: ${REPORT_DB_PASSWORD:?run pnpm secrets:init and set REPORT_DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./infra/postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
@@ -83,7 +84,9 @@ services:
       PORT: 3000
       LOG_LEVEL: info
       DISABLE_RATE_LIMITING: ${DISABLE_RATE_LIMITING:-false}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
+      REPORT_DATABASE_URL: postgres://pantry_reports:${REPORT_DB_PASSWORD:?run pnpm secrets:init}@postgres:5432/pantry
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?run pnpm secrets:init}
       TIME_TRACKER_TOKEN_SECRET: ${TIME_TRACKER_TOKEN_SECRET:?run pnpm secrets:init}
       BADGE_ENCRYPTION_KEY: ${BADGE_ENCRYPTION_KEY:?set the Portal badge encryption key in .env}
@@ -143,6 +146,7 @@ services:
       DISABLE_RATE_LIMITING: ${DISABLE_RATE_LIMITING:-false}
       DATABASE_URL: postgres://pantry_app:${APP_DB_PASSWORD:?required}@postgres:5432/pantry
       TIME_TRACKER_TOKEN_SECRET: ${TIME_TRACKER_TOKEN_SECRET:?run pnpm secrets:init}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       TRACKER_STATIC_DIRECTORY: /workspace/static/time-tracker
     ports:
       - "${TIME_TRACKER_PORT:-127.0.0.1:8081}:3000"

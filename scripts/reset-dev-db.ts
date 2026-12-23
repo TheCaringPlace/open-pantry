@@ -30,11 +30,20 @@ run("docker", [
   "sh",
   "-eu",
   "-c",
-  `psql -U postgres -d postgres -v ON_ERROR_STOP=1 -v app_db_password="$APP_DB_PASSWORD" <<'SQL'
+  // The shell (not this process) expands the variables, so the report password uses an
+  // escaped default that stays empty when the operator's environment lacks it; the SQL
+  // below then skips creating the role.
+  `psql -U postgres -d postgres -v ON_ERROR_STOP=1 -v app_db_password="$APP_DB_PASSWORD" -v reports_db_password="\${REPORT_DB_PASSWORD:-}" <<'SQL'
 SELECT format('CREATE ROLE pantry_app LOGIN PASSWORD %L', :'app_db_password')
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pantry_app')
 \\gexec
 SELECT format('ALTER ROLE pantry_app WITH LOGIN PASSWORD %L', :'app_db_password')
+\\gexec
+SELECT format('CREATE ROLE pantry_reports LOGIN NOCREATEDB NOCREATEROLE PASSWORD %L', :'reports_db_password')
+WHERE :'reports_db_password' <> '' AND NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pantry_reports')
+\\gexec
+SELECT format('ALTER ROLE pantry_reports WITH LOGIN NOCREATEDB NOCREATEROLE PASSWORD %L', :'reports_db_password')
+WHERE :'reports_db_password' <> '' AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pantry_reports')
 \\gexec
 SQL`,
 ]);
@@ -60,4 +69,24 @@ run(process.execPath, [
   "--import",
   "tsx",
   "apps/portal-api/src/rebuild-database.ts",
+]);
+run("docker", [
+  ...composeArgs,
+  "exec",
+  "-T",
+  "postgres",
+  "sh",
+  "-eu",
+  "-c",
+  `psql -U postgres -d pantry -v ON_ERROR_STOP=1 <<'SQL'
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pantry_reports') THEN
+    GRANT USAGE ON SCHEMA public TO pantry_reports;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO pantry_reports;
+    ALTER DEFAULT PRIVILEGES FOR ROLE pantry_app IN SCHEMA public GRANT SELECT ON TABLES TO pantry_reports;
+  END IF;
+END
+$$;
+SQL`,
 ]);

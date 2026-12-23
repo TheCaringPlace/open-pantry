@@ -12,7 +12,7 @@ import {
 } from "@thecaringplace/open-pantry-ui";
 import type { User, UserCreateInput } from "@thecaringplace/open-pantry-contracts";
 import { AccountProfileFields } from "./AccountProfileFields.js";
-import { banUser, deleteUsers, getUser, unbanUser, updateUser } from "./api.js";
+import { banUser, deleteUsers, getUser, resendInvite, unbanUser, updateUser } from "./api.js";
 import { AuditMetadata } from "../components/AuditMetadata.js";
 import { DangerZone } from "../components/DangerZone.js";
 import { associateUserWithPerson, getPersonForUser } from "../people/api.js";
@@ -114,6 +114,10 @@ export function AccountDetailsPage({
   });
   const unbanMutation = useMutation({
     mutationFn: () => unbanUser(accountId),
+    onSuccess: (updated) => queryClient.setQueryData(["accounts", accountId], updated),
+  });
+  const resendInviteMutation = useMutation({
+    mutationFn: () => resendInvite(accountId),
     onSuccess: (updated) => queryClient.setQueryData(["accounts", accountId], updated),
   });
   const loading = userQuery.isLoading;
@@ -225,6 +229,24 @@ export function AccountDetailsPage({
     }
   }
 
+  async function handleResendInvite() {
+    if (!user || busy) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await resendInviteMutation.mutateAsync();
+      setNotice("Invitation email sent.");
+      onUpdated?.();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason : "Unable to resend the invitation.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section class="max-w-4xl space-y-6">
       {accountId !== currentUserId && (
@@ -253,6 +275,9 @@ export function AccountDetailsPage({
                 if (user.status === "active") {
                   return "bg-green-50 text-green-800";
                 }
+                if (user.status === "pending_invitation") {
+                  return "bg-amber-100 text-amber-800";
+                }
                 return "bg-slate-100 text-slate-700";
               })()}`}
             >
@@ -262,6 +287,9 @@ export function AccountDetailsPage({
                 }
                 if (user.status === "active") {
                   return "Active";
+                }
+                if (user.status === "pending_invitation") {
+                  return "Pending invitation";
                 }
                 return "Inactive";
               })()}
@@ -317,6 +345,22 @@ export function AccountDetailsPage({
                   </>
                 ) : (
                   <>
+                    {user.status === "pending_invitation" && (
+                      <div class="space-y-2">
+                        <p class="text-sm text-slate-700">
+                          This account cannot sign in until the user sets a password with the
+                          invitation email.
+                        </p>
+                        <Button
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => void handleResendInvite()}
+                          type="button"
+                        >
+                          Resend invitation
+                        </Button>
+                      </div>
+                    )}
                     <label class="block max-w-xl space-y-1.5 text-sm font-medium">
                       <span>Ban reason (optional)</span>
                       <textarea

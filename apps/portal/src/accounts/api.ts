@@ -52,6 +52,13 @@ export async function unbanUser(userId: string): Promise<User> {
   return result.user;
 }
 
+export async function resendInvite(userId: string): Promise<User> {
+  const result = await pantryApiClient
+    .POST("/api/users/{id}/resend-invite", { params: { path: { id: userId } } })
+    .then(unwrapApiResponse);
+  return result.user;
+}
+
 export async function deleteUsers(userIds: string[]): Promise<string[]> {
   const body: UserDeleteRequest = { userIds };
   const result = await pantryApiClient.DELETE("/api/users", { body }).then(unwrapApiResponse);

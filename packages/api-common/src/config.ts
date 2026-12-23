@@ -36,7 +36,9 @@ const environmentSchema = z
     DEV_PUBLIC_APP_URL: optionalTrimmedString,
     DATABASE_URL: optionalTrimmedString,
     DEV_DATABASE_URL: optionalTrimmedString,
+    REPORT_DATABASE_URL: optionalTrimmedString,
     DEV_TRUSTED_ORIGINS: optionalTrimmedString,
+    TRUSTED_PROXIES: optionalTrimmedString,
     SETTINGS_DIRECTORY: optionalTrimmedString,
     ATTACHMENTS_DIRECTORY: optionalTrimmedString,
     PORTAL_STATIC_DIRECTORY: optionalTrimmedString,
@@ -52,27 +54,17 @@ const environmentSchema = z
     SMTP_FROM_EMAIL: optionalTrimmedString,
   })
   .superRefine((environment, context) => {
+    // Signing secrets are validated where they are used (createPantryAuth, Time Tracker
+    // tokens, server entry points) so that route-registration tooling can run without them.
     if (
       environment.NODE_ENV === "production" &&
-      ["portal", "init"].includes(environment.SERVICE_ROLE) &&
-      (environment.BETTER_AUTH_SECRET?.length ?? 0) < 32
+      environment.SERVICE_ROLE === "portal" &&
+      !environment.REPORT_DATABASE_URL
     ) {
       context.addIssue({
         code: "custom",
-        path: ["BETTER_AUTH_SECRET"],
-        message: "must contain at least 32 characters in production",
-      });
-    }
-
-    if (
-      environment.NODE_ENV === "production" &&
-      ["portal", "tracker"].includes(environment.SERVICE_ROLE) &&
-      (environment.TIME_TRACKER_TOKEN_SECRET?.length ?? 0) < 32
-    ) {
-      context.addIssue({
-        code: "custom",
-        path: ["TIME_TRACKER_TOKEN_SECRET"],
-        message: "must contain at least 32 characters in production",
+        path: ["REPORT_DATABASE_URL"],
+        message: "is required in production so reports run under the dedicated read-only account",
       });
     }
 
@@ -110,6 +102,17 @@ const environmentSchema = z
     }
   });
 
+// Host-based development reaches the Compose PostgreSQL container on 127.0.0.1:5433.
+function rewriteLocalDevUrl(url: string): string {
+  const parsed = new URL(url);
+  if (parsed.hostname === "postgres" && parsed.port === "5432") {
+    parsed.hostname = "127.0.0.1";
+    parsed.port = "5433";
+    return parsed.toString();
+  }
+  return url;
+}
+
 export function parseConfig(input: NodeJS.ProcessEnv) {
   const environment = environmentSchema.parse(input);
   const isProduction = environment.NODE_ENV === "production";
@@ -118,12 +121,11 @@ export function parseConfig(input: NodeJS.ProcessEnv) {
     : (environment.DEV_DATABASE_URL ?? environment.DATABASE_URL);
 
   if (!isProduction && !environment.DEV_DATABASE_URL && databaseUrl) {
-    const url = new URL(databaseUrl);
-    if (url.hostname === "postgres" && url.port === "5432") {
-      url.hostname = "127.0.0.1";
-      url.port = "5433";
-      databaseUrl = url.toString();
-    }
+    databaseUrl = rewriteLocalDevUrl(databaseUrl);
+  }
+  let reportDatabaseUrl = environment.REPORT_DATABASE_URL;
+  if (!isProduction && !environment.DEV_DATABASE_URL && reportDatabaseUrl) {
+    reportDatabaseUrl = rewriteLocalDevUrl(reportDatabaseUrl);
   }
 
   return {
@@ -144,12 +146,17 @@ export function parseConfig(input: NodeJS.ProcessEnv) {
       ? (environment.PUBLIC_APP_URL ?? "https://pantry.example.org")
       : (environment.DEV_PUBLIC_APP_URL ?? "http://localhost:5173"),
     databaseUrl,
+    reportDatabaseUrl,
     devDatabaseUrl: environment.DEV_DATABASE_URL,
     devTrustedOrigins: (
       environment.DEV_TRUSTED_ORIGINS ?? "http://localhost:5173,http://localhost:5175"
     )
       .split(",")
       .map((origin) => origin.trim())
+      .filter(Boolean),
+    trustedProxies: (environment.TRUSTED_PROXIES ?? "")
+      .split(",")
+      .map((proxy) => proxy.trim())
       .filter(Boolean),
     legacySettingsDirectory: environment.SETTINGS_DIRECTORY,
     defaultLegacySettingsDirectory: isProduction
@@ -171,6 +178,17 @@ export function parseConfig(input: NodeJS.ProcessEnv) {
       fromEmail: environment.SMTP_FROM_EMAIL,
     },
   };
+}
+
+// Signing secrets have no fallback values: any environment that uses them must configure a
+// real secret, or the process fails fast at the point of use.
+export function requireSecret(value: string | undefined, name: string): string {
+  if (!value || value.length < 32) {
+    throw new Error(
+      `${name} must be set to a value of at least 32 characters. Run "pnpm secrets:init" to generate one.`,
+    );
+  }
+  return value;
 }
 
 export type RuntimeConfig = ReturnType<typeof parseConfig>;

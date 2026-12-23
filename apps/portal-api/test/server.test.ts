@@ -173,7 +173,7 @@ void describe("API server", () => {
   it("rejects inactive and suspended users from authenticated sessions", async () => {
     sessionAuthenticated = true;
 
-    for (const status of ["inactive", "suspended"]) {
+    for (const status of ["inactive", "suspended", "pending_invitation"]) {
       sessionStatus = status;
       const session = await app.inject("/api/me");
       const profile = await app.inject("/api/me/profile");

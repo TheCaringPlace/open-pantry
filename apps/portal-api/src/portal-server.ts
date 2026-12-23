@@ -24,7 +24,7 @@ export function buildPortalServer() {
   if (!config.databaseUrl) {
     throw new Error("DEV_DATABASE_URL or DATABASE_URL is required to start the Portal API.");
   }
-  const persistence = createPersistence(config.databaseUrl);
+  const persistence = createPersistence(config.databaseUrl, config.reportDatabaseUrl);
   const auth = createPantryAuth(persistence.betterAuthPool, sendPasswordSetupEmail);
   return createPortalServer(persistence, auth);
 }

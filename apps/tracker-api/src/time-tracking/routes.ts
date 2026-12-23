@@ -1,3 +1,6 @@
+/// The kiosk routes opt into the shared rate-limit plugin with per-route limits, so the
+/// route `config` needs the plugin's FastifyContextConfig augmentation in scope.
+/// <reference types="@fastify/rate-limit" />
 import { createHash, randomUUID } from "node:crypto";
 import type { FastifyReply } from "fastify";
 import {
@@ -54,6 +57,9 @@ export function registerTimeTrackerRoutes(
         body: timeTrackerSetupRequestSchema,
         response: { 200: timeTrackerSetupResponseSchema, 401: problemDetailsSchema },
       },
+      // Kiosk routes are unauthenticated by design, so each one keeps its own strict limit
+      // even when the shared per-IP limit is disabled.
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
       const setupToken = verifyTimeTrackerToken(request.body.setupCode, "setup");
@@ -98,6 +104,7 @@ export function registerTimeTrackerRoutes(
         body: personLookupRequestSchema,
         response: { 200: personLookupResponseSchema, 401: problemDetailsSchema },
       },
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
       const facility = await getActiveTrackerFacility(
@@ -112,6 +119,10 @@ export function registerTimeTrackerRoutes(
       const volunteers = await persistence.peopleRepository.findActiveVolunteersForLookup(
         request.body.lastName,
         request.body.birthday,
+      );
+      request.log.info(
+        { ip: request.ip, facilityId: request.body.facilityId, matches: volunteers.length },
+        "kiosk volunteer lookup",
       );
       const [volunteer] = volunteers;
       if (volunteers.length !== 1 || !volunteer) {
@@ -134,6 +145,7 @@ export function registerTimeTrackerRoutes(
         body: volunteerBadgeLookupRequestSchema,
         response: { 200: personLookupResponseSchema, 401: problemDetailsSchema },
       },
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
       const facility = await getActiveTrackerFacility(
@@ -172,6 +184,7 @@ export function registerTimeTrackerRoutes(
           409: problemDetailsSchema,
         },
       },
+      config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
       const { facilityId, trackerToken, firstName, lastName, birthday } = request.body;
@@ -190,6 +203,10 @@ export function registerTimeTrackerRoutes(
         now,
         getAutoClockOutAt: (site) => nextFacilityClosingTime(now, site),
       });
+      request.log.info(
+        { ip: request.ip, facilityId, status: result.status },
+        "kiosk volunteer registration",
+      );
       if (result.status === "invalid-facility") {
         return sendInvalidTrackerCredentials(reply);
       }
@@ -223,6 +240,7 @@ export function registerTimeTrackerRoutes(
           409: problemDetailsSchema,
         },
       },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
       const session = verifyTimeTrackerToken(request.body.sessionToken, "person-session");
@@ -285,6 +303,7 @@ export function registerTimeTrackerRoutes(
           409: problemDetailsSchema,
         },
       },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
       const session = verifyTimeTrackerToken(request.body.sessionToken, "person-session");
