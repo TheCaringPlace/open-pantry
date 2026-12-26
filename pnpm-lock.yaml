@@ -41,8 +41,8 @@ catalogs:
       specifier: 1.4.0
       version: 1.4.0
     lucide-preact:
-      specifier: ^1.87.0
-      version: 1.91.0
+      specifier: ^1.94.0
+      version: 1.94.0
     pg:
       specifier: 8.23.1
       version: 8.23.1
@@ -199,7 +199,7 @@ importers:
         version: 1.0.16
       lucide-preact:
         specifier: 'catalog:'
-        version: 1.91.0(preact@11.3.0)
+        version: 1.94.0(preact@11.3.0)
       papaparse:
         specifier: ^5.7.1
         version: 5.7.1
@@ -345,7 +345,7 @@ importers:
         version: link:../../packages/ui
       lucide-preact:
         specifier: 'catalog:'
-        version: 1.91.0(preact@11.3.0)
+        version: 1.94.0(preact@11.3.0)
       preact:
         specifier: 'catalog:'
         version: 11.3.0
@@ -602,7 +602,7 @@ importers:
         version: link:../contracts
       lucide-preact:
         specifier: 'catalog:'
-        version: 1.91.0(preact@11.3.0)
+        version: 1.94.0(preact@11.3.0)
       preact:
         specifier: 'catalog:'
         version: 11.3.0
@@ -4183,8 +4183,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-preact@1.91.0:
-    resolution: {integrity: sha512-MxaP8EqouRmLlru73nmWPdYYOm+dS1AsRTnXwA7y5GE+OZczUx8yHiIPkbz240CoK0HH/qcdyvNKb21GPeOTvw==}
+  lucide-preact@1.94.0:
+    resolution: {integrity: sha512-Zl2oOFM66jHaTjdEcF6F5MGWHgij+4SdGyi23kRJS6wz+dnLpZOYKo37MrooD7Usg7PkeYbOuYOggpucpRRzfQ==}
     peerDependencies:
       preact: ^10.27.2 || ^11.0.0-0
 
@@ -9352,7 +9352,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-preact@1.91.0(preact@11.3.0):
+  lucide-preact@1.94.0(preact@11.3.0):
     dependencies:
       preact: 11.3.0
 
