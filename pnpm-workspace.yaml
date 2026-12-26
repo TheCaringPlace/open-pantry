@@ -16,7 +16,7 @@ catalog:
   "@types/node": "26.6.12"
   "@types/pg": "8.23.1"
   "@vitest/coverage-v8": "5.1.2"
-  jsdom: "^31.2.0"
+  jsdom: "^31.3.0"
   kysely: "0.29.9"
   kysely-pglite-dialect: "1.4.0"
   "lucide-preact": "^1.87.0"
